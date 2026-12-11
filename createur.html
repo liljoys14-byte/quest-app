@@ -152,7 +152,19 @@ function setAme(a){if(!a)return;st.s=a.s==='f'?'f':'g';st.cran=Math.max(0,Math.m
  [...UP,...LO].forEach(([k])=>{st.v[k]=+(a.v&&a.v[k])||0;document.getElementById('s_'+k).value=st.v[k];document.getElementById('o_'+k).textContent=st.v[k]});
  cran.value=st.cran;haut.value=st.h;haut.dispatchEvent(new Event('input'));ui();ask()}
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};if(d.type==='quest-init')setAme(d.ame)});
-document.getElementById('save').onclick=()=>{const k=key();parent.postMessage({type:'quest-ame',corps:(st.s==='g'?'garcon_':'fille_')+k.slice(2),ame:{s:st.s,cran:st.cran,morph:st.morph,h:st.h,v:{...st.v}}},location.origin)};
+// export de l'âme déformée (face et dos) pour que l'app la montre partout : fond blanc retiré, boîte de l'original pour le calage
+async function exportVues(k){if(!Object.values(st.v).some(x=>+x))return null;const b=await load(k);if(k!==key())return null;
+ if(orig){render(b.data,regs(k),cx[front])}
+ const out={};for(const[h,v]of[[0,'front'],[1,'back']]){const d=cx[front].getImageData(h*CW,0,CW,H),p=d.data,n=CW*H,seen=new Uint8Array(n),q=[];
+  const wh=i=>Math.min(p[i*4],p[i*4+1],p[i*4+2]);
+  for(let x=0;x<CW;x++){q.push(x,(H-1)*CW+x)}for(let y=0;y<H;y++){q.push(y*CW,y*CW+CW-1)}
+  while(q.length){const i=q.pop();if(seen[i])continue;const m=wh(i);if(m<150)continue;seen[i]=1;p[i*4+3]=m>=232?0:Math.round(255*(232-m)/82);if(m<232)continue;const x=i%CW;
+   if(x>0)q.push(i-1);if(x<CW-1)q.push(i+1);if(i>=CW)q.push(i-CW);if(i<n-CW)q.push(i+CW)}
+  let x0=CW,y0=H,x1=0,y1=0;const o=b.data;for(let y=0;y<H;y++)for(let x=0;x<CW;x++){const j=(y*W+h*CW+x)*4;if(Math.min(o[j],o[j+1],o[j+2])<200){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  const t=document.createElement('canvas');t.width=CW;t.height=H;t.getContext('2d').putImageData(d,0,0);out[v]={url:t.toDataURL('image/webp',.92),bb:[x0,y0,x1,y1]}}
+ if(orig)cx[front].drawImage(b.im,0,0,W,H);return out}
+document.getElementById('save').onclick=async()=>{const k=key();let vues=null;try{vues=await exportVues(k)}catch(e){console.error(e)}
+ parent.postMessage({type:'quest-ame',corps:(st.s==='g'?'garcon_':'fille_')+k.slice(2),ame:{s:st.s,cran:st.cran,morph:st.morph,h:st.h,v:{...st.v}},vues},location.origin)};
 if(EMB)parent.postMessage({type:'quest-ready'},location.origin);
 ui();draw();
 }

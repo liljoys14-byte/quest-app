@@ -39,7 +39,7 @@ const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-11 · moteur du corps + quêtes';
+const APPV='2026-12-11 · âme déformée partout';
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
@@ -55,13 +55,23 @@ function mask(k,v,z,secs){const key=k+v+z+(secs||[]).join();if(key in MASKS)retu
  x.putImageData(d,0,0);return MASKS[key]=n?c.toDataURL():null}
 let fid=0;
 /* lights : [{z, secs, op (0..1), pulse}] */
+/* âme déformée par les curseurs du créateur : recalée dans le cadre de l'image d'origine, pour que les zones lumineuses restent en place */
+const ameSrc=(k,v)=>{const a=S.profil.ameImg;return a&&a.k===k&&a[v]?a[v]:'img/'+BODIES[k][v]};
+const bbCache={};function bbAlpha(src){return bbCache[src]||(bbCache[src]=new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const p=x.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=0,y1=0;
+ for(let y=0;y<c.height;y++)for(let i=0;i<c.width;i++)if(p[(y*c.width+i)*4+3]>128){if(i<x0)x0=i;if(i>x1)x1=i;if(y<y0)y0=y;if(y>y1)y1=y}ok([x0,y0,x1,y1])};im.onerror=ko;im.src=src}))}
+async function composeAme(k,vues){if(!vues||!BODIES[k])return;const out={k};
+ for(const v of['front','back']){const V=vues[v];if(!V)return;const[w,h]=BODIES[k][v+'_wh'],bb=await bbAlpha('img/'+BODIES[k][v]),cb=V.bb,sc=(bb[3]-bb[1])/Math.max(1,cb[3]-cb[1]);
+  const im=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=V.url});
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';
+  const cx=(cb[0]+cb[2])/2,bx=(bb[0]+bb[2])/2;x.drawImage(im,bx-cx*sc,bb[1]-cb[1]*sc,im.naturalWidth*sc,im.naturalHeight*sc);out[v]=c.toDataURL('image/webp',.9)}
+ if(S.profil.corps!==k)return;S.profil.ameImg=out;save('profil');labels(k)}
 function ameSVG(k,v,lights){const B=BODIES[k];if(!B)return'';const[w,h]=B[v+'_wh'];const id='f'+(++fid);
  let g='';const ls=[...lights].sort((a,b)=>a.op-b.op);
  for(const l of ls){let u=l.secs&&l.secs.length?mask(k,v,l.z,l.secs):null;if(!u)u=mask(k,v,l.z,null);if(!u)continue;const on=l.pulse?' on':'';
   if(l.op>.5)g+=`<image href="${u}" width="${w}" height="${h}" filter="url(#${id}h)" opacity="${(.75*l.op).toFixed(2)}" class="glow${on}"/>`;
   g+=`<image href="${u}" width="${w}" height="${h}" filter="url(#${id}f)" opacity="${(.55*l.op).toFixed(2)}" class="glow${on}"/><image href="${u}" width="${w}" height="${h}" filter="url(#${id}f)" opacity="${(.3*l.op).toFixed(2)}" class="glow lift${on}"/>`}
  const flt=(n,b)=>`<filter id="${id}${n}" x="-30%" y="-30%" width="160%" height="160%"><feFlood flood-color="#8f45ff" result="c"/><feComposite in="c" in2="SourceAlpha" operator="in" result="m"/><feGaussianBlur in="m" stdDeviation="${b}"/></filter>`;
- return`<svg viewBox="-10 -10 ${w+20} ${h+20}" data-k="${k}" data-v="${v}" role="img" aria-label="Ton âme, vue de ${v==='front'?'face':'dos'}"><defs>${flt('f',1.4)}${flt('h',9)}</defs><image href="img/${B[v]}" width="${w}" height="${h}"/>${g}</svg>`}
+ return`<svg viewBox="-10 -10 ${w+20} ${h+20}" data-k="${k}" data-v="${v}" role="img" aria-label="Ton âme, vue de ${v==='front'?'face':'dos'}"><defs>${flt('f',1.4)}${flt('h',9)}</defs><image href="${ameSrc(k,v)}" width="${w}" height="${h}"/>${g}</svg>`}
 function zoneAt(svg,ev){const k=svg.dataset.k,v=svg.dataset.v,L=LABS[k]&&LABS[k][v];if(!L)return null;const[w,h]=BODIES[k][v+'_wh'];
  const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
  const at=(x,y)=>(x<0||y<0||x>=w||y>=h)?0:L[(y*w+x)*4];const x0=Math.round(p.x),y0=Math.round(p.y);let zi=at(x0,y0);
@@ -416,7 +426,7 @@ function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k
  return{s:sx,cran:c>=0?c:2,morph:c>=0?null:nm,h:0,v:{}}}
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{},f=$('#crea');if(!f||e.source!==f.contentWindow)return;
  if(d.type==='quest-ready')f.contentWindow.postMessage({type:'quest-init',ame:ameInit()},location.origin);
- if(d.type==='quest-ame'&&BODIES[d.corps]){S.profil.corps=d.corps;S.profil.ame=d.ame;save('profil');labels(d.corps);hooks.emit('ame:changee',{corps:d.corps,ame:d.ame});toast('Âme enregistrée : '+BODIES[d.corps].nom)}});
+ if(d.type==='quest-ame'&&BODIES[d.corps]){S.profil.corps=d.corps;S.profil.ame=d.ame;S.profil.ameImg=null;save('profil');composeAme(d.corps,d.vues).then(()=>{if(tab==='ame'){}}).catch(e=>console.error(e));labels(d.corps);hooks.emit('ame:changee',{corps:d.corps,ame:d.ame});toast('Âme enregistrée : '+BODIES[d.corps].nom)}});
 function vQuete(){const z=semaine(),low=ORDER.filter(m=>(z[m]||0)<10).slice(0,3);
  app.innerHTML=topbar()+`<h1>Quête</h1><div class="card" style="margin-top:12px"><h3>Les quêtes arrivent</h3><p class="small" style="margin-top:6px">Le générateur de quêtes du jour, de la semaine et du mois est en conception. Il lira tes séances enregistrées ici.</p></div>
  <div class="card"><h3>En attendant, cette semaine</h3><p class="small" style="margin-top:6px">${low.length?'Muscles encore sous 10 séries : '+low.map(m=>ZL[m]).join(', ')+'.':'Tous tes muscles ont au moins 10 séries cette semaine.'}</p></div>`}
@@ -510,8 +520,8 @@ function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S
  const fin={Jour:q&&Date.now()<=q.fin?q.fin:minuit(),Semaine:lundi()+7*864e5,Mois:new Date(new Date().getFullYear(),new Date().getMonth()+1,1).getTime()}[qtab];
  const IC=(id,svg,lbl)=>`<button class="hic" data-hub="${id}"><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></i>${lbl}</button>`;
  app.innerHTML=`<div class="home2"><div class="hbg2 hbg" style="background-image:url(intro/ciel.jpg)"></div><div class="htw"></div><div class="haura2 c"></div><div class="hring2 c"></div>
- <div class="hsoul2 c" id="hsoul" role="button" aria-label="Mon âme"><img class="hsoul" src="img/${BODIES[k].front}" alt="Ton âme"></div><div class="htopg"></div>
- <div class="hbar"><div class="hav" style="background-image:url(img/${BODIES[k].front})"></div><div class="grow"><b>NIVEAU ${n}</b><div class="xpb"><i style="width:${Math.round(p*100)}%"></i></div><small>${xpTotal()} XP</small></div><span class="pill">🔥 ${serie} j</span></div>
+ <div class="hsoul2 c" id="hsoul" role="button" aria-label="Mon âme"><img class="hsoul" src="${ameSrc(k,'front')}" alt="Ton âme"></div><div class="htopg"></div>
+ <div class="hbar"><div class="hav" style="background-image:url(${ameSrc(k,'front')})"></div><div class="grow"><b>NIVEAU ${n}</b><div class="xpb"><i style="width:${Math.round(p*100)}%"></i></div><small>${xpTotal()} XP</small></div><span class="pill">🔥 ${serie} j</span></div>
  <div class="hwin hq2 w"><div class="hqh"><span>[!] QUÊTES</span><span id="hqt">${decompte(fin)}</span></div>
  <div class="hqtabs">${['Jour','Semaine','Mois'].map(t=>`<button data-qt="${t}" class="${t===qtab?'on':''}">${t.toUpperCase()}</button>`).join('')}</div>${rows}
  <div class="hqr">${G?'Quêtes calculées sur tes séances et ton corps (estimations).':'Fais ton bilan d\'éveil pour des quêtes sur mesure.'}</div></div>

@@ -94,6 +94,9 @@ function journalDu(d) { return M.journal[d] || (M.journal[d] = { prot: 0, kcal: 
 function seriesSemaine(jusqua) {
   const z = {}; for (let i = 0; i < 7; i++) { const j = M.journal[jour(jusqua - i * J)]; if (!j) continue; for (const [k, v] of Object.entries(j.series)) z[k] = (z[k] || 0) + v; } return z;
 }
+function seriesDepuis(t0) {
+  const z = {}; for (let t = t0; t <= Date.now(); t += J) { const j = M.journal[jour(t)]; if (!j) continue; for (const [k, v] of Object.entries(j.series)) z[k] = (z[k] || 0) + v; } return z;
+}
 function pasJour(d, t) {
   const j = M.journal[d] || { prot: 0, kcal: null, sport: 0, series: {} };
   const kg = M.gras + M.maigre, dep = depenseBase(kg) + j.sport;
@@ -201,6 +204,13 @@ H.on('seance:terminee', se => {
   se.corps = gainsDuJour(); // pour l'écran Résumé
   H.emit('corps:maj', etat());
 });
+H.on('course:terminee', c => {
+  if (!M) return; avancer();
+  const d = journalDu(jour(c.debut || Date.now())), km = (+c.dist || 0) / 1000;
+  d.sport += km * (M.gras + M.maigre) * 1.0;                           // ~1 kcal/kg/km (approximation)
+  d.series.cardio = (d.series.cardio || 0) + Math.round((+c.duree || 0) / 600); // 10 min = 1 « série » de cardio, pour la forme Endurance (CAL)
+  sauver(); H.emit('corps:maj', etat());
+});
 H.on('serie:validee', () => { /* rien de lourd ici : le calcul se fait à la fin de la séance */ });
 H.on('ame:changee', ({ corps }) => { if (M && corps) { /* le joueur peut corriger son corps à la main : on garde son choix jusqu'au prochain changement de cran */ } });
 
@@ -213,6 +223,9 @@ Q.moteur = {
 };
 
 /* ---------- quêtes intelligentes ---------- */
+const NOMS = { pectoraux: 'pectoraux', epaules: 'épaules', biceps: 'biceps', triceps: 'triceps', avantbras: 'avant-bras', abdos: 'abdos', obliques: 'obliques', dos: 'dos', trapezes: 'trapèzes', fessiers: 'fessiers', quadriceps: 'quadriceps', ischios: 'ischio-jambiers', mollets: 'mollets', cardio: 'cardio', mobilite: 'mobilité', cou: 'cou' };
+const nomZ = z => NOMS[z] || z;
+const liste = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1];
 const GRANDS = ['pectoraux', 'dos', 'epaules', 'quadriceps', 'ischios', 'fessiers', 'abdos', 'biceps', 'triceps', 'mollets'];
 function dernierTravail(zone) { let best = 0; for (const se of Q.S.seances) for (const it of se.items) { const e = Q.exos && Q.exos[it.ex]; if (e && e.zones && e.zones[zone] && e.zones[zone][0] === 'p' && it.sets.some(s => s.done)) best = Math.max(best, se.fin); } return best; }
 function generer() {
@@ -226,13 +239,20 @@ function generer() {
   const auj = journalDu(jour(now)), pc = Math.round(cibleProt());
   const q = (id, nom, prog, cible, unite, xp, effet, fin) => ({ id, nom, prog: r1(prog), cible, unite, pct: Math.min(100, Math.round(100 * prog / cible)), xp, effet, fin });
   // Jour 1 : entraînement selon le volume manquant et la récupération (48 h)
-  const manque = GRANDS.map(z => [z, cibleSeries - (sem[z] || 0)]).filter(([z, m]) => m > 0 && now - dernierTravail(z) > 48 * 36e5).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const seanceFaite = Q.S.seances.some(s => jour(s.debut) === jour(now));
   const nsem = Q.S.seances.filter(s => s.debut >= lundi(now)).length;
-  const Jour = [];
-  if (nsem >= parSem && !seanceFaite) Jour.push(q('repos', 'Récupération : 15 min de mobilité', 0, 1, 'séance', 20, 'Tes muscles se construisent pendant le repos.', minuit));
-  else if (manque.length) { const n = Math.min(16, manque.reduce((a, [, m]) => a + Math.ceil(m / 2), 0)); const fait = manque.reduce((a, [z]) => a + ((journalDu(jour(now)).series[z]) || 0), 0);
-    Jour.push(q('seance', 'Séance ' + manque.map(([z]) => z).join(', ') + ' : ' + n + ' séries', fait, n, 'séries', 60, 'Comble le volume qui manque à ces muscles cette semaine.', minuit)); }
+  // la quête d'entraînement est FIGÉE à sa première génération du jour (sinon elle change après la séance)
+  if (!M.queteJour || M.queteJour.jour !== jour(now)) {
+    const manque = GRANDS.map(z => [z, cibleSeries - (sem[z] || 0)]).filter(([z, m]) => m > 0 && now - dernierTravail(z) > 48 * 36e5).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    M.queteJour = nsem >= parSem && !seanceFaite ? { jour: jour(now), type: 'repos' }
+      : manque.length ? { jour: jour(now), type: 'zones', zones: manque.map(([z]) => z), n: Math.min(16, manque.reduce((a, [, m]) => a + Math.ceil(m / 2), 0)) }
+      : { jour: jour(now), type: 'libre' };
+    sauver();
+  }
+  const QJ = M.queteJour, Jour = [];
+  if (QJ.type === 'repos') Jour.push(q('repos', 'Récupération : 15 min de mobilité', (auj.series.mobilite || 0) > 0 ? 1 : 0, 1, 'séance', 20, 'Tes muscles se construisent pendant le repos.', minuit));
+  else if (QJ.type === 'zones') { const fait = QJ.zones.reduce((a, z) => a + (auj.series[z] || 0), 0);
+    Jour.push(q('seance', 'Séance ' + liste(QJ.zones.map(nomZ)) + ' : ' + QJ.n + ' séries', fait, QJ.n, 'séries', 60, 'Comble le volume qui manque à ces muscles cette semaine.', minuit)); }
   else Jour.push(q('seance', '1 séance aujourd\'hui', seanceFaite ? 1 : 0, 1, 'séance', 40, 'Garde ta régularité.', minuit));
   Jour.push(q('prot', `${pc} g de protéines`, auj.prot, pc, 'g', 30, 'Plein effet sur la construction musculaire vers 1,6 g/kg.', minuit));
   const dernierePesee = M.pesees.length ? M.pesees[M.pesees.length - 1].t : 0;
@@ -241,9 +261,12 @@ function generer() {
   // Semaine
   const joursProt = [...Array(7)].map((_, i) => M.journal[jour(lundi(now) + i * J)]).filter(j => j && j.prot >= pc).length;
   const Semaine = [q('seances', `${parSem} séances`, nsem, parSem, 'séances', 150, 'Le rythme que tu t\'es fixé au bilan d\'éveil.', finSem)];
-  GRANDS.map(z => [z, sem[z] || 0]).sort((a, b) => a[1] - b[1]).slice(0, 2).forEach(([z, v]) => Semaine.push(q('vol_' + z, `${cibleSeries} séries de ${z}`, v, cibleSeries, 'séries', 80, 'Environ 10 séries par semaine et par muscle pour progresser.', finSem)));
+  if (!M.queteSem || M.queteSem.lundi !== lundi(now)) { M.queteSem = { lundi: lundi(now), zones: GRANDS.map(z => [z, sem[z] || 0]).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([z]) => z) }; sauver(); }
+  const semCourante = seriesDepuis(lundi(now));
+  M.queteSem.zones.forEach(z => Semaine.push(q('vol_' + z, `${cibleSeries} séries de ${nomZ(z)}`, semCourante[z] || 0, cibleSeries, 'séries', 80, 'Environ 10 séries par semaine et par muscle pour progresser.', finSem)));
   Semaine.push(q('prot7', '4 jours à ta cible de protéines', joursProt, 4, 'jours', 80, 'Les gains de muscle en dépendent.', finSem));
-  if (obj === 2) Semaine.push(q('cardio', '150 min d\'activité modérée', 0, 150, 'min', 100, 'Recommandation de l\'OMS (150 à 300 min).', finSem));
+  const minCourse = Math.round((Q.S.courses || []).filter(c => c.debut >= lundi(now)).reduce((a, c) => a + (+c.duree || 0), 0) / 60);
+  if (obj === 2 || minCourse > 0) Semaine.push(q('cardio', '150 min d\'activité modérée', minCourse, 150, 'min', 100, 'Recommandation de l\'OMS (150 à 300 min par semaine).', finSem));
   // Mois : bilan du corps + objectif réaliste
   const ms = M.mensurations.filter(m => m.t >= new Date(dm.getFullYear(), dm.getMonth(), 1).getTime()).length;
   const Mois = [q('bilan', 'Bilan du corps : pesée + mensurations', ms ? 1 : 0, 1, 'bilan', 200, 'Le seul vrai contrôle de ce que l\'app estime.', finMois)];
