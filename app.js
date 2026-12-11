@@ -39,6 +39,7 @@ const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const APPV='2026-12-11 · intro + accueil';
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
@@ -406,7 +407,8 @@ function vAme(){
  <iframe id="crea" class="crea" src="createur.html" title="Créateur d'âme"></iframe>
  <h2>Données</h2><div class="small">Tes séances restent sur cet appareil (${S.seances.length} séance${S.seances.length>1?'s':''}, ${S.modeles.length} modèle${S.modeles.length>1?'s':''}). Les comptes et la sauvegarde en ligne arrivent avec le serveur.</div>
  <button class="btn ghost w" id="exp" style="margin-top:10px">Copier une sauvegarde de mes données</button>
- <button class="btn ghost w" id="intro" style="margin-top:10px">Revoir l'intro et refaire le bilan d'éveil</button>`;
+ <button class="btn ghost w" id="intro" style="margin-top:10px">Revoir l'intro et refaire le bilan d'éveil</button>
+ <div class="small" style="margin-top:14px;text-align:center;opacity:.7">Version ${APPV}</div>`;
  $('#intro').onclick=()=>onboarding();
  $('#exp').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({profil:S.profil,modeles:S.modeles,seances:S.seances}));toast('Sauvegarde copiée')}catch(e){toast('Copie refusée par le navigateur')}}}
 function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k.replace(/^(garcon|fille)_/,'');
@@ -526,7 +528,7 @@ async function boot(){try{await store.open();
  S.seances=S.seances.filter(s=>s&&s.items);
  if(S.profil.eq)ui.eq=S.profil.eq.slice();
  if(S.active){screen='run';tab='train';wakeOn()}
- render();labels(S.profil.corps);if(!S.profil.onboard&&!S.active)onboarding()}catch(err){console.error(err);const m=document.getElementById('bootmsg');if(m)m.textContent='Impossible de charger les données. Vérifie ta connexion puis recharge la page.'}}
-if('serviceWorker'in navigator){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('.over'))location.reload()})}catch(e){}}
+ render();labels(S.profil.corps);if(!S.profil.onboard)onboarding()}catch(err){console.error(err);const m=document.getElementById('bootmsg');if(m)m.textContent='Impossible de charger les données. Vérifie ta connexion puis recharge la page.'}}
+if('serviceWorker'in navigator){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>{try{r.update()}catch(e){}};up();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()})}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('.over'))location.reload()})}catch(e){}}
 boot();
 }
