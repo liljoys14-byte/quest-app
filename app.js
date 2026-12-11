@@ -34,12 +34,12 @@ const store=(()=>{let db=null;const mem={};
 
 /* ---------- état ---------- */
 let EX=[],EXI={},BODIES={};
-const S={profil:{corps:'garcon_A_pose'},modeles:[],seances:[],active:null,plan:{nom:'',items:[],modeleId:null}};
+const S={profil:{corps:'garcon_A_pose'},modeles:[],seances:[],courses:[],courseActive:null,active:null,plan:{nom:'',items:[],modeleId:null}};
 const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)=>(L[e]||[]).forEach(f=>{try{f(d)}catch(err){console.error(err)}})}})();
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-11 · intro + accueil';
+const APPV='2026-12-11 · accueil central + course';
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
@@ -106,7 +106,7 @@ function eqLabel(e){return e.equip||'—'}
 /* ---------- rendu général ---------- */
 function go(s,t){if(t)tab=t;screen=s;render();window.scrollTo(0,0)}
 function render(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));clearInterval(render.tick);
- document.body.classList.toggle('acc',tab==='accueil');if(tab==='accueil')return vAccueil();if(tab==='course')return vCourse();if(tab==='quete')return vQuete();if(tab==='ame')return vAme();
+ document.body.classList.toggle('acc',tab==='accueil');if(tab!=='course'&&CR.run&&!CR.run.demo){}else if(tab!=='course'&&CR.run&&CR.run.demo){gpsStop();CR.run=null;wakeOff()}if(tab==='accueil')return vAccueil();if(tab==='course')return vCourse();if(tab==='quete')return vQuete();if(tab==='ame')return vAme();
  ({home:vHome,build:vBuild,plan:vPlan,run:vRun,resume:vResume,hist:vHist}[screen]||vHome)()}
 document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;if(tab==='train'&&S.active)screen='run';else if(tab==='train'&&!['build','plan','hist'].includes(screen))screen='home';render();window.scrollTo(0,0)};
 function topbar(){const{n,p}=niveau();return`<div class="top"><div class="brand">QUEST <span>·</span></div><div class="lvl" title="Niveau"><b>${n}</b><div><div>Niveau ${n}</div><div class="bar"><i style="width:${Math.round(p*100)}%"></i></div></div></div></div>`}
@@ -417,7 +417,6 @@ function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{},f=$('#crea');if(!f||e.source!==f.contentWindow)return;
  if(d.type==='quest-ready')f.contentWindow.postMessage({type:'quest-init',ame:ameInit()},location.origin);
  if(d.type==='quest-ame'&&BODIES[d.corps]){S.profil.corps=d.corps;S.profil.ame=d.ame;save('profil');labels(d.corps);hooks.emit('ame:changee',{corps:d.corps,ame:d.ame});toast('Âme enregistrée : '+BODIES[d.corps].nom)}});
-function vCourse(){app.innerHTML=topbar()+`<h1>Course</h1><div class="card" style="margin-top:12px"><h3>Bientôt dans l'app</h3><p class="small" style="margin-top:6px">La course sur carte Google en perspective, avec ton âme qui suit ton trajet GPS, est prototypée dans la maquette. Elle sera branchée ici à l'étape 4.4 (il faut le compte Google Cloud).</p></div>`}
 function vQuete(){const z=semaine(),low=ORDER.filter(m=>(z[m]||0)<10).slice(0,3);
  app.innerHTML=topbar()+`<h1>Quête</h1><div class="card" style="margin-top:12px"><h3>Les quêtes arrivent</h3><p class="small" style="margin-top:6px">Le générateur de quêtes du jour, de la semaine et du mois est en conception. Il lira tes séances enregistrées ici.</p></div>
  <div class="card"><h3>En attendant, cette semaine</h3><p class="small" style="margin-top:6px">${low.length?'Muscles encore sous 10 séries : '+low.map(m=>ZL[m]).join(', ')+'.':'Tous tes muscles ont au moins 10 séries cette semaine.'}</p></div>`}
@@ -439,53 +438,48 @@ function seanceProposee(p){const zones=[['pectoraux','dos','epaules'],['quadrice
   .sort((a,b)=>(b.tier||0)-(a.tier||0));const e=L[0];if(!e)return null;pris.add(e.id);const d=defaults(e);d.sets=d.sets.map(s=>({...s,reps:deb?8:10}));return d}).filter(Boolean);
  return{nom:'Quête d\'éveil · '+['Force haut du corps','Corps entier','Jambes et gainage','Corps entier'][p.rep[0]||0],items}}
 function onboarding(){const ob=document.createElement('div');ob.id='ob';document.body.appendChild(ob);document.body.classList.add('obon');
+ // un seul fond pour tout le premier lancement : le reflet, puis la vidéo qui se fige sur l'âme ; tout le reste se pose dessus
+ ob.innerHTML=`<div class="obs"><div id="obbg"></div><div id="obfg"></div></div>`;const bg=ob.querySelector('#obbg'),fg=ob.querySelector('#obfg');
  const P={sexe:S.profil.corps.startsWith('fille')?'fille':'garcon',rep:[],age:28,poids:75,taille:175,ville:S.profil.ville||''};
- const fin=()=>{ob.remove();document.body.classList.remove('obon');tab='accueil';screen='home';render();labels(S.profil.corps)};
- function reflet(){ob.innerHTML=`<div class="obs rf" id="rf"><div class="rfbg" style="background-image:url(intro/reflet.jpg)"></div><div class="htw"></div><div class="vign"></div>
-  <div class="rfr"></div><div class="rfr" style="animation-delay:1.3s"></div><div class="rfdot"></div>
+ const fin=()=>{tab='accueil';screen='home';document.body.classList.remove('obon');render();labels(S.profil.corps);ob.classList.add('out');setTimeout(()=>ob.remove(),950)};
+ function reflet(){bg.className='';bg.innerHTML=`<div class="rfbg" style="background-image:url(intro/reflet.jpg)"></div><div class="htw"></div><div class="vign"></div>`;
+  fg.innerHTML=`<div class="rf" id="rf" style="position:absolute;inset:0"><div class="rfr"></div><div class="rfr" style="animation-delay:1.3s"></div><div class="rfdot"></div>
   <div class="rft"><p class="t1">C'est toi.</p><p class="t2">TOUCHE TON REFLET</p></div></div>`;
-  ob.querySelector('#rf').onclick=()=>{unlockAudio();naissance()}}
- function naissance(){ob.innerHTML=`<div class="obs"><video class="vid" id="vd" src="intro/naissance.mp4" poster="intro/reflet.jpg" autoplay muted playsinline></video>
-  <div class="bsh" id="bsh"></div><div class="bbox" id="bbox"><p class="kick">TON ÂME</p><h1 class="ttl glow">A PRIS FORME</h1><p class="sub2">Elle vient de toi. Donne-lui ton visage.</p><button class="cut cta" id="fac">FAÇONNER MON ÂME ›</button></div></div>`;
-  const v=ob.querySelector('#vd'),show=()=>{ob.querySelector('#bsh').classList.add('in');ob.querySelector('#bbox').classList.add('in')};
-  const t=setTimeout(show,9600);v.addEventListener('ended',show);v.addEventListener('error',()=>{clearTimeout(t);show()});v.play&&v.play().catch(()=>{});
-  ob.querySelector('#fac').onclick=()=>{clearTimeout(t);cust()}}
- function cust(){ob.innerHTML=`<div class="obs"><div class="cbg" style="background-image:url(intro/naissance.jpg)"></div><div class="htw"></div><div class="haura"></div>
-  <div class="ctop"><p class="kick">PERSONNALISATION</p><h1 class="ttl">FAÇONNE TON ÂME</h1></div>
-  <div class="csoul"><img class="hsoul" id="sg" src="intro/ame_g_3q.webp" alt="Âme garçon"><img class="hsoul" id="sf" src="intro/ame_f.webp" alt="Âme fille"></div>
-  <div class="cpan"><div class="ctabs">${['ÂME','CORPS','CHEVEUX','YEUX','STYLE','TENUE'].map((n,i)=>`<span class="${i?'':'on'}">${n}</span>`).join('')}</div>
+  fg.querySelector('#rf').onclick=()=>{unlockAudio();naissance()}}
+ function naissance(){bg.innerHTML=`<video class="vid" id="vd" src="intro/naissance.mp4" poster="intro/reflet.jpg" autoplay muted playsinline preload="auto"></video><div class="htw"></div>`;
+  fg.innerHTML=`<div class="bsh" id="bsh"></div><div class="bbox" id="bbox"><p class="kick">TON ÂME</p><h1 class="ttl glow">A PRIS FORME</h1><p class="sub2">Elle vient de toi. Elle te ressemble.</p>
   <p class="cq">Ton âme est-elle une fille ou un garçon ?</p><div class="crow"><button class="cut sx" data-sx="garcon">Garçon</button><button class="cut sx" data-sx="fille">Fille</button></div>
-  <p class="cnote">Ton corps sera calculé au bilan, puis réglable dans « Mon âme ». Cheveux, yeux, style et tenues : à venir.</p>
-  <button class="cut cta hshine" id="evl">ÉVEILLER MON ÂME ›</button></div></div>`;
-  const upd=()=>{ob.querySelectorAll('.sx').forEach(b=>b.classList.toggle('on',b.dataset.sx===P.sexe));ob.querySelector('#sg').style.opacity=P.sexe==='garcon'?1:0;ob.querySelector('#sf').style.opacity=P.sexe==='fille'?1:0};
-  ob.querySelectorAll('.sx').forEach(b=>b.onclick=()=>{P.sexe=b.dataset.sx;upd()});upd();
-  ob.querySelector('#evl').onclick=()=>bilan(0)}
- function sysWin(step,inner){return`<div class="obs"><div class="cbg hbg" style="background-image:url(intro/ciel.jpg);filter:brightness(.55)"></div><div class="htw"></div>
-  <img class="hsoul bsoul" src="intro/${P.sexe==='fille'?'ame_f':'ame_g_3q'}.webp" alt=""><div class="bgr"></div>
+  <button class="cut cta hshine" id="evl" style="margin-top:6px">ÉVEILLER MON ÂME ›</button></div>`;
+  const v=bg.querySelector('#vd');let shown=false;const show=()=>{if(shown)return;shown=true;v.classList.add('fz');fg.querySelector('#bsh').classList.add('in');fg.querySelector('#bbox').classList.add('in')};
+  const t=setTimeout(show,10400);v.addEventListener('ended',()=>{clearTimeout(t);show()});v.addEventListener('error',()=>{clearTimeout(t);show()});v.play&&v.play().catch(()=>{});
+  const upd=()=>fg.querySelectorAll('.sx').forEach(b=>b.classList.toggle('on',b.dataset.sx===P.sexe));
+  fg.querySelectorAll('.sx').forEach(b=>b.onclick=()=>{P.sexe=b.dataset.sx;upd()});upd();
+  fg.querySelector('#evl').onclick=()=>{clearTimeout(t);if(!v.ended){try{v.pause()}catch(e){}}v.classList.add('fz');bilan(0)}}
+ function sysWin(step,inner){bg.classList.add("dim");return`
   <div class="hwin sys"><div class="shd"><span>[!] SYSTÈME</span><span>${step<8?'ÉTAPE '+(step+1)+' / 8':'COMPLET'}</span></div>
-  <div class="sbar">${[0,1,2,3,4,5,6,7].map(i=>`<i class="${i<step?'d':i===step?'c':''}"></i>`).join('')}</div>${inner}</div></div>`}
- function bilan(n){if(n<6){const[q,a]=QS[n];ob.innerHTML=sysWin(n,`<p class="sk">BILAN D'ÉVEIL</p><h2 class="sh2">${esc(q)}</h2><div class="sans">${a.map((t,i)=>`<button class="bans" data-i="${i}" style="animation-delay:${.15+i*.08}s"><b>▸</b>${esc(t)}</button>`).join('')}</div>${n?'<button class="sback" id="bk">‹ Question précédente</button>':''}`);
-   ob.querySelectorAll('.bans').forEach(b=>b.onclick=()=>{P.rep[n]=+b.dataset.i;bilan(n+1)});const bk=ob.querySelector('#bk');if(bk)bk.onclick=()=>bilan(n-1);return}
+  <div class="sbar">${[0,1,2,3,4,5,6,7].map(i=>`<i class="${i<step?'d':i===step?'c':''}"></i>`).join('')}</div>${inner}</div>`}
+ function bilan(n){if(n<6){const[q,a]=QS[n];fg.innerHTML=sysWin(n,`<p class="sk">BILAN D'ÉVEIL</p><h2 class="sh2">${esc(q)}</h2><div class="sans">${a.map((t,i)=>`<button class="bans" data-i="${i}" style="animation-delay:${.15+i*.08}s"><b>▸</b>${esc(t)}</button>`).join('')}</div>${n?'<button class="sback" id="bk">‹ Question précédente</button>':''}`);
+   fg.querySelectorAll('.bans').forEach(b=>b.onclick=()=>{P.rep[n]=+b.dataset.i;bilan(n+1)});const bk=fg.querySelector('#bk');if(bk)bk.onclick=()=>bilan(n-1);return}
   if(n===6){const F=[['Âge','age',' ans',1,10,99],['Poids','poids',' kg',1,30,250],['Taille','taille',' cm',1,120,230]];
-   ob.innerHTML=sysWin(6,`<p class="sk">CALIBRAGE DU CORPS</p><h2 class="sh2">Tes mesures réelles</h2><p class="sp">Elles servent à choisir ton corps de départ, tes besoins en protéines et, plus tard, ta force relative et ton classement.</p>
+   fg.innerHTML=sysWin(6,`<p class="sk">CALIBRAGE DU CORPS</p><h2 class="sh2">Tes mesures réelles</h2><p class="sp">Elles servent à choisir ton corps de départ, tes besoins en protéines et, plus tard, ta force relative et ton classement.</p>
    ${F.map(([l,k,u])=>`<div class="bln"><span>${l}</span><span class="stp"><button class="bst" data-k="${k}" data-d="-1" aria-label="Moins">−</button><input class="bnum" inputmode="numeric" data-k="${k}" value="${P[k]}" aria-label="${l}"><small>${u.trim()}</small><button class="bst" data-k="${k}" data-d="1" aria-label="Plus">+</button></span></div>`).join('')}
    <div class="bln"><span>Ville</span><input class="bcity" id="city" value="${esc(P.ville)}" placeholder="ex. Bruxelles" aria-label="Ville"></div>
    <button class="cut cta blue hshine" id="ana">LANCER L'ANALYSE ›</button><button class="sback" id="bk">‹ Question précédente</button>`);
    const lim=k=>F.find(f=>f[1]===k);
-   ob.querySelectorAll('.bst').forEach(b=>{let rep=null;const step=()=>{const[, k,, , mn,mx]=lim(b.dataset.k);P[k]=Math.max(mn,Math.min(mx,P[k]+ +b.dataset.d));ob.querySelector(`.bnum[data-k="${k}"]`).value=P[k]};
+   fg.querySelectorAll('.bst').forEach(b=>{let rep=null;const step=()=>{const[, k,, , mn,mx]=lim(b.dataset.k);P[k]=Math.max(mn,Math.min(mx,P[k]+ +b.dataset.d));fg.querySelector(`.bnum[data-k="${k}"]`).value=P[k]};
     b.onpointerdown=()=>{step();rep=setTimeout(function r(){step();rep=setTimeout(r,70)},400)};['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(rep)))});
-   ob.querySelectorAll('.bnum').forEach(i=>i.onchange=()=>{const[, k,, , mn,mx]=lim(i.dataset.k);const v=parseInt(i.value,10);P[k]=isNaN(v)?P[k]:Math.max(mn,Math.min(mx,v));i.value=P[k]});
-   ob.querySelector('#city').oninput=e=>P.ville=e.target.value.trim();
-   ob.querySelector('#bk').onclick=()=>bilan(5);ob.querySelector('#ana').onclick=()=>bilan(7);return}
+   fg.querySelectorAll('.bnum').forEach(i=>i.onchange=()=>{const[, k,, , mn,mx]=lim(i.dataset.k);const v=parseInt(i.value,10);P[k]=isNaN(v)?P[k]:Math.max(mn,Math.min(mx,v));i.value=P[k]});
+   fg.querySelector('#city').oninput=e=>P.ville=e.target.value.trim();
+   fg.querySelector('#bk').onclick=()=>bilan(5);fg.querySelector('#ana').onclick=()=>bilan(7);return}
   const imc=P.poids/((P.taille/100)**2),c=cranIMC(imc),corps=P.sexe+'_'+CRAN[P.sexe][c],prot=Math.round(P.poids*1.6/5)*5,R=P.rep;
   const lignes=[['Objectif',QS[0][1][R[0]]],['Échéance',['3 mois','6 mois','1 an','Sans limite'][R[1]]],['Rythme',['2 séances de 40 min','3 séances de 50 min','4 séances de 60 min'][R[2]]],
    ['Niveau',['Débutant','Reprise en douceur','Confirmé'][R[3]]],['Matériel',['Poids du corps','Haltères','Salle de sport'][R[5]]],
    ['Corps de départ',(BODIES[corps]?BODIES[corps].nom:'—')+' · IMC '+imc.toFixed(1).replace('.',',')],['Protéines / jour',prot+' g (1,6 g/kg)'],['Classement',(P.ville||'Ta ville')+' · arrive avec les comptes']];
   const sp=seanceProposee(P);
-  ob.innerHTML=sysWin(8,`<p class="sk ok">ANALYSE TERMINÉE</p><h2 class="sh2">Ton plan d'éveil</h2>${lignes.map(([a,b],i)=>`<div class="bln res" style="animation-delay:${.1+i*.15}s"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}
+  fg.innerHTML=sysWin(8,`<p class="sk ok">ANALYSE TERMINÉE</p><h2 class="sh2">Ton plan d'éveil</h2>${lignes.map(([a,b],i)=>`<div class="bln res" style="animation-delay:${.1+i*.15}s"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}
    <div class="bq bln" style="animation-delay:1.4s"><p class="sk ok">[!] PREMIÈRE QUÊTE</p><b>Terminer ta première séance</b><small>${esc(sp.items.map(it=>EXI[it.ex].nom).join(' · '))}<br>+60 XP · se termine à minuit</small></div>
    <button class="cut cta hshine bln" id="acc" style="animation-delay:1.7s">ACCEPTER LA QUÊTE ›</button>`);
-  ob.querySelector('#acc').onclick=()=>{const sexePrec=S.profil.corps.split('_')[0];
+  fg.querySelector('#acc').onclick=()=>{const sexePrec=S.profil.corps.split('_')[0];
    Object.assign(S.profil,{onboard:Date.now(),sexe:P.sexe,age:P.age,poids:P.poids,taille:P.taille,ville:P.ville,bilan:{rep:R.slice(),imc:+imc.toFixed(1),prot,seancesSemaine:[2,3,4][R[2]]}});
    if(BODIES[corps]){S.profil.corps=corps;S.profil.ame={s:P.sexe==='fille'?'f':'g',cran:c,morph:null,h:0,v:{}}}
    S.profil.eq=[['aucun'],['aucun','halt'],[]][R[5]];ui.eq=S.profil.eq.slice();
@@ -498,6 +492,7 @@ hooks.on('seance:terminee',se=>{const q=S.profil.quete;if(!q||q.faite||Date.now(
 /* ---------- ACCUEIL : l'âme au centre + la fenêtre Système (maquettes A et B) ---------- */
 function decompte(t){const s=Math.max(0,Math.round((t-Date.now())/1000));return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function lundi(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+const ICO={"train": "<path d=\"M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12\"/>", "course": "<circle cx=\"14\" cy=\"4\" r=\"2\"/><path d=\"M8 21l3-6 3 2v4M7 12l3-4 4 1 3 3 3-1\"/>", "hist": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "quete": "<path d=\"M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z\"/>", "ame": "<circle cx=\"12\" cy=\"6\" r=\"3\"/><path d=\"M5 21c1-5 3.5-8 7-8s6 3 7 8\"/>", "mus": "<path d=\"M7 14c-2-1-3-4-1-6 1.5-1.5 4-1 5 1l2 3c1 1.5 3 2 5 1\"/><path d=\"M5 18c4 2 10 2 14-2\"/>"};
 function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S.profil.bilan&&S.profil.bilan.seancesSemaine)||3;
  const ns=S.seances.filter(s=>s.debut>=lundi()).length,jours=new Set(S.seances.map(s=>day(s.debut))),serie=(()=>{let c=0,d=new Date();d.setHours(0,0,0,0);if(!jours.has(day(d.getTime())))d.setDate(d.getDate()-1);while(jours.has(day(d.getTime()))){c++;d.setDate(d.getDate()-1)}return c})();
  const qtab=ui.qtab||'Jour',QJ=[];
@@ -505,25 +500,123 @@ function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S
  const Lq={Jour:QJ,Semaine:[['Séances cette semaine',Math.min(ns,obj)+' / '+obj,Math.min(100,ns/obj*100)]],Mois:[]};
  const rows=(Lq[qtab]||[]).map(([a,b,w])=>`<div class="hq"><div class="hql"><span class="${w>=100?'done':''}">${esc(a)}</span><b class="${w>=100?'ok':''}">${b}</b></div><div class="hqb"><i style="width:${Math.round(w)}%"></i></div></div>`).join('')||`<div class="hq"><span class="hqn">Les quêtes du mois arrivent avec le moteur des quêtes.</span></div>`;
  const fin={Jour:q&&Date.now()<=q.fin?q.fin:minuit(),Semaine:lundi()+7*864e5,Mois:new Date(new Date().getFullYear(),new Date().getMonth()+1,1).getTime()}[qtab];
- app.innerHTML=`<div class="home2"><div class="hbg2 hbg" style="background-image:url(intro/ciel.jpg)"></div><div class="htw"></div><div class="haura2"></div><div class="hring2"></div>
- <div class="hsoul2"><img class="hsoul" src="img/${BODIES[k].front}" alt="Ton âme"></div><div class="htopg"></div>
+ const IC=(id,svg,lbl)=>`<button class="hic" data-hub="${id}"><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></i>${lbl}</button>`;
+ app.innerHTML=`<div class="home2"><div class="hbg2 hbg" style="background-image:url(intro/ciel.jpg)"></div><div class="htw"></div><div class="haura2 c"></div><div class="hring2 c"></div>
+ <div class="hsoul2 c" id="hsoul" role="button" aria-label="Mon âme"><img class="hsoul" src="img/${BODIES[k].front}" alt="Ton âme"></div><div class="htopg"></div>
  <div class="hbar"><div class="hav" style="background-image:url(img/${BODIES[k].front})"></div><div class="grow"><b>NIVEAU ${n}</b><div class="xpb"><i style="width:${Math.round(p*100)}%"></i></div><small>${xpTotal()} XP</small></div><span class="pill">🔥 ${serie} j</span></div>
- <div class="hwin hq2"><div class="hqh"><span>[!] QUÊTES</span><span id="hqt">${decompte(fin)}</span></div>
+ <div class="hwin hq2 w"><div class="hqh"><span>[!] QUÊTES</span><span id="hqt">${decompte(fin)}</span></div>
  <div class="hqtabs">${['Jour','Semaine','Mois'].map(t=>`<button data-qt="${t}" class="${t===qtab?'on':''}">${t.toUpperCase()}</button>`).join('')}</div>${rows}
  <div class="hqr">${qtab==='Jour'&&q&&!q.faite&&Date.now()<=q.fin?'+'+q.xp+' XP · quête d\'éveil':'Le moteur des quêtes arrive (priorité 2).'}</div></div>
- <div class="hbot"></div><div class="hcta">${q&&!q.faite&&Date.now()<=q.fin&&q.seance&&q.seance.items.length?`<button class="cut cta hshine" id="qgo"><small>QUÊTE D'ÉVEIL · ${q.seance.items.length} EXERCICES · +${q.xp} XP</small><b>LANCER LA SÉANCE ›</b></button>`:`<button class="cut cta hshine" id="tgo"><small>ENTRAÎNEMENT</small><b>NOUVELLE SÉANCE ›</b></button>`}
- <div class="crow"><button class="cut sec" id="cgo">🏃 COURIR</button><button class="cut sec" id="ago">✦ MON ÂME</button></div></div></div>`;
+ <div class="hnav l">${IC('train',ICO.train,'Séance')}${IC('course',ICO.course,'Courir')}${IC('hist',ICO.hist,'Historique')}</div>
+ <div class="hnav r">${IC('quete',ICO.quete,'Quêtes')}${IC('ame',ICO.ame,'Mon âme')}${IC('mus',ICO.mus,'Muscles')}</div>
+ <div class="hbot"></div><div class="hcta c">${q&&!q.faite&&Date.now()<=q.fin&&q.seance&&q.seance.items.length?`<button class="cut cta hshine" id="qgo"><small>QUÊTE D'ÉVEIL · ${q.seance.items.length} EXERCICES · +${q.xp} XP</small><b>LANCER LA SÉANCE ›</b></button>`:`<button class="cut cta hshine" id="tgo"><small>ENTRAÎNEMENT</small><b>NOUVELLE SÉANCE ›</b></button>`}</div></div>`;
+ app.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{const h=b.dataset.hub;
+  if(h==='train')go(S.active?'run':'home','train');else if(h==='hist')go('hist','train');
+  else if(h==='mus'){if(S.active)go('run','train');else{S.plan=S.plan&&S.plan.items?S.plan:{nom:'',items:[],modeleId:null};ui.sel=ui.sel||[];go('build','train')}}
+  else go('home',h)});
+ $('#hsoul').onclick=()=>go('home','ame');
  app.querySelectorAll('[data-qt]').forEach(b=>b.onclick=()=>{ui.qtab=b.dataset.qt;vAccueil()});
  render.tick=setInterval(()=>{const e=$('#hqt');if(e)e.textContent=decompte(fin)},1000);
  const qg=$('#qgo');if(qg)qg.onclick=()=>{S.plan={nom:q.seance.nom,items:JSON.parse(JSON.stringify(q.seance.items)),modeleId:null};save('plan');go('plan','train')};
- const tg=$('#tgo');if(tg)tg.onclick=()=>{S.plan={nom:'',items:[],modeleId:null};save('plan');ui.sel=[];ui.autre=null;go('build','train')};
- $('#cgo').onclick=()=>go('home','course');$('#ago').onclick=()=>go('home','ame')}
+ const tg=$('#tgo');if(tg)tg.onclick=()=>{S.plan={nom:'',items:[],modeleId:null};save('plan');ui.sel=[];ui.autre=null;go('build','train')}}
 
+/* ---------- COURSE : GPS écran allumé, vue en perspective avec le coureur en 8 directions (repris de la maquette V1) ----------
+   La carte Google réelle viendra avec la clé Google Cloud (feuille de route 4.4). En attendant, le sol est une grille
+   en perspective qui tourne avec ta direction, et ton vrai trajet GPS y est tracé. */
+const CR={run:null,watch:null,raf:0,demo:null,rot:0};
+const R_T=6371000,rad=Math.PI/180;
+function hav(a,b){const dl=(b[0]-a[0])*rad,dn=(b[1]-a[1])*rad,x=Math.sin(dl/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dn/2)**2;return 2*R_T*Math.asin(Math.min(1,Math.sqrt(x)))}
+function loc(o,p){return[(p[1]-o[1])*rad*R_T*Math.cos(o[0]*rad),(p[0]-o[0])*rad*R_T]}
+function allure(sec,m){if(m<20)return'—';const s=sec/(m/1000);return Math.floor(s/60)+"'"+String(Math.round(s%60)).padStart(2,'0')+'"'}
+function km(m){return(m/1000).toFixed(2).replace('.',',')}
+function elapsed(r,now=Date.now()){return(r.acc+(r.pause?0:now-r.t0))/1000*(r.demo?4:1)}
+function newRun(demo){return{id:uid(),debut:Date.now(),t0:Date.now(),acc:0,pause:false,pts:[],dist:0,splits:[],demo:!!demo,head:0}}
+function onPos(p){const r=CR.run;if(!r||r.pause)return;const c=p.coords,pt=[c.latitude,c.longitude,p.timestamp||Date.now(),c.accuracy||0];
+ r.last=pt;if(pt[3]>35)return dessinerHud();
+ const L=r.pts[r.pts.length-1];
+ if(L){const d=hav(L,pt),dt=(pt[2]-L[2])/1000;if(d<2)return dessinerHud();if(!r.demo&&dt>0&&d/dt>12)return;
+  const before=r.dist;r.dist+=d;const [x,y]=loc(L,pt);r.head=Math.atan2(x,y);
+  const kmPass=Math.floor(r.dist/1000);if(kmPass>Math.floor(before/1000)){r.splits.push(elapsed(r))}}
+ r.pts.push(pt);if(!r.demo&&r.pts.length%5===0){S.courseActive=r;save('courseActive')}dessinerHud()}
+function gpsStart(){if(CR.watch!=null||CR.run.demo)return;if(!('geolocation'in navigator)){toast('GPS indisponible sur cet appareil');return}
+ CR.watch=navigator.geolocation.watchPosition(onPos,e=>{const h=$('#gps');if(h)h.textContent=e.code===1?'GPS refusé : autorise la localisation pour Quest':'Signal GPS perdu, je cherche…'},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
+function gpsStop(){if(CR.watch!=null){try{navigator.geolocation.clearWatch(CR.watch)}catch(e){}CR.watch=null}clearInterval(CR.demo);CR.demo=null;cancelAnimationFrame(CR.raf)}
+// démo : un parcours simulé autour d'un point fixe (accéléré ×4), jamais enregistré
+function demoStart(){const o=[50.8466,4.3528];let a=0,t=Date.now(),d=0,x=0,y=0;const seg=[[0,180],[90,120],[0,140],[-90,200],[180,90],[-90,60],[0,260]];let si=0,left=seg[0][1];
+ CR.demo=setInterval(()=>{const v=3.1*4;let step=v;while(step>0){const s=Math.min(step,left);const ang=seg[si][0]*rad;x+=Math.sin(ang)*s;y+=Math.cos(ang)*s;step-=s;left-=s;if(left<=0){si=(si+1)%seg.length;left=seg[si][1]}}
+  t+=1000;onPos({coords:{latitude:o[0]+y/(R_T*rad),longitude:o[1]+x/(R_T*rad*Math.cos(o[0]*rad)),accuracy:5},timestamp:t})},1000)}
+function vCourse(){if(S.courseActive&&!CR.run){CR.run=S.courseActive}
+ if(CR.run)return vCourseRun();
+ const L=(S.courses||[]).slice().reverse();
+ app.innerHTML=topbar()+`<h1>Course</h1><div class="sub">Ton âme court sur ton vrai trajet GPS. Garde l'écran allumé : une app web ne suit pas le GPS écran éteint.</div>
+ <div class="crs-hero"><div class="crs-sp" style="background-position:0 0"></div></div>
+ <button class="btn p w" id="cgo" style="margin-top:14px">▶ Démarrer une course</button>
+ <button class="btn ghost w" id="cdemo" style="margin-top:10px">Voir une course simulée (démo, non enregistrée)</button>
+ <h2>Mes courses</h2>${L.length?L.map(c=>`<button class="hist" data-c="${c.id}"><div class="grow"><b>${km(c.dist)} km · ${fmtT(c.duree)}</b><div class="small">${new Date(c.debut).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} · ${allure(c.duree,c.dist)} /km</div></div><span class="xp">+${c.xp} XP</span></button>`).join(''):'<div class="empty">Aucune course pour l\'instant.</div>'}
+ <div class="note">La vraie carte Google (rues, parcs) arrivera avec la clé Google Cloud. Ton trajet, ta distance et ton allure sont déjà réels.</div>`;
+ $('#cgo').onclick=()=>{unlockAudio();CR.run=newRun(false);S.courseActive=CR.run;save('courseActive');wakeOn();vCourseRun()};
+ $('#cdemo').onclick=()=>{CR.run=newRun(true);wakeOn();vCourseRun()};
+ app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>vCourseFin(S.courses.find(c=>c.id===b.dataset.c)))}
+function vCourseRun(){const r=CR.run;document.body.classList.add('acc');
+ app.innerHTML=`<div class="crun"><canvas id="cv"></canvas><div class="cdrag" id="cdrag" aria-label="Glisse le doigt pour tourner la vue"></div>
+ <div class="chud"><div class="cut2 cbox big"><span>DISTANCE${r.demo?' · DÉMO':''}</span><b class="ttl" id="cd">0,00<small> KM</small></b></div><div class="cut2 cbox"><span>DURÉE</span><b class="ttl" id="ct">0:00</b><small id="cp">— /km</small></div></div>
+ <div class="cgps" id="gps">${r.demo?'Parcours simulé':'Recherche du signal GPS…'}</div><div class="ccam" id="ccam">GLISSE POUR TOURNER · DE DOS</div>
+ <div class="cbtm"><p>L'écran reste allumé pendant la course.</p><div class="crow"><button class="cut sec" id="cpause">${r.pause?'REPRENDRE':'PAUSE'}</button><button class="cut cta" id="cend" style="flex:1.4;text-align:center">TERMINER</button></div></div></div>`;
+ const cv=$('#cv'),ctx=cv.getContext('2d'),sp=new Image();sp.src='img/course_sprite.webp';
+ const fit=()=>{const b=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=b.width*d;cv.height=b.height*d;ctx.setTransform(d,0,0,d,0,0)};fit();const ro=new ResizeObserver(fit);ro.observe(cv);
+ let drag=null;const dg=$('#cdrag');dg.onpointerdown=e=>{drag={x:e.clientX,r:CR.rot};try{dg.setPointerCapture(e.pointerId)}catch(_){}};dg.onpointermove=e=>{if(drag)CR.rot=drag.r+(e.clientX-drag.x)*.6};dg.onpointerup=dg.onpointercancel=()=>drag=null;
+ const LBL=['DE DOS','TROIS-QUARTS DOS','PROFIL','TROIS-QUARTS FACE','DE FACE','TROIS-QUARTS FACE','PROFIL','TROIS-QUARTS DOS'],ROWS=[0,1,2,3,4,3,2,1];let lastCam=-1,head=r.head||0;
+ const frame=now=>{if(!document.body.contains(cv)){ro.disconnect();return}
+  const W=cv.clientWidth,H=cv.clientHeight;head+=((r.head||0)-head+Math.PI*3)%(Math.PI*2)-Math.PI;head=head*0.9+(r.head||0)*0.1;
+  const a=head+CR.rot*rad,ca=Math.cos(a),sa=Math.sin(a),o=r.pts[0],P=r.pts.length?loc(o,r.pts[r.pts.length-1]):[0,0];
+  const hz=H*.18,f=W*1.05,CH=9,B=14,sy0=hz+f*CH/B; // horizon, focale, hauteur caméra, recul
+  const proj=(wx,wy)=>{const dx=wx-P[0],dy=wy-P[1],xr=dx*ca-dy*sa,z=dx*sa+dy*ca+B;return z<1?null:[W/2+f*xr/z,hz+f*CH/z,z]};
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3b2370');g.addColorStop(.18,'#1a1230');g.addColorStop(.19,'#15111f');g.addColorStop(1,'#0b0a10');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // grille au sol (20 m)
+  ctx.lineWidth=1;const S20=10,gx=Math.round(P[0]/S20)*S20,gy=Math.round(P[1]/S20)*S20;
+  for(let i=-20;i<=20;i++)for(const vert of[0,1]){ctx.beginPath();let st=false;for(let j=-20;j<=20;j++){const wx=vert?gx+i*S20:gx+j*S20,wy=vert?gy+j*S20:gy+i*S20,q=proj(wx,wy);if(!q){st=false;continue}if(!st){ctx.moveTo(q[0],q[1]);st=true}else ctx.lineTo(q[0],q[1])}
+   ctx.strokeStyle='rgba(143,69,255,.22)';ctx.stroke()}
+  // trajet
+  if(r.pts.length>1){const pts=r.pts.map(p=>loc(o,p));for(const[w,c]of[[14,'rgba(143,69,255,.35)'],[5,'#d8c1ff']]){ctx.beginPath();let st=false;for(let i=0;i<pts.length;i++){const q=proj(pts[i][0],pts[i][1]);if(!q){st=false;continue}const lw=Math.max(1,w*B/q[2]);ctx.lineWidth=lw;if(!st){ctx.moveTo(q[0],q[1]);st=true}else ctx.lineTo(q[0],q[1])}ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
+   const s0=proj(pts[0][0],pts[0][1]);if(s0){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s0[0],s0[1],Math.max(3,8*B/s0[2]),0,7);ctx.fill()}}
+  // ombre + coureur
+  const cam=((Math.round(CR.rot/45)%8)+8)%8,row=ROWS[cam],moving=!r.pause&&r.pts.length>1&&(Date.now()-(r.pts[r.pts.length-1][2]||0)<(r.demo?3e5:8000)||r.demo&&!r.pause);
+  const fi=moving?Math.floor(now/90)%8:0,h=Math.min(H*.3,230),w=h*100/160;
+  ctx.fillStyle='rgba(143,69,255,.55)';ctx.beginPath();ctx.ellipse(W/2,sy0,w*.55,w*.13,0,0,7);ctx.fill();
+  if(sp.complete&&sp.naturalWidth){const fw=sp.naturalWidth/8,fh=sp.naturalHeight/5;ctx.save();ctx.translate(W/2,sy0+h*.03);if(cam>4)ctx.scale(-1,1);ctx.shadowColor='rgba(201,168,255,.8)';ctx.shadowBlur=14;ctx.drawImage(sp,fi*fw,row*fh,fw,fh,-w/2,-h,w,h);ctx.restore()}
+  if(cam!==lastCam){lastCam=cam;const c=$('#ccam');if(c)c.textContent='GLISSE POUR TOURNER · '+LBL[cam]}
+  CR.raf=requestAnimationFrame(frame)};
+ cancelAnimationFrame(CR.raf);CR.raf=requestAnimationFrame(frame);
+ render.tick=setInterval(dessinerHud,1000);dessinerHud();
+ if(r.demo){if(!CR.demo&&!r.pause)demoStart()}else if(!r.pause)gpsStart();
+ $('#cpause').onclick=()=>{if(r.pause){r.pause=false;r.t0=Date.now();if(r.demo)demoStart();else gpsStart()}else{r.acc+=Date.now()-r.t0;r.pause=true;gpsStop();CR.raf=requestAnimationFrame(()=>{})}if(!r.demo){S.courseActive=r;save('courseActive')}vCourseRun()};
+ $('#cend').onclick=()=>confirmBox(r.dist<50?'Moins de 50 m parcourus. Arrêter quand même ?':'Terminer la course ?','Terminer',finCourse)}
+function dessinerHud(){const r=CR.run;if(!r)return;const d=$('#cd'),t=$('#ct'),p=$('#cp'),g=$('#gps');if(!d)return;const e=elapsed(r);
+ d.innerHTML=km(r.dist)+'<small> KM</small>';t.textContent=fmtT(e);p.textContent=allure(e,r.dist)+' /km';
+ if(g&&!r.demo){g.textContent=r.pause?'En pause':r.last?(r.last[3]>35?'Signal GPS faible ('+Math.round(r.last[3])+' m)':'GPS ok · précision '+Math.round(r.last[3])+' m'):'Recherche du signal GPS…'}}
+function finCourse(){const r=CR.run;gpsStop();wakeOff();const duree=elapsed(r);if(!r.pause)r.acc+=Date.now()-r.t0;
+ const kmF=r.dist/1000,xp=Math.round(kmF*25)+(kmF>=1?30:0);
+ const c={id:r.id,debut:r.debut,fin:Date.now(),duree,dist:Math.round(r.dist),splits:r.splits,pts:r.pts.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6),p[2]]),xp,demo:r.demo};
+ CR.run=null;S.courseActive=null;save('courseActive');document.body.classList.remove('acc');
+ if(!r.demo&&r.dist>=50){S.courses=S.courses||[];S.courses.push(c);save('courses');hooks.emit('course:terminee',c)}
+ vCourseFin(c)}
+function vCourseFin(c){if(!c)return vCourse();document.body.classList.remove('acc');const pts=c.pts.length?c.pts.map(p=>loc(c.pts[0],p)):[];
+ let x0=Math.min(0,...pts.map(p=>p[0])),x1=Math.max(1,...pts.map(p=>p[0])),y0=Math.min(0,...pts.map(p=>p[1])),y1=Math.max(1,...pts.map(p=>p[1]));const Wd=340,Hd=240,sc=Math.min((Wd-40)/(x1-x0||1),(Hd-40)/(y1-y0||1));
+ const xy=p=>[(20+(p[0]-x0)*sc+(Wd-40-(x1-x0)*sc)/2).toFixed(1),(Hd-20-(p[1]-y0)*sc-(Hd-40-(y1-y0)*sc)/2).toFixed(1)];const path=pts.map((p,i)=>(i?'L':'M')+xy(p).join(' ')).join(' ');
+ const sp=c.splits.map((t,i)=>t-(i?c.splits[i-1]:0)),best=sp.length?Math.min(...sp):0;
+ app.innerHTML=topbar()+`<div class="small">${new Date(c.debut).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}${c.demo?' · démo, non enregistrée':''}</div><h1 class="ttl" style="font-size:34px;margin:2px 0 10px">Course terminée</h1>
+ <div class="cmap"><svg viewBox="0 0 ${Wd} ${Hd}" role="img" aria-label="Trajet complet"><defs><pattern id="gr" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#2b2140" stroke-width="1"/></pattern></defs><rect width="${Wd}" height="${Hd}" fill="url(#gr)"/>
+ ${path?`<path d="${path}" fill="none" stroke="#8f45ff" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" opacity=".35"/><path d="${path}" fill="none" stroke="#d8c1ff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${xy(pts[0])[0]}" cy="${xy(pts[0])[1]}" r="7" fill="#fff"/><circle cx="${xy(pts[pts.length-1])[0]}" cy="${xy(pts[pts.length-1])[1]}" r="8" fill="#8f45ff"/>`:''}</svg></div>
+ <div class="cgrid">${[['DISTANCE',km(c.dist)+' km'],['DURÉE',fmtT(c.duree)],['ALLURE',allure(c.duree,c.dist)+' /km'],['MEILLEUR KM',best?allure(best,1000):'—'],['POINTS GPS',c.pts.length],['XP',c.demo?'démo':'+'+c.xp]].map(([a,b])=>`<div class="cut2 cbox"><span>${a}</span><b class="ttl">${b}</b></div>`).join('')}</div>
+ ${sp.length?`<h2>Temps par km</h2>${sp.map((t,i)=>`<div class="split"><span>km ${i+1}</span><span class="sbar2"><i style="width:${Math.round(best/t*100)}%"></i></span><b>${allure(t,1000)}</b></div>`).join('')}`:''}
+ <div class="note">XP de course provisoire : 25 XP par km, +30 dès 1 km. L'endurance de ton âme sera calculée par le moteur du corps.</div>
+ <button class="btn p w" id="cok" style="margin-top:12px">OK</button>`;
+ $('#cok').onclick=()=>vCourse()}
 /* ---------- démarrage ---------- */
 async function boot(){try{await store.open();
  const[ex,bo]=await Promise.all([fetch('data/exos.json').then(r=>r.json()),fetch('data/bodies.json').then(r=>r.json())]);
- EX=ex;EXI=Object.fromEntries(EX.map(e=>[e.id,e]));BODIES=bo;
- for(const k of['profil','modeles','seances','active','plan']){const v=await store.get(k);if(v!=null)S[k]=v}
+ EX=ex;EXI=Object.fromEntries(EX.map(e=>[e.id,e]));BODIES=bo;Quest.exos=EXI;Quest.bodies=BODIES;Quest.save=save;
+ for(const k of['profil','modeles','seances','active','plan','courses','courseActive']){const v=await store.get(k);if(v!=null)S[k]=v}
  if(!BODIES[S.profil.corps])S.profil.corps='garcon_A_pose';
  S.seances=S.seances.filter(s=>s&&s.items);
  if(S.profil.eq)ui.eq=S.profil.eq.slice();

@@ -243,6 +243,55 @@ nav.tabs>div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:re
 nav.tabs button{min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;color:var(--mut)}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button.on{color:var(--v2)}
+/* course */
+.cut2{clip-path:polygon(0 0,100% 0,100% 78%,92% 100%,0 100%)}
+.crs-hero{height:230px;margin-top:12px;border-radius:16px;background:radial-gradient(ellipse at 50% 85%,rgba(143,69,255,.45),transparent 55%),linear-gradient(180deg,#2a1850,#120c1e);display:flex;justify-content:center;align-items:flex-end;overflow:hidden}
+.crs-sp{width:125px;height:200px;background:url(img/course_sprite.webp) 0 0/800% 500%;filter:drop-shadow(0 0 10px rgba(201,168,255,.7));animation:crsp .72s steps(8) infinite}
+@keyframes crsp{from{background-position-x:0}to{background-position-x:-1000px}}
+.hist .xp{color:var(--v2);font-weight:800;white-space:nowrap}
+.crun{position:fixed;inset:0;z-index:20;background:#0b0a10;max-width:560px;margin:0 auto;overflow:hidden;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cdrag{position:absolute;left:0;right:0;top:120px;bottom:160px;cursor:grab}
+.chud{position:absolute;left:12px;right:12px;top:calc(12px + var(--safet));display:flex;gap:8px;pointer-events:none}
+.cbox{background:rgba(14,11,26,.82);border:1px solid rgba(201,168,255,.3);padding:8px 11px;display:flex;flex-direction:column;gap:1px;flex:1}
+.cbox span{font-size:10px;font-weight:800;letter-spacing:2px;color:#c9a8ff}.cbox b{font-size:24px;line-height:1.05}.cbox small{font-size:12px;color:#cfc6e0}
+.cbox.big{flex:1.3}.cbox.big b{font-size:38px}.cbox b small{font-size:14px;color:#cfc6e0}
+.cgps{position:absolute;left:12px;top:calc(104px + var(--safet));font-size:12px;font-weight:700;color:#cfc6e0;background:rgba(14,11,26,.7);padding:4px 9px;border-radius:10px}
+.ccam{position:absolute;left:0;right:0;bottom:calc(178px + var(--safeb));text-align:center;font-size:10.5px;font-weight:800;letter-spacing:2px;color:#a59fb5;pointer-events:none}
+.cbtm{position:absolute;left:12px;right:12px;bottom:calc(76px + var(--safeb))}.cbtm p{margin:0 0 8px;font-size:12px;color:#8a82a0;text-align:center}
+.cbtm .cta{font-size:16px}
+.cmap{background:#120c1e;border-radius:16px;overflow:hidden;border:1px solid var(--line)}.cmap svg{display:block;width:100%;height:auto}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.cgrid .cbox b{font-size:22px}
+.split{display:grid;grid-template-columns:48px minmax(0,1fr) 60px;gap:8px;align-items:center;font-size:13px;margin:6px 0}.split b{text-align:right}
+.sbar2{height:8px;border-radius:6px;background:#2b2140;overflow:hidden}.sbar2 i{display:block;height:100%;background:linear-gradient(90deg,var(--v3),var(--v2))}
+/* accueil central : icônes autour de l'âme */
+.hsoul2.c{left:18%;right:18%;top:calc(250px + var(--safet));bottom:calc(150px + var(--safeb));cursor:pointer}
+.hsoul2.c img{object-position:50% 100%}
+.haura2.c{top:calc(300px + var(--safet))}
+.hring2.c{bottom:calc(140px + var(--safeb));margin-left:-85px}
+.hq2.w{left:12px;right:12px;width:auto}
+.hnav{position:absolute;top:calc(262px + var(--safet));bottom:calc(170px + var(--safeb));width:78px;display:flex;flex-direction:column;justify-content:space-around;align-items:center;z-index:2}
+.hnav.l{left:4px}.hnav.r{right:4px}
+.hic{display:flex;flex-direction:column;align-items:center;gap:5px;color:#efe7ff;font-size:11px;font-weight:800;letter-spacing:.5px;text-shadow:0 1px 6px #000;animation:hflo 5s ease-in-out infinite}
+.hic:nth-child(2){animation-delay:-1.6s}.hic:nth-child(3){animation-delay:-3.2s}
+@keyframes hflo{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.hic i{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,rgba(120,70,220,.55),rgba(14,10,30,.9) 70%);border:1.5px solid rgba(201,168,255,.65);box-shadow:0 0 16px rgba(143,69,255,.55),inset 0 0 12px rgba(201,168,255,.25)}
+.hic i svg{width:26px;height:26px;stroke:#fff}
+.hic:active i{transform:scale(.92);box-shadow:0 0 26px rgba(179,125,255,.9)}
+.hcta.c{bottom:calc(84px + var(--safeb))}
+/* barre du bas : icônes, accueil au centre */
+nav.tabs button.home{position:relative}
+nav.tabs button.home span{width:54px;height:54px;margin-top:-26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#a76bff,#5b22c4);color:#fff;box-shadow:0 0 18px rgba(143,69,255,.7);border:3px solid #120c1e}
+nav.tabs button.home.on span{box-shadow:0 0 26px rgba(201,168,255,.95)}
+/* premier lancement : un seul fond qui ne change pas */
+#obbg,#obfg{position:absolute;inset:0}
+#obbg .vid,#obbg .rfbg{transition:filter 1.2s}
+#obbg.dim .vid{filter:brightness(.6) blur(1px)}
+.vid.fz{animation:vfz 24s ease-in-out infinite alternate}@keyframes vfz{from{transform:scale(1)}to{transform:scale(1.08)}}
+#ob.out{opacity:0;transition:opacity .9s ease;pointer-events:none}
+#obfg .sys{animation:hwi .7s cubic-bezier(.2,.9,.2,1) both,hwg 3s 1s ease-in-out infinite}
+.bbox .crow{margin-top:4px}.bbox .cq{color:#cfc6e0;font-size:14px}
+.bbox .sx{background:rgba(29,24,40,.85)}.bbox .sx.on{background:#8f45ff}
 .boot{display:grid;place-items:center;min-height:60vh;color:var(--mut);text-align:center}
 @media (min-width:700px){#app{padding-top:24px}}
 </style>
@@ -250,9 +299,9 @@ nav.tabs button.on{color:var(--v2)}
 <body>
 <div id="app"><div class="boot"><div><div class="brand">QUEST</div><p id="bootmsg">Chargement de ton âme…</p></div></div></div>
 <nav class="tabs" id="tabs"><div>
-<button data-t="accueil" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>Accueil</button>
-<button data-t="course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v4M7 12l3-4 4 1 3 3 3-1"/></svg>Course</button>
 <button data-t="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg>Entraînement</button>
+<button data-t="course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v4M7 12l3-4 4 1 3 3 3-1"/></svg>Course</button>
+<button data-t="accueil" class="home on" aria-label="Accueil"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg></span>Accueil</button>
 <button data-t="quete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/></svg>Quête</button>
 <button data-t="ame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="6" r="3"/><path d="M5 21c1-5 3.5-8 7-8s6 3 7 8"/></svg>Mon âme</button>
 </div></nav>
