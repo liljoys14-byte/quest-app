@@ -401,17 +401,18 @@ function vResume(){const s=S.seances.find(x=>x.id===ui.last)||S.seances[S.seance
  $('#savem')&&($('#savem').onclick=()=>{const m={id:uid(),nom:s.nom,items:s.items.map(it=>({ex:it.ex,rest:it.rest,sets:it.sets.filter(x=>x.done).map(x=>EXI[it.ex].mode==='temps'?{sec:x.sec}:{reps:x.reps,kg:x.kg})})).filter(it=>it.sets.length)};S.modeles.push(m);s.modeleId=m.id;save('modeles');save('seances');toast('Modèle enregistré');vResume()})}
 
 /* ---------- autres onglets ---------- */
-function vAme(){const k=S.profil.corps,sx=k.split('_')[0];
- app.innerHTML=topbar()+`<h1>Mon âme</h1><div class="sub">Choisis le corps qui te ressemble aujourd'hui. Il évoluera avec tes séances.</div>
- <div class="views" style="margin-top:12px"><button data-sx="garcon" class="${sx==='garcon'?'on':''}">Garçon</button><button data-sx="fille" class="${sx==='fille'?'on':''}">Fille</button></div>
- <div class="grid3" style="margin-top:12px">${Object.keys(BODIES).filter(b=>b.startsWith(sx+'_')).map(b=>`<button class="bodyc${b===k?' on':''}" data-b="${b}"><img src="img/${BODIES[b].front}" alt="" loading="lazy">${esc(BODIES[b].nom)}</button>`).join('')}</div>
- <div class="note">Les curseurs fins (poitrine, ventre, hanches…) sont dans le créateur d'âme. Ils seront branchés ici à l'étape suivante.</div>
- <a class="btn ghost w" style="margin-top:10px;text-decoration:none" href="https://claude.ai/artifact/8bTPRwE9jnJhKRKbD367d1">Ouvrir le créateur d'âme</a>
+function vAme(){
+ app.innerHTML=topbar()+`<h1>Mon âme</h1><div class="sub">Règle ton corps puis touche « Valider mon âme ». Il évoluera avec tes séances.</div>
+ <iframe id="crea" class="crea" src="createur.html" title="Créateur d'âme"></iframe>
  <h2>Données</h2><div class="small">Tes séances restent sur cet appareil (${S.seances.length} séance${S.seances.length>1?'s':''}, ${S.modeles.length} modèle${S.modeles.length>1?'s':''}). Les comptes et la sauvegarde en ligne arrivent avec le serveur.</div>
  <button class="btn ghost w" id="exp" style="margin-top:10px">Copier une sauvegarde de mes données</button>`;
- app.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{const ns=b.dataset.sx;if(ns===sx)return;S.profil.corps=ns+'_A_pose';save('profil');vAme()});
- app.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{S.profil.corps=b.dataset.b;save('profil');labels(b.dataset.b);vAme()});
  $('#exp').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({profil:S.profil,modeles:S.modeles,seances:S.seances}));toast('Sauvegarde copiée')}catch(e){toast('Copie refusée par le navigateur')}}}
+function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k.replace(/^(garcon|fille)_/,'');
+ if(S.profil.ame)return S.profil.ame;const L=sx==='g'?['tres_mince','mince','moyen','enrobe','forte','tres_fort','obesite']:['tres_mince','mince','moyenne','enrobee','forte','tres_forte','obesite'],c=L.indexOf(nm);
+ return{s:sx,cran:c>=0?c:2,morph:c>=0?null:nm,h:0,v:{}}}
+window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{},f=$('#crea');if(!f||e.source!==f.contentWindow)return;
+ if(d.type==='quest-ready')f.contentWindow.postMessage({type:'quest-init',ame:ameInit()},location.origin);
+ if(d.type==='quest-ame'&&BODIES[d.corps]){S.profil.corps=d.corps;S.profil.ame=d.ame;save('profil');labels(d.corps);hooks.emit('ame:changee',{corps:d.corps,ame:d.ame});toast('Âme enregistrée : '+BODIES[d.corps].nom)}});
 function vCourse(){app.innerHTML=topbar()+`<h1>Course</h1><div class="card" style="margin-top:12px"><h3>Bientôt dans l'app</h3><p class="small" style="margin-top:6px">La course sur carte Google en perspective, avec ton âme qui suit ton trajet GPS, est prototypée dans la maquette. Elle sera branchée ici à l'étape 4.4 (il faut le compte Google Cloud).</p></div>`}
 function vQuete(){const z=semaine(),low=ORDER.filter(m=>(z[m]||0)<10).slice(0,3);
  app.innerHTML=topbar()+`<h1>Quête</h1><div class="card" style="margin-top:12px"><h3>Les quêtes arrivent</h3><p class="small" style="margin-top:6px">Le générateur de quêtes du jour, de la semaine et du mois est en conception. Il lira tes séances enregistrées ici.</p></div>
