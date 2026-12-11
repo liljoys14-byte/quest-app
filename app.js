@@ -39,7 +39,7 @@ const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-11 · âme déformée partout';
+const APPV='2026-12-11 · comptes + classement';
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
@@ -415,21 +415,21 @@ function vResume(){const s=S.seances.find(x=>x.id===ui.last)||S.seances[S.seance
 function vAme(){
  app.innerHTML=topbar()+`<h1>Mon âme</h1><div class="sub">Règle ton corps puis touche « Valider mon âme ». Il évoluera avec tes séances.</div>
  <iframe id="crea" class="crea" src="createur.html" title="Créateur d'âme"></iframe>
- <h2>Données</h2><div class="small">Tes séances restent sur cet appareil (${S.seances.length} séance${S.seances.length>1?'s':''}, ${S.modeles.length} modèle${S.modeles.length>1?'s':''}). Les comptes et la sauvegarde en ligne arrivent avec le serveur.</div>
- <button class="btn ghost w" id="exp" style="margin-top:10px">Copier une sauvegarde de mes données</button>
+ <div id="compteBox"></div>
  <button class="btn ghost w" id="intro" style="margin-top:10px">Revoir l'intro et refaire le bilan d'éveil</button>
  <div class="small" style="margin-top:14px;text-align:center;opacity:.7">Version ${APPV}</div>`;
  $('#intro').onclick=()=>onboarding();
- $('#exp').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({profil:S.profil,modeles:S.modeles,seances:S.seances}));toast('Sauvegarde copiée')}catch(e){toast('Copie refusée par le navigateur')}}}
+ if(Quest.compte)Quest.compte.carte($('#compteBox'))}
 function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k.replace(/^(garcon|fille)_/,'');
  if(S.profil.ame)return S.profil.ame;const L=sx==='g'?['tres_mince','mince','moyen','enrobe','forte','tres_fort','obesite']:['tres_mince','mince','moyenne','enrobee','forte','tres_forte','obesite'],c=L.indexOf(nm);
  return{s:sx,cran:c>=0?c:2,morph:c>=0?null:nm,h:0,v:{}}}
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{},f=$('#crea');if(!f||e.source!==f.contentWindow)return;
  if(d.type==='quest-ready')f.contentWindow.postMessage({type:'quest-init',ame:ameInit()},location.origin);
  if(d.type==='quest-ame'&&BODIES[d.corps]){S.profil.corps=d.corps;S.profil.ame=d.ame;S.profil.ameImg=null;save('profil');composeAme(d.corps,d.vues).then(()=>{if(tab==='ame'){}}).catch(e=>console.error(e));labels(d.corps);hooks.emit('ame:changee',{corps:d.corps,ame:d.ame});toast('Âme enregistrée : '+BODIES[d.corps].nom)}});
-function vQuete(){const z=semaine(),low=ORDER.filter(m=>(z[m]||0)<10).slice(0,3);
- app.innerHTML=topbar()+`<h1>Quête</h1><div class="card" style="margin-top:12px"><h3>Les quêtes arrivent</h3><p class="small" style="margin-top:6px">Le générateur de quêtes du jour, de la semaine et du mois est en conception. Il lira tes séances enregistrées ici.</p></div>
- <div class="card"><h3>En attendant, cette semaine</h3><p class="small" style="margin-top:6px">${low.length?'Muscles encore sous 10 séries : '+low.map(m=>ZL[m]).join(', ')+'.':'Tous tes muscles ont au moins 10 séries cette semaine.'}</p></div>`}
+function vQuete(){let G=null;try{if(Quest.quetes&&S.profil.poids)G=Quest.quetes.generer()}catch(e){}
+ const bloc=(t,L)=>`<h2>${t}</h2>`+(L&&L.length?L.map(x=>`<div class="card"><div class="row"><b class="grow">${esc(x.nom)}</b><b style="color:${x.pct>=100?'#7dffb0':'var(--v2)'}">${x.pct}%</b></div><div class="qbar2"><i style="width:${x.pct}%"></i></div><div class="small" style="margin-top:4px">${esc(x.effet||'')} · +${x.xp} XP</div></div>`).join(''):'<div class="empty">Rien pour l\'instant.</div>');
+ app.innerHTML=topbar()+`<h1>Quêtes</h1><div class="sub">Calculées sur tes séances, tes repas notés et ton corps. Réclame l'XP depuis l'accueil.</div>`+(G?bloc('Aujourd\'hui',G.Jour)+bloc('Cette semaine',G.Semaine)+bloc('Ce mois',G.Mois):`<div class="card" style="margin-top:12px">Fais ton bilan d'éveil (Mon âme › Revoir l'intro) pour recevoir des quêtes sur mesure.</div>`)+`<div id="classBox"></div>`;
+ if(Quest.compte)Quest.compte.classement($('#classBox'))}
 
 /* ---------- PREMIER LANCEMENT : reflet → naissance de l'âme → fille/garçon → bilan d'éveil (repris de la maquette V1) ---------- */
 const QS=[['Qu\'est-ce qui t\'amène ici ?',['Devenir plus fort','Me remettre en forme','Courir plus loin','Me sentir bien dans mon corps']],
