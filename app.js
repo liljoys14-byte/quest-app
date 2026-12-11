@@ -39,7 +39,7 @@ const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-let tab='train',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
+let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
 const LABS={},MASKS={};
@@ -105,7 +105,7 @@ function eqLabel(e){return e.equip||'—'}
 /* ---------- rendu général ---------- */
 function go(s,t){if(t)tab=t;screen=s;render();window.scrollTo(0,0)}
 function render(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));clearInterval(render.tick);
- if(tab==='course')return vCourse();if(tab==='quete')return vQuete();if(tab==='ame')return vAme();
+ document.body.classList.toggle('acc',tab==='accueil');if(tab==='accueil')return vAccueil();if(tab==='course')return vCourse();if(tab==='quete')return vQuete();if(tab==='ame')return vAme();
  ({home:vHome,build:vBuild,plan:vPlan,run:vRun,resume:vResume,hist:vHist}[screen]||vHome)()}
 document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;if(tab==='train'&&S.active)screen='run';else if(tab==='train'&&!['build','plan','hist'].includes(screen))screen='home';render();window.scrollTo(0,0)};
 function topbar(){const{n,p}=niveau();return`<div class="top"><div class="brand">QUEST <span>·</span></div><div class="lvl" title="Niveau"><b>${n}</b><div><div>Niveau ${n}</div><div class="bar"><i style="width:${Math.round(p*100)}%"></i></div></div></div></div>`}
@@ -405,7 +405,9 @@ function vAme(){
  app.innerHTML=topbar()+`<h1>Mon âme</h1><div class="sub">Règle ton corps puis touche « Valider mon âme ». Il évoluera avec tes séances.</div>
  <iframe id="crea" class="crea" src="createur.html" title="Créateur d'âme"></iframe>
  <h2>Données</h2><div class="small">Tes séances restent sur cet appareil (${S.seances.length} séance${S.seances.length>1?'s':''}, ${S.modeles.length} modèle${S.modeles.length>1?'s':''}). Les comptes et la sauvegarde en ligne arrivent avec le serveur.</div>
- <button class="btn ghost w" id="exp" style="margin-top:10px">Copier une sauvegarde de mes données</button>`;
+ <button class="btn ghost w" id="exp" style="margin-top:10px">Copier une sauvegarde de mes données</button>
+ <button class="btn ghost w" id="intro" style="margin-top:10px">Revoir l'intro et refaire le bilan d'éveil</button>`;
+ $('#intro').onclick=()=>onboarding();
  $('#exp').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({profil:S.profil,modeles:S.modeles,seances:S.seances}));toast('Sauvegarde copiée')}catch(e){toast('Copie refusée par le navigateur')}}}
 function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k.replace(/^(garcon|fille)_/,'');
  if(S.profil.ame)return S.profil.ame;const L=sx==='g'?['tres_mince','mince','moyen','enrobe','forte','tres_fort','obesite']:['tres_mince','mince','moyenne','enrobee','forte','tres_forte','obesite'],c=L.indexOf(nm);
@@ -418,6 +420,103 @@ function vQuete(){const z=semaine(),low=ORDER.filter(m=>(z[m]||0)<10).slice(0,3)
  app.innerHTML=topbar()+`<h1>Quête</h1><div class="card" style="margin-top:12px"><h3>Les quêtes arrivent</h3><p class="small" style="margin-top:6px">Le générateur de quêtes du jour, de la semaine et du mois est en conception. Il lira tes séances enregistrées ici.</p></div>
  <div class="card"><h3>En attendant, cette semaine</h3><p class="small" style="margin-top:6px">${low.length?'Muscles encore sous 10 séries : '+low.map(m=>ZL[m]).join(', ')+'.':'Tous tes muscles ont au moins 10 séries cette semaine.'}</p></div>`}
 
+/* ---------- PREMIER LANCEMENT : reflet → naissance de l'âme → fille/garçon → bilan d'éveil (repris de la maquette V1) ---------- */
+const QS=[['Qu\'est-ce qui t\'amène ici ?',['Devenir plus fort','Me remettre en forme','Courir plus loin','Me sentir bien dans mon corps']],
+ ['Tu te donnes combien de temps ?',['3 mois','6 mois','Un an','Pas de limite']],
+ ['Combien d\'heures par semaine ?',['Moins de 2 h','2 à 4 h','Plus de 4 h']],
+ ['Tu as déjà essayé ?',['Jamais vraiment','Oui, puis j\'ai lâché','Je m\'entraîne déjà']],
+ ['Être en forme, pour toi, c\'est…',['Être fort','Tenir longtemps','Avoir de l\'énergie','Me plaire dans le miroir']],
+ ['Avec quel matériel ?',['Rien, juste moi','Quelques haltères','Une salle de sport']]];
+const CRAN={garcon:['tres_mince','mince','moyen','enrobe','forte','tres_fort','obesite'],fille:['tres_mince','mince','moyenne','enrobee','forte','tres_forte','obesite']};
+function cranIMC(b){return b<17?0:b<18.5?1:b<25?2:b<30?3:b<35?4:b<40?5:6}
+function minuit(t=Date.now()){const d=new Date(t);d.setHours(24,0,0,0);return d.getTime()}
+// séance proposée pour la quête d'éveil : 3 à 4 exercices adaptés à l'objectif, au matériel et au niveau
+function seanceProposee(p){const zones=[['pectoraux','dos','epaules'],['quadriceps','pectoraux','dos','abdos'],['quadriceps','fessiers','mollets','abdos'],['quadriceps','pectoraux','dos','abdos']][p.rep[0]||0];
+ const eq=[['aucun'],['aucun','halt'],null][p.rep[5]??0],deb=(p.rep[3]??0)<2,pris=new Set();
+ const items=zones.map(z=>{const L=EX.filter(e=>e.zones&&e.zones[z]&&e.zones[z][0]==='p'&&!pris.has(e.id)&&e.mode==='reps'&&(!eq||e.eq.some(t=>eq.includes(t)))&&(!deb||e.diff==='Débutant'))
+  .sort((a,b)=>(b.tier||0)-(a.tier||0));const e=L[0];if(!e)return null;pris.add(e.id);const d=defaults(e);d.sets=d.sets.map(s=>({...s,reps:deb?8:10}));return d}).filter(Boolean);
+ return{nom:'Quête d\'éveil · '+['Force haut du corps','Corps entier','Jambes et gainage','Corps entier'][p.rep[0]||0],items}}
+function onboarding(){const ob=document.createElement('div');ob.id='ob';document.body.appendChild(ob);document.body.classList.add('obon');
+ const P={sexe:S.profil.corps.startsWith('fille')?'fille':'garcon',rep:[],age:28,poids:75,taille:175,ville:S.profil.ville||''};
+ const fin=()=>{ob.remove();document.body.classList.remove('obon');tab='accueil';screen='home';render();labels(S.profil.corps)};
+ function reflet(){ob.innerHTML=`<div class="obs rf" id="rf"><div class="rfbg" style="background-image:url(intro/reflet.jpg)"></div><div class="htw"></div><div class="vign"></div>
+  <div class="rfr"></div><div class="rfr" style="animation-delay:1.3s"></div><div class="rfdot"></div>
+  <div class="rft"><p class="t1">C'est toi.</p><p class="t2">TOUCHE TON REFLET</p></div></div>`;
+  ob.querySelector('#rf').onclick=()=>{unlockAudio();naissance()}}
+ function naissance(){ob.innerHTML=`<div class="obs"><video class="vid" id="vd" src="intro/naissance.mp4" poster="intro/reflet.jpg" autoplay muted playsinline></video>
+  <div class="bsh" id="bsh"></div><div class="bbox" id="bbox"><p class="kick">TON ÂME</p><h1 class="ttl glow">A PRIS FORME</h1><p class="sub2">Elle vient de toi. Donne-lui ton visage.</p><button class="cut cta" id="fac">FAÇONNER MON ÂME ›</button></div></div>`;
+  const v=ob.querySelector('#vd'),show=()=>{ob.querySelector('#bsh').classList.add('in');ob.querySelector('#bbox').classList.add('in')};
+  const t=setTimeout(show,9600);v.addEventListener('ended',show);v.addEventListener('error',()=>{clearTimeout(t);show()});v.play&&v.play().catch(()=>{});
+  ob.querySelector('#fac').onclick=()=>{clearTimeout(t);cust()}}
+ function cust(){ob.innerHTML=`<div class="obs"><div class="cbg" style="background-image:url(intro/naissance.jpg)"></div><div class="htw"></div><div class="haura"></div>
+  <div class="ctop"><p class="kick">PERSONNALISATION</p><h1 class="ttl">FAÇONNE TON ÂME</h1></div>
+  <div class="csoul"><img class="hsoul" id="sg" src="intro/ame_g_3q.webp" alt="Âme garçon"><img class="hsoul" id="sf" src="intro/ame_f.webp" alt="Âme fille"></div>
+  <div class="cpan"><div class="ctabs">${['ÂME','CORPS','CHEVEUX','YEUX','STYLE','TENUE'].map((n,i)=>`<span class="${i?'':'on'}">${n}</span>`).join('')}</div>
+  <p class="cq">Ton âme est-elle une fille ou un garçon ?</p><div class="crow"><button class="cut sx" data-sx="garcon">Garçon</button><button class="cut sx" data-sx="fille">Fille</button></div>
+  <p class="cnote">Ton corps sera calculé au bilan, puis réglable dans « Mon âme ». Cheveux, yeux, style et tenues : à venir.</p>
+  <button class="cut cta hshine" id="evl">ÉVEILLER MON ÂME ›</button></div></div>`;
+  const upd=()=>{ob.querySelectorAll('.sx').forEach(b=>b.classList.toggle('on',b.dataset.sx===P.sexe));ob.querySelector('#sg').style.opacity=P.sexe==='garcon'?1:0;ob.querySelector('#sf').style.opacity=P.sexe==='fille'?1:0};
+  ob.querySelectorAll('.sx').forEach(b=>b.onclick=()=>{P.sexe=b.dataset.sx;upd()});upd();
+  ob.querySelector('#evl').onclick=()=>bilan(0)}
+ function sysWin(step,inner){return`<div class="obs"><div class="cbg hbg" style="background-image:url(intro/ciel.jpg);filter:brightness(.55)"></div><div class="htw"></div>
+  <img class="hsoul bsoul" src="intro/${P.sexe==='fille'?'ame_f':'ame_g_3q'}.webp" alt=""><div class="bgr"></div>
+  <div class="hwin sys"><div class="shd"><span>[!] SYSTÈME</span><span>${step<8?'ÉTAPE '+(step+1)+' / 8':'COMPLET'}</span></div>
+  <div class="sbar">${[0,1,2,3,4,5,6,7].map(i=>`<i class="${i<step?'d':i===step?'c':''}"></i>`).join('')}</div>${inner}</div></div>`}
+ function bilan(n){if(n<6){const[q,a]=QS[n];ob.innerHTML=sysWin(n,`<p class="sk">BILAN D'ÉVEIL</p><h2 class="sh2">${esc(q)}</h2><div class="sans">${a.map((t,i)=>`<button class="bans" data-i="${i}" style="animation-delay:${.15+i*.08}s"><b>▸</b>${esc(t)}</button>`).join('')}</div>${n?'<button class="sback" id="bk">‹ Question précédente</button>':''}`);
+   ob.querySelectorAll('.bans').forEach(b=>b.onclick=()=>{P.rep[n]=+b.dataset.i;bilan(n+1)});const bk=ob.querySelector('#bk');if(bk)bk.onclick=()=>bilan(n-1);return}
+  if(n===6){const F=[['Âge','age',' ans',1,10,99],['Poids','poids',' kg',1,30,250],['Taille','taille',' cm',1,120,230]];
+   ob.innerHTML=sysWin(6,`<p class="sk">CALIBRAGE DU CORPS</p><h2 class="sh2">Tes mesures réelles</h2><p class="sp">Elles servent à choisir ton corps de départ, tes besoins en protéines et, plus tard, ta force relative et ton classement.</p>
+   ${F.map(([l,k,u])=>`<div class="bln"><span>${l}</span><span class="stp"><button class="bst" data-k="${k}" data-d="-1" aria-label="Moins">−</button><input class="bnum" inputmode="numeric" data-k="${k}" value="${P[k]}" aria-label="${l}"><small>${u.trim()}</small><button class="bst" data-k="${k}" data-d="1" aria-label="Plus">+</button></span></div>`).join('')}
+   <div class="bln"><span>Ville</span><input class="bcity" id="city" value="${esc(P.ville)}" placeholder="ex. Bruxelles" aria-label="Ville"></div>
+   <button class="cut cta blue hshine" id="ana">LANCER L'ANALYSE ›</button><button class="sback" id="bk">‹ Question précédente</button>`);
+   const lim=k=>F.find(f=>f[1]===k);
+   ob.querySelectorAll('.bst').forEach(b=>{let rep=null;const step=()=>{const[, k,, , mn,mx]=lim(b.dataset.k);P[k]=Math.max(mn,Math.min(mx,P[k]+ +b.dataset.d));ob.querySelector(`.bnum[data-k="${k}"]`).value=P[k]};
+    b.onpointerdown=()=>{step();rep=setTimeout(function r(){step();rep=setTimeout(r,70)},400)};['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(rep)))});
+   ob.querySelectorAll('.bnum').forEach(i=>i.onchange=()=>{const[, k,, , mn,mx]=lim(i.dataset.k);const v=parseInt(i.value,10);P[k]=isNaN(v)?P[k]:Math.max(mn,Math.min(mx,v));i.value=P[k]});
+   ob.querySelector('#city').oninput=e=>P.ville=e.target.value.trim();
+   ob.querySelector('#bk').onclick=()=>bilan(5);ob.querySelector('#ana').onclick=()=>bilan(7);return}
+  const imc=P.poids/((P.taille/100)**2),c=cranIMC(imc),corps=P.sexe+'_'+CRAN[P.sexe][c],prot=Math.round(P.poids*1.6/5)*5,R=P.rep;
+  const lignes=[['Objectif',QS[0][1][R[0]]],['Échéance',['3 mois','6 mois','1 an','Sans limite'][R[1]]],['Rythme',['2 séances de 40 min','3 séances de 50 min','4 séances de 60 min'][R[2]]],
+   ['Niveau',['Débutant','Reprise en douceur','Confirmé'][R[3]]],['Matériel',['Poids du corps','Haltères','Salle de sport'][R[5]]],
+   ['Corps de départ',(BODIES[corps]?BODIES[corps].nom:'—')+' · IMC '+imc.toFixed(1).replace('.',',')],['Protéines / jour',prot+' g (1,6 g/kg)'],['Classement',(P.ville||'Ta ville')+' · arrive avec les comptes']];
+  const sp=seanceProposee(P);
+  ob.innerHTML=sysWin(8,`<p class="sk ok">ANALYSE TERMINÉE</p><h2 class="sh2">Ton plan d'éveil</h2>${lignes.map(([a,b],i)=>`<div class="bln res" style="animation-delay:${.1+i*.15}s"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}
+   <div class="bq bln" style="animation-delay:1.4s"><p class="sk ok">[!] PREMIÈRE QUÊTE</p><b>Terminer ta première séance</b><small>${esc(sp.items.map(it=>EXI[it.ex].nom).join(' · '))}<br>+60 XP · se termine à minuit</small></div>
+   <button class="cut cta hshine bln" id="acc" style="animation-delay:1.7s">ACCEPTER LA QUÊTE ›</button>`);
+  ob.querySelector('#acc').onclick=()=>{const sexePrec=S.profil.corps.split('_')[0];
+   Object.assign(S.profil,{onboard:Date.now(),sexe:P.sexe,age:P.age,poids:P.poids,taille:P.taille,ville:P.ville,bilan:{rep:R.slice(),imc:+imc.toFixed(1),prot,seancesSemaine:[2,3,4][R[2]]}});
+   if(BODIES[corps]){S.profil.corps=corps;S.profil.ame={s:P.sexe==='fille'?'f':'g',cran:c,morph:null,h:0,v:{}}}
+   S.profil.eq=[['aucun'],['aucun','halt'],[]][R[5]];ui.eq=S.profil.eq.slice();
+   S.profil.quete={id:'eveil',nom:'Terminer ta première séance',xp:60,fin:minuit(),debut:Date.now(),seance:sp,faite:false};
+   save('profil');hooks.emit('bilan:termine',{profil:S.profil});fin()}}
+ reflet()}
+// quête d'éveil : validée par la première séance terminée avant minuit (XP ajoutée au résumé)
+hooks.on('seance:terminee',se=>{const q=S.profil.quete;if(!q||q.faite||Date.now()>q.fin||se.nbSeries<1)return;q.faite=true;se.xp+=q.xp;se.xpDetail.push(['Quête : '+q.nom,q.xp]);save('profil');save('seances')});
+
+/* ---------- ACCUEIL : l'âme au centre + la fenêtre Système (maquettes A et B) ---------- */
+function decompte(t){const s=Math.max(0,Math.round((t-Date.now())/1000));return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function lundi(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S.profil.bilan&&S.profil.bilan.seancesSemaine)||3;
+ const ns=S.seances.filter(s=>s.debut>=lundi()).length,jours=new Set(S.seances.map(s=>day(s.debut))),serie=(()=>{let c=0,d=new Date();d.setHours(0,0,0,0);if(!jours.has(day(d.getTime())))d.setDate(d.getDate()-1);while(jours.has(day(d.getTime()))){c++;d.setDate(d.getDate()-1)}return c})();
+ const qtab=ui.qtab||'Jour',QJ=[];
+ if(q&&Date.now()<=q.fin)QJ.push([q.nom,q.faite?'1 / 1':'0 / 1',q.faite?100:0]);else QJ.push(['1 séance aujourd\'hui',jours.has(day(Date.now()))?'1 / 1':'0 / 1',jours.has(day(Date.now()))?100:0]);
+ const Lq={Jour:QJ,Semaine:[['Séances cette semaine',Math.min(ns,obj)+' / '+obj,Math.min(100,ns/obj*100)]],Mois:[]};
+ const rows=(Lq[qtab]||[]).map(([a,b,w])=>`<div class="hq"><div class="hql"><span class="${w>=100?'done':''}">${esc(a)}</span><b class="${w>=100?'ok':''}">${b}</b></div><div class="hqb"><i style="width:${Math.round(w)}%"></i></div></div>`).join('')||`<div class="hq"><span class="hqn">Les quêtes du mois arrivent avec le moteur des quêtes.</span></div>`;
+ const fin={Jour:q&&Date.now()<=q.fin?q.fin:minuit(),Semaine:lundi()+7*864e5,Mois:new Date(new Date().getFullYear(),new Date().getMonth()+1,1).getTime()}[qtab];
+ app.innerHTML=`<div class="home2"><div class="hbg2 hbg" style="background-image:url(intro/ciel.jpg)"></div><div class="htw"></div><div class="haura2"></div><div class="hring2"></div>
+ <div class="hsoul2"><img class="hsoul" src="img/${BODIES[k].front}" alt="Ton âme"></div><div class="htopg"></div>
+ <div class="hbar"><div class="hav" style="background-image:url(img/${BODIES[k].front})"></div><div class="grow"><b>NIVEAU ${n}</b><div class="xpb"><i style="width:${Math.round(p*100)}%"></i></div><small>${xpTotal()} XP</small></div><span class="pill">🔥 ${serie} j</span></div>
+ <div class="hwin hq2"><div class="hqh"><span>[!] QUÊTES</span><span id="hqt">${decompte(fin)}</span></div>
+ <div class="hqtabs">${['Jour','Semaine','Mois'].map(t=>`<button data-qt="${t}" class="${t===qtab?'on':''}">${t.toUpperCase()}</button>`).join('')}</div>${rows}
+ <div class="hqr">${qtab==='Jour'&&q&&!q.faite&&Date.now()<=q.fin?'+'+q.xp+' XP · quête d\'éveil':'Le moteur des quêtes arrive (priorité 2).'}</div></div>
+ <div class="hbot"></div><div class="hcta">${q&&!q.faite&&Date.now()<=q.fin&&q.seance&&q.seance.items.length?`<button class="cut cta hshine" id="qgo"><small>QUÊTE D'ÉVEIL · ${q.seance.items.length} EXERCICES · +${q.xp} XP</small><b>LANCER LA SÉANCE ›</b></button>`:`<button class="cut cta hshine" id="tgo"><small>ENTRAÎNEMENT</small><b>NOUVELLE SÉANCE ›</b></button>`}
+ <div class="crow"><button class="cut sec" id="cgo">🏃 COURIR</button><button class="cut sec" id="ago">✦ MON ÂME</button></div></div></div>`;
+ app.querySelectorAll('[data-qt]').forEach(b=>b.onclick=()=>{ui.qtab=b.dataset.qt;vAccueil()});
+ render.tick=setInterval(()=>{const e=$('#hqt');if(e)e.textContent=decompte(fin)},1000);
+ const qg=$('#qgo');if(qg)qg.onclick=()=>{S.plan={nom:q.seance.nom,items:JSON.parse(JSON.stringify(q.seance.items)),modeleId:null};save('plan');go('plan','train')};
+ const tg=$('#tgo');if(tg)tg.onclick=()=>{S.plan={nom:'',items:[],modeleId:null};save('plan');ui.sel=[];ui.autre=null;go('build','train')};
+ $('#cgo').onclick=()=>go('home','course');$('#ago').onclick=()=>go('home','ame')}
+
 /* ---------- démarrage ---------- */
 async function boot(){try{await store.open();
  const[ex,bo]=await Promise.all([fetch('data/exos.json').then(r=>r.json()),fetch('data/bodies.json').then(r=>r.json())]);
@@ -425,8 +524,9 @@ async function boot(){try{await store.open();
  for(const k of['profil','modeles','seances','active','plan']){const v=await store.get(k);if(v!=null)S[k]=v}
  if(!BODIES[S.profil.corps])S.profil.corps='garcon_A_pose';
  S.seances=S.seances.filter(s=>s&&s.items);
- if(S.active){screen='run';wakeOn()}
- render();labels(S.profil.corps)}catch(err){console.error(err);const m=document.getElementById('bootmsg');if(m)m.textContent='Impossible de charger les données. Vérifie ta connexion puis recharge la page.'}}
+ if(S.profil.eq)ui.eq=S.profil.eq.slice();
+ if(S.active){screen='run';tab='train';wakeOn()}
+ render();labels(S.profil.corps);if(!S.profil.onboard&&!S.active)onboarding()}catch(err){console.error(err);const m=document.getElementById('bootmsg');if(m)m.textContent='Impossible de charger les données. Vérifie ta connexion puis recharge la page.'}}
 if('serviceWorker'in navigator){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('.over'))location.reload()})}catch(e){}}
 boot();
 }
