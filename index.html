@@ -265,12 +265,12 @@ nav.tabs button.on{color:var(--v2)}
 .split{display:grid;grid-template-columns:48px minmax(0,1fr) 60px;gap:8px;align-items:center;font-size:13px;margin:6px 0}.split b{text-align:right}
 .sbar2{height:8px;border-radius:6px;background:#2b2140;overflow:hidden}.sbar2 i{display:block;height:100%;background:linear-gradient(90deg,var(--v3),var(--v2))}
 /* accueil central : icônes autour de l'âme */
-.hsoul2.c{left:18%;right:18%;top:calc(250px + var(--safet));bottom:calc(150px + var(--safeb));cursor:pointer}
+.hsoul2.c{left:18%;right:18%;top:calc(276px + var(--safet));bottom:calc(150px + var(--safeb));cursor:pointer}
 .hsoul2.c img{object-position:50% 100%}
 .haura2.c{top:calc(300px + var(--safet))}
 .hring2.c{bottom:calc(140px + var(--safeb));margin-left:-85px}
 .hq2.w{left:12px;right:12px;width:auto}
-.hnav{position:absolute;top:calc(262px + var(--safet));bottom:calc(170px + var(--safeb));width:78px;display:flex;flex-direction:column;justify-content:space-around;align-items:center;z-index:2}
+.hnav{position:absolute;top:calc(282px + var(--safet));bottom:calc(170px + var(--safeb));width:78px;display:flex;flex-direction:column;justify-content:space-around;align-items:center;z-index:2}
 .hnav.l{left:4px}.hnav.r{right:4px}
 .hic{display:flex;flex-direction:column;align-items:center;gap:5px;color:#efe7ff;font-size:11px;font-weight:800;letter-spacing:.5px;text-shadow:0 1px 6px #000;animation:hflo 5s ease-in-out infinite}
 .hic:nth-child(2){animation-delay:-1.6s}.hic:nth-child(3){animation-delay:-3.2s}
@@ -292,6 +292,12 @@ nav.tabs button.home.on span{box-shadow:0 0 26px rgba(201,168,255,.95)}
 #obfg .sys{animation:hwi .7s cubic-bezier(.2,.9,.2,1) both,hwg 3s 1s ease-in-out infinite}
 .bbox .crow{margin-top:4px}.bbox .cq{color:#cfc6e0;font-size:14px}
 .bbox .sx{background:rgba(29,24,40,.85)}.bbox .sx.on{background:#8f45ff}
+.qbtn{margin-top:5px;padding:4px 10px;font:700 12px Rajdhani,system-ui,sans-serif;letter-spacing:1px;color:#e6f7ff;background:rgba(80,190,255,.2);border:1px solid rgba(120,210,255,.6);min-height:30px}.qbtn.ok{background:rgba(60,200,120,.3);border-color:#7dffb0;color:#fff}
+.qxp{display:block;margin-top:2px;font-size:11px;color:#8fb3c8;font-family:system-ui,sans-serif}
+.hq2.w{max-height:calc(200px);overflow-y:auto}
+.corpsj{margin-top:10px;border:1px solid rgba(201,168,255,.35)}
+.inp{height:44px;padding:0 10px;font-size:16px;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:0}
+.bln2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}.bln2 .inp{width:110px}
 .boot{display:grid;place-items:center;min-height:60vh;color:var(--mut);text-align:center}
 @media (min-width:700px){#app{padding-top:24px}}
 </style>
@@ -306,5 +312,6 @@ nav.tabs button.home.on span{box-shadow:0 0 26px rgba(201,168,255,.95)}
 <button data-t="ame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="6" r="3"/><path d="M5 21c1-5 3.5-8 7-8s6 3 7 8"/></svg>Mon âme</button>
 </div></nav>
 <script src="app.js"></script>
+<script src="moteur.js"></script>
 </body>
 </html>

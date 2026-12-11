@@ -39,7 +39,7 @@ const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-11 · accueil central + course';
+const APPV='2026-12-11 · moteur du corps + quêtes';
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
@@ -82,7 +82,7 @@ function bestBefore(exId,before){let b=null;for(const se of S.seances){if(se.fin
 function lastSets(exId){for(let i=S.seances.length-1;i>=0;i--){const it=S.seances[i].items.find(x=>x.ex===exId);if(it){const d=it.sets.filter(s=>s.done);if(d.length)return d}}return null}
 function semaine(now=Date.now()){const from=now-7*864e5,z={};for(const se of S.seances){if(se.fin<from)continue;for(const it of se.items){const e=EXI[it.ex];if(!e)continue;const n=it.sets.filter(s=>s.done).length;for(const[k,w]of Object.entries(zonesOf(e)))z[k]=(z[k]||0)+n*w}}return z}
 function statsSemaine(now=Date.now()){const from=now-7*864e5,st={};STATS.forEach(s=>st[s]=0);for(const se of S.seances)if(se.fin>=from)for(const[k,v]of Object.entries(se.xpMuscles||{}))if(STAT[k])st[STAT[k]]+=v;return st}
-const xpTotal=()=>S.seances.reduce((a,s)=>a+(s.xp||0),0);
+const xpTotal=()=>S.seances.reduce((a,s)=>a+(s.xp||0),0)+(S.courses||[]).reduce((a,c)=>a+(c.xp||0),0)+(S.profil.xpQ||0);
 function niveau(x=xpTotal()){const n=Math.floor(Math.sqrt(x/100))+1,a=100*(n-1)**2,b=100*n**2;return{n,p:(x-a)/(b-a)}}
 function estimeMin(items){let s=0;for(const it of items){const e=EXI[it.ex];for(const st of it.sets)s+=(e.mode==='temps'?(+st.sec||30):40)+(+it.rest||0)}return Math.max(1,Math.round(s/60))}
 function defaults(e){const t=e.mode==='temps',mob=e.autre==='mobilite';const n=mob?2:3;
@@ -384,12 +384,12 @@ function finish(){const A=S.active;const fin=Date.now();let xp=0,nb=0,vol=0,bonu
  const jours=new Set(S.seances.filter(s=>s.fin>=fin-7*864e5).map(s=>day(s.debut)));jours.add(day(A.debut));const reg=Math.min(7,jours.size)*XP.jour;xp+=reg;det.push([`Régularité (${jours.size} jour${jours.size>1?'s':''} actif${jours.size>1?'s':''} sur 7)`,reg]);
  det[0][1]=nb?Math.round(det[0][1]-records.length*XP.record-bonusG):0;
  const se={id:A.id,nom:A.nom,modeleId:A.modeleId,debut:A.debut,fin,items:A.items.map(it=>({ex:it.ex,rest:it.rest,sets:it.sets})),xp:Math.round(xp),xpDetail:det,xpMuscles:Object.fromEntries(Object.entries(xpM).map(([k,v])=>[k,Math.round(v)])),records,nbSeries:nb,volume:Math.round(vol)};
- S.seances.push(se);S.active=null;save('seances');save('active');wakeOff();hooks.emit('seance:terminee',se);ui.last=se.id;go('resume','train')}
+ S.seances.push(se);S.active=null;save('seances');save('active');wakeOff();hooks.emit('seance:terminee',se);save('seances');ui.last=se.id;go('resume','train')}
 function vResume(){const s=S.seances.find(x=>x.id===ui.last)||S.seances[S.seances.length-1];if(!s)return go('home');const k=S.profil.corps;
  const zm=Object.entries(s.xpMuscles).filter(([m])=>ORDER.includes(m)),mx=Math.max(1,...zm.map(([,v])=>v));
  const L=v=>zm.filter(([m])=>zonesView(k,v).includes(m)).map(([m,x])=>({z:m,op:Math.max(.25,x/mx),pulse:x/mx>.5}));
  const{n}=niveau();
- app.innerHTML=topbar()+`<h1>Séance terminée</h1><div class="sub">${esc(s.nom)} · ${fmtD(s.debut)}</div>
+ app.innerHTML=topbar()+`<h1>Séance terminée</h1><div class="sub">${esc(s.nom)} · ${fmtD(s.debut)}</div>${s.corps&&s.corps.texte?`<div class="card corpsj"><b>✦ Ton âme aujourd'hui</b><p class="small">${esc(s.corps.texte)}</p><p class="small" style="opacity:.7">Estimation du moteur du corps, recalée par tes pesées.</p></div>`:''}
  <div class="grid2" style="margin-top:12px"><div class="ame" style="height:260px" id="sf">${ameSVG(k,'front',L('front'))}</div><div class="ame" style="height:260px" id="sb">${ameSVG(k,'back',L('back'))}</div></div>
  <div class="grid3" style="margin-top:10px"><div class="kpi"><b>${fmtT((s.fin-s.debut)/1000)}</b><span>durée</span></div><div class="kpi"><b>${s.nbSeries}</b><span>séries</span></div><div class="kpi"><b>${nf(s.volume)}</b><span>kg soulevés</span></div></div>
  <div class="card" style="margin-top:12px"><div class="row"><h3 class="grow">XP gagnée</h3><b style="font-size:24px;color:var(--v2)">+${s.xp}</b></div>${s.xpDetail.map(([a,b])=>`<div class="row small" style="justify-content:space-between;margin-top:4px"><span>${esc(a)}</span><span>+${b}</span></div>`).join('')}<div class="small" style="margin-top:8px">Niveau ${n}. Barème provisoire, à calibrer.</div></div>
@@ -471,10 +471,12 @@ function onboarding(){const ob=document.createElement('div');ob.id='ob';document
    fg.querySelectorAll('.bnum').forEach(i=>i.onchange=()=>{const[, k,, , mn,mx]=lim(i.dataset.k);const v=parseInt(i.value,10);P[k]=isNaN(v)?P[k]:Math.max(mn,Math.min(mx,v));i.value=P[k]});
    fg.querySelector('#city').oninput=e=>P.ville=e.target.value.trim();
    fg.querySelector('#bk').onclick=()=>bilan(5);fg.querySelector('#ana').onclick=()=>bilan(7);return}
-  const imc=P.poids/((P.taille/100)**2),c=cranIMC(imc),corps=P.sexe+'_'+CRAN[P.sexe][c],prot=Math.round(P.poids*1.6/5)*5,R=P.rep;
+  const imc=P.poids/((P.taille/100)**2);let c=cranIMC(imc),corps=P.sexe+'_'+CRAN[P.sexe][c],src='IMC';
+  const pm={sexe:P.sexe,age:P.age,poids:P.poids,taille:P.taille,bilan:{rep:P.rep.slice()}};if(Quest.moteur){try{hooks.emit('bilan:termine',{profil:pm});const ce=Quest.moteur.etat().corps;if(BODIES[ce]){corps=ce;const ci=CRAN[P.sexe].indexOf(ce.slice(P.sexe.length+1));if(ci>=0)c=ci;src='estimation du gras'}}catch(e){}}
+  const prot=Math.round(((Quest.moteur&&Quest.moteur.cibleProt())||P.poids*1.6)/5)*5,R=P.rep;
   const lignes=[['Objectif',QS[0][1][R[0]]],['Échéance',['3 mois','6 mois','1 an','Sans limite'][R[1]]],['Rythme',['2 séances de 40 min','3 séances de 50 min','4 séances de 60 min'][R[2]]],
    ['Niveau',['Débutant','Reprise en douceur','Confirmé'][R[3]]],['Matériel',['Poids du corps','Haltères','Salle de sport'][R[5]]],
-   ['Corps de départ',(BODIES[corps]?BODIES[corps].nom:'—')+' · IMC '+imc.toFixed(1).replace('.',',')],['Protéines / jour',prot+' g (1,6 g/kg)'],['Classement',(P.ville||'Ta ville')+' · arrive avec les comptes']];
+   ['Corps de départ',(BODIES[corps]?BODIES[corps].nom:'—')+' · '+src],['Protéines / jour',prot+' g par jour'],['Classement',(P.ville||'Ta ville')+' · arrive avec les comptes']];
   const sp=seanceProposee(P);
   fg.innerHTML=sysWin(8,`<p class="sk ok">ANALYSE TERMINÉE</p><h2 class="sh2">Ton plan d'éveil</h2>${lignes.map(([a,b],i)=>`<div class="bln res" style="animation-delay:${.1+i*.15}s"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}
    <div class="bq bln" style="animation-delay:1.4s"><p class="sk ok">[!] PREMIÈRE QUÊTE</p><b>Terminer ta première séance</b><small>${esc(sp.items.map(it=>EXI[it.ex].nom).join(' · '))}<br>+60 XP · se termine à minuit</small></div>
@@ -495,10 +497,16 @@ function lundi(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((
 const ICO={"train": "<path d=\"M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12\"/>", "course": "<circle cx=\"14\" cy=\"4\" r=\"2\"/><path d=\"M8 21l3-6 3 2v4M7 12l3-4 4 1 3 3 3-1\"/>", "hist": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "quete": "<path d=\"M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z\"/>", "ame": "<circle cx=\"12\" cy=\"6\" r=\"3\"/><path d=\"M5 21c1-5 3.5-8 7-8s6 3 7 8\"/>", "mus": "<path d=\"M7 14c-2-1-3-4-1-6 1.5-1.5 4-1 5 1l2 3c1 1.5 3 2 5 1\"/><path d=\"M5 18c4 2 10 2 14-2\"/>"};
 function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S.profil.bilan&&S.profil.bilan.seancesSemaine)||3;
  const ns=S.seances.filter(s=>s.debut>=lundi()).length,jours=new Set(S.seances.map(s=>day(s.debut))),serie=(()=>{let c=0,d=new Date();d.setHours(0,0,0,0);if(!jours.has(day(d.getTime())))d.setDate(d.getDate()-1);while(jours.has(day(d.getTime()))){c++;d.setDate(d.getDate()-1)}return c})();
- const qtab=ui.qtab||'Jour',QJ=[];
- if(q&&Date.now()<=q.fin)QJ.push([q.nom,q.faite?'1 / 1':'0 / 1',q.faite?100:0]);else QJ.push(['1 séance aujourd\'hui',jours.has(day(Date.now()))?'1 / 1':'0 / 1',jours.has(day(Date.now()))?100:0]);
- const Lq={Jour:QJ,Semaine:[['Séances cette semaine',Math.min(ns,obj)+' / '+obj,Math.min(100,ns/obj*100)]],Mois:[]};
- const rows=(Lq[qtab]||[]).map(([a,b,w])=>`<div class="hq"><div class="hql"><span class="${w>=100?'done':''}">${esc(a)}</span><b class="${w>=100?'ok':''}">${b}</b></div><div class="hqb"><i style="width:${Math.round(w)}%"></i></div></div>`).join('')||`<div class="hq"><span class="hqn">Les quêtes du mois arrivent avec le moteur des quêtes.</span></div>`;
+ const qtab=ui.qtab||'Jour',QJ=[];let G=null;try{if(Quest.quetes&&S.profil.poids)G=Quest.quetes.generer()}catch(e){console.error(e)}
+ const qok=S.profil.qok||{},eveil=q&&Date.now()<=q.fin;
+ if(eveil)QJ.push({id:'eveil',nom:q.nom,txt:q.faite?'1 / 1':'0 / 1',pct:q.faite?100:0,xp:q.xp,fin:q.fin,auto:1});
+ const zn=t=>String(t).replace(/\b(pectoraux|dos|epaules|quadriceps|ischios|fessiers|abdos|biceps|triceps|mollets|trapezes|obliques|avantbras)\b/g,z=>(ZL[z]||z).toLowerCase());
+ const fq=x=>({...x,nom:zn(x.nom),txt:`${String(x.prog).replace('.',',')} / ${String(x.cible).replace('.',',')} ${x.unite}`});
+ const Lq=G?{Jour:QJ.concat(G.Jour.map(fq)),Semaine:G.Semaine.map(fq),Mois:G.Mois.map(fq)}
+  :{Jour:QJ.length?QJ:[{id:'j',nom:'1 séance aujourd\'hui',txt:jours.has(day(Date.now()))?'1 / 1':'0 / 1',pct:jours.has(day(Date.now()))?100:0,auto:1}],Semaine:[{id:'s',nom:'Séances cette semaine',txt:Math.min(ns,obj)+' / '+obj,pct:Math.min(100,ns/obj*100),auto:1}],Mois:[]};
+ const ACT={prot:'+ Noter',repas:'+ Noter',pesee:'Se peser',bilan:'Faire le bilan'};ui.qcur=Lq[qtab]||[];
+ const rows=ui.qcur.map((x,i)=>{const k=x.id+'@'+x.fin,pris=qok[k],w=x.pct;return`<div class="hq"><div class="hql"><span class="${w>=100?'done':''}">${esc(x.nom)}</span><b class="${w>=100?'ok':''}">${esc(x.txt)}</b></div><div class="hqb"><i style="width:${Math.round(w)}%"></i></div>
+  ${!x.auto&&w>=100&&!pris?`<button class="qbtn ok" data-qc="${i}">RÉCLAMER +${x.xp} XP</button>`:pris?`<small class="qxp">+${x.xp} XP reçus</small>`:ACT[x.id]?`<button class="qbtn" data-qa="${i}">${ACT[x.id]}</button>`:x.effet?`<small class="qxp">${esc(x.effet)} · +${x.xp} XP</small>`:''}</div>`}).join('')||`<div class="hq"><span class="hqn">Fais ton bilan d'éveil pour recevoir tes quêtes.</span></div>`;
  const fin={Jour:q&&Date.now()<=q.fin?q.fin:minuit(),Semaine:lundi()+7*864e5,Mois:new Date(new Date().getFullYear(),new Date().getMonth()+1,1).getTime()}[qtab];
  const IC=(id,svg,lbl)=>`<button class="hic" data-hub="${id}"><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></i>${lbl}</button>`;
  app.innerHTML=`<div class="home2"><div class="hbg2 hbg" style="background-image:url(intro/ciel.jpg)"></div><div class="htw"></div><div class="haura2 c"></div><div class="hring2 c"></div>
@@ -506,7 +514,7 @@ function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S
  <div class="hbar"><div class="hav" style="background-image:url(img/${BODIES[k].front})"></div><div class="grow"><b>NIVEAU ${n}</b><div class="xpb"><i style="width:${Math.round(p*100)}%"></i></div><small>${xpTotal()} XP</small></div><span class="pill">🔥 ${serie} j</span></div>
  <div class="hwin hq2 w"><div class="hqh"><span>[!] QUÊTES</span><span id="hqt">${decompte(fin)}</span></div>
  <div class="hqtabs">${['Jour','Semaine','Mois'].map(t=>`<button data-qt="${t}" class="${t===qtab?'on':''}">${t.toUpperCase()}</button>`).join('')}</div>${rows}
- <div class="hqr">${qtab==='Jour'&&q&&!q.faite&&Date.now()<=q.fin?'+'+q.xp+' XP · quête d\'éveil':'Le moteur des quêtes arrive (priorité 2).'}</div></div>
+ <div class="hqr">${G?'Quêtes calculées sur tes séances et ton corps (estimations).':'Fais ton bilan d\'éveil pour des quêtes sur mesure.'}</div></div>
  <div class="hnav l">${IC('train',ICO.train,'Séance')}${IC('course',ICO.course,'Courir')}${IC('hist',ICO.hist,'Historique')}</div>
  <div class="hnav r">${IC('quete',ICO.quete,'Quêtes')}${IC('ame',ICO.ame,'Mon âme')}${IC('mus',ICO.mus,'Muscles')}</div>
  <div class="hbot"></div><div class="hcta c">${q&&!q.faite&&Date.now()<=q.fin&&q.seance&&q.seance.items.length?`<button class="cut cta hshine" id="qgo"><small>QUÊTE D'ÉVEIL · ${q.seance.items.length} EXERCICES · +${q.xp} XP</small><b>LANCER LA SÉANCE ›</b></button>`:`<button class="cut cta hshine" id="tgo"><small>ENTRAÎNEMENT</small><b>NOUVELLE SÉANCE ›</b></button>`}</div></div>`;
@@ -517,8 +525,27 @@ function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S
  $('#hsoul').onclick=()=>go('home','ame');
  app.querySelectorAll('[data-qt]').forEach(b=>b.onclick=()=>{ui.qtab=b.dataset.qt;vAccueil()});
  render.tick=setInterval(()=>{const e=$('#hqt');if(e)e.textContent=decompte(fin)},1000);
+ app.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>{const x=ui.qcur[+b.dataset.qc];const xp=Quest.quetes.reclamer(x)||0;S.profil.qok=S.profil.qok||{};S.profil.qok[x.id+'@'+x.fin]=1;S.profil.xpQ=(S.profil.xpQ||0)+xp;save('profil');toast(xp?'Quête réussie : +'+xp+' XP':'Déjà réclamée');vAccueil()});
+ app.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>saisie(ui.qcur[+b.dataset.qa].id));
  const qg=$('#qgo');if(qg)qg.onclick=()=>{S.plan={nom:q.seance.nom,items:JSON.parse(JSON.stringify(q.seance.items)),modeleId:null};save('plan');go('plan','train')};
  const tg=$('#tgo');if(tg)tg.onclick=()=>{S.plan={nom:'',items:[],modeleId:null};save('plan');ui.sel=[];ui.autre=null;go('build','train')}}
+
+/* ---------- SAISIES du moteur du corps : protéines (mode léger), pesée, bilan du mois ---------- */
+function saisie(id){const M=Quest.moteur;if(!M)return;const re=()=>{if(tab==='accueil')vAccueil()};
+ if(id==='prot'||id==='repas'){modal(`<h3>Protéines mangées</h3><p class="small">Ajoute ce que tu viens de manger. Repères : 1 œuf ≈ 6 g, 100 g de poulet ≈ 25 g, 1 yaourt grec ≈ 10 g, 1 dose de whey ≈ 24 g.</p>
+  <div class="row" style="margin-top:12px;flex-wrap:wrap">${[6,10,20,25,30].map(g=>`<button class="btn ghost" data-g="${g}">+${g} g</button>`).join('')}</div>
+  <div class="row" style="margin-top:10px"><input class="inp grow" id="pg" inputmode="numeric" placeholder="Autre quantité (g)"><button class="btn p" id="pok">Ajouter</button></div>`,(m,c)=>{
+  const add=g=>{g=+g;if(!(g>0&&g<300))return;M.repas({prot:g});c();toast('+'+g+' g de protéines');re()};
+  m.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>add(b.dataset.g));m.querySelector('#pok').onclick=()=>add(m.querySelector('#pg').value)});return}
+ const mois=id==='bilan',fille=S.profil.sexe==='fille';
+ modal(`<h3>${mois?'Bilan du corps':'Pesée'}</h3><p class="small">${mois?'Mesure au mètre ruban, le matin, à jeun. Tour de taille au nombril, cou sous la pomme d\'Adam'+(fille?', hanches au plus large':'')+'.':'Le matin, à jeun, après être allé aux toilettes : c\'est la pesée la plus fiable.'}</p>
+  <div class="bln2"><span>Poids (kg)</span><input class="inp" id="kg" inputmode="decimal" value="${S.profil.poids||''}"></div>
+  ${mois?`<div class="bln2"><span>Tour de taille (cm)</span><input class="inp" id="tt" inputmode="decimal"></div><div class="bln2"><span>Cou (cm)</span><input class="inp" id="cou" inputmode="decimal"></div>${fille?'<div class="bln2"><span>Hanches (cm)</span><input class="inp" id="ha" inputmode="decimal"></div>':''}`:''}
+  <button class="btn p w" id="mok" style="margin-top:12px">Enregistrer</button>`,(m,c)=>m.querySelector('#mok').onclick=()=>{const n=k=>{const e=m.querySelector('#'+k);return e?parseFloat(String(e.value).replace(',','.')):NaN};
+  const kg=n('kg');if(!(kg>=30&&kg<=300))return toast('Poids entre 30 et 300 kg');M.pesee(kg);S.profil.poids=kg;
+  if(mois){const ms={taille:n('tt'),cou:n('cou')};if(fille)ms.hanches=n('ha');if(ms.taille>40&&ms.cou>20)M.mensurations(ms)}save('profil');c();toast('Enregistré');re()})}
+hooks.on('corps:bilan',({corps,changement})=>{if(!changement||!BODIES[corps]||corps===S.profil.corps)return;const av=S.profil.corps;S.profil.corps=corps;save('profil');hooks.emit('ame:changee',{corps,auto:1});
+ setTimeout(()=>modal(`<h3 class="ttl" style="font-size:28px">Ton âme a changé</h3><p class="small">${esc(BODIES[av]?BODIES[av].nom:'')} → <b>${esc(BODIES[corps].nom)}</b>. C'est le résultat estimé de tes séances, de tes repas et de tes pesées des dernières semaines.</p><img src="img/${BODIES[corps].front}" alt="" style="width:100%;max-height:50vh;object-fit:contain;margin-top:10px"><button class="btn p w" data-close style="margin-top:10px">Continuer</button>`),400);if(tab==='accueil')vAccueil()});
 
 /* ---------- COURSE : GPS écran allumé, vue en perspective avec le coureur en 8 directions (repris de la maquette V1) ----------
    La carte Google réelle viendra avec la clé Google Cloud (feuille de route 4.4). En attendant, le sol est une grille

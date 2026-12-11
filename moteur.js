@@ -1,0 +1,303 @@
+/* Quest — moteur du corps, quêtes intelligentes et stats (MASTER_PROJECT.md §8)
+ * Module autonome à charger APRÈS app.js : <script src="moteur.js"></script>
+ * Il se branche sur Quest.hooks ('bilan:termine', 'seance:terminee', 'serie:validee', 'ame:changee')
+ * et expose :
+ *   Quest.moteur.etat()            -> { gras, maigre, poids, bf, fmi, ffmi, cran, corps, muscles{zone:kg}, curseurs{zone:0..1}, estime:true }
+ *   Quest.moteur.pesee(kg)          -> enregistre une pesée (balance = ancre de vérité)
+ *   Quest.moteur.mensurations({taille, cou, hanches})  (cm)
+ *   Quest.moteur.repas({prot, kcal})  -> ajoute au jour courant (kcal facultatif : mode léger = protéines seules)
+ *   Quest.moteur.gainsDuJour()      -> { muscle_g:[min,max], gras_g:[min,max], seriesEfficaces, prot, bilanKcal|null, texte }
+ *   Quest.moteur.bilanSemaine()     -> force le bilan (normalement automatique le lundi)
+ *   Quest.quetes.generer()          -> { Jour:[q], Semaine:[q], Mois:[q] } ; q = {id, nom, prog, cible, unite, pct, xp, effet, fin}
+ *   Quest.quetes.reclamer(q)        -> XP gagnée (une seule fois par quête et par période), émet 'quete:reussie'
+ * PRÉREQUIS dans app.js : window.Quest.exos = EXI (zones et mode de chaque exercice).
+ *   Quest.stats.calculer()          -> { Force, Vitesse, Endurance, Esquive, Précision, Mana, PV } (sur 100, provisoire)
+ *   Quest.arene.combat(a, b)        -> combat déterministe (pour plus tard), { gagnant, tours, journal }
+ * Événements émis : 'corps:maj' (après chaque séance), 'corps:bilan' ({avant, apres, changement}).
+ * Toutes les constantes CAL sont des choix de conception à calibrer. Tout ce qui sort est une ESTIMATION.
+ */
+(function () {
+'use strict';
+const Q = window.Quest; if (!Q || !Q.hooks) { console.error('moteur.js : charger après app.js'); return; }
+const H = Q.hooks, J = 864e5;
+
+/* ---------- constantes (sources : MASTER §8.6) ---------- */
+const KCAL_GRAS = 39.5e3 / 4.184, KCAL_MAIGRE = 7.6e3 / 4.184, FORBES_C = 10.4;
+const NAP_HORS_SPORT = 1.35;               // CAL
+const BAS = ['quadriceps', 'ischios', 'fessiers', 'mollets'];
+const CRANS = {
+  garcon: [[3, 'tres_mince'], [4.5, 'mince'], [6, 'moyen'], [9, 'enrobe'], [12, 'forte'], [15, 'tres_fort'], [99, 'obesite']],
+  fille: [[5, 'tres_mince'], [7, 'mince'], [9, 'moyenne'], [13, 'enrobee'], [17, 'forte'], [21, 'tres_forte'], [99, 'obesite']]
+};                                          // FMI, Kelly et al. 2009 ; « normal » coupé en deux
+const MORPHO = { garcon: { fmiMax: 6, ffmi: 21, sec: 3.5, puissant: 22.5, massif: 24 }, fille: { fmiMax: 9, ffmi: 17, sec: 5.5, puissant: 19.5 } }; // CAL
+const REF_MUSCLE_KG = 1.0;                  // CAL : 1 kg gagné sur une zone = curseur à fond
+
+/* ---------- utilitaires ---------- */
+const jour = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const debutJour = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const lundi = t => { const d = new Date(debutJour(t)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const r1 = x => Math.round(x * 10) / 10;
+const KEY = 'quest_moteur';
+let M = null;
+const sauver = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) {} };
+const charger = () => { try { M = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { M = null; } };
+
+/* ---------- formules ---------- */
+function navy(sexe, t, taille, cou, hanches) {
+  const i = 2.54, l = Math.log10;
+  if (sexe === 'garcon') return 86.010 * l((taille - cou) / i) - 70.041 * l(t / i) + 36.76;
+  return 163.205 * l((taille + hanches - cou) / i) - 97.684 * l(t / i) - 78.387;
+}
+const deurenberg = (sexe, imc, age) => 1.2 * imc + 0.23 * age - 10.8 * (sexe === 'garcon' ? 1 : 0) - 5.4; // repli sans mensurations, moins fiable
+const mifflin = (sexe, kg, cm, age) => 10 * kg + 6.25 * cm - 5 * age + (sexe === 'garcon' ? 5 : -161);
+const potentielMensuel = ans => ans < 1 ? 0.01 : ans < 2 ? 0.005 : 0.0025;                 // CAL
+const effetVolume = s => Math.min(1, (1 - Math.exp(-s / 8)) / (1 - Math.exp(-20 / 8)));     // CAL, Pelland 2024
+const effetProt = gkg => gkg >= 1.6 ? 1 : gkg <= 0.8 ? 0.5 : 0.5 + 0.5 * (gkg - 0.8) / 0.8; // Morton 2018
+const effetEnergie = b => b < 0 ? Math.max(0.3, 1 + b / 1000) : Math.min(1.15, 1 + b / 2000); // CAL, Iraki 2019
+
+/* ---------- initialisation ---------- */
+function init(p) {
+  const sexe = p.sexe === 'fille' ? 'fille' : 'garcon', t = +p.taille || 175, kg = +p.poids || 70, age = +p.age || 25;
+  const ms = p.mensurations || {};
+  let bf, source;
+  if (ms.taille && ms.cou && (sexe === 'garcon' || ms.hanches)) { bf = navy(sexe, t, ms.taille, ms.cou, ms.hanches); source = 'mensurations'; }
+  else { bf = deurenberg(sexe, kg / (t / 100) ** 2, age); source = 'IMC (moins fiable)'; }
+  bf = clamp(bf, sexe === 'garcon' ? 4 : 10, 60);
+  const dejaMuscu = p.bilan && p.bilan.rep && p.bilan.rep[3] === 2; // « Je m'entraîne déjà »
+  M = {
+    v: 1, sexe, taille: t, age, gras: kg * bf / 100, maigre: kg * (1 - bf / 100), gras0: kg * bf / 100, maigre0: kg * (1 - bf / 100),
+    sourceBf: source, ansMuscu: dejaMuscu ? 1 : 0, semMuscu: dejaMuscu ? 26 : 0, corrMaintenance: 0,
+    muscles: {}, journal: {}, pesees: [], mensurations: ms.taille ? [{ t: Date.now(), ...ms }] : [],
+    dernierJour: jour(Date.now()), dernierBilan: lundi(Date.now()), cran: null, candidat: null, vu: 0, historique: []
+  };
+  M.cran = cranDe(); sauver();
+}
+
+/* ---------- énergie ---------- */
+function depenseBase(kg) { return mifflin(M.sexe, kg, M.taille, M.age) * NAP_HORS_SPORT + M.corrMaintenance; }
+function kcalSeance(se, kg) { const min = Math.max(0, (se.fin - se.debut) / 60000); return (3.5 - 1) * 3.5 * kg / 200 * min; } // MET musculation ~3,5 (Compendium 2024), net
+
+/* ---------- séries efficaces d'une séance (fractionnées : principal 1, secondaire 0,5) ---------- */
+function seriesEfficaces(se) {
+  const z = {};
+  for (const it of se.items || []) {
+    const e = (Q.exos && Q.exos[it.ex]) || null; if (!e) continue;
+    const n = it.sets.filter(s => s.done && (e.mode === 'temps' ? (+s.sec || 0) >= 20 : ((+s.reps || 0) >= 5 && (+s.reps || 0) <= 30))).length; // CAL : 6-30 reps ≈ proche de l'échec, non vérifiable
+    for (const [k, [r]] of Object.entries(e.zones || {})) z[k] = (z[k] || 0) + n * (r === 'p' ? 1 : 0.5);
+  }
+  return z;
+}
+
+/* ---------- avance jour par jour jusqu'à aujourd'hui ---------- */
+function journalDu(d) { return M.journal[d] || (M.journal[d] = { prot: 0, kcal: null, sport: 0, series: {} }); }
+function seriesSemaine(jusqua) {
+  const z = {}; for (let i = 0; i < 7; i++) { const j = M.journal[jour(jusqua - i * J)]; if (!j) continue; for (const [k, v] of Object.entries(j.series)) z[k] = (z[k] || 0) + v; } return z;
+}
+function pasJour(d, t) {
+  const j = M.journal[d] || { prot: 0, kcal: null, sport: 0, series: {} };
+  const kg = M.gras + M.maigre, dep = depenseBase(kg) + j.sport;
+  // mode léger : sans kcal saisies, on suppose la maintenance ; la tendance de la balance corrige au bilan
+  const apport = j.kcal != null ? j.kcal : dep;
+  const bilan = apport - dep;
+  const sem = seriesSemaine(t), zones = Object.keys(sem);
+  const vol = zones.length ? zones.reduce((a, k) => a + effetVolume(sem[k]), 0) / Math.max(6, zones.length) : 0; // moyenne sur au moins 6 grands groupes
+  const gkg = j.prot / kg;
+  const pot = M.maigre * potentielMensuel(M.ansMuscu) / 30;
+  const dM = vol ? pot * vol * effetProt(gkg) * effetEnergie(bilan) : 0;
+  let reste = bilan - dM * KCAL_MAIGRE;
+  if (reste < 0) {
+    let part = FORBES_C / (FORBES_C + M.gras);
+    part *= (1 - 0.9 * Math.min(1, vol / 0.6) * effetProt(gkg)); // Helms 2014 (protection), CAL
+    const masse = -reste / (part * KCAL_MAIGRE + (1 - part) * KCAL_GRAS);
+    M.maigre -= masse * part; M.gras -= masse * (1 - part);
+  } else M.gras += reste / KCAL_GRAS;
+  M.maigre += dM;
+  const tot = zones.reduce((a, k) => a + effetVolume(sem[k]), 0) || 1;
+  for (const k of zones) M.muscles[k] = (M.muscles[k] || 0) + dM * effetVolume(sem[k]) / tot;
+  return { dM, bilan: j.kcal != null ? bilan : null };
+}
+function avancer() {
+  if (!M) return;
+  const auj = jour(Date.now());
+  let t = debutJour(Date.now()) - J * 60; // garde-fou : 60 jours max
+  const start = new Date(M.dernierJour + 'T12:00:00').getTime();
+  t = Math.max(t, start);
+  while (jour(t) < auj) { pasJour(jour(t), t); t += J; if (lundi(t) > M.dernierBilan) bilan(t); }
+  M.dernierJour = auj; sauver();
+}
+
+/* ---------- cran, morphotype, règle du mince (Kenny, 11/12) ---------- */
+function cranDe() {
+  const h = M.taille / 100, fmi = M.gras / h / h, ffmi = M.maigre / h / h, m = MORPHO[M.sexe];
+  const tot = Object.values(M.muscles).reduce((a, b) => a + b, 0) || 1, bas = BAS.reduce((a, k) => a + (M.muscles[k] || 0), 0) / tot;
+  const gain = (M.maigre - M.maigre0) / M.maigre0;
+  if (M.semMuscu >= 26 && fmi <= m.fmiMax && ffmi >= m.ffmi && (gain >= 0.03 || ffmi >= m.ffmi + 1.5)) {
+    if (M.sexe === 'garcon') return ffmi >= m.massif ? 'massif' : ffmi >= m.puissant ? 'puissant' : fmi < m.sec ? 'sec' : 'A_pose';
+    return ffmi >= m.puissant ? 'puissante' : bas > 0.55 ? 'bas_du_corps' : fmi < m.sec ? 'seche' : 'A_pose';
+  }
+  return CRANS[M.sexe].find(([lim]) => fmi < lim)[1];
+}
+function regleMince(ancien, nouveau) {
+  const minces = ['tres_mince', 'mince'], bandes = CRANS[M.sexe].map(b => b[1]);
+  if (minces.includes(ancien) && !minces.includes(nouveau) && bandes.includes(nouveau) && (M.maigre - M.maigre0) >= (M.gras - M.gras0)) return ancien;
+  return nouveau;
+}
+
+/* ---------- bilan hebdomadaire : recalage balance + changement de corps ---------- */
+function bilan(t) {
+  M.dernierBilan = lundi(t);
+  const sem = seriesSemaine(t - J);
+  if (Object.values(sem).reduce((a, b) => a + b, 0) >= 10) { M.semMuscu++; if (M.semMuscu % 52 === 0) M.ansMuscu++; }
+  // recalage : moyenne des pesées des 7 derniers jours contre le modèle
+  const p7 = M.pesees.filter(p => p.t > t - 7 * J && p.t <= t && p.modele);
+  if (p7.length >= 2) {
+    const ecart = p7.reduce((a, p) => a + p.kg - p.modele, 0) / p7.length; // chaque pesée comparée au modèle du même jour
+    const part = FORBES_C / (FORBES_C + M.gras), k = 0.5;           // CAL : on ne suit que la moitié de l'écart (eau, sel)
+    M.gras += k * ecart * (1 - part); M.maigre += k * ecart * part;
+    if (M.resPrec != null) {                                          // tendance : l'écart qui revient semaine après semaine
+      const tendance = ecart - M.resPrec;
+      M.corrMaintenance -= clamp(tendance * KCAL_GRAS / 7, -150, 150) * 0.3; // CAL : correction lissée
+    }
+    M.resPrec = (1 - k) * ecart;
+  }
+  const avant = M.cran; let c = regleMince(M.cran, cranDe());
+  if (c !== M.cran) { if (c === M.candidat) M.vu++; else { M.candidat = c; M.vu = 1; } if (M.vu >= 2) { M.cran = c; M.candidat = null; M.vu = 0; } }
+  else { M.candidat = null; M.vu = 0; }
+  M.historique.push({ t: M.dernierBilan, poids: r1(M.gras + M.maigre), gras: r1(M.gras), maigre: r1(M.maigre), cran: M.cran });
+  if (M.historique.length > 260) M.historique.shift();
+  const corps = M.sexe + '_' + M.cran;
+  H.emit('corps:bilan', { avant, apres: M.cran, corps, changement: avant !== M.cran });
+}
+
+/* ---------- API moteur ---------- */
+function etat() {
+  avancer(); const h = M.taille / 100, kg = M.gras + M.maigre;
+  const curseurs = Object.fromEntries(Object.entries(M.muscles).map(([k, v]) => [k, r1(clamp(v / REF_MUSCLE_KG, 0, 1))]));
+  return { poids: r1(kg), gras: r1(M.gras), maigre: r1(M.maigre), bf: r1(100 * M.gras / kg), fmi: r1(M.gras / h / h), ffmi: r1(M.maigre / h / h),
+    cran: M.cran, corps: M.sexe + '_' + M.cran, muscles: Object.fromEntries(Object.entries(M.muscles).map(([k, v]) => [k, Math.round(v * 1000)])),
+    curseurs, sourceBf: M.sourceBf, estime: true, historique: M.historique.slice(-12) };
+}
+function gainsDuJour() {
+  avancer(); const auj = jour(Date.now()), j = journalDu(auj), kg = M.gras + M.maigre;
+  const sauve = JSON.stringify(M); const r = pasJour(auj, Date.now()); M = JSON.parse(sauve); // simulation sans enregistrer
+  const g = r.dM * 1000, ser = Object.values(j.series).reduce((a, b) => a + b, 0);
+  const gras = r.bilan != null && r.bilan < 0 ? -r.bilan / KCAL_GRAS * 1000 : 0;
+  const f = x => [Math.round(x * 0.6), Math.round(x * 1.3)]; // fourchette CAL : l'incertitude est grande
+  return { muscle_g: f(g), gras_g: f(gras), seriesEfficaces: r1(ser), prot: Math.round(j.prot), protCible: Math.round(cibleProt()), bilanKcal: r.bilan != null ? Math.round(r.bilan) : null,
+    texte: `Contribution estimée du jour : ${f(g).join(' à ')} g de muscle` + (gras ? `, ${f(gras).join(' à ')} g de gras en moins` : '') + '. Le vrai bilan est celui de la semaine.' };
+}
+function cibleProt() { const kg = M.gras + M.maigre, h = M.taille / 100, ref = Math.min(kg, 25 * h * h); return 1.6 * ref; } // si surpoids : poids d'IMC 25 (CAL)
+
+/* ---------- branchements ---------- */
+H.on('bilan:termine', ({ profil }) => { init(profil); H.emit('corps:maj', etat()); });
+H.on('seance:terminee', se => {
+  if (!M) { const p = Q.profil; if (p && p.poids) init(p); else return; }
+  avancer();
+  const d = journalDu(jour(se.debut)), z = seriesEfficaces(se);
+  for (const [k, v] of Object.entries(z)) d.series[k] = (d.series[k] || 0) + v;
+  d.sport += kcalSeance(se, M.gras + M.maigre);
+  sauver();
+  se.corps = gainsDuJour(); // pour l'écran Résumé
+  H.emit('corps:maj', etat());
+});
+H.on('serie:validee', () => { /* rien de lourd ici : le calcul se fait à la fin de la séance */ });
+H.on('ame:changee', ({ corps }) => { if (M && corps) { /* le joueur peut corriger son corps à la main : on garde son choix jusqu'au prochain changement de cran */ } });
+
+Q.moteur = {
+  etat, gainsDuJour, bilanSemaine: () => { avancer(); bilan(Date.now()); sauver(); return etat(); },
+  pesee(kg) { if (!M) return; avancer(); M.pesees.push({ t: Date.now(), kg: +kg, modele: M.gras + M.maigre }); if (M.pesees.length > 400) M.pesees.shift(); sauver(); },
+  mensurations(ms) { if (!M) return; M.mensurations.push({ t: Date.now(), ...ms }); sauver(); },
+  repas({ prot = 0, kcal = null } = {}) { if (!M) return; const d = journalDu(jour(Date.now())); d.prot += +prot || 0; if (kcal != null) d.kcal = (d.kcal || 0) + (+kcal || 0); sauver(); },
+  cibleProt: () => M ? Math.round(cibleProt()) : null, _brut: () => M, _reset: () => { M = null; localStorage.removeItem(KEY); }
+};
+
+/* ---------- quêtes intelligentes ---------- */
+const GRANDS = ['pectoraux', 'dos', 'epaules', 'quadriceps', 'ischios', 'fessiers', 'abdos', 'biceps', 'triceps', 'mollets'];
+function dernierTravail(zone) { let best = 0; for (const se of Q.S.seances) for (const it of se.items) { const e = Q.exos && Q.exos[it.ex]; if (e && e.zones && e.zones[zone] && e.zones[zone][0] === 'p' && it.sets.some(s => s.done)) best = Math.max(best, se.fin); } return best; }
+function generer() {
+  const P = Q.profil || {}, now = Date.now(); if (!M && P.poids) init(P); if (!M) return { Jour: [], Semaine: [], Mois: [] };
+  avancer();
+  const obj = (P.bilan && P.bilan.rep && P.bilan.rep[0]) || 0; // 0 fort, 1 forme, 2 courir, 3 bien dans son corps
+  const parSem = (P.bilan && P.bilan.seancesSemaine) || 3, mineur = (P.age || M.age) < 18;
+  const kg = M.gras + M.maigre, h = M.taille / 100, imc = kg / h / h;
+  const sem = Q.semaine(), cibleSeries = M.ansMuscu < 1 ? 10 : 14;      // ~10 séries/muscle/semaine pour débuter
+  const minuit = debutJour(now) + J, finSem = lundi(now) + 7 * J, dm = new Date(now), finMois = new Date(dm.getFullYear(), dm.getMonth() + 1, 1).getTime();
+  const auj = journalDu(jour(now)), pc = Math.round(cibleProt());
+  const q = (id, nom, prog, cible, unite, xp, effet, fin) => ({ id, nom, prog: r1(prog), cible, unite, pct: Math.min(100, Math.round(100 * prog / cible)), xp, effet, fin });
+  // Jour 1 : entraînement selon le volume manquant et la récupération (48 h)
+  const manque = GRANDS.map(z => [z, cibleSeries - (sem[z] || 0)]).filter(([z, m]) => m > 0 && now - dernierTravail(z) > 48 * 36e5).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const seanceFaite = Q.S.seances.some(s => jour(s.debut) === jour(now));
+  const nsem = Q.S.seances.filter(s => s.debut >= lundi(now)).length;
+  const Jour = [];
+  if (nsem >= parSem && !seanceFaite) Jour.push(q('repos', 'Récupération : 15 min de mobilité', 0, 1, 'séance', 20, 'Tes muscles se construisent pendant le repos.', minuit));
+  else if (manque.length) { const n = Math.min(16, manque.reduce((a, [, m]) => a + Math.ceil(m / 2), 0)); const fait = manque.reduce((a, [z]) => a + ((journalDu(jour(now)).series[z]) || 0), 0);
+    Jour.push(q('seance', 'Séance ' + manque.map(([z]) => z).join(', ') + ' : ' + n + ' séries', fait, n, 'séries', 60, 'Comble le volume qui manque à ces muscles cette semaine.', minuit)); }
+  else Jour.push(q('seance', '1 séance aujourd\'hui', seanceFaite ? 1 : 0, 1, 'séance', 40, 'Garde ta régularité.', minuit));
+  Jour.push(q('prot', `${pc} g de protéines`, auj.prot, pc, 'g', 30, 'Plein effet sur la construction musculaire vers 1,6 g/kg.', minuit));
+  const dernierePesee = M.pesees.length ? M.pesees[M.pesees.length - 1].t : 0;
+  if (!mineur && now - dernierePesee > 2 * J) Jour.push(q('pesee', 'Pesée du matin', jour(dernierePesee) === jour(now) ? 1 : 0, 1, 'pesée', 15, 'La balance recale ton âme sur ton vrai corps.', minuit));
+  else Jour.push(q('repas', 'Note tes repas de la journée', auj.prot > 0 ? 1 : 0, 1, 'jour', 15, 'Plus tu notes, plus l\'estimation est juste.', minuit));
+  // Semaine
+  const joursProt = [...Array(7)].map((_, i) => M.journal[jour(lundi(now) + i * J)]).filter(j => j && j.prot >= pc).length;
+  const Semaine = [q('seances', `${parSem} séances`, nsem, parSem, 'séances', 150, 'Le rythme que tu t\'es fixé au bilan d\'éveil.', finSem)];
+  GRANDS.map(z => [z, sem[z] || 0]).sort((a, b) => a[1] - b[1]).slice(0, 2).forEach(([z, v]) => Semaine.push(q('vol_' + z, `${cibleSeries} séries de ${z}`, v, cibleSeries, 'séries', 80, 'Environ 10 séries par semaine et par muscle pour progresser.', finSem)));
+  Semaine.push(q('prot7', '4 jours à ta cible de protéines', joursProt, 4, 'jours', 80, 'Les gains de muscle en dépendent.', finSem));
+  if (obj === 2) Semaine.push(q('cardio', '150 min d\'activité modérée', 0, 150, 'min', 100, 'Recommandation de l\'OMS (150 à 300 min).', finSem));
+  // Mois : bilan du corps + objectif réaliste
+  const ms = M.mensurations.filter(m => m.t >= new Date(dm.getFullYear(), dm.getMonth(), 1).getTime()).length;
+  const Mois = [q('bilan', 'Bilan du corps : pesée + mensurations', ms ? 1 : 0, 1, 'bilan', 200, 'Le seul vrai contrôle de ce que l\'app estime.', finMois)];
+  if (!mineur) {
+    const perte = (obj === 1 || obj === 3) && imc >= 25;
+    if (perte) Mois.push(q('gras', `−${String(r1(kg * 0.02)).replace('.', ',')} kg de gras (estimé)`, 0, r1(kg * 0.02), 'kg', 300, 'Rythme sûr : 0,5 % du poids par semaine (Helms 2014).', finMois));
+    else if (imc >= 18.5 || obj === 0) Mois.push(q('muscle', `+${Math.round(M.maigre * potentielMensuel(M.ansMuscu) * 1000 * 0.7)} g de muscle (estimé)`, 0, Math.round(M.maigre * potentielMensuel(M.ansMuscu) * 1000 * 0.7), 'g', 300, 'Objectif réaliste selon ton niveau.', finMois));
+  }
+  return { Jour, Semaine, Mois };
+}
+// XP des quêtes : une seule fois par quête et par période (clé = id + fin)
+function reclamer(qq) { if (!qq || qq.pct < 100) return 0; let R = {}; try { R = JSON.parse(localStorage.getItem('quest_quetes_ok') || '{}'); } catch (e) {}
+  const k = qq.id + '@' + qq.fin; if (R[k]) return 0; R[k] = Date.now(); for (const [c, t] of Object.entries(R)) if (Date.now() - t > 40 * J) delete R[c];
+  try { localStorage.setItem('quest_quetes_ok', JSON.stringify(R)); } catch (e) {} H.emit('quete:reussie', qq); return qq.xp; }
+Q.quetes = { generer, reclamer };
+
+/* ---------- stats (provisoire, MASTER §8.4) : 70 % capacité + 30 % forme ---------- */
+const STAT_ZONES = { Force: ['pectoraux', 'epaules', 'triceps'], Vitesse: ['quadriceps', 'ischios', 'fessiers', 'mollets'], Endurance: ['dos', 'trapezes', 'cardio'], Esquive: ['abdos', 'obliques'], 'Précision': ['biceps', 'avantbras'], Mana: ['mobilite'] };
+function calculer() {
+  if (!M) return null; avancer();
+  const sem = Q.semaine(), out = {};
+  for (const [st, zs] of Object.entries(STAT_ZONES)) {
+    const forme = zs.reduce((a, z) => a + effetVolume(sem[z] || 0), 0) / zs.length;            // 0..1
+    const capa = zs.reduce((a, z) => a + clamp((M.muscles[z] || 0) / REF_MUSCLE_KG, 0, 1), 0) / zs.length; // provisoire : sera remplacé par les normes de force (T-39)
+    out[st] = Math.round(100 * (0.7 * capa + 0.3 * forme));
+  }
+  out.PV = Math.round(100 + 10 * M.maigre / (M.taille / 100) ** 2);
+  return out;
+}
+Q.stats = { calculer };
+
+/* ---------- arène : combat automatique déterministe (pour plus tard) ---------- */
+const TRIANGLE = { Ogre: 'Cauchemar', Cauchemar: 'Banshee', Banshee: 'Ogre' }; // Quest_Lore_Factions_V2
+function combat(a, b, maxTours = 60) {
+  const f = (x, y) => TRIANGLE[x.faction] === y.faction ? 1.15 : TRIANGLE[y.faction] === x.faction ? 0.87 : 1; // CAL
+  const c = [a, b].map(x => ({ ...x, pv: x.PV, t: 0, esq: 0, pre: 0, mana: 0 })), journal = [];
+  for (let tour = 1; tour <= maxTours; tour++) {
+    c.forEach(x => x.t += 50 + x.Vitesse);                       // Vitesse : fréquence des attaques
+    const ordre = c.map((x, i) => i).filter(i => c[i].t >= 100).sort((i, k) => c[k].t - c[i].t || c[k].Vitesse - c[i].Vitesse || i - k);
+    for (const i of ordre) {
+      const A = c[i], D = c[1 - i]; A.t -= 100; if (A.pv <= 0 || D.pv <= 0) continue;
+      D.esq += D.Esquive / (D.Esquive + A['Précision'] + 1) * 0.5;  // jauge d'esquive déterministe
+      if (D.esq >= 1) { D.esq -= 1; journal.push([tour, A.nom, 'esquive']); continue; }
+      let deg = (10 + A.Force) * (100 / (100 + D.Endurance)) * f(A, D);
+      A.pre += A['Précision'] / 200; if (A.pre >= 1) { A.pre -= 1; deg *= 1.5; }
+      A.mana += A.Mana / 100; if (A.mana >= 3) { A.mana -= 3; deg *= 2; journal.push([tour, A.nom, 'technique']); }
+      D.pv -= deg; journal.push([tour, A.nom, Math.round(deg)]);
+      if (D.pv <= 0) return { gagnant: A.nom, tours: tour, journal };
+    }
+  }
+  const [x, y] = c; const rx = x.pv / x.PV, ry = y.pv / y.PV;
+  return { gagnant: rx === ry ? (x.Endurance >= y.Endurance ? x.nom : y.nom) : rx > ry ? x.nom : y.nom, tours: maxTours, journal };
+}
+Q.arene = { combat, TRIANGLE };
+
+charger();
+})();
