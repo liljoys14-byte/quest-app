@@ -39,7 +39,7 @@ const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-12 · démo squat';
+const APPV='2026-12-12 · démo fente';
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
@@ -271,11 +271,11 @@ function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 /* ---------- DÉMOS DE L'IDOLE : fondu enchaîné entre 3 poses (haut, milieu, bas) ----------
    DEMOS[famille][g|f] = dossier dans img/demo/ contenant haut.webp, milieu.webp, bas.webp.
    La position y (0 = haut, 1 = bas) du mode guidé pilote l'opacité des 3 couches. */
-const DEMOS={'Pompe':{g:'pompe_g',f:'pompe_f',r:'2/1'},'Squat':{g:'squat_g',f:'squat_f',r:'2/3'}};
-function demoDe(e){const d=DEMOS[e.famille];if(!d)return null;const sx=(S.profil.corps||'').startsWith('fille_')?'f':'g';return d[sx]?{dir:d[sx],r:d.r||'2/1'}:null}
-function demoHTML(d,id){return`<div class="idole" id="${id}" style="aspect-ratio:${d.r}">${['haut','milieu','bas'].map((n,i)=>`<img src="img/demo/${d.dir}/${n}.webp" alt="" style="opacity:${i?0:1}">`).join('')}</div>`}
-function demoPos(el,y){if(!el)return;const im=el.children;y=Math.max(0,Math.min(1,y));
- const a=Math.max(0,1-2*y),c=Math.max(0,2*y-1),b=1-a-c;im[0].style.opacity=a.toFixed(3);im[1].style.opacity=b.toFixed(3);im[2].style.opacity=c.toFixed(3)}
+const DEMOS={'Pompe':{g:'pompe_g',f:'pompe_f',r:'2/1'},'Squat':{g:'squat_g',f:'squat_f',r:'2/3'},'Fente':{g:'fente_g',f:'fente_f',r:'2/3',im:['haut','q1','q2','bas'],k:[0,.3,.8,1]}};
+function demoDe(e){const d=DEMOS[e.famille];if(!d)return null;const sx=(S.profil.corps||'').startsWith('fille_')?'f':'g';return d[sx]?{dir:d[sx],r:d.r||'2/1',im:d.im||['haut','milieu','bas'],k:d.k||[0,.5,1]}:null}
+function demoHTML(d,id){return`<div class="idole" id="${id}" style="aspect-ratio:${d.r}">${d.im.map((n,i)=>`<img src="img/demo/${d.dir}/${n}.webp" alt="" data-k="${d.k[i]}" style="opacity:${i?0:1}">`).join('')}</div>`}
+function demoPos(el,y){if(!el)return;const im=[...el.children];y=Math.max(0,Math.min(1,y));
+ const k=im.map(m=>+m.dataset.k);im.forEach((m,i)=>{let o=0;if(y===k[i])o=1;else if(i>0&&y>k[i-1]&&y<k[i])o=(y-k[i-1])/(k[i]-k[i-1]);else if(i<k.length-1&&y>k[i]&&y<k[i+1])o=(k[i+1]-y)/(k[i+1]-k[i]);m.style.opacity=o.toFixed(3)})}
 function demoBoucle(el,e){if(!el)return()=>{};const ph=phasesOf(e,tempoDefaut(e)),cyc=ph.reduce((a,p)=>a+p.d,0),start=(FAM[e.famille]||['E'])[0]==='E'?0:1;let raf=0,t0=performance.now(),on=true;
  const f=now=>{if(!on||!el.isConnected)return;demoPos(el,posAt(ph,start,((now-t0)/1000)%cyc));raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);return()=>{on=false;cancelAnimationFrame(raf)}}
 function posAt(ph,start,r){let j=0;while(j<ph.length-1&&r>=ph[j].d){r-=ph[j].d;j++}const p=ph[j],f=Math.min(1,r/p.d),ease=f<.5?2*f*f:1-((-2*f+2)**2)/2;
