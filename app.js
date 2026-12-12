@@ -39,7 +39,7 @@ const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-12 · démo pompes';
+const APPV='2026-12-12 · démo pompes fille';
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
@@ -271,7 +271,7 @@ function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 /* ---------- DÉMOS DE L'IDOLE : fondu enchaîné entre 3 poses (haut, milieu, bas) ----------
    DEMOS[famille][g|f] = dossier dans img/demo/ contenant haut.webp, milieu.webp, bas.webp.
    La position y (0 = haut, 1 = bas) du mode guidé pilote l'opacité des 3 couches. */
-const DEMOS={'Pompe':{g:'pompe_g'}};
+const DEMOS={'Pompe':{g:'pompe_g',f:'pompe_f'}};
 function demoDe(e){const d=DEMOS[e.famille];if(!d)return null;const sx=(S.profil.corps||'').startsWith('fille_')?'f':'g';return d[sx]||null}
 function demoHTML(dir,id){return`<div class="idole" id="${id}">${['haut','milieu','bas'].map((n,i)=>`<img src="img/demo/${dir}/${n}.webp" alt="" style="opacity:${i?0:1}">`).join('')}</div>`}
 function demoPos(el,y){if(!el)return;const im=el.children;y=Math.max(0,Math.min(1,y));
