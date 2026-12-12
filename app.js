@@ -39,7 +39,7 @@ const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-12 · contact RGPD';
+const APPV='2026-12-12 · démo pompes';
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
@@ -268,20 +268,32 @@ function dire(t){if(!voix.ok||S.profil.voix===false)return;try{if(!voix.v){const
  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';if(voix.v)u.voice=voix.v;u.rate=1.25;speechSynthesis.speak(u)}catch(e){}}
 function ton(f,dur=.12,vol=.35){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.start(t);o.stop(t+dur+.02)}catch(e){}}
 function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+/* ---------- DÉMOS DE L'IDOLE : fondu enchaîné entre 3 poses (haut, milieu, bas) ----------
+   DEMOS[famille][g|f] = dossier dans img/demo/ contenant haut.webp, milieu.webp, bas.webp.
+   La position y (0 = haut, 1 = bas) du mode guidé pilote l'opacité des 3 couches. */
+const DEMOS={'Pompe':{g:'pompe_g'}};
+function demoDe(e){const d=DEMOS[e.famille];if(!d)return null;const sx=(S.profil.corps||'').startsWith('fille_')?'f':'g';return d[sx]||null}
+function demoHTML(dir,id){return`<div class="idole" id="${id}">${['haut','milieu','bas'].map((n,i)=>`<img src="img/demo/${dir}/${n}.webp" alt="" style="opacity:${i?0:1}">`).join('')}</div>`}
+function demoPos(el,y){if(!el)return;const im=el.children;y=Math.max(0,Math.min(1,y));
+ const a=Math.max(0,1-2*y),c=Math.max(0,2*y-1),b=1-a-c;im[0].style.opacity=a.toFixed(3);im[1].style.opacity=b.toFixed(3);im[2].style.opacity=c.toFixed(3)}
+function demoBoucle(el,e){if(!el)return()=>{};const ph=phasesOf(e,tempoDefaut(e)),cyc=ph.reduce((a,p)=>a+p.d,0),start=(FAM[e.famille]||['E'])[0]==='E'?0:1;let raf=0,t0=performance.now(),on=true;
+ const f=now=>{if(!on||!el.isConnected)return;demoPos(el,posAt(ph,start,((now-t0)/1000)%cyc));raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);return()=>{on=false;cancelAnimationFrame(raf)}}
+function posAt(ph,start,r){let j=0;while(j<ph.length-1&&r>=ph[j].d){r-=ph[j].d;j++}const p=ph[j],f=Math.min(1,r/p.d),ease=f<.5?2*f*f:1-((-2*f+2)**2)/2;
+ if(p.k==='e')return start===0?ease:1-ease;if(p.k==='c')return start===0?1-ease:ease;return p.k==='b'?(start===0?1:0):(start===0?0:1)}
 function guided(i){unlockAudio();const A=S.active,it=curItem(),e=EXI[it.ex],s=it.sets[i];
  const vit=it.tempo||tempoDefaut(e),ph=phasesOf(e,vit),cyc=ph.reduce((a,p)=>a+p.d,0),cible=Math.max(1,+s.reps||10);
  const o=document.createElement('div');o.className='over guide';o.id='guide';
  o.innerHTML=`<div class="lbl">${esc(e.nom)} · série ${i+1} · ${esc(VIT[vit].nom.toLowerCase())}</div>
  <div class="gstage"><div class="gtrack"><div class="gdot" id="gdot"></div></div><div class="gmid"><div class="gword" id="gw">Prêt</div><div class="gcount"><b id="gn">0</b><span>/ ${cible}</span></div></div></div>
- <div class="small gnote">Ici, ton idole fera le mouvement avec toi, au même rythme.</div>
+ ${demoDe(e)?demoHTML(demoDe(e),'gid'):'<div class="small gnote">Ici, ton idole fera le mouvement avec toi, au même rythme.</div>'}
  <button class="btn p" id="gstop" style="min-width:230px">Je m'arrête</button>
  <div class="row"><button class="btn sm ghost" id="gvoix">${S.profil.voix===false?'Voix coupée':'Voix active'}</button><button class="btn sm ghost" id="gcancel">Annuler la série</button></div>`;
  document.body.appendChild(o);
- const dot=o.querySelector('#gdot'),gw=o.querySelector('#gw'),gn=o.querySelector('#gn');
+ const dot=o.querySelector('#gdot'),gw=o.querySelector('#gw'),gn=o.querySelector('#gn'),gid=o.querySelector('#gid');
  // départ : en haut si on commence par la descente, en bas sinon
  const start=(FAM[e.famille]||['E'])[0]==='E'?0:1;
  let t0=performance.now()+3000,raf=0,lastKey='',reps=0,fini=false,cd=3;
- dire('3');ton(660);vib(60);gw.textContent='3';dot.style.top=(start*100)+'%';
+ dire('3');ton(660);vib(60);gw.textContent='3';dot.style.top=(start*100)+'%';demoPos(gid,start);
  const loop=now=>{if(fini)return;
   if(now<t0){const c=Math.ceil((t0-now)/1000);if(c!==cd){cd=c;gw.textContent=String(c);dire(String(c));ton(660);vib(60)}raf=requestAnimationFrame(loop);return}
   const el=(now-t0)/1000,n=Math.floor(el/cyc);
@@ -292,7 +304,7 @@ function guided(i){unlockAudio();const A=S.active,it=curItem(),e=EXI[it.ex],s=it
   const p=ph[j],f=Math.min(1,r/p.d),ease=f<.5?2*f*f:1-((-2*f+2)**2)/2;
   // position du repère : 0 = haut, 1 = bas
   let y;if(p.k==='e')y=start===0?ease:1-ease;else if(p.k==='c')y=start===0?1-ease:ease;else y=p.k==='b'?(start===0?1:0):(start===0?0:1);
-  dot.style.top=(y*100)+'%';
+  dot.style.top=(y*100)+'%';demoPos(gid,y);
   const key=n+':'+j;if(key!==lastKey){lastKey=key;gw.textContent=p.w;o.dataset.k=p.k;hooks.emit('rep:phase',{exo:e.id,rep:n+1,phase:p.k,duree:p.d});
    if(p.k==='c'){ton(990,.1);vib(40)}else if(p.k==='e'){ton(520,.1)}
    // la voix : les mots pendant les 2 premières répétitions, ensuite le compte au début de chaque répétition
@@ -319,6 +331,7 @@ function vRun(){const A=S.active;if(!A)return go('home');const it=curItem(),e=EX
  <div class="runtop"><div class="ame" id="rAme">${ameSVG(k,v,lightsFor(e,v))}</div><div><div class="small">Exercice ${A.cur+1} sur ${A.items.length}</div><h1 style="font-size:22px">${esc(e.nom)}</h1>
  <div class="small">${esc(e.muscles)}</div>${best?`<div class="small" style="margin-top:4px">Ton record : <span class="rec">${best.u==='1RM'?nf(best.v)+' kg (1RM estimé)':best.u==='s'?best.v+' s':best.v+' reps'}</span></div>`:''}
  <button class="btn sm ghost" id="tinf" style="margin-top:8px">${A.infos?'Masquer':'Voir'} les consignes</button></div></div>
+ ${demoDe(e)?`<div class="dbox">${demoHTML(demoDe(e),'rDemo')}<div class="small">Ton âme te montre le mouvement · fais-le avec elle en série guidée</div></div>`:''}
  ${A.infos?`<div class="infos">${e.lignes.map(([a,b])=>`<p><b>${esc(a)} :</b> ${esc(b)}</p>`).join('')}</div>`:''}
  ${!t&&!allDone?(()=>{const vit=it.tempo||tempoDefaut(e),j=it.sets.findIndex(x=>!x.done);return`<div class="gbox"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="small" style="margin-right:4px">Rythme</span>${Object.entries(VIT).map(([kk,V])=>`<button class="chip${vit===kk?' on':''}" data-tp="${kk}" style="min-height:34px;padding:0 12px">${V.nom}</button>`).join('')}<span class="small">${tempoTxt(e,vit)}</span></div>
  <button class="btn p w" id="ggo" style="margin-top:10px">▶ Série ${j+1} guidée · ${esc(it.sets[j].reps||'')} reps</button><div class="small" style="margin-top:6px">L'app te donne le rythme et compte avec toi (+20 % d'XP). Tu peux aussi valider à la main avec ✓.</div></div>`})():''}
@@ -330,7 +343,8 @@ function vRun(){const A=S.active;if(!A)return go('home');const it=curItem(),e=EX
   <td><button class="ok" data-ok="${i}" aria-label="${s.done?'Annuler la validation':'Valider'} la série ${i+1}">${t&&!s.done?'▶':'✓'}</button></td></tr>`}).join('')}</tbody></table>
  <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="adds">+ Série</button>${it.sets.length>1?`<button class="btn sm ghost" id="rms">− Série</button>`:''}<div class="grow"></div><span class="small">Repos ${it.rest} s</span></div>
  <div class="row" style="margin-top:14px"><button class="btn ghost" id="prev" ${A.cur?'':'disabled'} aria-label="Exercice précédent">←</button><button class="btn ${allDone?'p':''} grow" id="next">${A.cur<A.items.length-1?'Exercice suivant →':'Finir la séance'}</button></div>
- <div class="note">Famille « ${esc(e.famille||'—')} » : l'animation de ton âme pour ce mouvement arrivera avec les images. PDC = poids du corps (laisse vide).</div>`;
+ <div class="note">${demoDe(e)?'':`Famille « ${esc(e.famille||'—')} » : l'animation de ton âme pour ce mouvement arrivera avec les images. `}PDC = poids du corps (laisse vide).</div>`;
+ demoBoucle($('#rDemo'),e);
  render.tick=setInterval(()=>{const c=$('#clk');if(c)c.textContent=fmtT((Date.now()-A.debut)/1000)},1000);
  labels(k).then(()=>{const a=$('#rAme');if(a&&screen==='run')a.innerHTML=ameSVG(k,v,lightsFor(e,v))});
  app.querySelectorAll('input[data-f]').forEach(inp=>inp.onchange=()=>{const s=it.sets[+inp.dataset.n];s[inp.dataset.f]=inp.value.replace(',','.').replace(/[^0-9.]/g,'');save('active')});
@@ -652,7 +666,7 @@ function vCourseFin(c){if(!c)return vCourse();document.body.classList.remove('ac
 /* ---------- démarrage ---------- */
 async function boot(){try{await store.open();
  const[ex,bo]=await Promise.all([fetch('data/exos.json').then(r=>r.json()),fetch('data/bodies.json').then(r=>r.json())]);
- EX=ex;EXI=Object.fromEntries(EX.map(e=>[e.id,e]));BODIES=bo;Quest.exos=EXI;Quest.bodies=BODIES;Quest.save=save;
+ EX=ex;EXI=Object.fromEntries(EX.map(e=>[e.id,e]));BODIES=bo;Quest.exos=EXI;Quest.bodies=BODIES;Quest.save=save;Quest.demos=DEMOS;
  for(const k of['profil','modeles','seances','active','plan','courses','courseActive']){const v=await store.get(k);if(v!=null)S[k]=v}
  if(!BODIES[S.profil.corps])S.profil.corps='garcon_A_pose';
  S.seances=S.seances.filter(s=>s&&s.items);
