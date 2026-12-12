@@ -18,7 +18,8 @@ const ZL = { pectoraux: 'Pectoraux', dos: 'Dos', epaules: 'Épaules', biceps: 'B
 /* ---------- appels serveur ---------- */
 function sessionDe(r) { return { access_token: r.access_token, refresh_token: r.refresh_token, expires_at: Date.now() + (r.expires_in || 3600) * 1000, user: { id: r.user && r.user.id, email: r.user && r.user.email } }; }
 async function brut(chemin, o = {}, jeton) {
-  const h = { apikey: CFG.cle, 'Content-Type': 'application/json', Authorization: 'Bearer ' + (jeton || CFG.cle), ...(o.headers || {}) };
+  // clé publishable : uniquement dans « apikey » (ce n'est pas un JWT) ; le jeton du joueur connecté va dans Authorization
+  const h = { apikey: CFG.cle, 'Content-Type': 'application/json', ...(jeton ? { Authorization: 'Bearer ' + jeton } : {}), ...(o.headers || {}) };
   const r = await fetch(CFG.url.replace(/\/$/, '') + chemin, { ...o, headers: h });
   const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
   if (!r.ok) { const m = (j && (j.msg || j.message || j.error_description || j.error)) || ('Erreur ' + r.status); const e = new Error(traduire(m)); e.status = r.status; throw e; }
