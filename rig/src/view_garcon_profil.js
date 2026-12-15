@@ -17,7 +17,7 @@ export const VIEW = {
   // COLONNE (15/12, §N.21) : la zone souple de chaque vertèbre s'évase vers le ventre (rayon = 0,8 × la distance à l'axe, côté ventral seulement),
   // les poids de la chaîne sont une partition de l'unité (télescopique) et un sommet du corps peut suivre jusqu'à 12 os. Le ventre se comprime
   // au lieu de se replier. Sans effet au repos ni sur le dos.
-  colonne: { evasement: 0.8, evasementCote: -1, telescopique: true, influences: 12 },
+  colonne: { evasement: 0.8, evasementCote: -1, telescopique: true, influences: 12, nuque: { evasement: 0.8, vertebres: 7 } },
   equipment: [
     { id: "bas_short_noir_base", famille: "moulant", slot: "bas", nom: "Short noir de base (P00)", tex: "equip_short", src: "assets/garcon_profil/equip_short.webp", maillage: "body", zone: [410, 548, 645, 868], parDefaut: true,
       attaches: [{ apres: "tronc et tête", labels: ["torso"] }, { apres: "cuisse proche", labels: ["thigh"] }, { apres: "jambe éloignée", labels: ["thigh"], eloigne: true }],

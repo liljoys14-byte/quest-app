@@ -1019,13 +1019,13 @@ function buildCharacter(view, rig, imgs, step = 6) {
   const PC = { hip: ["pelvis", "femur"], knee: ["femur", "tibia"], ankle: ["tibia", "talus"], ball: ["talus", "toes"], neckHead: ["c1", "skull"], shoulder: ["scap", "humerus"], elbow: ["humerus", "ulna"], wrist: ["ulna", "hand"] };
   const reg = (c, par, chi) => { c.rmax = c.rmax || 4 * c.r; DYN.push({ c, par: I(par), chi: I(chi) }); return c; };
   const sid = (b, side) => (["pelvis", "c1", "skull"].includes(b) ? b : `${b}_${side}`);
-  const C = (name, side) => { const c = resolveCut(view, view.cuts[name], side); c.rmax = RMAX[name]; const [a, b] = PC[name]; reg(c, sid(a, side || view.near), sid(b, side || view.near)); return cutFn(c); };
+  const C = (name, side) => { const c = resolveCut(view, view.cuts[name], side); c.rmax = RMAX[name]; const ev = view.cuts[name].evase; if (ev) { c.evase = ev.k; c.evaseCote = ev.cote; c.evaseMax = ev.max; } const [a, b] = PC[name]; reg(c, sid(a, side || view.near), sid(b, side || view.near)); return cutFn(c); };
   const [W, H] = view.size;
   // chaîne de la colonne : coupes aux têtes des vertèbres (normale = direction de la colonne)
   const spineBones = ["pelvis", ...VERT, "skull"].map(I), spineCuts = [];
   for (let k = 1; k < spineBones.length - 1; k++) {
     const h = rig.bones[spineBones[k]].head, nx = rig.bones[spineBones[k + 1]].head, d = [nx[0] - h[0], nx[1] - h[1]], l = Math.hypot(...d);
-    const EV = view.colonne?.evasement ?? 0, c = { p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1), rmax: 3 * l, evase: EV, evaseMax: view.colonne?.evasementMax, evaseCote: view.colonne?.evasementCote }; reg(c, rig.bones[spineBones[k - 1]].id, rig.bones[spineBones[k]].id); spineCuts.push(cutFn(c));
+    const NU = view.colonne?.nuque, cerv = NU && k >= spineBones.length - 1 - (NU.vertebres || 7), EV = cerv ? NU.evasement : view.colonne?.evasement ?? 0, c = { p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1), rmax: 3 * l, evase: EV, evaseMax: cerv ? NU.evasementMax : view.colonne?.evasementMax, evaseCote: cerv ? NU.evasementCote : view.colonne?.evasementCote }; reg(c, rig.bones[spineBones[k - 1]].id, rig.bones[spineBones[k]].id); spineCuts.push(cutFn(c));
   }
   spineCuts.push(C("neckHead"));
   const TELE = !!view.colonne?.telescopique;
@@ -1429,7 +1429,7 @@ const VIEW = {
   // COLONNE (15/12, §N.21) : la zone souple de chaque vertèbre s'évase vers le ventre (rayon = 0,8 × la distance à l'axe, côté ventral seulement),
   // les poids de la chaîne sont une partition de l'unité (télescopique) et un sommet du corps peut suivre jusqu'à 12 os. Le ventre se comprime
   // au lieu de se replier. Sans effet au repos ni sur le dos.
-  colonne: { evasement: 0.8, evasementCote: -1, telescopique: true, influences: 12 },
+  colonne: { evasement: 0.8, evasementCote: -1, telescopique: true, influences: 12, nuque: { evasement: 0.8, vertebres: 7 } },
   equipment: [
     { id: "bas_short_noir_base", famille: "moulant", slot: "bas", nom: "Short noir de base (P00)", tex: "equip_short", src: "assets/garcon_profil/equip_short.webp", maillage: "body", zone: [410, 548, 645, 868], parDefaut: true,
       attaches: [{ apres: "tronc et tête", labels: ["torso"] }, { apres: "cuisse proche", labels: ["thigh"] }, { apres: "jambe éloignée", labels: ["thigh"], eloigne: true }],

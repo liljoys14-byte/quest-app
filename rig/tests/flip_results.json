@@ -859,31 +859,31 @@
     "angle": -50,
     "flipped": 0,
     "causes": {},
-    "epaule_couverte": 0.995
+    "epaule_couverte": 0.99
    },
    {
     "angle": -40,
     "flipped": 0,
     "causes": {},
-    "epaule_couverte": 0.995
+    "epaule_couverte": 0.99
    },
    {
     "angle": -30,
     "flipped": 0,
     "causes": {},
-    "epaule_couverte": 0.995
+    "epaule_couverte": 0.99
    },
    {
     "angle": -20,
     "flipped": 0,
     "causes": {},
-    "epaule_couverte": 0.995
+    "epaule_couverte": 0.99
    },
    {
     "angle": -10,
     "flipped": 0,
     "causes": {},
-    "epaule_couverte": 0.995
+    "epaule_couverte": 0.99
    },
    {
     "angle": 0,
@@ -895,31 +895,31 @@
     "angle": 10,
     "flipped": 0,
     "causes": {},
-    "epaule_couverte": 0.99
+    "epaule_couverte": 0.985
    },
    {
     "angle": 20,
     "flipped": 0,
     "causes": {},
-    "epaule_couverte": 0.969
+    "epaule_couverte": 0.964
    },
    {
     "angle": 30,
     "flipped": 0,
     "causes": {},
-    "epaule_couverte": 0.938
+    "epaule_couverte": 0.933
    },
    {
     "angle": 40,
     "flipped": 0,
     "causes": {},
-    "epaule_couverte": 0.902
+    "epaule_couverte": 0.897
    },
    {
     "angle": 50,
     "flipped": 0,
     "causes": {},
-    "epaule_couverte": 0.881
+    "epaule_couverte": 0.876
    }
   ]
  },
@@ -1108,13 +1108,9 @@
    "epaule_couverte": 0.985
   },
   "test:colonne_e": {
-   "flipped": 17,
-   "causes": {
-    "poids": 11,
-    "pivot": 5,
-    "skinning (pli intérieur de zone souple)": 1
-   },
-   "epaule_couverte": 0.99
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.995
   },
   "test:pointe": {
    "flipped": 0,
@@ -1128,11 +1124,10 @@
   }
  },
  "totals": {
-  "skinning (pli intérieur de zone souple)": 1824,
+  "skinning (pli intérieur de zone souple)": 1823,
   "rigide (anomalie moteur)": 34,
   "flexion excessive": 791,
-  "pivot": 104,
-  "poids": 11
+  "pivot": 99
  },
- "minShoulderCover": 0.881
+ "minShoulderCover": 0.876
 }

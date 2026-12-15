@@ -599,6 +599,26 @@ Suite prévue quand le chantier rouvrira : plis par pose (plusieurs dessins ou p
 - Le genou garde un aspect lisse et tubulaire à 120-140° : il manque la rotule et le creux poplité (correctifs dessinés à prévoir).
 - Mesures sur PC (Node, SwiftShader) : non représentatives du Samsung.
 
+### N.22 Cervicales et nuque : la nuque se comprime au lieu de se replier (coupes cervicales évasées) — implémenté, testé, NON validé
+**Diagnostic.** La flexion du cou était déjà propre (0 retourné jusqu'à 45°), mais l'extension de la tête repliait la nuque : tête −15° : 14 retournés, −25° : 39, cervicales −45° + tête −10° : 24 ; et la tête fléchie à +25° étirait la peau de 4,35. Lecture des poids des sommets fautifs : l'occiput (à 85 px du pivot de la tête) est entièrement au crâne, la peau juste dessous entièrement à C2, avec une transition de 11 px seulement. Les coupes des cervicales, inclinées comme le cou, montent derrière le crâne ; c'est donc elles, et non la coupe tête-cou, qui fixent la transition à la nuque. Même cause que la colonne (N.21) : zone souple trop étroite loin de l'axe.
+
+**Correction (moteur, données dans `VIEW.colonne.nuque`).** `nuque: { evasement: 0.8, vertebres: 7 }` : les 7 coupes cervicales sont évasées des DEUX côtés (nuque et gorge), 0,8 × la distance latérale. La coupe tête-cou n'est PAS évasée : essayée (option `evase` d'une coupe nommée, laissée disponible dans `character.js`), elle assouplissait le nez (poids du crâne 0,99 → 0,74) pour ne corriger que la tête à +40°, au-delà de la borne de 25°. Pivots, longueurs, animations, correctifs : inchangés.
+
+**Mesures (avant → après).** Tête −15° : 14 → 0 ; −25° : 39 → 0 ; cervicales −45° + tête −10° : 24 → 0 ; cervicales ±45° : 0 → 0 ; étirement tête +25° : 4,35 → 1,48 ; cervicales 45° + tête 15° : étirement 4,0 → 1,9. Poids du crâne à l'œil, au nez et à la bouche : inchangés (0,000). Poses sans rotation du cou : écart 0,000 px. Course, squat, coup de pied : aucun retourné ajouté. Hors bornes (non corrigé) : tête +40° : 16, cervicales −60° + tête −20° : 2.
+
+**Réglages essayés et écartés.** Évasement d'un seul côté (28 retournés en flexion forte) ; 0,5 (47 à −40°) ; plafond de 40 px (31 à −40°) ; 3 vertèbres seulement (équivalent dans les bornes, mais moins régulier) ; coupe tête-cou évasée (visage assoupli, voir ci-dessus).
+
+**Tests.** 44 unitaires (nouveau : « nuque évasée ») ; `correctives_check` : tous les critères respectés ; `flip_sweep` : aucune régression (cou −50 à 50° : 0).
+
+**Planche.** `captures/N22_nuque_avant_apres.png` : en extension, l'angle vif sous la mâchoire et le pli de la nuque disparaissent ; en flexion, le cou reste continu.
+
+**Défauts connus (non masqués).**
+- Les cheveux de la nuque font partie de la texture du corps : ils s'étirent avec la peau en extension (mèches courbées). Ce sera réglé par la coiffure séparée (feuille de route de la personnalisation), pas ici.
+- La mâchoire et le menton étaient déjà en partie dans la zone souple tête-cou (poids du crâne 0,3 à 0,6) : le menton s'écrase un peu tête fléchie. Inchangé par cette correction.
+- Aucun dessin : pas de pli de peau à la nuque en extension, pas de relief du sterno-cléido-mastoïdien qui se tend, pas de double menton en flexion.
+- Rotation de la tête (« non ») et inclinaison latérale : impossibles en profil 2D sans autres dessins de tête ; non traitées.
+- Regard, paupières, mâchoire : spécifiés seulement.
+
 ## Décisions attendues de Kenny (une à la fois)
 1. Valider la priorité 1 (planche avant/après) et la correction proposée pour les plis (§L).
 2. 22 corps : déformation par curseurs ou jeux de sprites propres (T-92).
