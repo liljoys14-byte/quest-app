@@ -19,7 +19,28 @@ const norm = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v
  * ne change pas. Au-delà de rmax, les correctifs de pose prennent le relais (signalé, pas masqué). */
 export const SOFT_K = 0.95;
 export const SOFT = { mode: "bande", band: 0.7, fade: [100, 125] };   // stratégie du rayon intérieur (comparées dans tests/flip_cause.mjs)
+/* Cache des valeurs de coupe (profil CPU du 15/12 : le recalcul des poids coûtait 2,4 ms/image, dont la
+ * moitié à réévaluer des coupes INCHANGÉES). CUR = sommet et maillage en cours de remplissage ; chaque coupe
+ * garde sa valeur par sommet, invalidée quand sa génération (c.gen, incrémentée à chaque changement de θ) change. */
+export const CUR = { v: -1, m: 0 };
 export function cutFn(c) {
+  c.gen = c.gen || 0; c.caches = c.caches || [];
+  const raw = cutRaw(c);
+  return (x, y) => {
+    if (CUR.v < 0) return raw(x, y);
+    let K = c.caches[CUR.m]; if (!K) K = c.caches[CUR.m] = { val: new Float32Array(CUR.n), gen: new Int32Array(CUR.n).fill(-1) };
+    const v = CUR.v; if (K.gen[v] === c.gen) return K.val[v];
+    const t = raw(x, y); K.val[v] = t; K.gen[v] = c.gen; return t;
+  };
+}
+/* rayon intérieur effectif pour une rotation θ (le plus grand rayon que la zone peut atteindre : sert aussi à
+ * borner les sommets à recalculer) */
+export function rinOf(c, theta) {
+  const th = Math.abs(theta || 0); if (!th) return c.r;
+  const g = SOFT.fade ? 1 - sstep((th * 57.2958 - SOFT.fade[0]) / (SOFT.fade[1] - SOFT.fade[0])) : 1;
+  return c.r + g * (Math.min(c.rmax || 4 * c.r, Math.max(c.r, SOFT_K * th * (c.lmax || 80))) - c.r);
+}
+function cutRaw(c) {
   return (x, y) => {
     const dx = x - c.p[0], dy = y - c.p[1], s = dx * c.n[0] + dy * c.n[1]; let r = c.r;
     if (c.theta && c.dynamic !== false) {
@@ -27,8 +48,7 @@ export function cutFn(c) {
       // au-delà de SOFT.fade[0] (flexion profonde), l'élargissement est ramené progressivement à zéro : les
       // surfaces intérieures doivent alors SE TOUCHER (contact des chairs) ; sinon un trou apparaît dans le pli
       // (constaté au genou 140° et au coude 130-150°, 15/12). Le pli profond est traité par couches (à faire).
-      const g = SOFT.fade ? 1 - sstep((th * 57.2958 - SOFT.fade[0]) / (SOFT.fade[1] - SOFT.fade[0])) : 1;
-      const rin = c.r + g * (Math.min(c.rmax || 4 * c.r, Math.max(c.r, SOFT_K * th * (c.lmax || 80))) - c.r);
+      const rin = rinOf(c, c.theta);
       if (M === "lineaire") { if (l * c.theta > 0) r = Math.min(c.rmax || 4 * c.r, Math.max(c.r, SOFT_K * th * Math.abs(l))); }
       else if (M === "symetrique") r = rin;
       else if (M === "bande") { const b = SOFT.band * (c.lmax || 80), t = l * c.theta > 0 ? 1 : sstep(1 - Math.abs(l) / b); r = c.r + (rin - c.r) * t; }
@@ -48,7 +68,7 @@ export function chainWeights(bones, cuts, x, y, out, scale = 1) {
   for (let k = 0; k < bones.length; k++) {
     const t = k + 1 < bones.length ? cuts[k](x, y) : 1;
     const w = acc * (1 - (k + 1 < bones.length ? t : 0));
-    if (w > 1e-4) out[bones[k]] = (out[bones[k]] || 0) + w;
+    if (w > 1e-4) { if (out.add) out.add(bones[k], w); else out[bones[k]] = (out[bones[k]] || 0) + w; }
     acc *= t; if (acc < 1e-4) break;
   }
   return out;
@@ -70,17 +90,31 @@ export function buildGrid(alpha, w, h, step = 6, thr = 4) {
 }
 
 /* Assigne 4 influences max par sommet, normalisées */
+let MESH_IDS = 0;
+/* Accumulateur de poids sans allocation (profil 15/12 : l'objet {} par sommet et son parcours for…in prenaient
+ * ~40 % du recalcul). add(os, w) cumule ; idx[0..n) liste les os touchés. */
+export class WeightAcc {
+  constructor(nb = 1024) { this.w = new Float64Array(nb); this.idx = new Int32Array(nb); this.n = 0; }
+  add(b, w) { if (this.w[b] === 0) this.idx[this.n++] = b; this.w[b] += w; }
+  reset() { for (let i = 0; i < this.n; i++) this.w[this.idx[i]] = 0; this.n = 0; return this; }
+}
+export const ACC = new WeightAcc();
 export function packWeights(nv, fn, maxInf = 4) {
-  const bi = new Uint16Array(nv * maxInf), bw = new Float32Array(nv * maxInf);
+  const bi = new Uint16Array(nv * maxInf), bw = new Float32Array(nv * maxInf), mid = ++MESH_IDS;
+  const tb = new Int32Array(maxInf), tw = new Float64Array(maxInf);
   return { bi, bw, maxInf, fill(pos, list = null) {   // list : sous-ensemble de sommets à recalculer (zones souples actives)
-    const N = list ? list.length : nv;
+    const N = list ? list.length : nv; CUR.m = mid; CUR.n = nv;
     for (let q = 0; q < N; q++) { const v = list ? list[q] : q;
-      const o = fn(pos[2 * v], pos[2 * v + 1]); const e = Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, maxInf);
-      const s = e.reduce((a, q) => a + q[1], 0) || 1;
-      for (let k = 0; k < maxInf; k++) { bi[v * maxInf + k] = 0; bw[v * maxInf + k] = 0; }   // (re)remplissage : pas de poids périmés
-      e.forEach(([b, w], k) => { bi[v * maxInf + k] = +b; bw[v * maxInf + k] = w / s; });
+      CUR.v = v; const o = fn(pos[2 * v], pos[2 * v + 1], ACC.reset());
+      // sélection des maxInf plus grands poids sans tri ni allocation (même résultat que le tri décroissant)
+      let n = 0; const add = (key, w) => { let k = n < maxInf ? n++ : maxInf;
+        if (k === maxInf) { if (w <= tw[maxInf - 1]) return; k = maxInf - 1; }
+        while (k > 0 && tw[k - 1] < w) { tw[k] = tw[k - 1]; tb[k] = tb[k - 1]; k--; } tw[k] = w; tb[k] = key; };
+      if (o === ACC) { for (let i = 0; i < ACC.n; i++) add(ACC.idx[i], ACC.w[ACC.idx[i]]); } else for (const key in o) add(+key, o[key]);
+      let s = 0; for (let k = 0; k < n; k++) s += tw[k]; s = s || 1;
+      for (let k = 0; k < maxInf; k++) { bi[v * maxInf + k] = k < n ? tb[k] : 0; bw[v * maxInf + k] = k < n ? tw[k] / s : 0; }   // pas de poids périmés
     }
-    return this;
+    CUR.v = -1; return this;
   } };
 }
 

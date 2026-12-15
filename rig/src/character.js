@@ -1,5 +1,5 @@
 /* AAE — assemblage d'un personnage pour une vue : maillages, poids, couches et ordre de rendu. */
-import { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQuality, SOFT_K } from "./skin.js";
+import { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQuality, SOFT_K, SOFT, rinOf } from "./skin.js";
 import { VERT } from "./rig.js";
 
 export function alphaOf(img) {
@@ -27,9 +27,9 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   }
   spineCuts.push(C("neckHead"));
   const bodyW = (side) => { const hip = C("hip", side), leg = [`femur_${side}`, `tibia_${side}`, `talus_${side}`, `toes_${side}`].map(I), lc = [C("knee", side), C("ankle", side), C("ball", side)];
-    return (x, y) => { const t = hip(x, y), o = {}; chainWeights(spineBones, spineCuts, x, y, o, 1 - t); if (t > 1e-4) chainWeights(leg, lc, x, y, o, t); return o; }; };
+    return (x, y, acc) => { const t = hip(x, y), o = acc || {}; chainWeights(spineBones, spineCuts, x, y, o, 1 - t); if (t > 1e-4) chainWeights(leg, lc, x, y, o, t); return o; }; };
   const armW = (side) => { const b = [`scap_${side}`, `humerus_${side}`, `ulna_${side}`, `hand_${side}`].map(I), c = [C("shoulder", side), C("elbow", side), C("wrist", side)];
-    return (x, y) => chainWeights(b, c, x, y, {}); };
+    return (x, y, acc) => chainWeights(b, c, x, y, acc || {}); };
   const label = (side) => { const hip = resolveCut(view, view.cuts.hip, side), kn = resolveCut(view, view.cuts.knee, side), an = resolveCut(view, view.cuts.ankle, side);
     const s = (c, x, y) => (x - c.p[0]) * c.n[0] + (y - c.p[1]) * c.n[1];
     return (x, y) => s(an, x, y) >= 0 ? "foot" : s(kn, x, y) >= 0 ? "shin" : s(hip, x, y) >= 0 ? "thigh" : "torso"; };
@@ -65,8 +65,11 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     for (let v = 0; v < m.nv; v++) { const dx = m.rest[2 * v] - c.p[0], dy = m.rest[2 * v + 1] - c.p[1], s = dx * c.n[0] + dy * c.n[1]; if (Math.abs(s) > c.r) continue; const l = Math.abs(c.n[0] * dy - c.n[1] * dx); if (l < 160 && l > lm) lm = l; }
     c.lmax = lm || c.r;
     // sommets candidats : ceux qu'une zone élargie (jusqu'à rmax) peut atteindre ; seuls eux sont recalculés
-    const cand = []; for (let v = 0; v < m.nv; v++) { const dx = m.rest[2 * v] - c.p[0], dy = m.rest[2 * v + 1] - c.p[1]; if (Math.abs(dx * c.n[0] + dy * c.n[1]) <= c.rmax + 1) cand.push(v); }
-    d.cand = Uint32Array.from(cand); }
+    // triés par distance au plan de coupe : à chaque image, seul le préfixe |s| ≤ max(r_in ancien, r_in nouveau) change
+    const cand = []; for (let v = 0; v < m.nv; v++) { const dx = m.rest[2 * v] - c.p[0], dy = m.rest[2 * v + 1] - c.p[1], s = Math.abs(dx * c.n[0] + dy * c.n[1]); if (s <= c.rmax + 1) cand.push([s, v]); }
+    cand.sort((a, b) => a[0] - b[0]); d.cand = Uint32Array.from(cand, (e) => e[1]); d.candS = Float32Array.from(cand, (e) => e[0]); }
+  // nombre de candidats dont |s| ≤ R (recherche dichotomique)
+  const upto = (d, R) => { let lo = 0, hi = d.candS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (d.candS[mid] <= R) lo = mid + 1; else hi = mid; } return lo; };
   const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
   const ch = { meshes: M, layers, stats, softInner: true, refills: 0,
     /* met à jour la rotation relative de chaque coupe ; ne recalcule les poids d'un maillage que si un pli
@@ -76,8 +79,14 @@ export function buildCharacter(view, rig, imgs, step = 6) {
         for (const d of m.dyn) { const th = ch.softInner ? wrapA(rig.phi[d.chi] - rig.phi[d.par]) : 0;
           // la zone ne change que si r_in dépasse r (sinon rayon d'origine) : seuil exact, pas de recalcul inutile
           const active = SOFT_K * Math.abs(th) * d.c.lmax > d.c.r, newTh = active ? th : 0;
-          if (Math.abs(newTh - (d.c.theta || 0)) > 0.0044) { d.c.theta = newTh; changed.push(d); } }
-        if (changed.length) { const set = changed.length === 1 ? changed[0].cand : Uint32Array.from(new Set(changed.flatMap((d) => Array.from(d.cand)))); m.W.fill(m.rest, set); ch.refills++; ch.refilledVerts = (ch.refilledVerts || 0) + set.length; } }
+          if (Math.abs(newTh - (d.c.theta || 0)) > 0.0044) { const R = Math.max(rinOf(d.c, d.c.theta), rinOf(d.c, newTh)) + 1; d.c.theta = newTh; d.c.gen = (d.c.gen || 0) + 1; d.sub = d.cand.subarray(0, upto(d, R)); changed.push(d); } }
+        if (changed.length) { let set;
+          if (changed.length === 1) set = changed[0].sub;
+          else { // union des sommets candidats sans Set ni tableaux temporaires (marquage par génération)
+            const mk = m._mark || (m._mark = new Uint32Array(m.nv)), buf = m._buf || (m._buf = new Uint32Array(m.nv)); const g = (m._mg = (m._mg || 0) + 1); let n = 0;
+            for (const d of changed) for (const v of d.sub) if (mk[v] !== g) { mk[v] = g; buf[n++] = v; }
+            set = buf.subarray(0, n); }
+          m.W.fill(m.rest, set); ch.refills++; ch.refilledVerts = (ch.refilledVerts || 0) + set.length; } }
     },
     skinAll() { ch.updateWeights(); for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); },
     quality() { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
