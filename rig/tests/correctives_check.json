@@ -1,0 +1,87 @@
+{
+ "correctifs": {
+  "epaule_S03a": {
+   "retournes_ajoutes": 41,
+   "deplacement_max_px": 46.62,
+   "saut_max_px_par_deg": 2.37,
+   "hors_region": 0,
+   "actif_hors_angles": 0,
+   "sommets_deplaces_max": 1010
+  },
+  "genou_S08": {
+   "retournes_ajoutes": 0,
+   "deplacement_max_px": 11.46,
+   "saut_max_px_par_deg": 0.52,
+   "hors_region": 0,
+   "actif_hors_angles": 0,
+   "sommets_deplaces_max": 884
+  },
+  "tronc_S03a": {
+   "retournes_ajoutes": 0,
+   "deplacement_max_px": 0,
+   "saut_max_px_par_deg": 0,
+   "hors_region": 0,
+   "actif_hors_angles": 0,
+   "sommets_deplaces_max": 0
+  },
+  "tronc_S03b": {
+   "retournes_ajoutes": 0,
+   "deplacement_max_px": 0,
+   "saut_max_px_par_deg": 0,
+   "hors_region": 0,
+   "actif_hors_angles": 0,
+   "sommets_deplaces_max": 0
+  },
+  "epaule_S03b": {
+   "retournes_ajoutes": 58,
+   "deplacement_max_px": 51.24,
+   "saut_max_px_par_deg": 1.61,
+   "hors_region": 0,
+   "actif_hors_angles": 0,
+   "sommets_deplaces_max": 1005
+  },
+  "contact_genou": {
+   "retournes_ajoutes": 0,
+   "deplacement_max_px": 65.65,
+   "saut_max_px_par_deg": 3.84,
+   "hors_region": 0,
+   "actif_hors_angles": 0,
+   "sommets_deplaces_max": 817
+  },
+  "contact_coude": {
+   "retournes_ajoutes": 0,
+   "deplacement_max_px": 35.82,
+   "saut_max_px_par_deg": 2.28,
+   "hors_region": 0,
+   "actif_hors_angles": 0,
+   "sommets_deplaces_max": 294
+  }
+ },
+ "animations": {
+  "squat": {
+   "retournes_max_sans": 151,
+   "retournes_max_avec": 151,
+   "pire_ajout_sur_une_image": 0
+  },
+  "hinge": {
+   "retournes_max_sans": 0,
+   "retournes_max_avec": 0,
+   "pire_ajout_sur_une_image": 0
+  },
+  "calf": {
+   "retournes_max_sans": 0,
+   "retournes_max_avec": 0,
+   "pire_ajout_sur_une_image": 0
+  },
+  "run": {
+   "retournes_max_sans": 0,
+   "retournes_max_avec": 0,
+   "pire_ajout_sur_une_image": 0
+  },
+  "kick": {
+   "retournes_max_sans": 95,
+   "retournes_max_avec": 42,
+   "pire_ajout_sur_une_image": 0
+  }
+ }
+}

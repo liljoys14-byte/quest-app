@@ -7,83 +7,103 @@
  *    parent et du segment enfant se rencontrent sur le plan BISSECTEUR de l'articulation ; les sommets qui le
  *    traversent y sont ramenés avec une marge douce (la chair s'aplatit au contact au lieu de se traverser :
  *    plus d'intersection, plus de double contour, pas de trou). Le volume perdu est mesuré (pas compensé ici).
- *  - "sprite" (à venir avec S03a) : correctif de forme + texture issu d'une ressource dessinée.
+ *  - "delta" + texture : correctif de forme et de texture issu d'une ressource dessinée (S03a, S03b, S08).
  * Hypothèses, unités : angles en degrés (rotation relative enfant/parent), distances en px de P00.
  * Limite : le plan bissecteur suppose deux segments à peu près rectilignes près du pli. */
 const sstep = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
 // courbe d'influence par morceaux [[angle, valeur], ...], interpolation smoothstep entre points (continue, C1)
 export function curve(pts, x) { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, va] = pts[i - 1], [b, vb] = pts[i]; return va + (vb - va) * sstep((x - a) / (b - a)); } return pts[pts.length - 1][1]; }
+/* SCHÉMA COMMUN (Kenny, 15/12 12h03, point 4). Chaque correctif est une DÉCLARATION ; le code d'application ne
+ * contient aucune logique propre à une articulation. Champs :
+ *  id, nom        : identifiant stable et libellé (statistiques, labo, tests)
+ *  region         : { maillage, cote, couches, masque } — où le correctif agit. masque = { type: "os", os: [...] } (poids des os
+ *                   au repos), { type: "donnees" } (masque par sommet livré avec la ressource : région autour de l'articulation,
+ *                   zone retouchée…) ou { type: "rayon", k } (contact : k × le plus court des deux segments)
+ *  pilote         : { type: "absolu", os } (angle de l'os) ou { type: "relatif", os: [enfant, parent] } (flexion de l'articulation)
+ *  courbe         : [[angle°, influence], ...] continue (smoothstep par morceaux) ; les angles d'activation sont ses extrémités
+ *  geometrie      : { type: "delta", data, repereOs } (déplacement par sommet issu d'une ressource) | { type: "contact", parent,
+ *                   enfant, bout, marge } (compression sur le plan bissecteur) | null
+ *  texture        : { data, tex, etoiles: { base, tex } } | null — uv2 dans la ressource ; « etoiles » = variante sans étoiles de la
+ *                   ressource + champ d'étoiles de la texture de base, qui reste attaché à la peau
+ *  occlusion      : { couches } couches qui reçoivent la texture (l'ordre de superposition par pose est SPÉCIFIÉ, pas encore implémenté)
+ *  depend         : [id, ...] le correctif est ignoré si l'un de ces correctifs n'a pas pu être chargé
+ *  validation     : balayage de contrôle (paramètre, bornes, poses de base) et critères vérifiés par tests/correctives_check.mjs
+ *                   (retournés ajoutés, saut par degré, déplacement max, localité, influence nulle hors des angles d'activation)
+ * Les noms d'os avec « * » sont déclinés par côté (_l, _r). */
+const V0 = { retournes_ajoutes_max: 0, saut_max_px_par_deg: 2.5, deplacement_max_px: 14 };
+const SW = { epaule: { param: "arm_l.elev", de: 0, a: 180, bases: [{}] }, genou: { param: "tibia_l.flex", de: 0, a: 150, bases: [{}, { "femur_l.flex": 90 }, { "femur_l.flex": 45, "talus_l.flex": 20 }] }, coude: { param: "ulna_l.flex", de: 0, a: 150, bases: [{}, { "arm_l.elev": 90 }] } };
 export const CORRECTIVES = [
-  // S03a (épaule à ~90°, dessinée, validation de Kenny en attente) : deltoïde arrondi sur l'épaule, aisselle, dessous du deltoïde.
-  // Angle de référence 80° = élévation du rig qui ressemble le plus à S03a (IoU 0,82 ; 0,92 après correspondance).
-  // Courbe : rien sous 45°, plein dès 75° (transition courte : le fondu entre deux dessins différents laisse de légers doubles traits), maintenu au-delà tant que S03b (bras au-dessus de la tête) n'existe pas.
-  { name: "épaule S03a (deltoïde, aisselle)", type: "sprite", data: "corr_S03a", mesh: "armN", refBone: "humerus_l", maskBones: ["scap_l", "humerus_l"], curve: [[45, 0], [75, 1], [110, 1], [160, 0]] },
-  // S08 (genou fléchi à 120°, cuisse à 90°, retouche de S02) : rotule, tendon rotulien, quadriceps étiré, creux poplité, mollet
-  // aplati contre la cuisse, plis du short. Pilote = flexion RELATIVE du genou. Forme : relief local seulement (les longueurs
-  // d'os et les pivots du rig ne changent pas), repère par sommet.
-  { name: "genou S08 (rotule, creux poplité, mollet/cuisse)", type: "sprite", data: "corr_S08", mesh: "bodyN", refBone: "tibia_l", rel: ["tibia_l", "femur_l"], maskBones: ["femur_l", "tibia_l"], layers: ["jambe proche", "cuisse proche"], curve: [[70, 0], [115, 1], [165, 1]] },
-  // côté TRONC des mêmes ressources (aisselle, grand dorsal, pectoral) : correspondance identité, masque par sommet
-  { name: "tronc S03a (aisselle, pectoral)", layers: ["tronc et tête"], type: "sprite", data: "corr_S03a_tronc", tex: "corr_S03a", mesh: "bodyN", refBone: "humerus_l", curve: [[45, 0], [75, 1], [110, 1], [160, 0]] },
-  { name: "tronc S03b (aisselle, grand dorsal)", layers: ["tronc et tête"], type: "sprite", data: "corr_S03b_tronc", tex: "corr_S03b", mesh: "bodyN", refBone: "humerus_l", curve: [[110, 0], [160, 1], [185, 1]] },
-  // S03b (bras levé au-dessus de la tête, validé pour la suite le 15/12 après composition) : grand dorsal étiré, aisselle,
-  // deltoïde sur l'épaule, trapèze. Angle de référence 180° (IoU 0,84 brute ; 0,91 après correspondance). Relais avec S03a
-  // entre 110° et 160° (les deux poids se complètent : la somme ne dépasse jamais 1).
-  { name: "épaule S03b (bras levé, grand dorsal)", type: "sprite", data: "corr_S03b", mesh: "armN", refBone: "humerus_l", maskBones: ["scap_l", "humerus_l"], curve: [[110, 0], [160, 1], [185, 1]] },
-  { name: "contact genou (mollet / ischios)", type: "contact", par: "femur", chi: "tibia", tail: "talus", on: [60, 105], margin: 5 },
-  { name: "contact coude (avant-bras / biceps)", type: "contact", par: "humerus", chi: "ulna", tail: "hand", on: [60, 105], margin: 4 },
+  { id: "epaule_S03a", nom: "épaule S03a (deltoïde, aisselle)", region: { maillage: "armN", masque: { type: "os", os: ["scap_l", "humerus_l"] } }, pilote: { type: "absolu", os: "humerus_l" },
+    courbe: [[45, 0], [75, 1], [110, 1], [160, 0]], geometrie: { type: "delta", data: "corr_S03a", repereOs: "humerus_l" }, texture: { data: "corr_S03a", tex: "corr_S03a" }, occlusion: null, depend: [],
+    validation: { balayage: SW.epaule, ...V0, retournes_ajoutes_max: 45, deplacement_max_px: 60 } },   // 41 retournés ajoutés mesurés le 15/12 (delta sur tout le bras, ancienne méthode) : plafond de non-aggravation, à réduire
+  // genou : ressource S08, correctif LOCAL (région de 80 à 150 px autour de l'articulation, modèle rigide local, voir tools/fit_local_corrective.py)
+  { id: "genou_S08", nom: "genou S08 (rotule, creux poplité, mollet/cuisse)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["tibia_l", "femur_l"] },
+    courbe: [[70, 0], [115, 1], [165, 1]], geometrie: { type: "delta", data: "corr_S08", repereOs: "tibia_l" }, texture: { data: "corr_S08", tex: "corr_S08", etoiles: { base: "stars_body", tex: "corr_S08_ns" } },
+    occlusion: { couches: ["jambe proche", "cuisse proche"] }, depend: [], validation: { balayage: SW.genou, ...V0 } },
+  { id: "tronc_S03a", nom: "tronc S03a (aisselle, pectoral)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "absolu", os: "humerus_l" },
+    courbe: [[45, 0], [75, 1], [110, 1], [160, 0]], geometrie: null, texture: { data: "corr_S03a_tronc", tex: "corr_S03a" }, occlusion: { couches: ["tronc et tête"] }, depend: ["epaule_S03a"], validation: { balayage: SW.epaule, ...V0 } },
+  { id: "tronc_S03b", nom: "tronc S03b (aisselle, grand dorsal)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "absolu", os: "humerus_l" },
+    courbe: [[110, 0], [160, 1], [185, 1]], geometrie: null, texture: { data: "corr_S03b_tronc", tex: "corr_S03b" }, occlusion: { couches: ["tronc et tête"] }, depend: ["epaule_S03b"], validation: { balayage: SW.epaule, ...V0 } },
+  { id: "epaule_S03b", nom: "épaule S03b (bras levé, grand dorsal)", region: { maillage: "armN", masque: { type: "os", os: ["scap_l", "humerus_l"] } }, pilote: { type: "absolu", os: "humerus_l" },
+    courbe: [[110, 0], [160, 1], [185, 1]], geometrie: { type: "delta", data: "corr_S03b", repereOs: "humerus_l" }, texture: { data: "corr_S03b", tex: "corr_S03b" }, occlusion: null, depend: [],
+    validation: { balayage: SW.epaule, ...V0, retournes_ajoutes_max: 60, deplacement_max_px: 60 } },   // 58 mesurés le 15/12 : idem
+  { id: "contact_genou", nom: "contact genou (mollet / ischios)", region: { cote: "*", masque: { type: "rayon", k: 0.9 } }, pilote: { type: "relatif", os: ["tibia*", "femur*"] },
+    courbe: [[60, 0], [105, 1]], geometrie: { type: "contact", parent: "femur*", enfant: "tibia*", bout: "talus*", marge: 5 }, texture: null, occlusion: null, depend: [], validation: { balayage: SW.genou, ...V0, deplacement_max_px: 70, saut_max_px_par_deg: 4.5 } },   // compression voulue jusqu'à ~66 px à 150°
+  { id: "contact_coude", nom: "contact coude (avant-bras / biceps)", region: { cote: "*", masque: { type: "rayon", k: 0.9 } }, pilote: { type: "relatif", os: ["ulna*", "humerus*"] },
+    courbe: [[60, 0], [105, 1]], geometrie: { type: "contact", parent: "humerus*", enfant: "ulna*", bout: "hand*", marge: 4 }, texture: null, occlusion: null, depend: [], validation: { balayage: SW.coude, ...V0, deplacement_max_px: 40, saut_max_px_par_deg: 4.5 } },
 ];
 /* rotation moyenne d'un sommet = moyenne pondérée des angles de ses os (même repère que le skinning pour des os voisins) */
 export function vertAngle(rig, m, v) { const W = m.W, mi = W.maxInf; let a = 0; for (let k = 0; k < mi; k++) { const w = W.bw[v * mi + k]; if (w) a += w * rig.phi[W.bi[v * mi + k]]; } return a; }
 const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 export function buildCorrectives(rig, ch, data = {}) {
-  const list = [];
-  for (const def of CORRECTIVES) if (def.type === "sprite") {
-    const D = data[def.data], m = ch.meshes[def.mesh]; if (!D || !m) continue;
-    if (D.uv2.length !== 2 * m.nv) { console.warn(`correctif ${def.name} : maillage différent (${D.uv2.length / 2} ≠ ${m.nv}), ignoré`); continue; }
-    // masque = poids des os choisis au repos (continu, suit les zones souples) ; la main et l'avant-bras gardent P00
-    const mask = new Float32Array(m.nv), ids = (def.maskBones || []).map((b) => rig.idx[b]), mi = m.W.maxInf;
-    if (D.mask) mask.set(D.mask);   // masque par sommet fourni (tronc)
-    else for (let v = 0; v < m.nv; v++) { let w = 0; for (let k = 0; k < mi; k++) if (ids.includes(m.W.bi[v * mi + k])) w += m.W.bw[v * mi + k]; mask[v] = w; }
-    // jusqu'à DEUX ressources par maillage (canaux 2 et 3 du shader) ; masque commun (mêmes os)
-    // liste de ressources par maillage ; au rendu, chaque COUCHE prend au plus 2 ressources actives (def.layers limite aux couches concernées)
-    const sp = { uv: Float32Array.from(D.uv2), mask, tex: def.tex || def.data, mix: 0, layers: def.layers || null, name: def.name }; (m.sprites = m.sprites || []).push(sp);
-    // pilote : angle absolu d'un os (refBone) ou angle RELATIF enfant/parent (def.rel) pour une articulation portée par un membre mobile
-    const rel = def.rel ? def.rel.map((b) => rig.idx[b]) : null;
-    list.push({ def, m, D, mask, sp, rel, perVertex: D.repere === "sommet", identity: !!D.identite, delta: Float32Array.from(D.delta), B: rig.idx[def.refBone], phiRef: D.phi_ref, sprite: true });
+  const list = [], loaded = new Set(), on = (n, s) => rig.idx[n.replace("*", "_" + s)];
+  const driver = (c) => (c.rel ? Math.abs(wrapA(rig.phi[c.rel[0]] - rig.phi[c.rel[1]])) : rig.phi[c.B]) * 57.2958;
+  // 1) correctifs à ressource (géométrie « delta » et/ou texture)
+  for (const def of CORRECTIVES) { if (def.geometrie?.type === "contact") continue;
+    const key = def.texture?.data || def.geometrie?.data, D = data[key], m = ch.meshes[def.region.maillage]; if (!D || !m) continue;
+    if (D.uv2.length !== 2 * m.nv) { console.warn(`correctif ${def.nom} : maillage différent (${D.uv2.length / 2} ≠ ${m.nv}), ignoré`); continue; }
+    const mask = new Float32Array(m.nv), mk = def.region.masque, mi = m.W.maxInf;
+    if (mk.type === "donnees") { if (!D.mask) { console.warn(`correctif ${def.nom} : masque absent, ignoré`); continue; } mask.set(D.mask); }
+    else { const ids = mk.os.map((b) => rig.idx[b]); for (let v = 0; v < m.nv; v++) { let w = 0; for (let k = 0; k < mi; k++) if (ids.includes(m.W.bi[v * mi + k])) w += m.W.bw[v * mi + k]; mask[v] = w; } }
+    // au rendu, chaque COUCHE prend au plus 2 ressources actives (occlusion.couches limite aux couches concernées)
+    const sp = def.texture ? { uv: Float32Array.from(D.uv2), mask, tex: def.texture.tex, mix: 0, layers: def.occlusion?.couches || null, name: def.nom, stars: null } : null; if (sp) (m.sprites = m.sprites || []).push(sp);
+    const P = def.pilote, rel = P.type === "relatif" ? P.os.map((b) => rig.idx[b]) : null, B = rig.idx[def.geometrie?.repereOs || (rel ? P.os[0] : P.os)];
+    list.push({ def, m, mask, sp, rel, B, perVertex: D.repere === "sommet", delta: def.geometrie && !D.identite ? Float32Array.from(D.delta) : null, sprite: true }); loaded.add(def.id);
   }
-  for (const def of CORRECTIVES) if (def.type === "contact") for (const m of Object.values(ch.meshes)) {
-    const s = m.side, P = rig.idx[`${def.par}_${s}`], C = rig.idx[`${def.chi}_${s}`], T = rig.idx[`${def.tail}_${s}`];
-    if (P === undefined || C === undefined) continue;
-    // ensemble « enfant » = l'os enfant et ses descendants
-    const kids = new Uint8Array(rig.n); kids[C] = 1; let grow = true; while (grow) { grow = false; for (const b of rig.bones) if (b.parent && kids[rig.idx[b.parent]] && !kids[b.i]) { kids[b.i] = 1; grow = true; } }
-    // sommets candidats : dans un rayon de 0,9 × le plus court des deux segments autour de l'articulation
-    const J0 = rig.bones[C].head, L1 = Math.hypot(J0[0] - rig.bones[P].head[0], J0[1] - rig.bones[P].head[1]), L2 = Math.hypot(rig.bones[T].head[0] - J0[0], rig.bones[T].head[1] - J0[1]);
-    const R = 0.9 * Math.min(L1, L2), cand = [];
-    for (let v = 0; v < m.nv; v++) { const dx = m.rest[2 * v] - J0[0], dy = m.rest[2 * v + 1] - J0[1]; if (dx * dx + dy * dy < R * R) cand.push(v); }
-    let carries = false; for (let i = 0; i < m.W.bi.length && !carries; i++) if (m.W.bw[i] > 0 && (m.W.bi[i] === P || m.W.bi[i] === C)) carries = true;
-    if (cand.length && carries) list.push({ def, m, P, C, T, kids, cand: Uint32Array.from(cand), R });
-  }
-  return { list, on: true, stats: {},
-    apply() { this.stats = {}; if (!this.on) { for (const c of list) if (c.sprite) c.sp.mix = 0; return; }
-      for (const c of list) if (c.sprite) { const { def, m, mask, delta, B } = c, th = (c.rel ? Math.abs(wrapA(rig.phi[c.rel[0]] - rig.phi[c.rel[1]])) : rig.phi[B]) * 57.2958, f = curve(def.curve, th); c.sp.mix = f;
-        this.stats[def.name] = { angle: +th.toFixed(1), influence: +f.toFixed(2) }; if (f <= 0 || c.identity) continue;
-        const a = rig.phi[B] - c.phiRef, co = Math.cos(rig.phi[B]), si = Math.sin(rig.phi[B]), O = m.out;   // delta stocké dans le repère de l'os : on le tourne avec lui
-        if (c.perVertex) { // delta stocké dans le repère LOCAL de chaque sommet (rotation moyenne de ses os) : suit le membre quelle que soit la pose
-          for (let v = 0; v < m.nv; v++) { const k = f * mask[v]; if (k < 1e-3) continue; const a = vertAngle(rig, m, v), c2 = Math.cos(a), s2 = Math.sin(a), dx = delta[2 * v], dy = delta[2 * v + 1]; O[2 * v] += k * (c2 * dx - s2 * dy); O[2 * v + 1] += k * (s2 * dx + c2 * dy); } continue; }
-        for (let v = 0; v < m.nv; v++) { const k = f * mask[v]; if (k < 1e-3) continue; const dx = delta[2 * v], dy = delta[2 * v + 1]; O[2 * v] += k * (co * dx - si * dy); O[2 * v + 1] += k * (si * dx + co * dy); } }
-      for (const c of list) if (!c.sprite) { const { def, m, P, C, T, kids } = c, th = Math.abs(wrapA(rig.phi[C] - rig.phi[P])) * 57.2958;
-        const g = sstep((th - def.on[0]) / (def.on[1] - def.on[0])); if (g <= 0) continue;
+  // 2) contacts (déclinés par maillage et par côté)
+  for (const def of CORRECTIVES) { if (def.geometrie?.type !== "contact") continue; const G = def.geometrie;
+    for (const m of Object.values(ch.meshes)) { const s = m.side, P = on(G.parent, s), C = on(G.enfant, s), T = on(G.bout, s); if (P === undefined || C === undefined) continue;
+      const kids = new Uint8Array(rig.n); kids[C] = 1; let grow = true; while (grow) { grow = false; for (const b of rig.bones) if (b.parent && kids[rig.idx[b.parent]] && !kids[b.i]) { kids[b.i] = 1; grow = true; } }
+      const J0 = rig.bones[C].head, L1 = Math.hypot(J0[0] - rig.bones[P].head[0], J0[1] - rig.bones[P].head[1]), L2 = Math.hypot(rig.bones[T].head[0] - J0[0], rig.bones[T].head[1] - J0[1]);
+      const R = def.region.masque.k * Math.min(L1, L2), cand = [];
+      for (let v = 0; v < m.nv; v++) { const dx = m.rest[2 * v] - J0[0], dy = m.rest[2 * v + 1] - J0[1]; if (dx * dx + dy * dy < R * R) cand.push(v); }
+      let carries = false; for (let i = 0; i < m.W.bi.length && !carries; i++) if (m.W.bw[i] > 0 && (m.W.bi[i] === P || m.W.bi[i] === C)) carries = true;
+      if (cand.length && carries) { list.push({ def, m, P, C, T, kids, rel: [C, P], cand: Uint32Array.from(cand), R }); loaded.add(def.id); } } }
+  // 3) dépendances : un correctif dont une dépendance manque est retiré (ex. le tronc sans l'épaule montrerait un moignon)
+  for (const c of list) if ((c.def.depend || []).some((d) => !loaded.has(d))) { c.off = true; c.missing = true; console.warn(`correctif ${c.def.nom} : dépendance absente, ignoré`); }
+  return { list, on: true, separateStars: true, stats: {},
+    apply() { this.stats = {}; if (!this.on) { for (const c of list) if (c.sp) c.sp.mix = 0; return; }
+      for (const c of list) { const { def, m } = c; if (c.off) { if (c.sp) c.sp.mix = 0; continue; }
+        const th = driver(c), f = curve(def.courbe, th);
+        if (c.sprite) { if (c.sp) { c.sp.mix = f; const E = def.texture.etoiles, sep = E && this.separateStars; c.sp.tex = sep ? E.tex : def.texture.tex; c.sp.stars = sep ? E.base : null; }
+          this.stats[def.nom] = { angle: +th.toFixed(1), influence: +f.toFixed(2) }; if (f <= 0 || !c.delta) continue;
+          const { mask, delta } = c, O = m.out, co = Math.cos(rig.phi[c.B]), si = Math.sin(rig.phi[c.B]);
+          for (let v = 0; v < m.nv; v++) { const k = f * mask[v]; if (k < 1e-3) continue; let c2 = co, s2 = si;
+            if (c.perVertex) { const a = vertAngle(rig, m, v); c2 = Math.cos(a); s2 = Math.sin(a); }   // delta dans le repère local du sommet (rotation moyenne de ses os) ou dans celui de l'os de référence
+            const dx = delta[2 * v], dy = delta[2 * v + 1]; O[2 * v] += k * (c2 * dx - s2 * dy); O[2 * v + 1] += k * (s2 * dx + c2 * dy); }
+          continue; }
+        if (f <= 0) continue; const { P, C, T, kids } = c, g = f;
         const J = rig.H[C], A = rig.H[P], B = rig.H[T]; let ax = A[0] - J[0], ay = A[1] - J[1], bx = B[0] - J[0], by = B[1] - J[1];
         const la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1; ax /= la; ay /= la; bx /= lb; by /= lb;
         let ux = ax + bx, uy = ay + by; const lu = Math.hypot(ux, uy); if (lu < 1e-6) continue; ux /= lu; uy /= lu;   // bissectrice (vers l'intérieur du pli)
         let nx = bx - ax, ny = by - ay; const ln = Math.hypot(nx, ny) || 1; nx /= ln; ny /= ln;                      // normale du plan de contact (vers l'enfant)
-        const O = m.out, W = m.W, mi = W.maxInf, mg = def.margin; let moved = 0, depth = 0;
+        const O = m.out, W = m.W, mi = W.maxInf, mg = def.geometrie.marge; let moved = 0, depth = 0;
         const sm = (x) => (x >= mg ? x : mg * Math.exp((x - mg) / mg));   // max doux (x, ~0) : aplatit sur le plan
         for (const v of c.cand) { const px = O[2 * v] - J[0], py = O[2 * v + 1] - J[1], al = px * ux + py * uy; if (al <= 0) continue;
           // seuls les sommets portés par le segment parent ou enfant (pas le tronc voisin, pas l'autre membre)
           let s = 0, pw = 0; for (let k = 0; k < mi; k++) { const w = W.bw[v * mi + k], b = W.bi[v * mi + k]; if (!w) continue; if (kids[b]) s += w; else if (b === P) pw += w; }
           if (s + pw < 0.5) continue; s /= s + pw;
-          const d = px * nx + py * ny, dd = s * (sm(d) - d) + (1 - s) * (-sm(-d) - d); const f = g * sstep(al / 24) * dd;
-          if (Math.abs(f) > 0.05) { O[2 * v] += f * nx; O[2 * v + 1] += f * ny; moved++; depth = Math.max(depth, Math.abs(f)); } }
-        this.stats[`${def.name} [${m.side}/${m.tex}]`] = { angle: +th.toFixed(1), influence: +g.toFixed(2), sommets: moved, compression_max_px: +depth.toFixed(1) }; } } };
+          const d = px * nx + py * ny, dd = s * (sm(d) - d) + (1 - s) * (-sm(-d) - d); const fz = g * sstep(al / 24) * dd;
+          if (Math.abs(fz) > 0.05) { O[2 * v] += fz * nx; O[2 * v + 1] += fz * ny; moved++; depth = Math.max(depth, Math.abs(fz)); } }
+        this.stats[`${def.nom} [${m.side}/${m.tex}]`] = { angle: +th.toFixed(1), influence: +g.toFixed(2), sommets: moved, compression_max_px: +depth.toFixed(1) }; } } };
 }

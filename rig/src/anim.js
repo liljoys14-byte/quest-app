@@ -79,6 +79,7 @@ export const TESTS = {
   epaule_ext: { name: "Épaule en extension 55°", p: { "arm_l.elev": -55, "ulna_l.flex": 20 } },
   genou: { name: "Genou 150° (squat très profond)", p: { "ik.foot_l.on": true, "ik.foot_r.on": true, "root.x": 120, "root.y": 470, pelvis: 30, "spine.thoracic": 10, "arm_l.elev": 80, "arm_r.elev": 80 } },
   hanche: { name: "Hanche 120°, genou fléchi (montée de genou)", p: { "femur_l.flex": 120, "tibia_l.flex": 110, "talus_l.flex": -15, "ik.foot_r.on": true } },
+  fente: { name: "Fente (genou avant 90°, genou arrière 95° ; pose FK approximative, pieds non contraints)", p: { "root.y": 300, "femur_l.flex": 88, "tibia_l.flex": 92, "femur_r.flex": -15, "tibia_r.flex": 95, "toes_r.ext": 40, "arm_l.elev": -10, "ulna_l.flex": 30 } },
   bassin_av: { name: "Bassin en antéversion 20°", p: { pelvis: 20, "ik.foot_l.on": true, "ik.foot_r.on": true, "spine.lumbar": -20 } },
   bassin_re: { name: "Bassin en rétroversion 20°", p: { pelvis: -20, "ik.foot_l.on": true, "ik.foot_r.on": true, "spine.lumbar": 20 } },
   colonne_f: { name: "Colonne en flexion (enroulement)", p: { "spine.lumbar": 45, "spine.thoracic": 40, "spine.cervical": 35, head: 15, gravityArms: true } },

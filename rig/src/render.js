@@ -7,15 +7,18 @@ const VS_MESH = `#version 300 es
 in vec2 aPos; in vec2 aUv; in vec2 aUv2; in vec2 aUv3; in float aMix; in float aMix3; uniform vec4 uView; out vec2 vUv; out vec2 vUv2; out vec2 vUv3; out float vMix; out float vMix3;
 void main(){ vec2 p=(aPos-uView.xy)/uView.zw; gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.); vUv=aUv; vUv2=aUv2; vUv3=aUv3; vMix=aMix; vMix3=aMix3; }`;
 const FS_MESH = `#version 300 es
-precision highp float; in vec2 vUv; in vec2 vUv2; in vec2 vUv3; in float vMix; in float vMix3; uniform sampler2D uTex; uniform sampler2D uTex2; uniform sampler2D uTex3; uniform float uMix; uniform float uMix3; uniform float uTint; out vec4 o;
+precision highp float; in vec2 vUv; in vec2 vUv2; in vec2 vUv3; in float vMix; in float vMix3; uniform sampler2D uTex; uniform sampler2D uTex2; uniform sampler2D uTex3; uniform sampler2D uStars; uniform float uMix; uniform float uMix3; uniform float uStar2; uniform float uStar3; uniform float uTint; out vec4 o;
 // correctif « sprite » : même point de matière lu dans la ressource dessinée (uv2), fondu selon f(θ)·masque
 // la couverture (alpha) reste celle du maillage : seule la COULEUR est reprise de la ressource, là où elle est couverte
 // (sinon la peau devient translucide là où uv2 tombe hors de la silhouette dessinée)
-vec3 take(vec4 c, vec4 d, float k){ float kk=k*smoothstep(.5,.95,d.a); return mix(c.rgb,d.rgb/max(d.a,1e-3)*c.a,kk); }
-void main(){ vec4 c=texture(uTex,vUv); float k=uMix*vMix, k3=uMix3*vMix3;
+float kof(vec4 d, float k){ return k*smoothstep(.5,.95,d.a); }
+// séparation des étoiles : la ressource est lue SANS étoiles ; le champ d'étoiles de la texture de base (uStars, mêmes uv que la
+// peau) est reposé par-dessus à hauteur de ce que le fondu lui a retiré → étoiles attachées à la peau, luminosité constante pendant la transition
+void main(){ vec4 c=texture(uTex,vUv); float k=uMix*vMix, k3=uMix3*vMix3, s=0.;
   // deux ressources : poids finaux k (1re) et k3 (2e), le reste pour la texture de base
-  if(k3>0.001) c.rgb=take(c,texture(uTex3,vUv3),k3/max(1e-3,1.-k));
-  if(k>0.001) c.rgb=take(c,texture(uTex2,vUv2),k);
+  if(k3>0.001){ vec4 d=texture(uTex3,vUv3); float kk=kof(d,k3/max(1e-3,1.-k)); c.rgb=mix(c.rgb,d.rgb/max(d.a,1e-3)*c.a,kk); s=uStar3*kk; }
+  if(k>0.001){ vec4 d=texture(uTex2,vUv2); float kk=kof(d,k); c.rgb=mix(c.rgb,d.rgb/max(d.a,1e-3)*c.a,kk); s=s*(1.-kk)+uStar2*kk; }
+  if(s>0.001){ vec4 e=texture(uStars,vUv); c.rgb=c.rgb*(1.-s*e.a)+s*e.rgb*c.a; }   // calque d'étoiles prémultiplié, posé par-dessus
   o=vec4(c.rgb*uTint,c.a); }`;
 const VS_QUAD = `#version 300 es
 in vec2 aPos; out vec2 vUv; void main(){ vUv=aPos*.5+.5; gl_Position=vec4(aPos,0.,1.); }`;
@@ -137,9 +140,10 @@ export class Renderer {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[l.mesh.tex]); gl.uniform1i(P.u.uTex, 0); gl.uniform1f(P.u.uTint, l.tint);
       // correctifs « sprite » : au plus 2 ressources actives pour cette couche (les plus influentes)
       const act = (b.sp || []).filter((q) => q.q.mix > 0 && this.tex[q.q.tex] && (!q.q.layers || q.q.layers.includes(l.name))).sort((x, y) => y.q.mix - x.q.mix);
-      const bindS = (q, aU, aK, unit, uT, uK) => { if (q) { gl.bindBuffer(gl.ARRAY_BUFFER, q.uv); gl.enableVertexAttribArray(aU); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, q.mask); gl.enableVertexAttribArray(aK); gl.vertexAttribPointer(aK, 1, gl.FLOAT, false, 0, 0); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, this.tex[q.q.tex]); gl.uniform1i(uT, unit); gl.uniform1f(uK, q.q.mix); }
+      let stars = null; const bindS = (q, aU, aK, unit, uT, uK, uS) => { gl.uniform1f(uS, q && q.q.stars && this.tex[q.q.stars] ? 1 : 0); if (q && q.q.stars && this.tex[q.q.stars]) stars = q.q.stars; if (q) { gl.bindBuffer(gl.ARRAY_BUFFER, q.uv); gl.enableVertexAttribArray(aU); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, q.mask); gl.enableVertexAttribArray(aK); gl.vertexAttribPointer(aK, 1, gl.FLOAT, false, 0, 0); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, this.tex[q.q.tex]); gl.uniform1i(uT, unit); gl.uniform1f(uK, q.q.mix); }
         else { if (aU >= 0) { gl.disableVertexAttribArray(aU); gl.vertexAttrib2f(aU, 0, 0); } if (aK >= 0) { gl.disableVertexAttribArray(aK); gl.vertexAttrib1f(aK, 0); } gl.uniform1f(uK, 0); } };
-      bindS(act[0], aU2, aM, 1, P.u.uTex2, P.u.uMix); bindS(act[1], aU3, aM3, 2, P.u.uTex3, P.u.uMix3); gl.activeTexture(gl.TEXTURE0);
+      bindS(act[0], aU2, aM, 1, P.u.uTex2, P.u.uMix, P.u.uStar2); bindS(act[1], aU3, aM3, 2, P.u.uTex3, P.u.uMix3, P.u.uStar3);
+      if (stars) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex[stars]); gl.uniform1i(P.u.uStars, 3); } gl.activeTexture(gl.TEXTURE0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib.ib); gl.drawElements(gl.TRIANGLES, ib.n, gl.UNSIGNED_INT, 0);
     } }
     gl.disable(gl.BLEND);

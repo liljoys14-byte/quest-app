@@ -18,7 +18,7 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
   const [body, arm, ref] = await Promise.all([load(TEX.body), load(TEX.arm), load(TEX.ref)]);
   // correctifs « sprite » : facultatifs (le labo fonctionne sans, ex. version autonome)
   const CORR = {}, CTEX = {};
-  for (const [k, c] of Object.entries(VIEW.correctives || {})) { try { const src = (window.__CORR || {})[k]; CORR[k] = src ? src.json : await (await fetch(c.json)).json(); if (src ? src.tex : c.tex) CTEX[k] = await load(src ? src.tex : c.tex); } catch (e) { console.warn("correctif " + k + " absent", e); } }
+  for (const [k, c] of Object.entries(VIEW.correctives || {})) { try { const src = (window.__CORR || {})[k]; if (src ? src.json : c.json) CORR[k] = src ? src.json : await (await fetch(c.json)).json(); if (src ? src.tex : c.tex) CTEX[k] = await load(src ? src.tex : c.tex); } catch (e) { console.warn("correctif " + k + " absent", e); } }
   const rig = new Rig(VIEW), t0 = performance.now();
   const ch = buildCharacter(VIEW, rig, { alpha: { body: alphaOf(body), arm: alphaOf(arm) }, correctives: CORR });
   S.stats.build = performance.now() - t0;
@@ -29,7 +29,7 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
     while (extra.length > n - 1) R.removeCharacter(extra.pop().h);
     while (extra.length < n - 1) { const r2 = new Rig(VIEW), c2 = buildCharacter(VIEW, r2, alphas); extra.push({ rig: r2, ch: c2, h: R.addCharacter(c2, [(extra.length + 1) * 520, 0]), phase: (extra.length + 1) * 0.37 }); }
   }
-  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount, SOFT, setCorrectives: (on) => { ch.setCorrectives(on); for (const e of extra) e.ch.setCorrectives(on); } };
+  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount, SOFT, setCorrectives: (on) => { ch.setCorrectives(on); for (const e of extra) e.ch.setCorrectives(on); }, setStars: (on) => { ch.corr.separateStars = !!on; for (const e of extra) e.ch.corr.separateStars = !!on; } };
   // ---------- interface ----------
   const clipSel = $("#clip"), testSel = $("#test");
   for (const [k, c] of Object.entries(CLIPS)) clipSel.add(new Option(c.name, k));

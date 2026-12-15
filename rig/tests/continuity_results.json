@@ -30,9 +30,9 @@
   "rapport_pire_mediane": 6.7
  },
  "genou 0→150 (hanche 90°) après": {
-  "pire_acceleration_px": 1.04,
-  "a_deg": 114,
+  "pire_acceleration_px": 0.98,
+  "a_deg": 115,
   "mediane_px": 0.14,
-  "rapport_pire_mediane": 7.3
+  "rapport_pire_mediane": 7
  }
 }

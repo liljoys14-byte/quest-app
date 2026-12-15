@@ -6,6 +6,7 @@ const POSES = {
   epaule_60: { p: { "arm_l.elev": 60 }, j: "SH" }, epaule_80: { p: { "arm_l.elev": 80 }, j: "SH" },
   epaule_90: { p: { "arm_l.elev": 90 }, j: "SH" }, epaule_120: { p: { "arm_l.elev": 120 }, j: "SH" }, epaule_170: { p: { "arm_l.elev": 170 }, j: "SH" },
   coude_90: { p: { "arm_l.elev": 90, "ulna_l.flex": 90 }, j: "ELB" }, coude_130: { p: { "arm_l.elev": 90, "ulna_l.flex": 130 }, j: "ELB" }, coude_150: { p: { "arm_l.elev": 90, "ulna_l.flex": 150 }, j: "ELB" },
+  genou_60: { p: { "femur_l.flex": 90, "tibia_l.flex": 60 }, j: "KNEE" }, genou_75: { p: { "femur_l.flex": 90, "tibia_l.flex": 75 }, j: "KNEE" }, genou_105: { p: { "femur_l.flex": 90, "tibia_l.flex": 105 }, j: "KNEE" }, genou_150: { p: { "femur_l.flex": 90, "tibia_l.flex": 150 }, j: "KNEE" },
   genou_90: { p: { "femur_l.flex": 90, "tibia_l.flex": 90 }, j: "KNEE" }, genou_120: { p: { "femur_l.flex": 90, "tibia_l.flex": 120 }, j: "KNEE" }, genou_140: { p: { "femur_l.flex": 90, "tibia_l.flex": 140 }, j: "KNEE" },
   combine_bras: { p: { "arm_l.elev": 120, "ulna_l.flex": 130, "hand_l.dev": -20 }, j: "ELB" },
   combine_jambe: { p: { "femur_l.flex": 120, "tibia_l.flex": 140, "talus_l.flex": 30 }, j: "KNEE" },
