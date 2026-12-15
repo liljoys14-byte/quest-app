@@ -619,6 +619,34 @@ Suite prévue quand le chantier rouvrira : plis par pose (plusieurs dessins ou p
 - Rotation de la tête (« non ») et inclinaison latérale : impossibles en profil 2D sans autres dessins de tête ; non traitées.
 - Regard, paupières, mâchoire : spécifiés seulement.
 
+### N.23 Validation de Kenny (15/12 17h53) et vérifications de la colonne et des cervicales — testé
+**Statut.** Extension de la hanche (N.19), colonne (N.21) et cervicales (N.22) : validées par Kenny « comme bases de travail du prototype », pas définitivement.
+
+**Hanche : problèmes connus conservés (aucune ressource régénérée).** Contours irréguliers autour du fessier en extension (petite encoche sous le fessier, trait plus fin que le reste du corps) ; transitions musculaires fessier / ischio-jambiers et haut du quadriceps encore approximatives entre les dessins (repos, 90°, 130°, −25°) ; transition 100 à 115° ; adducteurs non traités ; 119 retournés cachés dans le pli en squat profond.
+
+**Trois niveaux d'amplitude (à ne pas confondre).**
+| Niveau | Définition utilisée | Valeurs testées (lombaire / thoracique / cervicale / tête) |
+|---|---|---|
+| Normale | À l'intérieur des amplitudes publiées (flexion + extension cumulées : lombaire 74°, thoracique 76°, cervicale 111°, tête sur C1 25°) | flexion 30 / 25 / 40 / 15 ; extension 25 / 15 / 40 / 10 |
+| En charge | Celles des animations d'exercice du prototype (dos proche du neutre) : squat −6 / 6 / −18 / −6, charnière −4 / 0 / −12 / 0 | **Non sourcé** : aucune valeur publiée de tolérance en charge n'est encore dans la matrice ; à sourcer avant de valider la technique (§62) |
+| Extrême | Poses de test du moteur, au-delà de l'usage | flexion 50 / 50 / 50 / 25 ; extension 40 / 30 / 50 / 25 |
+
+**Résultats (`node tests/spine_check.mjs`, nouveau).**
+| Point demandé | Résultat | État |
+|---|---|---|
+| Répartition des rotations entre vertèbres | Chaque vertèbre reçoit exactement sa part publiée (écart 0,000°) ; une région ne fait pas tourner les autres (0,000°) | testé |
+| Coordination bassin / thorax | Bascule du bassin de 15° sur place : T12 et tête 0,00°, les lombaires compensent 15,0° | testé ; le rythme lombo-pelvien AUTOMATIQUE (part hanche / part lombaires dans une flexion du tronc) reste spécifié seulement |
+| Compression des abdominaux | Normale : 0 retourné, écrasement 0,24 ; en charge : 0, 0,68 ; extrême : 0 au ventre, écrasement 0,02 | testé ; aucun pli dessiné |
+| Étirement des muscles du dos | Normale : 1,86 ; en charge : 1,34 ; extrême : 2,27 (flexion), 3,50 (extension, face avant) | testé ; aucun relief dessiné |
+| Continuité de la nuque | Tête −25° : 0 retourné ; extrême : 5 retournés sous le menton (flexion 50 + tête 25) | testé |
+| Indépendance de la tête | Tête seule : 5 093 sommets sous T1 déplacés de 0,000 px ; cervicales seules : thorax 0,000 px ; lombaires seules : angle tête / C1 inchangé | testé |
+| Conservation des étoiles | Les étoiles sont dessinées sur le même maillage avec les mêmes coordonnées de texture que la peau : elles suivent par construction, sans glisser. Elles s'étirent et s'écrasent donc comme la peau (jusqu'à 1,86 en amplitude normale) | contrôle visuel sur la planche ; pas de mesure dédiée |
+| Combinés avec bras et jambes | Bras 90 + thoraciques 25 : 0 ; bras et coude 90 + lombaires 30 + cervicales 30 : 0 ; hanche en extension + lombaires en extension : 0 ; **hanche 90 + genou 90 + lombaires 30 : 31 retournés** ; hanche 60 + bras 60 + colonne 20/20/20 : 4 | testé, défaut ci-dessous |
+
+**Défaut trouvé par ces vérifications (non corrigé).** Hanche fléchie ET lombaires fléchies : le bas du ventre (autour de 440,640 au repos) se replie contre la cuisse, 31 retournés à 90° + 30°, alors que chaque mouvement seul en donne 0. Ils sont derrière la cuisse, donc cachés avec la jambe proche, mais ils existent. Cause probable : le contact ventre / cuisse (`contact_hanche`) ne connaît que l'angle de la hanche, pas celui des lombaires. Garde de non-régression posée à 35.
+
+**Planche.** `captures/N23_colonne_niveaux_amplitude.png` (les poses 3 et 6 sont sans appui au sol : elles servent à lire le tronc, pas l'équilibre).
+
 ## Décisions attendues de Kenny (une à la fois)
 1. Valider la priorité 1 (planche avant/après) et la correction proposée pour les plis (§L).
 2. 22 corps : déformation par curseurs ou jeux de sprites propres (T-92).
