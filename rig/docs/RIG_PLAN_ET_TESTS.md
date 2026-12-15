@@ -220,6 +220,53 @@ On fait varier un seul facteur à la fois et on mesure l'angle où apparaît le 
 - Agrandir le rayon repousse le pli (genou ×2 : 120°), mais adoucit toute l'articulation et peut empirer la hanche (×2 : 35°, la zone déborde sur le tronc).
 **Correction proposée** : zone souple à **rayon variable du côté intérieur du pli** (compression), r_eff = max(r, k·θ·|ℓ|). Le côté extérieur garde le rayon actuel, donc la forme du genou, du coude et du deltoïde ne change pas. Cette correction garantit mathématiquement un jacobien positif, donc aucun triangle retourné par le skinning. Au-delà (flexions extrêmes), les correctifs de pose (S03a/S03b, puis genou et hanche) prennent le relais.
 
+## M. Zone souple asymétrique (15/12, 11h) : formule, garanties, limites, résultats
+
+**Formule** (`src/skin.js`, `cutFn`). Pour une coupe (pivot P, normale n vers l'enfant, rayon de repos r en px de la toile P00) et un sommet au repos p : s = (p−P)·n (px), ℓ = n×(p−P) (px, latéral), θ = rotation relative courante enfant/parent (radians, même sens que les os). Côté intérieur du pli : ℓ·θ > 0.
+- r_in = r + g(θ)·( min(rmax, max(r, K·|θ|·ℓmax)) − r ), K = 0,95 ;
+- côté intérieur : rayon r_in ; côté extérieur : r_in sur une bande de largeur 0,7·ℓmax, qui revient à r au-delà (transition lisse en ℓ, donc pas de déchirure sur l'axe de l'os) ;
+- g(θ) = 1 jusqu'à 100°, puis descend en douceur jusqu'à 0 à 125° (voir les limites ci-dessous).
+
+**Adaptation** : ℓmax est mesuré sur le maillage de chaque coupe (largeur anatomique locale, donc corpulence et morphologie). r suit `radiusScale` (corpulence et vue). Toutes les longueurs sont en px de la même toile, et θ est sans unité, donc la formule ne change pas avec l'échelle. Le sens de flexion ou d'extension est donné par le signe de θ ; quand θ → 0, r_in → r, donc il n'y a aucun saut au changement de sens. rmax vaut 0,6 × la longueur du segment voisin, pour ne pas empiéter sur l'articulation suivante. Seuls les sommets qu'une zone élargie peut atteindre sont recalculés.
+
+**Garantie mathématique, avec ses hypothèses** :
+- elle vaut pour une articulation isolée, un profil smoothstep, des rotations rigides mélangées (skinning dual-complex), un rayon indépendant de ℓ et |θ| ≤ r_in/(0,75·ℓ) ;
+- elle porte sur le jacobien 1 − θ·w′(s)·ℓ, qui reste > 0 ;
+- **ce n'est pas une garantie** dans la bande de transition (r dépend alors de ℓ, ce qui ajoute un terme), quand r_in est plafonné par rmax, quand g < 1, ni pour des articulations combinées.
+
+**Résultats** : ce qui suit est **expérimental**, avec les sprites actuels (`tests/deform_sweep.mjs`, résultats bruts dans `tests/deform_results.json`).
+```
+genou      retournés : avant dès 70° (cumul 570) → après dès 120° (cumul 378) ; dégénérés 61 → 32 ; volume [0.9959, 1] → [0.9852, 1] ; étirement max 3.56 → 3.56
+hanche     retournés : avant dès 80° (cumul 1098) → après dès 110° (cumul 693) ; dégénérés 168 → 92 ; volume [0.9935, 1.0014] → [0.9844, 1.0014] ; étirement max 3.22 → 3.22
+cheville   retournés : avant dès -50° (cumul 166) → après dès —° (cumul 0) ; dégénérés 21 → 0 ; volume [0.9945, 1.0066] → [0.988, 1.0032] ; étirement max 3.61 → 3.38
+orteils    retournés : avant dès 30° (cumul 258) → après dès 60° (cumul 4) ; dégénérés 27 → 3 ; volume [0.9896, 1.0059] → [0.9906, 1.0053] ; étirement max 2.8 → 2.72
+coude      retournés : avant dès 80° (cumul 175) → après dès 120° (cumul 125) ; dégénérés 27 → 14 ; volume [1, 1.007] → [0.9992, 1.007] ; étirement max 4.17 → 4.17
+épaule     retournés : avant dès -60° (cumul 1432) → après dès 110° (cumul 979) ; dégénérés 111 → 49 ; volume [0.9971, 1.0079] → [0.9971, 1.0079] ; étirement max 6.64 → 6.64
+poignet    retournés : avant dès —° (cumul 0) → après dès —° (cumul 0) ; dégénérés 0 → 0 ; volume [0.9985, 1.0022] → [0.9985, 1.0021] ; étirement max 2.05 → 2.05
+lombaire   retournés : avant dès 40° (cumul 343) → après dès 40° (cumul 343) ; dégénérés 69 → 69 ; volume [0.9689, 1.0213] → [0.9689, 1.0213] ; étirement max 2.27 → 2.27
+cou        retournés : avant dès 30° (cumul 90) → après dès 30° (cumul 90) ; dégénérés 12 → 12 ; volume [0.9944, 1.0062] → [0.9944, 1.0062] ; étirement max 3.41 → 3.41
+COMBINÉ hanche 100 + genou 120 : 200r/31d v0.9919 ×2.92 → 65r/8d v0.9797 ×2.92
+COMBINÉ hanche 120 + genou 140 + cheville 30 : 348r/36d v0.9864 ×3.33 → 284r/31d v0.9815 ×3.33
+COMBINÉ épaule 120 + coude 120 : 138r/14d v1.0112 ×4.36 → 129r/9d v1.0108 ×4.36
+COMBINÉ épaule 90 + coude 150 + poignet -30 : 117r/13d v1.0134 ×4.17 → 39r/6d v1.0122 ×4.17
+COMBINÉ lombaire 40 + hanche 90 : 237r/28d v0.9791 ×2.31 → 147r/20d v0.9753 ×2.31
+FK→IK : saut max d'un sommet par pas 11.78 → 11.69 px ; retournés max 114 → 0
+ANIM squat : retournés max 343 → 151 ; dégénérés 48 → 27 ; volume 0.9934,1.0001 → 0.9673,1.0001 ; étirement 3.37 → 3.37
+ANIM hinge : retournés max 74 → 0 ; dégénérés 27 → 0 ; volume 0.9991,1.0017 → 0.9934,1.0017 ; étirement 2.52 → 2.52
+ANIM calf : retournés max 40 → 0 ; dégénérés 5 → 0 ; volume 0.9949,0.9998 → 0.995,0.9998 ; étirement 2.06 → 1.53
+ANIM run : retournés max 77 → 0 ; dégénérés 14 → 0 ; volume 0.9982,1.008 → 0.9813,1.0028 ; étirement 2.81 → 2.81
+ANIM kick : retournés max 255 → 95 ; dégénérés 44 → 18 ; volume 0.9952,1.0066 → 0.9753,1.0062 ; étirement 3.47 → 3.47
+PERF (Node, PC) : 0.809 → 4.255 ms/image (poids + peau) ; recalculs de poids 672
+```
+
+**Limites constatées (pas masquées)** :
+1. Sans atténuation (g = 1 partout), il n'y a plus aucun retournement au genou ni au coude, et 0 au squat. Mais **un trou s'ouvre dans le pli** en flexion profonde (genou 140°, coude 130-150°), visible sur `captures/P2_variantes_rayon.png`. En flexion profonde, les chairs doivent se toucher ; dans un maillage d'un seul tenant, ce contact prend la forme d'un recouvrement (triangles retournés).
+2. D'où l'atténuation au-delà de 100° : aucun trou, mais des retournements subsistent en flexion profonde (squat 343 → 151, coup de pied 255 → 95). **Correction prévue** : traiter le pli profond par couches (segment enfant dessiné sur le segment parent, découpe le long du pli). Le recouvrement devient alors un contact voulu et mesuré, et plus un retournement.
+3. Colonne lombaire et cou : aucun changement (dès 40° et 30°). Le pli vient de l'enchaînement de petites rotations par vertèbre, ce que la formule par coupe ne couvre pas. C'est la compression réelle du ventre et de la nuque : il faudra des correctifs de pose.
+4. Volume apparent : jusqu'à −3 % dans le pli (compression), sans renflement de compensation.
+5. Coût CPU (Node, PC) : 0,8 → 4,3 ms par image pour les poids et la peau. Ça reste dans le budget sur PC, mais c'est trop lourd pour 8 personnages sur téléphone. Optimisation à faire : valeurs s et ℓ précalculées, ou calcul sur le GPU.
+6. Contours (`captures/P2_articulations_avant_apres.png`) : aucune double ligne ni couture lumineuse créée par la correction. Défauts déjà présents avant : trait sombre sous l'aisselle à 120° (→ S03a/S03b), et halo visible dans l'espace entre l'avant-bras et le torse (c'est un vrai vide, il est donc normal qu'il ait un halo).
+
 ## Décisions attendues de Kenny (une à la fois)
 1. Valider la priorité 1 (planche avant/après) et la correction proposée pour les plis (§L).
 2. 22 corps : déformation par curseurs ou jeux de sprites propres (T-92).

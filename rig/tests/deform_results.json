@@ -1,0 +1,1977 @@
+{
+ "avant": {
+  "sweeps": {
+   "genou": [
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9997,
+     "stretch": 1.14
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9994,
+     "stretch": 1.29
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9992,
+     "stretch": 1.44
+    },
+    {
+     "angle": 40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9989,
+     "stretch": 1.58
+    },
+    {
+     "angle": 50,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9986,
+     "stretch": 1.73
+    },
+    {
+     "angle": 60,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9983,
+     "stretch": 1.89
+    },
+    {
+     "angle": 70,
+     "flipped": 3,
+     "degen": 4,
+     "volume": 0.998,
+     "stretch": 2.05
+    },
+    {
+     "angle": 80,
+     "flipped": 18,
+     "degen": 4,
+     "volume": 0.9977,
+     "stretch": 2.21
+    },
+    {
+     "angle": 90,
+     "flipped": 36,
+     "degen": 5,
+     "volume": 0.9975,
+     "stretch": 2.38
+    },
+    {
+     "angle": 100,
+     "flipped": 53,
+     "degen": 7,
+     "volume": 0.9972,
+     "stretch": 2.55
+    },
+    {
+     "angle": 110,
+     "flipped": 66,
+     "degen": 10,
+     "volume": 0.9969,
+     "stretch": 2.73
+    },
+    {
+     "angle": 120,
+     "flipped": 81,
+     "degen": 7,
+     "volume": 0.9966,
+     "stretch": 2.92
+    },
+    {
+     "angle": 130,
+     "flipped": 96,
+     "degen": 7,
+     "volume": 0.9964,
+     "stretch": 3.12
+    },
+    {
+     "angle": 140,
+     "flipped": 106,
+     "degen": 5,
+     "volume": 0.9961,
+     "stretch": 3.33
+    },
+    {
+     "angle": 150,
+     "flipped": 111,
+     "degen": 12,
+     "volume": 0.9959,
+     "stretch": 3.56
+    }
+   ],
+   "hanche": [
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0014,
+     "stretch": 1.42
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.001,
+     "stretch": 1.28
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0005,
+     "stretch": 1.14
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9995,
+     "stretch": 1.14
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.999,
+     "stretch": 1.28
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9985,
+     "stretch": 1.42
+    },
+    {
+     "angle": 40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9981,
+     "stretch": 1.56
+    },
+    {
+     "angle": 50,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9976,
+     "stretch": 1.7
+    },
+    {
+     "angle": 60,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9971,
+     "stretch": 1.85
+    },
+    {
+     "angle": 70,
+     "flipped": 0,
+     "degen": 6,
+     "volume": 0.9966,
+     "stretch": 2
+    },
+    {
+     "angle": 80,
+     "flipped": 30,
+     "degen": 15,
+     "volume": 0.9962,
+     "stretch": 2.15
+    },
+    {
+     "angle": 90,
+     "flipped": 75,
+     "degen": 19,
+     "volume": 0.9957,
+     "stretch": 2.31
+    },
+    {
+     "angle": 100,
+     "flipped": 119,
+     "degen": 24,
+     "volume": 0.9952,
+     "stretch": 2.48
+    },
+    {
+     "angle": 110,
+     "flipped": 162,
+     "degen": 28,
+     "volume": 0.9948,
+     "stretch": 2.65
+    },
+    {
+     "angle": 120,
+     "flipped": 204,
+     "degen": 25,
+     "volume": 0.9944,
+     "stretch": 2.83
+    },
+    {
+     "angle": 130,
+     "flipped": 238,
+     "degen": 27,
+     "volume": 0.9939,
+     "stretch": 3.02
+    },
+    {
+     "angle": 140,
+     "flipped": 270,
+     "degen": 24,
+     "volume": 0.9935,
+     "stretch": 3.22
+    }
+   ],
+   "cheville": [
+    {
+     "angle": -50,
+     "flipped": 36,
+     "degen": 3,
+     "volume": 1.0066,
+     "stretch": 3.61
+    },
+    {
+     "angle": -40,
+     "flipped": 20,
+     "degen": 3,
+     "volume": 1.0053,
+     "stretch": 3.09
+    },
+    {
+     "angle": -30,
+     "flipped": 2,
+     "degen": 3,
+     "volume": 1.004,
+     "stretch": 2.57
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0027,
+     "stretch": 2.05
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0013,
+     "stretch": 1.53
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9986,
+     "stretch": 1.35
+    },
+    {
+     "angle": 20,
+     "flipped": 2,
+     "degen": 3,
+     "volume": 0.9973,
+     "stretch": 1.71
+    },
+    {
+     "angle": 30,
+     "flipped": 38,
+     "degen": 6,
+     "volume": 0.9959,
+     "stretch": 2.07
+    },
+    {
+     "angle": 40,
+     "flipped": 68,
+     "degen": 3,
+     "volume": 0.9945,
+     "stretch": 2.44
+    }
+   ],
+   "orteils": [
+    {
+     "angle": -40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0059,
+     "stretch": 2.8
+    },
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0044,
+     "stretch": 2.32
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.003,
+     "stretch": 1.86
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0015,
+     "stretch": 1.42
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9985,
+     "stretch": 1.16
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.997,
+     "stretch": 1.33
+    },
+    {
+     "angle": 30,
+     "flipped": 16,
+     "degen": 9,
+     "volume": 0.9955,
+     "stretch": 1.49
+    },
+    {
+     "angle": 40,
+     "flipped": 41,
+     "degen": 4,
+     "volume": 0.994,
+     "stretch": 1.65
+    },
+    {
+     "angle": 50,
+     "flipped": 53,
+     "degen": 6,
+     "volume": 0.9925,
+     "stretch": 1.81
+    },
+    {
+     "angle": 60,
+     "flipped": 70,
+     "degen": 3,
+     "volume": 0.991,
+     "stretch": 1.97
+    },
+    {
+     "angle": 70,
+     "flipped": 78,
+     "degen": 5,
+     "volume": 0.9896,
+     "stretch": 2.13
+    }
+   ],
+   "coude": [
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0005,
+     "stretch": 1.19
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.001,
+     "stretch": 1.38
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0015,
+     "stretch": 1.56
+    },
+    {
+     "angle": 40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0019,
+     "stretch": 1.75
+    },
+    {
+     "angle": 50,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0024,
+     "stretch": 1.94
+    },
+    {
+     "angle": 60,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0029,
+     "stretch": 2.13
+    },
+    {
+     "angle": 70,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0034,
+     "stretch": 2.32
+    },
+    {
+     "angle": 80,
+     "flipped": 3,
+     "degen": 1,
+     "volume": 1.0038,
+     "stretch": 2.51
+    },
+    {
+     "angle": 90,
+     "flipped": 7,
+     "degen": 2,
+     "volume": 1.0043,
+     "stretch": 2.71
+    },
+    {
+     "angle": 100,
+     "flipped": 15,
+     "degen": 3,
+     "volume": 1.0048,
+     "stretch": 2.91
+    },
+    {
+     "angle": 110,
+     "flipped": 18,
+     "degen": 5,
+     "volume": 1.0052,
+     "stretch": 3.11
+    },
+    {
+     "angle": 120,
+     "flipped": 26,
+     "degen": 5,
+     "volume": 1.0057,
+     "stretch": 3.34
+    },
+    {
+     "angle": 130,
+     "flipped": 32,
+     "degen": 2,
+     "volume": 1.0061,
+     "stretch": 3.6
+    },
+    {
+     "angle": 140,
+     "flipped": 35,
+     "degen": 3,
+     "volume": 1.0066,
+     "stretch": 3.87
+    },
+    {
+     "angle": 150,
+     "flipped": 39,
+     "degen": 6,
+     "volume": 1.007,
+     "stretch": 4.17
+    }
+   ],
+   "épaule": [
+    {
+     "angle": -60,
+     "flipped": 50,
+     "degen": 5,
+     "volume": 0.9971,
+     "stretch": 2.29
+    },
+    {
+     "angle": -50,
+     "flipped": 23,
+     "degen": 6,
+     "volume": 0.9976,
+     "stretch": 2.07
+    },
+    {
+     "angle": -40,
+     "flipped": 2,
+     "degen": 3,
+     "volume": 0.9981,
+     "stretch": 1.85
+    },
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9985,
+     "stretch": 1.64
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.999,
+     "stretch": 1.42
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9995,
+     "stretch": 1.21
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0005,
+     "stretch": 1.26
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.001,
+     "stretch": 1.52
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0014,
+     "stretch": 1.78
+    },
+    {
+     "angle": 40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0019,
+     "stretch": 2.04
+    },
+    {
+     "angle": 50,
+     "flipped": 4,
+     "degen": 6,
+     "volume": 1.0023,
+     "stretch": 2.31
+    },
+    {
+     "angle": 60,
+     "flipped": 22,
+     "degen": 8,
+     "volume": 1.0028,
+     "stretch": 2.58
+    },
+    {
+     "angle": 70,
+     "flipped": 43,
+     "degen": 7,
+     "volume": 1.0033,
+     "stretch": 2.85
+    },
+    {
+     "angle": 80,
+     "flipped": 62,
+     "degen": 8,
+     "volume": 1.0037,
+     "stretch": 3.14
+    },
+    {
+     "angle": 90,
+     "flipped": 78,
+     "degen": 7,
+     "volume": 1.0042,
+     "stretch": 3.43
+    },
+    {
+     "angle": 100,
+     "flipped": 90,
+     "degen": 10,
+     "volume": 1.0046,
+     "stretch": 3.73
+    },
+    {
+     "angle": 110,
+     "flipped": 105,
+     "degen": 6,
+     "volume": 1.005,
+     "stretch": 4.04
+    },
+    {
+     "angle": 120,
+     "flipped": 112,
+     "degen": 9,
+     "volume": 1.0055,
+     "stretch": 4.36
+    },
+    {
+     "angle": 130,
+     "flipped": 123,
+     "degen": 8,
+     "volume": 1.0059,
+     "stretch": 4.7
+    },
+    {
+     "angle": 140,
+     "flipped": 132,
+     "degen": 3,
+     "volume": 1.0063,
+     "stretch": 5.05
+    },
+    {
+     "angle": 150,
+     "flipped": 138,
+     "degen": 7,
+     "volume": 1.0067,
+     "stretch": 5.41
+    },
+    {
+     "angle": 160,
+     "flipped": 145,
+     "degen": 6,
+     "volume": 1.0072,
+     "stretch": 5.8
+    },
+    {
+     "angle": 170,
+     "flipped": 150,
+     "degen": 6,
+     "volume": 1.0075,
+     "stretch": 6.21
+    },
+    {
+     "angle": 180,
+     "flipped": 153,
+     "degen": 6,
+     "volume": 1.0079,
+     "stretch": 6.64
+    }
+   ],
+   "poignet": [
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0022,
+     "stretch": 2.05
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0015,
+     "stretch": 1.7
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0007,
+     "stretch": 1.36
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9993,
+     "stretch": 1.17
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9985,
+     "stretch": 1.34
+    }
+   ],
+   "lombaire": [
+    {
+     "angle": -40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0213,
+     "stretch": 2.27
+    },
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0159,
+     "stretch": 1.94
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0106,
+     "stretch": 1.62
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0053,
+     "stretch": 1.31
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9947,
+     "stretch": 1.07
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9895,
+     "stretch": 1.15
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9843,
+     "stretch": 1.22
+    },
+    {
+     "angle": 40,
+     "flipped": 33,
+     "degen": 18,
+     "volume": 0.9791,
+     "stretch": 1.3
+    },
+    {
+     "angle": 50,
+     "flipped": 118,
+     "degen": 28,
+     "volume": 0.974,
+     "stretch": 1.37
+    },
+    {
+     "angle": 60,
+     "flipped": 192,
+     "degen": 23,
+     "volume": 0.9689,
+     "stretch": 1.45
+    }
+   ],
+   "cou": [
+    {
+     "angle": -50,
+     "flipped": 0,
+     "degen": 1,
+     "volume": 1.0062,
+     "stretch": 3.41
+    },
+    {
+     "angle": -40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0049,
+     "stretch": 2.88
+    },
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0037,
+     "stretch": 2.38
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0024,
+     "stretch": 1.9
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0012,
+     "stretch": 1.44
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9988,
+     "stretch": 1.2
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9977,
+     "stretch": 1.4
+    },
+    {
+     "angle": 30,
+     "flipped": 13,
+     "degen": 3,
+     "volume": 0.9965,
+     "stretch": 1.61
+    },
+    {
+     "angle": 40,
+     "flipped": 31,
+     "degen": 4,
+     "volume": 0.9954,
+     "stretch": 1.82
+    },
+    {
+     "angle": 50,
+     "flipped": 46,
+     "degen": 4,
+     "volume": 0.9944,
+     "stretch": 2.04
+    }
+   ]
+  },
+  "combos": {
+   "hanche 100 + genou 120": {
+    "flipped": 200,
+    "degen": 31,
+    "volume": 0.9919,
+    "stretch": 2.92
+   },
+   "hanche 120 + genou 140 + cheville 30": {
+    "flipped": 348,
+    "degen": 36,
+    "volume": 0.9864,
+    "stretch": 3.33
+   },
+   "épaule 120 + coude 120": {
+    "flipped": 138,
+    "degen": 14,
+    "volume": 1.0112,
+    "stretch": 4.36
+   },
+   "épaule 90 + coude 150 + poignet -30": {
+    "flipped": 117,
+    "degen": 13,
+    "volume": 1.0134,
+    "stretch": 4.17
+   },
+   "lombaire 40 + hanche 90": {
+    "flipped": 237,
+    "degen": 28,
+    "volume": 0.9791,
+    "stretch": 2.31
+   }
+  },
+  "clips": {
+   "squat": {
+    "maxFlipped": 343,
+    "maxDegen": 48,
+    "volume": [
+     0.9934,
+     1.0001
+    ],
+    "maxStretch": 3.37
+   },
+   "hinge": {
+    "maxFlipped": 74,
+    "maxDegen": 27,
+    "volume": [
+     0.9991,
+     1.0017
+    ],
+    "maxStretch": 2.52
+   },
+   "calf": {
+    "maxFlipped": 40,
+    "maxDegen": 5,
+    "volume": [
+     0.9949,
+     0.9998
+    ],
+    "maxStretch": 2.06
+   },
+   "run": {
+    "maxFlipped": 77,
+    "maxDegen": 14,
+    "volume": [
+     0.9982,
+     1.008
+    ],
+    "maxStretch": 2.81
+   },
+   "kick": {
+    "maxFlipped": 255,
+    "maxDegen": 44,
+    "volume": [
+     0.9952,
+     1.0066
+    ],
+    "maxStretch": 3.47
+   }
+  },
+  "fkik": {
+   "maxVertexJumpPx": 11.78,
+   "worst": {
+    "flipped": 114,
+    "degen": 13,
+    "volume": 0.989,
+    "stretch": 2.55
+   }
+  },
+  "perf": {
+   "msParImage_poidsEtPeau": 0.809,
+   "recalculsDePoids": 0
+  }
+ },
+ "apres": {
+  "sweeps": {
+   "genou": [
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9997,
+     "stretch": 1.14
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9994,
+     "stretch": 1.29
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9992,
+     "stretch": 1.44
+    },
+    {
+     "angle": 40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9989,
+     "stretch": 1.58
+    },
+    {
+     "angle": 50,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9979,
+     "stretch": 1.73
+    },
+    {
+     "angle": 60,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9964,
+     "stretch": 1.89
+    },
+    {
+     "angle": 70,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9944,
+     "stretch": 2.05
+    },
+    {
+     "angle": 80,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9919,
+     "stretch": 2.21
+    },
+    {
+     "angle": 90,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9888,
+     "stretch": 2.38
+    },
+    {
+     "angle": 100,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9852,
+     "stretch": 2.55
+    },
+    {
+     "angle": 110,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9877,
+     "stretch": 2.73
+    },
+    {
+     "angle": 120,
+     "flipped": 65,
+     "degen": 8,
+     "volume": 0.9952,
+     "stretch": 2.92
+    },
+    {
+     "angle": 130,
+     "flipped": 96,
+     "degen": 7,
+     "volume": 0.9964,
+     "stretch": 3.12
+    },
+    {
+     "angle": 140,
+     "flipped": 106,
+     "degen": 5,
+     "volume": 0.9961,
+     "stretch": 3.33
+    },
+    {
+     "angle": 150,
+     "flipped": 111,
+     "degen": 12,
+     "volume": 0.9959,
+     "stretch": 3.56
+    }
+   ],
+   "hanche": [
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0014,
+     "stretch": 1.42
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.001,
+     "stretch": 1.28
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0005,
+     "stretch": 1.14
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9995,
+     "stretch": 1.14
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.999,
+     "stretch": 1.28
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9985,
+     "stretch": 1.42
+    },
+    {
+     "angle": 40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9981,
+     "stretch": 1.56
+    },
+    {
+     "angle": 50,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9976,
+     "stretch": 1.7
+    },
+    {
+     "angle": 60,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9967,
+     "stretch": 1.85
+    },
+    {
+     "angle": 70,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9948,
+     "stretch": 2
+    },
+    {
+     "angle": 80,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9921,
+     "stretch": 2.15
+    },
+    {
+     "angle": 90,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9887,
+     "stretch": 2.31
+    },
+    {
+     "angle": 100,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9844,
+     "stretch": 2.48
+    },
+    {
+     "angle": 110,
+     "flipped": 7,
+     "degen": 15,
+     "volume": 0.9868,
+     "stretch": 2.65
+    },
+    {
+     "angle": 120,
+     "flipped": 178,
+     "degen": 26,
+     "volume": 0.9933,
+     "stretch": 2.83
+    },
+    {
+     "angle": 130,
+     "flipped": 238,
+     "degen": 27,
+     "volume": 0.9939,
+     "stretch": 3.02
+    },
+    {
+     "angle": 140,
+     "flipped": 270,
+     "degen": 24,
+     "volume": 0.9935,
+     "stretch": 3.22
+    }
+   ],
+   "cheville": [
+    {
+     "angle": -50,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.003,
+     "stretch": 3.38
+    },
+    {
+     "angle": -40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0032,
+     "stretch": 2.95
+    },
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0031,
+     "stretch": 2.49
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0025,
+     "stretch": 2.01
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0013,
+     "stretch": 1.52
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9986,
+     "stretch": 1.34
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9959,
+     "stretch": 1.56
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9921,
+     "stretch": 1.71
+    },
+    {
+     "angle": 40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.988,
+     "stretch": 1.82
+    }
+   ],
+   "orteils": [
+    {
+     "angle": -40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0053,
+     "stretch": 2.72
+    },
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0042,
+     "stretch": 2.26
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0029,
+     "stretch": 1.84
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0015,
+     "stretch": 1.42
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9985,
+     "stretch": 1.16
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9971,
+     "stretch": 1.21
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9958,
+     "stretch": 1.22
+    },
+    {
+     "angle": 40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9946,
+     "stretch": 1.25
+    },
+    {
+     "angle": 50,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9933,
+     "stretch": 1.31
+    },
+    {
+     "angle": 60,
+     "flipped": 1,
+     "degen": 0,
+     "volume": 0.9919,
+     "stretch": 1.37
+    },
+    {
+     "angle": 70,
+     "flipped": 3,
+     "degen": 3,
+     "volume": 0.9906,
+     "stretch": 1.44
+    }
+   ],
+   "coude": [
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0005,
+     "stretch": 1.19
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.001,
+     "stretch": 1.38
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0015,
+     "stretch": 1.56
+    },
+    {
+     "angle": 40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0019,
+     "stretch": 1.75
+    },
+    {
+     "angle": 50,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0021,
+     "stretch": 1.94
+    },
+    {
+     "angle": 60,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.002,
+     "stretch": 2.13
+    },
+    {
+     "angle": 70,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0017,
+     "stretch": 2.32
+    },
+    {
+     "angle": 80,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0012,
+     "stretch": 2.51
+    },
+    {
+     "angle": 90,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0003,
+     "stretch": 2.71
+    },
+    {
+     "angle": 100,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9992,
+     "stretch": 2.91
+    },
+    {
+     "angle": 110,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0015,
+     "stretch": 3.11
+    },
+    {
+     "angle": 120,
+     "flipped": 19,
+     "degen": 3,
+     "volume": 1.0052,
+     "stretch": 3.34
+    },
+    {
+     "angle": 130,
+     "flipped": 32,
+     "degen": 2,
+     "volume": 1.0061,
+     "stretch": 3.6
+    },
+    {
+     "angle": 140,
+     "flipped": 35,
+     "degen": 3,
+     "volume": 1.0066,
+     "stretch": 3.87
+    },
+    {
+     "angle": 150,
+     "flipped": 39,
+     "degen": 6,
+     "volume": 1.007,
+     "stretch": 4.17
+    }
+   ],
+   "épaule": [
+    {
+     "angle": -60,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9971,
+     "stretch": 2.29
+    },
+    {
+     "angle": -50,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9978,
+     "stretch": 2.07
+    },
+    {
+     "angle": -40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9983,
+     "stretch": 1.85
+    },
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9986,
+     "stretch": 1.64
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.999,
+     "stretch": 1.42
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9995,
+     "stretch": 1.21
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0005,
+     "stretch": 1.26
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.001,
+     "stretch": 1.52
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0014,
+     "stretch": 1.78
+    },
+    {
+     "angle": 40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0019,
+     "stretch": 2.04
+    },
+    {
+     "angle": 50,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0023,
+     "stretch": 2.31
+    },
+    {
+     "angle": 60,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0025,
+     "stretch": 2.58
+    },
+    {
+     "angle": 70,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0025,
+     "stretch": 2.85
+    },
+    {
+     "angle": 80,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0027,
+     "stretch": 3.14
+    },
+    {
+     "angle": 90,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0031,
+     "stretch": 3.43
+    },
+    {
+     "angle": 100,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0034,
+     "stretch": 3.73
+    },
+    {
+     "angle": 110,
+     "flipped": 28,
+     "degen": 7,
+     "volume": 1.0048,
+     "stretch": 4.04
+    },
+    {
+     "angle": 120,
+     "flipped": 110,
+     "degen": 6,
+     "volume": 1.0056,
+     "stretch": 4.36
+    },
+    {
+     "angle": 130,
+     "flipped": 123,
+     "degen": 8,
+     "volume": 1.0059,
+     "stretch": 4.7
+    },
+    {
+     "angle": 140,
+     "flipped": 132,
+     "degen": 3,
+     "volume": 1.0063,
+     "stretch": 5.05
+    },
+    {
+     "angle": 150,
+     "flipped": 138,
+     "degen": 7,
+     "volume": 1.0067,
+     "stretch": 5.41
+    },
+    {
+     "angle": 160,
+     "flipped": 145,
+     "degen": 6,
+     "volume": 1.0072,
+     "stretch": 5.8
+    },
+    {
+     "angle": 170,
+     "flipped": 150,
+     "degen": 6,
+     "volume": 1.0075,
+     "stretch": 6.21
+    },
+    {
+     "angle": 180,
+     "flipped": 153,
+     "degen": 6,
+     "volume": 1.0079,
+     "stretch": 6.64
+    }
+   ],
+   "poignet": [
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0021,
+     "stretch": 2.05
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0015,
+     "stretch": 1.7
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0007,
+     "stretch": 1.36
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9993,
+     "stretch": 1.17
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9985,
+     "stretch": 1.34
+    }
+   ],
+   "lombaire": [
+    {
+     "angle": -40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0213,
+     "stretch": 2.27
+    },
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0159,
+     "stretch": 1.94
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0106,
+     "stretch": 1.62
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0053,
+     "stretch": 1.31
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9947,
+     "stretch": 1.07
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9895,
+     "stretch": 1.15
+    },
+    {
+     "angle": 30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9843,
+     "stretch": 1.22
+    },
+    {
+     "angle": 40,
+     "flipped": 33,
+     "degen": 18,
+     "volume": 0.9791,
+     "stretch": 1.3
+    },
+    {
+     "angle": 50,
+     "flipped": 118,
+     "degen": 28,
+     "volume": 0.974,
+     "stretch": 1.37
+    },
+    {
+     "angle": 60,
+     "flipped": 192,
+     "degen": 23,
+     "volume": 0.9689,
+     "stretch": 1.45
+    }
+   ],
+   "cou": [
+    {
+     "angle": -50,
+     "flipped": 0,
+     "degen": 1,
+     "volume": 1.0062,
+     "stretch": 3.41
+    },
+    {
+     "angle": -40,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0049,
+     "stretch": 2.88
+    },
+    {
+     "angle": -30,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0037,
+     "stretch": 2.38
+    },
+    {
+     "angle": -20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0024,
+     "stretch": 1.9
+    },
+    {
+     "angle": -10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1.0012,
+     "stretch": 1.44
+    },
+    {
+     "angle": 0,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 1,
+     "stretch": 1
+    },
+    {
+     "angle": 10,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9988,
+     "stretch": 1.2
+    },
+    {
+     "angle": 20,
+     "flipped": 0,
+     "degen": 0,
+     "volume": 0.9977,
+     "stretch": 1.4
+    },
+    {
+     "angle": 30,
+     "flipped": 13,
+     "degen": 3,
+     "volume": 0.9965,
+     "stretch": 1.61
+    },
+    {
+     "angle": 40,
+     "flipped": 31,
+     "degen": 4,
+     "volume": 0.9954,
+     "stretch": 1.82
+    },
+    {
+     "angle": 50,
+     "flipped": 46,
+     "degen": 4,
+     "volume": 0.9944,
+     "stretch": 2.04
+    }
+   ]
+  },
+  "combos": {
+   "hanche 100 + genou 120": {
+    "flipped": 65,
+    "degen": 8,
+    "volume": 0.9797,
+    "stretch": 2.92
+   },
+   "hanche 120 + genou 140 + cheville 30": {
+    "flipped": 284,
+    "degen": 31,
+    "volume": 0.9815,
+    "stretch": 3.33
+   },
+   "épaule 120 + coude 120": {
+    "flipped": 129,
+    "degen": 9,
+    "volume": 1.0108,
+    "stretch": 4.36
+   },
+   "épaule 90 + coude 150 + poignet -30": {
+    "flipped": 39,
+    "degen": 6,
+    "volume": 1.0122,
+    "stretch": 4.17
+   },
+   "lombaire 40 + hanche 90": {
+    "flipped": 147,
+    "degen": 20,
+    "volume": 0.9753,
+    "stretch": 2.31
+   }
+  },
+  "clips": {
+   "squat": {
+    "maxFlipped": 151,
+    "maxDegen": 27,
+    "volume": [
+     0.9673,
+     1.0001
+    ],
+    "maxStretch": 3.37
+   },
+   "hinge": {
+    "maxFlipped": 0,
+    "maxDegen": 0,
+    "volume": [
+     0.9934,
+     1.0017
+    ],
+    "maxStretch": 2.52
+   },
+   "calf": {
+    "maxFlipped": 0,
+    "maxDegen": 0,
+    "volume": [
+     0.995,
+     0.9998
+    ],
+    "maxStretch": 1.53
+   },
+   "run": {
+    "maxFlipped": 0,
+    "maxDegen": 0,
+    "volume": [
+     0.9813,
+     1.0028
+    ],
+    "maxStretch": 2.81
+   },
+   "kick": {
+    "maxFlipped": 95,
+    "maxDegen": 18,
+    "volume": [
+     0.9753,
+     1.0062
+    ],
+    "maxStretch": 3.47
+   }
+  },
+  "fkik": {
+   "maxVertexJumpPx": 11.69,
+   "worst": {
+    "flipped": 0
+   }
+  },
+  "perf": {
+   "msParImage_poidsEtPeau": 4.255,
+   "recalculsDePoids": 672
+  }
+ }
+}

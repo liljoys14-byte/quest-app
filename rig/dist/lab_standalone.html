@@ -563,7 +563,32 @@ __m["skin"]=(()=>{
 const sstep = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
 const norm = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
 
-function cutFn(c) { return (x, y) => sstep(((x - c.p[0]) * c.n[0] + (y - c.p[1]) * c.n[1] + c.r) / (2 * c.r)); }
+/* Zone souple. Si la coupe est DYNAMIQUE (c.theta = rotation relative courante de l'os enfant, en radians),
+ * le rayon s'élargit du seul côté INTÉRIEUR du pli (ℓ·θ > 0, zone en compression) :
+ *   r_eff = min(rmax, max(r, K·|θ|·|ℓ|)), K = 0,95.
+ * Justification (RIG_PLAN_ET_TESTS §L) : le jacobien du mélange de rotations vaut 1 − θ·w'(s)·ℓ ; avec un
+ * profil smoothstep, max w' = 0,75 / r, donc il reste positif (aucun triangle retourné) tant que
+ * r > 0,75·|θ|·|ℓ|. Le côté extérieur garde le rayon d'origine : la forme du genou, du coude, du deltoïde
+ * ne change pas. Au-delà de rmax, les correctifs de pose prennent le relais (signalé, pas masqué). */
+const SOFT_K = 0.95;
+const SOFT = { mode: "bande", band: 0.7, fade: [100, 125] };   // stratégie du rayon intérieur (comparées dans tests/flip_cause.mjs)
+function cutFn(c) {
+  return (x, y) => {
+    const dx = x - c.p[0], dy = y - c.p[1], s = dx * c.n[0] + dy * c.n[1]; let r = c.r;
+    if (c.theta && c.dynamic !== false) {
+      const l = c.n[0] * dy - c.n[1] * dx, M = SOFT.mode, th = Math.abs(c.theta);
+      // au-delà de SOFT.fade[0] (flexion profonde), l'élargissement est ramené progressivement à zéro : les
+      // surfaces intérieures doivent alors SE TOUCHER (contact des chairs) ; sinon un trou apparaît dans le pli
+      // (constaté au genou 140° et au coude 130-150°, 15/12). Le pli profond est traité par couches (à faire).
+      const g = SOFT.fade ? 1 - sstep((th * 57.2958 - SOFT.fade[0]) / (SOFT.fade[1] - SOFT.fade[0])) : 1;
+      const rin = c.r + g * (Math.min(c.rmax || 4 * c.r, Math.max(c.r, SOFT_K * th * (c.lmax || 80))) - c.r);
+      if (M === "lineaire") { if (l * c.theta > 0) r = Math.min(c.rmax || 4 * c.r, Math.max(c.r, SOFT_K * th * Math.abs(l))); }
+      else if (M === "symetrique") r = rin;
+      else if (M === "bande") { const b = SOFT.band * (c.lmax || 80), t = l * c.theta > 0 ? 1 : sstep(1 - Math.abs(l) / b); r = c.r + (rin - c.r) * t; }
+    }
+    return sstep((s + r) / (2 * r));
+  };
+}
 function resolveCut(view, c, side) {
   const J = view.J, o = side && side !== view.near ? view.farOffset : [0, 0];
   let n = c.n; if (typeof n === "string") { const [a, b] = n.split(">"); n = [J[b][0] - J[a][0], J[b][1] - J[a][1]]; }
@@ -600,10 +625,12 @@ function buildGrid(alpha, w, h, step = 6, thr = 4) {
 /* Assigne 4 influences max par sommet, normalisées */
 function packWeights(nv, fn, maxInf = 4) {
   const bi = new Uint16Array(nv * maxInf), bw = new Float32Array(nv * maxInf);
-  return { bi, bw, maxInf, fill(pos) {
-    for (let v = 0; v < nv; v++) {
+  return { bi, bw, maxInf, fill(pos, list = null) {   // list : sous-ensemble de sommets à recalculer (zones souples actives)
+    const N = list ? list.length : nv;
+    for (let q = 0; q < N; q++) { const v = list ? list[q] : q;
       const o = fn(pos[2 * v], pos[2 * v + 1]); const e = Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, maxInf);
       const s = e.reduce((a, q) => a + q[1], 0) || 1;
+      for (let k = 0; k < maxInf; k++) { bi[v * maxInf + k] = 0; bw[v * maxInf + k] = 0; }   // (re)remplissage : pas de poids périmés
       e.forEach(([b, w], k) => { bi[v * maxInf + k] = +b; bw[v * maxInf + k] = w / s; });
     }
     return this;
@@ -645,10 +672,10 @@ function meshQuality(m, idx, list = null) {
   return { triangles: n, flipped, maxStretch: +maxS.toFixed(3), maxSquash: +minS.toFixed(3) };
 }
 
-return {cutFn,resolveCut,chainWeights,buildGrid,packWeights,skin,meshQuality};})();
+return {SOFT_K,SOFT,cutFn,resolveCut,chainWeights,buildGrid,packWeights,skin,meshQuality};})();
 __m["character"]=(()=>{
 /* AAE — assemblage d'un personnage pour une vue : maillages, poids, couches et ordre de rendu. */
-const { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQuality } = __m["skin"];
+const { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQuality, SOFT_K } = __m["skin"];
 const { VERT } = __m["rig"];
 
 function alphaOf(img) {
@@ -659,13 +686,20 @@ function alphaOf(img) {
 }
 
 function buildCharacter(view, rig, imgs, step = 6) {
-  const I = (id) => rig.idx[id], C = (name, side) => cutFn(resolveCut(view, view.cuts[name], side));
+  const I = (id) => rig.idx[id], DYN = [];
+  // coupes DYNAMIQUES : chaque coupe connaît l'os parent et l'os enfant, pour lire la rotation relative à chaque image
+  const SEG = (a, b) => Math.hypot(view.J[b][0] - view.J[a][0], view.J[b][1] - view.J[a][1]);
+  const RMAX = { hip: 0.6 * SEG("HIP", "KNEE"), knee: 0.6 * SEG("HIP", "KNEE"), ankle: 0.35 * SEG("KNEE", "ANK"), ball: 60, neckHead: 90, shoulder: 0.6 * SEG("SH", "ELB"), elbow: 0.6 * SEG("ELB", "WRI"), wrist: 60 };
+  const PC = { hip: ["pelvis", "femur"], knee: ["femur", "tibia"], ankle: ["tibia", "talus"], ball: ["talus", "toes"], neckHead: ["c1", "skull"], shoulder: ["scap", "humerus"], elbow: ["humerus", "ulna"], wrist: ["ulna", "hand"] };
+  const reg = (c, par, chi) => { c.rmax = c.rmax || 4 * c.r; DYN.push({ c, par: I(par), chi: I(chi) }); return c; };
+  const sid = (b, side) => (["pelvis", "c1", "skull"].includes(b) ? b : `${b}_${side}`);
+  const C = (name, side) => { const c = resolveCut(view, view.cuts[name], side); c.rmax = RMAX[name]; const [a, b] = PC[name]; reg(c, sid(a, side || view.near), sid(b, side || view.near)); return cutFn(c); };
   const [W, H] = view.size;
   // chaîne de la colonne : coupes aux têtes des vertèbres (normale = direction de la colonne)
   const spineBones = ["pelvis", ...VERT, "skull"].map(I), spineCuts = [];
   for (let k = 1; k < spineBones.length - 1; k++) {
     const h = rig.bones[spineBones[k]].head, nx = rig.bones[spineBones[k + 1]].head, d = [nx[0] - h[0], nx[1] - h[1]], l = Math.hypot(...d);
-    spineCuts.push(cutFn({ p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1) }));
+    const c = { p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1), rmax: 3 * l }; reg(c, rig.bones[spineBones[k - 1]].id, rig.bones[spineBones[k]].id); spineCuts.push(cutFn(c));
   }
   spineCuts.push(C("neckHead"));
   const bodyW = (side) => { const hip = C("hip", side), leg = [`femur_${side}`, `tibia_${side}`, `talus_${side}`, `toes_${side}`].map(I), lc = [C("knee", side), C("ankle", side), C("ball", side)];
@@ -676,16 +710,19 @@ function buildCharacter(view, rig, imgs, step = 6) {
     const s = (c, x, y) => (x - c.p[0]) * c.n[0] + (y - c.p[1]) * c.n[1];
     return (x, y) => s(an, x, y) >= 0 ? "foot" : s(kn, x, y) >= 0 ? "shin" : s(hip, x, y) >= 0 ? "thigh" : "torso"; };
 
+  let cutsAt0 = 0;
   const mesh = (tex, side, wfn) => {
     const g = buildGrid(imgs.alpha[tex], W, H, step), off = side === view.near ? [0, 0] : view.farOffset;
     const rest = new Float32Array(g.pos.length), uv = new Float32Array(g.pos.length);
     for (let i = 0; i < g.nv; i++) { rest[2 * i] = g.pos[2 * i] + off[0]; rest[2 * i + 1] = g.pos[2 * i + 1] + off[1]; uv[2 * i] = g.pos[2 * i] / W; uv[2 * i + 1] = g.pos[2 * i + 1] / H; }
-    const Wt = packWeights(g.nv, wfn).fill(rest), lab = label(side);
+    const Wt = packWeights(g.nv, wfn).fill(rest), lab = label(side); const cutsAt = DYN.length;
     for (const c of g.cells) c.lab = lab(c.cx + off[0], c.cy + off[1]);
-    return { tex, side, nv: g.nv, cells: g.cells, rest, uv, W: Wt, out: new Float32Array(g.pos.length) };
+    return { tex, side, nv: g.nv, cells: g.cells, rest, uv, W: Wt, out: new Float32Array(g.pos.length), dyn: DYN.slice(cutsAt0, cutsAt) };
   };
   const near = view.near, far = view.far;
-  const M = { bodyN: mesh("body", near, bodyW(near)), bodyF: mesh("body", far, bodyW(far)), armN: mesh("arm", near, armW(near)), armF: mesh("arm", far, armW(far)) };
+  // chaque maillage enregistre SES coupes (créées par sa fonction de poids)
+  const mk = (tex, side, fnMaker) => { cutsAt0 = DYN.length; const f = fnMaker(side); return mesh(tex, side, f); };
+  const M = { bodyN: mk("body", near, bodyW), bodyF: mk("body", far, bodyW), armN: mk("arm", near, armW), armF: mk("arm", far, armW) };
   const idx = (m, f) => { const a = []; for (const c of m.cells) if (f(c.lab)) { const [p, q, r, s] = c.ids; a.push(p, q, r, p, r, s); } return new Uint32Array(a); };
   const ft = view.farTint;
   // ORDRE DE RENDU par défaut pour le profil gauche (du fond vers l'avant) — règles dynamiques : voir RIG_ARCHITECTURE.md
@@ -699,8 +736,28 @@ function buildCharacter(view, rig, imgs, step = 6) {
     { name: "bras proche", mesh: M.armN, idx: idx(M.armN, () => true), tint: 1 },
   ];
   const stats = { vertices: Object.values(M).reduce((a, m) => a + m.nv, 0), triangles: layers.reduce((a, l) => a + l.idx.length / 3, 0) };
-  return { meshes: M, layers, stats, skinAll() { for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); },
+  // demi-largeur du membre au niveau de chaque coupe (sommets du maillage dans la zone de repos)
+  for (const m of Object.values(M)) for (const d of m.dyn) { const c = d.c; let lm = 0;
+    for (let v = 0; v < m.nv; v++) { const dx = m.rest[2 * v] - c.p[0], dy = m.rest[2 * v + 1] - c.p[1], s = dx * c.n[0] + dy * c.n[1]; if (Math.abs(s) > c.r) continue; const l = Math.abs(c.n[0] * dy - c.n[1] * dx); if (l < 160 && l > lm) lm = l; }
+    c.lmax = lm || c.r;
+    // sommets candidats : ceux qu'une zone élargie (jusqu'à rmax) peut atteindre ; seuls eux sont recalculés
+    const cand = []; for (let v = 0; v < m.nv; v++) { const dx = m.rest[2 * v] - c.p[0], dy = m.rest[2 * v + 1] - c.p[1]; if (Math.abs(dx * c.n[0] + dy * c.n[1]) <= c.rmax + 1) cand.push(v); }
+    d.cand = Uint32Array.from(cand); }
+  const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+  const ch = { meshes: M, layers, stats, softInner: true, refills: 0,
+    /* met à jour la rotation relative de chaque coupe ; ne recalcule les poids d'un maillage que si un pli
+     * intérieur est actif (ou vient de se désactiver) et que l'angle a changé de plus de 0,25° */
+    updateWeights() {
+      for (const m of Object.values(M)) { const changed = [];
+        for (const d of m.dyn) { const th = ch.softInner ? wrapA(rig.phi[d.chi] - rig.phi[d.par]) : 0;
+          // la zone ne change que si r_in dépasse r (sinon rayon d'origine) : seuil exact, pas de recalcul inutile
+          const active = SOFT_K * Math.abs(th) * d.c.lmax > d.c.r, newTh = active ? th : 0;
+          if (Math.abs(newTh - (d.c.theta || 0)) > 0.0044) { d.c.theta = newTh; changed.push(d); } }
+        if (changed.length) { const set = changed.length === 1 ? changed[0].cand : Uint32Array.from(new Set(changed.flatMap((d) => Array.from(d.cand)))); m.W.fill(m.rest, set); ch.refills++; ch.refilledVerts = (ch.refilledVerts || 0) + set.length; } }
+    },
+    skinAll() { ch.updateWeights(); for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); },
     quality() { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
+  return ch;
 }
 
 return {alphaOf,buildCharacter};})();
@@ -1011,6 +1068,7 @@ const { Renderer } = __m["render"];
 const { CLIPS, TESTS, evalClip, poseFrom, setParam } = __m["anim"];
 const { COUNTS } = __m["anatomy"];
 const { diagnoseFlips } = __m["diagnose"];
+const { SOFT } = __m["skin"];
 
 const $ = (s) => document.querySelector(s);
 const TEX = window.__TEX || VIEW.textures;
@@ -1030,7 +1088,7 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
     while (extra.length > n - 1) R.removeCharacter(extra.pop().h);
     while (extra.length < n - 1) { const r2 = new Rig(VIEW), c2 = buildCharacter(VIEW, r2, alphas); extra.push({ rig: r2, ch: c2, h: R.addCharacter(c2, [(extra.length + 1) * 520, 0]), phase: (extra.length + 1) * 0.37 }); }
   }
-  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount };
+  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount, SOFT };
   // ---------- interface ----------
   const clipSel = $("#clip"), testSel = $("#test");
   for (const [k, c] of Object.entries(CLIPS)) clipSel.add(new Option(c.name, k));

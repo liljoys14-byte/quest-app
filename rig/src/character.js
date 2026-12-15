@@ -1,5 +1,5 @@
 /* AAE — assemblage d'un personnage pour une vue : maillages, poids, couches et ordre de rendu. */
-import { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQuality } from "./skin.js";
+import { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQuality, SOFT_K } from "./skin.js";
 import { VERT } from "./rig.js";
 
 export function alphaOf(img) {
@@ -10,13 +10,20 @@ export function alphaOf(img) {
 }
 
 export function buildCharacter(view, rig, imgs, step = 6) {
-  const I = (id) => rig.idx[id], C = (name, side) => cutFn(resolveCut(view, view.cuts[name], side));
+  const I = (id) => rig.idx[id], DYN = [];
+  // coupes DYNAMIQUES : chaque coupe connaît l'os parent et l'os enfant, pour lire la rotation relative à chaque image
+  const SEG = (a, b) => Math.hypot(view.J[b][0] - view.J[a][0], view.J[b][1] - view.J[a][1]);
+  const RMAX = { hip: 0.6 * SEG("HIP", "KNEE"), knee: 0.6 * SEG("HIP", "KNEE"), ankle: 0.35 * SEG("KNEE", "ANK"), ball: 60, neckHead: 90, shoulder: 0.6 * SEG("SH", "ELB"), elbow: 0.6 * SEG("ELB", "WRI"), wrist: 60 };
+  const PC = { hip: ["pelvis", "femur"], knee: ["femur", "tibia"], ankle: ["tibia", "talus"], ball: ["talus", "toes"], neckHead: ["c1", "skull"], shoulder: ["scap", "humerus"], elbow: ["humerus", "ulna"], wrist: ["ulna", "hand"] };
+  const reg = (c, par, chi) => { c.rmax = c.rmax || 4 * c.r; DYN.push({ c, par: I(par), chi: I(chi) }); return c; };
+  const sid = (b, side) => (["pelvis", "c1", "skull"].includes(b) ? b : `${b}_${side}`);
+  const C = (name, side) => { const c = resolveCut(view, view.cuts[name], side); c.rmax = RMAX[name]; const [a, b] = PC[name]; reg(c, sid(a, side || view.near), sid(b, side || view.near)); return cutFn(c); };
   const [W, H] = view.size;
   // chaîne de la colonne : coupes aux têtes des vertèbres (normale = direction de la colonne)
   const spineBones = ["pelvis", ...VERT, "skull"].map(I), spineCuts = [];
   for (let k = 1; k < spineBones.length - 1; k++) {
     const h = rig.bones[spineBones[k]].head, nx = rig.bones[spineBones[k + 1]].head, d = [nx[0] - h[0], nx[1] - h[1]], l = Math.hypot(...d);
-    spineCuts.push(cutFn({ p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1) }));
+    const c = { p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1), rmax: 3 * l }; reg(c, rig.bones[spineBones[k - 1]].id, rig.bones[spineBones[k]].id); spineCuts.push(cutFn(c));
   }
   spineCuts.push(C("neckHead"));
   const bodyW = (side) => { const hip = C("hip", side), leg = [`femur_${side}`, `tibia_${side}`, `talus_${side}`, `toes_${side}`].map(I), lc = [C("knee", side), C("ankle", side), C("ball", side)];
@@ -27,16 +34,19 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     const s = (c, x, y) => (x - c.p[0]) * c.n[0] + (y - c.p[1]) * c.n[1];
     return (x, y) => s(an, x, y) >= 0 ? "foot" : s(kn, x, y) >= 0 ? "shin" : s(hip, x, y) >= 0 ? "thigh" : "torso"; };
 
+  let cutsAt0 = 0;
   const mesh = (tex, side, wfn) => {
     const g = buildGrid(imgs.alpha[tex], W, H, step), off = side === view.near ? [0, 0] : view.farOffset;
     const rest = new Float32Array(g.pos.length), uv = new Float32Array(g.pos.length);
     for (let i = 0; i < g.nv; i++) { rest[2 * i] = g.pos[2 * i] + off[0]; rest[2 * i + 1] = g.pos[2 * i + 1] + off[1]; uv[2 * i] = g.pos[2 * i] / W; uv[2 * i + 1] = g.pos[2 * i + 1] / H; }
-    const Wt = packWeights(g.nv, wfn).fill(rest), lab = label(side);
+    const Wt = packWeights(g.nv, wfn).fill(rest), lab = label(side); const cutsAt = DYN.length;
     for (const c of g.cells) c.lab = lab(c.cx + off[0], c.cy + off[1]);
-    return { tex, side, nv: g.nv, cells: g.cells, rest, uv, W: Wt, out: new Float32Array(g.pos.length) };
+    return { tex, side, nv: g.nv, cells: g.cells, rest, uv, W: Wt, out: new Float32Array(g.pos.length), dyn: DYN.slice(cutsAt0, cutsAt) };
   };
   const near = view.near, far = view.far;
-  const M = { bodyN: mesh("body", near, bodyW(near)), bodyF: mesh("body", far, bodyW(far)), armN: mesh("arm", near, armW(near)), armF: mesh("arm", far, armW(far)) };
+  // chaque maillage enregistre SES coupes (créées par sa fonction de poids)
+  const mk = (tex, side, fnMaker) => { cutsAt0 = DYN.length; const f = fnMaker(side); return mesh(tex, side, f); };
+  const M = { bodyN: mk("body", near, bodyW), bodyF: mk("body", far, bodyW), armN: mk("arm", near, armW), armF: mk("arm", far, armW) };
   const idx = (m, f) => { const a = []; for (const c of m.cells) if (f(c.lab)) { const [p, q, r, s] = c.ids; a.push(p, q, r, p, r, s); } return new Uint32Array(a); };
   const ft = view.farTint;
   // ORDRE DE RENDU par défaut pour le profil gauche (du fond vers l'avant) — règles dynamiques : voir RIG_ARCHITECTURE.md
@@ -50,6 +60,26 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     { name: "bras proche", mesh: M.armN, idx: idx(M.armN, () => true), tint: 1 },
   ];
   const stats = { vertices: Object.values(M).reduce((a, m) => a + m.nv, 0), triangles: layers.reduce((a, l) => a + l.idx.length / 3, 0) };
-  return { meshes: M, layers, stats, skinAll() { for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); },
+  // demi-largeur du membre au niveau de chaque coupe (sommets du maillage dans la zone de repos)
+  for (const m of Object.values(M)) for (const d of m.dyn) { const c = d.c; let lm = 0;
+    for (let v = 0; v < m.nv; v++) { const dx = m.rest[2 * v] - c.p[0], dy = m.rest[2 * v + 1] - c.p[1], s = dx * c.n[0] + dy * c.n[1]; if (Math.abs(s) > c.r) continue; const l = Math.abs(c.n[0] * dy - c.n[1] * dx); if (l < 160 && l > lm) lm = l; }
+    c.lmax = lm || c.r;
+    // sommets candidats : ceux qu'une zone élargie (jusqu'à rmax) peut atteindre ; seuls eux sont recalculés
+    const cand = []; for (let v = 0; v < m.nv; v++) { const dx = m.rest[2 * v] - c.p[0], dy = m.rest[2 * v + 1] - c.p[1]; if (Math.abs(dx * c.n[0] + dy * c.n[1]) <= c.rmax + 1) cand.push(v); }
+    d.cand = Uint32Array.from(cand); }
+  const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+  const ch = { meshes: M, layers, stats, softInner: true, refills: 0,
+    /* met à jour la rotation relative de chaque coupe ; ne recalcule les poids d'un maillage que si un pli
+     * intérieur est actif (ou vient de se désactiver) et que l'angle a changé de plus de 0,25° */
+    updateWeights() {
+      for (const m of Object.values(M)) { const changed = [];
+        for (const d of m.dyn) { const th = ch.softInner ? wrapA(rig.phi[d.chi] - rig.phi[d.par]) : 0;
+          // la zone ne change que si r_in dépasse r (sinon rayon d'origine) : seuil exact, pas de recalcul inutile
+          const active = SOFT_K * Math.abs(th) * d.c.lmax > d.c.r, newTh = active ? th : 0;
+          if (Math.abs(newTh - (d.c.theta || 0)) > 0.0044) { d.c.theta = newTh; changed.push(d); } }
+        if (changed.length) { const set = changed.length === 1 ? changed[0].cand : Uint32Array.from(new Set(changed.flatMap((d) => Array.from(d.cand)))); m.W.fill(m.rest, set); ch.refills++; ch.refilledVerts = (ch.refilledVerts || 0) + set.length; } }
+    },
+    skinAll() { ch.updateWeights(); for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); },
     quality() { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
+  return ch;
 }

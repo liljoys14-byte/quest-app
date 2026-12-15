@@ -45,49 +45,39 @@
    },
    {
     "angle": 70,
-    "flipped": 3,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 3
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 80,
-    "flipped": 18,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 18
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 90,
-    "flipped": 36,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 36
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 100,
-    "flipped": 53,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 53
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 110,
-    "flipped": 66,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 66
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 120,
-    "flipped": 81,
+    "flipped": 65,
     "causes": {
-     "skinning (pli intérieur de zone souple)": 81
+     "skinning (pli intérieur de zone souple)": 65
     },
     "epaule_couverte": 0.995
    },
@@ -185,45 +175,36 @@
    },
    {
     "angle": 80,
-    "flipped": 30,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 30
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 90,
-    "flipped": 75,
-    "causes": {
-     "pivot": 1,
-     "skinning (pli intérieur de zone souple)": 74
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 100,
-    "flipped": 119,
-    "causes": {
-     "pivot": 5,
-     "skinning (pli intérieur de zone souple)": 114
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 110,
-    "flipped": 162,
+    "flipped": 7,
     "causes": {
-     "pivot": 12,
-     "skinning (pli intérieur de zone souple)": 150
+     "skinning (pli intérieur de zone souple)": 7
     },
     "epaule_couverte": 0.995
    },
    {
     "angle": 120,
-    "flipped": 204,
+    "flipped": 178,
     "causes": {
-     "pivot": 20,
-     "skinning (pli intérieur de zone souple)": 184
+     "pivot": 17,
+     "skinning (pli intérieur de zone souple)": 161
     },
     "epaule_couverte": 0.995
    },
@@ -249,42 +230,32 @@
   "cheville (talus_l.flex)": [
    {
     "angle": -50,
-    "flipped": 36,
-    "causes": {
-     "pivot": 36
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": -45,
-    "flipped": 28,
-    "causes": {
-     "pivot": 28
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": -40,
-    "flipped": 20,
-    "causes": {
-     "pivot": 20
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": -35,
-    "flipped": 11,
-    "causes": {
-     "pivot": 11
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": -30,
-    "flipped": 2,
-    "causes": {
-     "pivot": 2
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
@@ -343,55 +314,38 @@
    },
    {
     "angle": 20,
-    "flipped": 2,
-    "causes": {
-     "pivot": 2
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 25,
-    "flipped": 19,
-    "causes": {
-     "pivot": 17,
-     "flexion excessive": 2
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 30,
-    "flipped": 38,
-    "causes": {
-     "pivot": 26,
-     "flexion excessive": 12
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 35,
-    "flipped": 54,
-    "causes": {
-     "flexion excessive": 24,
-     "pivot": 30
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 40,
-    "flipped": 68,
-    "causes": {
-     "flexion excessive": 37,
-     "pivot": 31
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 45,
-    "flipped": 76,
-    "causes": {
-     "flexion excessive": 45,
-     "pivot": 31
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    }
   ],
@@ -440,43 +394,35 @@
    },
    {
     "angle": 30,
-    "flipped": 16,
-    "causes": {
-     "pivot": 16
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 40,
-    "flipped": 41,
-    "causes": {
-     "pivot": 41
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 50,
-    "flipped": 53,
-    "causes": {
-     "pivot": 53
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 60,
-    "flipped": 70,
+    "flipped": 1,
     "causes": {
-     "pivot": 67,
-     "skinning (pli intérieur de zone souple)": 3
+     "pivot": 1
     },
     "epaule_couverte": 0.995
    },
    {
     "angle": 70,
-    "flipped": 78,
+    "flipped": 3,
     "causes": {
-     "pivot": 72,
-     "skinning (pli intérieur de zone souple)": 6
+     "pivot": 3
     },
     "epaule_couverte": 0.995
    }
@@ -532,41 +478,33 @@
    },
    {
     "angle": 80,
-    "flipped": 3,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 3
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 90,
-    "flipped": 7,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 7
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 100,
-    "flipped": 15,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 15
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 110,
-    "flipped": 18,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 18
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 120,
-    "flipped": 26,
+    "flipped": 19,
     "causes": {
-     "skinning (pli intérieur de zone souple)": 26
+     "skinning (pli intérieur de zone souple)": 19
     },
     "epaule_couverte": 0.995
    },
@@ -598,29 +536,21 @@
   "épaule (arm_l.elev)": [
    {
     "angle": -60,
-    "flipped": 50,
-    "causes": {
-     "pivot": 26,
-     "skinning (pli intérieur de zone souple)": 24
-    },
-    "epaule_couverte": 0.969
+    "flipped": 0,
+    "causes": {},
+    "epaule_couverte": 0.99
    },
    {
     "angle": -50,
-    "flipped": 23,
-    "causes": {
-     "pivot": 20,
-     "skinning (pli intérieur de zone souple)": 3
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.974
    },
    {
     "angle": -40,
-    "flipped": 2,
-    "causes": {
-     "pivot": 2
-    },
-    "epaule_couverte": 0.969
+    "flipped": 0,
+    "causes": {},
+    "epaule_couverte": 0.979
    },
    {
     "angle": -30,
@@ -668,75 +598,60 @@
     "angle": 40,
     "flipped": 0,
     "causes": {},
-    "epaule_couverte": 0.974
+    "epaule_couverte": 0.969
    },
    {
     "angle": 50,
-    "flipped": 4,
+    "flipped": 0,
+    "causes": {},
+    "epaule_couverte": 0.964
+   },
+   {
+    "angle": 60,
+    "flipped": 0,
+    "causes": {},
+    "epaule_couverte": 0.938
+   },
+   {
+    "angle": 70,
+    "flipped": 0,
+    "causes": {},
+    "epaule_couverte": 0.938
+   },
+   {
+    "angle": 80,
+    "flipped": 0,
+    "causes": {},
+    "epaule_couverte": 0.954
+   },
+   {
+    "angle": 90,
+    "flipped": 0,
+    "causes": {},
+    "epaule_couverte": 0.974
+   },
+   {
+    "angle": 100,
+    "flipped": 0,
+    "causes": {},
+    "epaule_couverte": 0.969
+   },
+   {
+    "angle": 110,
+    "flipped": 28,
     "causes": {
-     "pivot": 1,
-     "skinning (pli intérieur de zone souple)": 3
+     "skinning (pli intérieur de zone souple)": 27,
+     "pivot": 1
     },
     "epaule_couverte": 0.974
    },
    {
-    "angle": 60,
-    "flipped": 22,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 21,
-     "pivot": 1
-    },
-    "epaule_couverte": 0.923
-   },
-   {
-    "angle": 70,
-    "flipped": 43,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 42,
-     "pivot": 1
-    },
-    "epaule_couverte": 0.912
-   },
-   {
-    "angle": 80,
-    "flipped": 62,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 61,
-     "pivot": 1
-    },
-    "epaule_couverte": 0.907
-   },
-   {
-    "angle": 90,
-    "flipped": 78,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 78
-    },
-    "epaule_couverte": 0.892
-   },
-   {
-    "angle": 100,
-    "flipped": 90,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 90
-    },
-    "epaule_couverte": 0.902
-   },
-   {
-    "angle": 110,
-    "flipped": 105,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 105
-    },
-    "epaule_couverte": 0.918
-   },
-   {
     "angle": 120,
-    "flipped": 112,
+    "flipped": 110,
     "causes": {
-     "skinning (pli intérieur de zone souple)": 112
+     "skinning (pli intérieur de zone souple)": 110
     },
-    "epaule_couverte": 0.928
+    "epaule_couverte": 0.959
    },
    {
     "angle": 130,
@@ -1016,20 +931,17 @@
    "epaule_couverte": 0.995
   },
   "squat@1.10": {
-   "flipped": 84,
-   "causes": {
-    "skinning (pli intérieur de zone souple)": 53,
-    "pivot": 31
-   },
-   "epaule_couverte": 0.979
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.974
   },
   "squat@2.20": {
-   "flipped": 343,
+   "flipped": 151,
    "causes": {
-    "pivot": 42,
-    "skinning (pli intérieur de zone souple)": 301
+    "pivot": 5,
+    "skinning (pli intérieur de zone souple)": 146
    },
-   "epaule_couverte": 0.943
+   "epaule_couverte": 0.964
   },
   "squat@3.30": {
    "flipped": 0,
@@ -1047,11 +959,8 @@
    "epaule_couverte": 0.974
   },
   "hinge@2.00": {
-   "flipped": 74,
-   "causes": {
-    "skinning (pli intérieur de zone souple)": 73,
-    "pivot": 1
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.979
   },
   "hinge@3.00": {
@@ -1065,81 +974,65 @@
    "epaule_couverte": 0.995
   },
   "calf@0.75": {
-   "flipped": 10,
-   "causes": {
-    "pivot": 10
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.995
   },
   "calf@1.50": {
-   "flipped": 40,
-   "causes": {
-    "pivot": 40
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.995
   },
   "calf@2.25": {
-   "flipped": 10,
-   "causes": {
-    "pivot": 10
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.995
   },
   "run@0.00": {
-   "flipped": 11,
-   "causes": {
-    "skinning (pli intérieur de zone souple)": 11
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.969
   },
   "run@0.18": {
-   "flipped": 11,
-   "causes": {
-    "skinning (pli intérieur de zone souple)": 11
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.964
   },
   "run@0.36": {
-   "flipped": 33,
-   "causes": {
-    "skinning (pli intérieur de zone souple)": 33
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.969
   },
   "run@0.54": {
-   "flipped": 77,
-   "causes": {
-    "skinning (pli intérieur de zone souple)": 77
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.964
   },
   "kick@0.00": {
-   "flipped": 26,
+   "flipped": 19,
    "causes": {
-    "skinning (pli intérieur de zone souple)": 26
+    "skinning (pli intérieur de zone souple)": 19
    },
    "epaule_couverte": 0.969
   },
   "kick@0.55": {
-   "flipped": 196,
+   "flipped": 72,
    "causes": {
-    "pivot": 1,
-    "skinning (pli intérieur de zone souple)": 195
+    "skinning (pli intérieur de zone souple)": 72
    },
    "epaule_couverte": 0.969
   },
   "kick@1.10": {
-   "flipped": 191,
+   "flipped": 30,
    "causes": {
-    "pivot": 54,
-    "skinning (pli intérieur de zone souple)": 137
+    "skinning (pli intérieur de zone souple)": 30
    },
    "epaule_couverte": 0.974
   },
   "kick@1.65": {
-   "flipped": 47,
+   "flipped": 29,
    "causes": {
-    "skinning (pli intérieur de zone souple)": 47
+    "skinning (pli intérieur de zone souple)": 29
    },
    "epaule_couverte": 0.969
   },
@@ -1149,26 +1042,21 @@
    "epaule_couverte": 0.995
   },
   "test:coude": {
-   "flipped": 117,
+   "flipped": 39,
    "causes": {
-    "skinning (pli intérieur de zone souple)": 117
+    "skinning (pli intérieur de zone souple)": 39
    },
-   "epaule_couverte": 0.892
+   "epaule_couverte": 0.974
   },
   "test:epaule60": {
-   "flipped": 22,
-   "causes": {
-    "skinning (pli intérieur de zone souple)": 21,
-    "pivot": 1
-   },
-   "epaule_couverte": 0.923
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.938
   },
   "test:epaule90": {
-   "flipped": 78,
-   "causes": {
-    "skinning (pli intérieur de zone souple)": 78
-   },
-   "epaule_couverte": 0.892
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.974
   },
   "test:epaule": {
    "flipped": 150,
@@ -1178,27 +1066,23 @@
    "epaule_couverte": 0.923
   },
   "test:epaule_ext": {
-   "flipped": 37,
-   "causes": {
-    "pivot": 23,
-    "skinning (pli intérieur de zone souple)": 14
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.974
   },
   "test:genou": {
-   "flipped": 485,
+   "flipped": 376,
    "causes": {
-    "pivot": 79,
-    "flexion excessive": 345,
-    "skinning (pli intérieur de zone souple)": 61
+    "pivot": 31,
+    "flexion excessive": 345
    },
-   "epaule_couverte": 0.897
+   "epaule_couverte": 0.959
   },
   "test:hanche": {
-   "flipped": 270,
+   "flipped": 178,
    "causes": {
-    "pivot": 20,
-    "skinning (pli intérieur de zone souple)": 250
+    "pivot": 17,
+    "skinning (pli intérieur de zone souple)": 161
    },
    "epaule_couverte": 0.995
   },
@@ -1213,42 +1097,37 @@
    "epaule_couverte": 0.995
   },
   "test:colonne_f": {
-   "flipped": 175,
+   "flipped": 113,
    "causes": {
-    "pivot": 95,
-    "skinning (pli intérieur de zone souple)": 80
-   },
-   "epaule_couverte": 0.938
-  },
-  "test:colonne_e": {
-   "flipped": 60,
-   "causes": {
-    "poids": 11,
-    "pivot": 30,
+    "pivot": 94,
     "skinning (pli intérieur de zone souple)": 19
    },
-   "epaule_couverte": 0.964
+   "epaule_couverte": 0.985
+  },
+  "test:colonne_e": {
+   "flipped": 17,
+   "causes": {
+    "poids": 11,
+    "pivot": 5,
+    "skinning (pli intérieur de zone souple)": 1
+   },
+   "epaule_couverte": 0.99
   },
   "test:pointe": {
-   "flipped": 42,
-   "causes": {
-    "pivot": 42
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.995
   },
   "test:pompe": {
-   "flipped": 108,
-   "causes": {
-    "pivot": 96,
-    "skinning (pli intérieur de zone souple)": 12
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.979
   }
  },
  "totals": {
-  "skinning (pli intérieur de zone souple)": 4317,
-  "flexion excessive": 1134,
-  "pivot": 1555,
+  "skinning (pli intérieur de zone souple)": 2180,
+  "flexion excessive": 1014,
+  "pivot": 581,
   "poids": 11
  },
  "minShoulderCover": 0.892

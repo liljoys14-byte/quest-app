@@ -6,6 +6,7 @@ import { Renderer } from "./src/render.js";
 import { CLIPS, TESTS, evalClip, poseFrom, setParam } from "./src/anim.js";
 import { COUNTS } from "./src/anatomy.js";
 import { diagnoseFlips } from "./src/diagnose.js";
+import { SOFT } from "./src/skin.js";
 
 const $ = (s) => document.querySelector(s);
 const TEX = window.__TEX || VIEW.textures;
@@ -25,7 +26,7 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
     while (extra.length > n - 1) R.removeCharacter(extra.pop().h);
     while (extra.length < n - 1) { const r2 = new Rig(VIEW), c2 = buildCharacter(VIEW, r2, alphas); extra.push({ rig: r2, ch: c2, h: R.addCharacter(c2, [(extra.length + 1) * 520, 0]), phase: (extra.length + 1) * 0.37 }); }
   }
-  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount };
+  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount, SOFT };
   // ---------- interface ----------
   const clipSel = $("#clip"), testSel = $("#test");
   for (const [k, c] of Object.entries(CLIPS)) clipSel.add(new Option(c.name, k));

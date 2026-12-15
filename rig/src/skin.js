@@ -10,7 +10,32 @@
 const sstep = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
 const norm = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
 
-export function cutFn(c) { return (x, y) => sstep(((x - c.p[0]) * c.n[0] + (y - c.p[1]) * c.n[1] + c.r) / (2 * c.r)); }
+/* Zone souple. Si la coupe est DYNAMIQUE (c.theta = rotation relative courante de l'os enfant, en radians),
+ * le rayon s'élargit du seul côté INTÉRIEUR du pli (ℓ·θ > 0, zone en compression) :
+ *   r_eff = min(rmax, max(r, K·|θ|·|ℓ|)), K = 0,95.
+ * Justification (RIG_PLAN_ET_TESTS §L) : le jacobien du mélange de rotations vaut 1 − θ·w'(s)·ℓ ; avec un
+ * profil smoothstep, max w' = 0,75 / r, donc il reste positif (aucun triangle retourné) tant que
+ * r > 0,75·|θ|·|ℓ|. Le côté extérieur garde le rayon d'origine : la forme du genou, du coude, du deltoïde
+ * ne change pas. Au-delà de rmax, les correctifs de pose prennent le relais (signalé, pas masqué). */
+export const SOFT_K = 0.95;
+export const SOFT = { mode: "bande", band: 0.7, fade: [100, 125] };   // stratégie du rayon intérieur (comparées dans tests/flip_cause.mjs)
+export function cutFn(c) {
+  return (x, y) => {
+    const dx = x - c.p[0], dy = y - c.p[1], s = dx * c.n[0] + dy * c.n[1]; let r = c.r;
+    if (c.theta && c.dynamic !== false) {
+      const l = c.n[0] * dy - c.n[1] * dx, M = SOFT.mode, th = Math.abs(c.theta);
+      // au-delà de SOFT.fade[0] (flexion profonde), l'élargissement est ramené progressivement à zéro : les
+      // surfaces intérieures doivent alors SE TOUCHER (contact des chairs) ; sinon un trou apparaît dans le pli
+      // (constaté au genou 140° et au coude 130-150°, 15/12). Le pli profond est traité par couches (à faire).
+      const g = SOFT.fade ? 1 - sstep((th * 57.2958 - SOFT.fade[0]) / (SOFT.fade[1] - SOFT.fade[0])) : 1;
+      const rin = c.r + g * (Math.min(c.rmax || 4 * c.r, Math.max(c.r, SOFT_K * th * (c.lmax || 80))) - c.r);
+      if (M === "lineaire") { if (l * c.theta > 0) r = Math.min(c.rmax || 4 * c.r, Math.max(c.r, SOFT_K * th * Math.abs(l))); }
+      else if (M === "symetrique") r = rin;
+      else if (M === "bande") { const b = SOFT.band * (c.lmax || 80), t = l * c.theta > 0 ? 1 : sstep(1 - Math.abs(l) / b); r = c.r + (rin - c.r) * t; }
+    }
+    return sstep((s + r) / (2 * r));
+  };
+}
 export function resolveCut(view, c, side) {
   const J = view.J, o = side && side !== view.near ? view.farOffset : [0, 0];
   let n = c.n; if (typeof n === "string") { const [a, b] = n.split(">"); n = [J[b][0] - J[a][0], J[b][1] - J[a][1]]; }
@@ -47,10 +72,12 @@ export function buildGrid(alpha, w, h, step = 6, thr = 4) {
 /* Assigne 4 influences max par sommet, normalisées */
 export function packWeights(nv, fn, maxInf = 4) {
   const bi = new Uint16Array(nv * maxInf), bw = new Float32Array(nv * maxInf);
-  return { bi, bw, maxInf, fill(pos) {
-    for (let v = 0; v < nv; v++) {
+  return { bi, bw, maxInf, fill(pos, list = null) {   // list : sous-ensemble de sommets à recalculer (zones souples actives)
+    const N = list ? list.length : nv;
+    for (let q = 0; q < N; q++) { const v = list ? list[q] : q;
       const o = fn(pos[2 * v], pos[2 * v + 1]); const e = Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, maxInf);
       const s = e.reduce((a, q) => a + q[1], 0) || 1;
+      for (let k = 0; k < maxInf; k++) { bi[v * maxInf + k] = 0; bw[v * maxInf + k] = 0; }   // (re)remplissage : pas de poids périmés
       e.forEach(([b, w], k) => { bi[v * maxInf + k] = +b; bw[v * maxInf + k] = w / s; });
     }
     return this;
