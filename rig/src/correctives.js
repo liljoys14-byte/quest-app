@@ -35,9 +35,9 @@ export function curve(pts, x) { if (x <= pts[0][0]) return pts[0][1]; for (let i
 const V0 = { retournes_ajoutes_max: 0, saut_max_px_par_deg: 2.5, deplacement_max_px: 14 };
 const SW = { epaule: { param: "arm_l.elev", de: 0, a: 180, bases: [{}] }, genou: { param: "tibia_l.flex", de: 0, a: 150, bases: [{}, { "femur_l.flex": 90 }, { "femur_l.flex": 45, "talus_l.flex": 20 }] }, coude: { param: "ulna_l.flex", de: 0, a: 150, bases: [{}, { "arm_l.elev": 90 }] } };
 export const CORRECTIVES = [
-  { id: "epaule_S03a", nom: "épaule S03a (deltoïde, aisselle)", region: { maillage: "armN", masque: { type: "os", os: ["scap_l", "humerus_l"] } }, pilote: { type: "absolu", os: "humerus_l" },
+  { id: "epaule_S03a", nom: "épaule S03a (deltoïde, aisselle)", region: { maillage: "armN", masque: { type: "donnees" } }, pilote: { type: "absolu", os: "humerus_l" },
     courbe: [[45, 0], [75, 1], [110, 1], [160, 0]], geometrie: { type: "delta", data: "corr_S03a", repereOs: "humerus_l" }, texture: { data: "corr_S03a", tex: "corr_S03a" }, occlusion: null, depend: [],
-    validation: { balayage: SW.epaule, ...V0, retournes_ajoutes_max: 45, deplacement_max_px: 60 } },   // 41 retournés ajoutés mesurés le 15/12 (delta sur tout le bras, ancienne méthode) : plafond de non-aggravation, à réduire
+    validation: { balayage: SW.epaule, ...V0, retournes_ajoutes_max: 6, deplacement_max_px: 20 } },   // refait en LOCAL le 15/12 (région 90-150 px) : 41 → 6 retournés ajoutés ; plafond de non-aggravation
   // genou : ressource S08, correctif LOCAL (région de 80 à 150 px autour de l'articulation, modèle rigide local, voir tools/fit_local_corrective.py)
   { id: "genou_S08", nom: "genou S08 (rotule, creux poplité, mollet/cuisse)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["tibia_l", "femur_l"] },
     courbe: [[70, 0], [115, 1], [165, 1]], geometrie: { type: "delta", data: "corr_S08", repereOs: "tibia_l" }, texture: { data: "corr_S08", tex: "corr_S08", etoiles: { base: "stars_body", tex: "corr_S08_ns" } },
@@ -46,9 +46,9 @@ export const CORRECTIVES = [
     courbe: [[45, 0], [75, 1], [110, 1], [160, 0]], geometrie: null, texture: { data: "corr_S03a_tronc", tex: "corr_S03a" }, occlusion: { couches: ["tronc et tête"] }, depend: ["epaule_S03a"], validation: { balayage: SW.epaule, ...V0 } },
   { id: "tronc_S03b", nom: "tronc S03b (aisselle, grand dorsal)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "absolu", os: "humerus_l" },
     courbe: [[110, 0], [160, 1], [185, 1]], geometrie: null, texture: { data: "corr_S03b_tronc", tex: "corr_S03b" }, occlusion: { couches: ["tronc et tête"] }, depend: ["epaule_S03b"], validation: { balayage: SW.epaule, ...V0 } },
-  { id: "epaule_S03b", nom: "épaule S03b (bras levé, grand dorsal)", region: { maillage: "armN", masque: { type: "os", os: ["scap_l", "humerus_l"] } }, pilote: { type: "absolu", os: "humerus_l" },
+  { id: "epaule_S03b", nom: "épaule S03b (bras levé, grand dorsal)", region: { maillage: "armN", masque: { type: "donnees" } }, pilote: { type: "absolu", os: "humerus_l" },
     courbe: [[110, 0], [160, 1], [185, 1]], geometrie: { type: "delta", data: "corr_S03b", repereOs: "humerus_l" }, texture: { data: "corr_S03b", tex: "corr_S03b" }, occlusion: null, depend: [],
-    validation: { balayage: SW.epaule, ...V0, retournes_ajoutes_max: 60, deplacement_max_px: 60 } },   // 58 mesurés le 15/12 : idem
+    validation: { balayage: SW.epaule, ...V0, retournes_ajoutes_max: 6, deplacement_max_px: 20 } },   // refait en LOCAL le 15/12 : 58 → 6
   // coude : ressource S12 (retouche du rendu du rig, bras seul, épaule au repos, coude à 105°), correctif LOCAL (région de 80 à 112 px autour de l'articulation).
   // La géométrie (relief de l'olécrane) s'efface entre 108 et 120° : au-delà, le pli et le contact avant-bras/bras retournent déjà des triangles et le relief en ajoutait.
   { id: "coude_S12", nom: "coude S12 (biceps, olécrane, pli du coude)", region: { maillage: "armN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["ulna_l", "humerus_l"] },

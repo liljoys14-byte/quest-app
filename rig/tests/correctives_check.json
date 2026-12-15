@@ -1,12 +1,12 @@
 {
  "correctifs": {
   "epaule_S03a": {
-   "retournes_ajoutes": 41,
-   "deplacement_max_px": 46.62,
-   "saut_max_px_par_deg": 2.37,
+   "retournes_ajoutes": 6,
+   "deplacement_max_px": 16.97,
+   "saut_max_px_par_deg": 0.86,
    "hors_region": 0,
    "actif_hors_angles": 0,
-   "sommets_deplaces_max": 1010
+   "sommets_deplaces_max": 709
   },
   "genou_S08": {
    "retournes_ajoutes": 0,
@@ -33,12 +33,12 @@
    "sommets_deplaces_max": 0
   },
   "epaule_S03b": {
-   "retournes_ajoutes": 58,
-   "deplacement_max_px": 51.24,
-   "saut_max_px_par_deg": 1.61,
+   "retournes_ajoutes": 6,
+   "deplacement_max_px": 11.76,
+   "saut_max_px_par_deg": 0.37,
    "hors_region": 0,
    "actif_hors_angles": 0,
-   "sommets_deplaces_max": 1005
+   "sommets_deplaces_max": 627
   },
   "coude_S12": {
    "retournes_ajoutes": 0,

@@ -18,10 +18,10 @@
   "rapport_pire_mediane": 1
  },
  "épaule 0→180 après": {
-  "pire_acceleration_px": 0.6,
-  "a_deg": 118,
+  "pire_acceleration_px": 0.56,
+  "a_deg": 124,
   "mediane_px": 0.15,
-  "rapport_pire_mediane": 3.9
+  "rapport_pire_mediane": 3.7
  },
  "coude 0→150 (bras à 90°) après": {
   "pire_acceleration_px": 0.63,

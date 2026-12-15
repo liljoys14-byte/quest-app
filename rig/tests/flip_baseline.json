@@ -63,55 +63,49 @@
    },
    {
     "angle": 100,
-    "flipped": 5,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 5
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 110,
-    "flipped": 18,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 15,
-     "pivot": 3
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.995
    },
    {
     "angle": 120,
-    "flipped": 38,
+    "flipped": 28,
     "causes": {
-     "skinning (pli intérieur de zone souple)": 37,
-     "rigide (anomalie moteur)": 1
+     "skinning (pli intérieur de zone souple)": 28
     },
     "epaule_couverte": 0.995
    },
    {
     "angle": 130,
-    "flipped": 60,
+    "flipped": 49,
     "causes": {
-     "skinning (pli intérieur de zone souple)": 54,
-     "rigide (anomalie moteur)": 6
+     "skinning (pli intérieur de zone souple)": 47,
+     "rigide (anomalie moteur)": 2
     },
     "epaule_couverte": 0.995
    },
    {
     "angle": 140,
-    "flipped": 92,
+    "flipped": 58,
     "causes": {
-     "flexion excessive": 73,
-     "rigide (anomalie moteur)": 18,
+     "flexion excessive": 51,
+     "rigide (anomalie moteur)": 6,
      "skinning (pli intérieur de zone souple)": 1
     },
     "epaule_couverte": 0.995
    },
    {
     "angle": 150,
-    "flipped": 131,
+    "flipped": 85,
     "causes": {
-     "flexion excessive": 88,
-     "rigide (anomalie moteur)": 37,
+     "flexion excessive": 63,
+     "rigide (anomalie moteur)": 16,
      "skinning (pli intérieur de zone souple)": 6
     },
     "epaule_couverte": 0.995
@@ -627,116 +621,99 @@
    },
    {
     "angle": 70,
-    "flipped": 20,
-    "causes": {
-     "pivot": 9,
-     "skinning (pli intérieur de zone souple)": 5,
-     "rigide (anomalie moteur)": 6
-    },
-    "epaule_couverte": 0.948
+    "flipped": 0,
+    "causes": {},
+    "epaule_couverte": 0.938
    },
    {
     "angle": 80,
-    "flipped": 36,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 10,
-     "pivot": 15,
-     "rigide (anomalie moteur)": 11
-    },
+    "flipped": 0,
+    "causes": {},
     "epaule_couverte": 0.938
    },
    {
     "angle": 90,
-    "flipped": 39,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 12,
-     "pivot": 15,
-     "rigide (anomalie moteur)": 12
-    },
-    "epaule_couverte": 0.959
+    "flipped": 0,
+    "causes": {},
+    "epaule_couverte": 0.974
    },
    {
     "angle": 100,
-    "flipped": 41,
-    "causes": {
-     "skinning (pli intérieur de zone souple)": 13,
-     "pivot": 16,
-     "rigide (anomalie moteur)": 12
-    },
-    "epaule_couverte": 0.964
+    "flipped": 0,
+    "causes": {},
+    "epaule_couverte": 0.969
    },
    {
     "angle": 110,
-    "flipped": 44,
+    "flipped": 32,
     "causes": {
-     "skinning (pli intérieur de zone souple)": 26,
-     "pivot": 4,
-     "rigide (anomalie moteur)": 14
+     "skinning (pli intérieur de zone souple)": 28,
+     "pivot": 4
     },
     "epaule_couverte": 0.969
    },
    {
     "angle": 120,
-    "flipped": 111,
+    "flipped": 108,
     "causes": {
-     "skinning (pli intérieur de zone souple)": 92,
-     "rigide (anomalie moteur)": 19
+     "skinning (pli intérieur de zone souple)": 104,
+     "pivot": 4
     },
     "epaule_couverte": 0.948
    },
    {
     "angle": 130,
-    "flipped": 111,
+    "flipped": 128,
     "causes": {
-     "skinning (pli intérieur de zone souple)": 103,
-     "rigide (anomalie moteur)": 8
+     "skinning (pli intérieur de zone souple)": 124,
+     "pivot": 4
     },
-    "epaule_couverte": 0.974
+    "epaule_couverte": 0.928
    },
    {
     "angle": 140,
-    "flipped": 107,
+    "flipped": 136,
     "causes": {
-     "skinning (pli intérieur de zone souple)": 104,
-     "rigide (anomalie moteur)": 3
+     "skinning (pli intérieur de zone souple)": 132,
+     "pivot": 4
     },
-    "epaule_couverte": 0.964
+    "epaule_couverte": 0.943
    },
    {
     "angle": 150,
-    "flipped": 137,
+    "flipped": 141,
     "causes": {
-     "rigide (anomalie moteur)": 13,
-     "skinning (pli intérieur de zone souple)": 124
+     "skinning (pli intérieur de zone souple)": 138,
+     "pivot": 3
     },
-    "epaule_couverte": 0.969
+    "epaule_couverte": 0.948
    },
    {
     "angle": 160,
-    "flipped": 191,
+    "flipped": 150,
     "causes": {
-     "rigide (anomalie moteur)": 32,
-     "skinning (pli intérieur de zone souple)": 159
+     "skinning (pli intérieur de zone souple)": 147,
+     "pivot": 3
     },
-    "epaule_couverte": 0.964
+    "epaule_couverte": 0.938
    },
    {
     "angle": 170,
-    "flipped": 196,
+    "flipped": 154,
     "causes": {
-     "rigide (anomalie moteur)": 30,
-     "skinning (pli intérieur de zone souple)": 166
+     "skinning (pli intérieur de zone souple)": 151,
+     "pivot": 3
     },
-    "epaule_couverte": 0.959
+    "epaule_couverte": 0.933
    },
    {
     "angle": 180,
-    "flipped": 208,
+    "flipped": 157,
     "causes": {
-     "rigide (anomalie moteur)": 30,
-     "skinning (pli intérieur de zone souple)": 178
+     "skinning (pli intérieur de zone souple)": 154,
+     "pivot": 3
     },
-    "epaule_couverte": 0.954
+    "epaule_couverte": 0.933
    }
   ],
   "poignet (hand_l.dev)": [
@@ -973,10 +950,10 @@
    "epaule_couverte": 0.974
   },
   "squat@2.20": {
-   "flipped": 167,
+   "flipped": 151,
    "causes": {
-    "pivot": 9,
-    "skinning (pli intérieur de zone souple)": 158
+    "pivot": 5,
+    "skinning (pli intérieur de zone souple)": 146
    },
    "epaule_couverte": 0.964
   },
@@ -1041,11 +1018,8 @@
    "epaule_couverte": 0.969
   },
   "run@0.54": {
-   "flipped": 18,
-   "causes": {
-    "skinning (pli intérieur de zone souple)": 15,
-    "pivot": 3
-   },
+   "flipped": 0,
+   "causes": {},
    "epaule_couverte": 0.964
   },
   "kick@0.00": {
@@ -1056,10 +1030,9 @@
    "epaule_couverte": 0.969
   },
   "kick@0.55": {
-   "flipped": 44,
+   "flipped": 26,
    "causes": {
-    "skinning (pli intérieur de zone souple)": 42,
-    "rigide (anomalie moteur)": 2
+    "skinning (pli intérieur de zone souple)": 26
    },
    "epaule_couverte": 0.969
   },
@@ -1083,13 +1056,11 @@
    "epaule_couverte": 0.995
   },
   "test:coude": {
-   "flipped": 80,
+   "flipped": 24,
    "causes": {
-    "skinning (pli intérieur de zone souple)": 54,
-    "pivot": 16,
-    "rigide (anomalie moteur)": 10
+    "skinning (pli intérieur de zone souple)": 24
    },
-   "epaule_couverte": 0.959
+   "epaule_couverte": 0.974
   },
   "test:epaule60": {
    "flipped": 0,
@@ -1097,21 +1068,17 @@
    "epaule_couverte": 0.938
   },
   "test:epaule90": {
-   "flipped": 39,
-   "causes": {
-    "skinning (pli intérieur de zone souple)": 12,
-    "pivot": 15,
-    "rigide (anomalie moteur)": 12
-   },
-   "epaule_couverte": 0.959
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.974
   },
   "test:epaule": {
-   "flipped": 196,
+   "flipped": 154,
    "causes": {
-    "rigide (anomalie moteur)": 30,
-    "skinning (pli intérieur de zone souple)": 166
+    "skinning (pli intérieur de zone souple)": 151,
+    "pivot": 3
    },
-   "epaule_couverte": 0.959
+   "epaule_couverte": 0.933
   },
   "test:epaule_ext": {
    "flipped": 0,
@@ -1119,21 +1086,26 @@
    "epaule_couverte": 0.974
   },
   "test:genou": {
-   "flipped": 376,
+   "flipped": 325,
    "causes": {
-    "pivot": 34,
-    "flexion excessive": 315,
-    "rigide (anomalie moteur)": 27
+    "pivot": 31,
+    "flexion excessive": 290,
+    "rigide (anomalie moteur)": 4
    },
    "epaule_couverte": 0.959
   },
   "test:hanche": {
-   "flipped": 212,
+   "flipped": 178,
    "causes": {
-    "pivot": 24,
-    "skinning (pli intérieur de zone souple)": 188
+    "pivot": 17,
+    "skinning (pli intérieur de zone souple)": 161
    },
    "epaule_couverte": 0.995
+  },
+  "test:fente": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.979
   },
   "test:bassin_av": {
    "flipped": 0,
@@ -1174,10 +1146,10 @@
   }
  },
  "totals": {
-  "skinning (pli intérieur de zone souple)": 2115,
-  "pivot": 690,
-  "rigide (anomalie moteur)": 339,
-  "flexion excessive": 928,
+  "skinning (pli intérieur de zone souple)": 1938,
+  "rigide (anomalie moteur)": 34,
+  "flexion excessive": 856,
+  "pivot": 611,
   "poids": 11
  },
  "minShoulderCover": 0.892

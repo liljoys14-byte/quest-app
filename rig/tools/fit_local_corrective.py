@@ -84,7 +84,9 @@ def main(dump_p, res_p, prefix, mesh, par, chi, r0, r1):
         delta = (-(diff * att)[:, None] * np.stack([gxS[yi, xi] / gn[yi, xi], gyS[yi, xi] / gn[yi, xi]], 1)).astype(np.float32)
     delta[w <= 0] = 0; raw = float(np.linalg.norm(delta[w > 0.5], axis=1).mean())
     # loin de l'articulation, on ne garde que la composante perpendiculaire au membre (le relief), pas le glissement le long de l'os
-    ax0 = np.array(d['bones'][chi]['head0'], np.float32) - np.array(d['bones'][par]['head0'], np.float32); ax0 /= np.linalg.norm(ax0)   # axe du membre au repos
+    ax0 = np.array(d['bones'][chi]['head0'], np.float32) - np.array(d['bones'][par]['head0'], np.float32)   # axe du membre au repos
+    if np.linalg.norm(ax0) < 1e-3: ax0 = rest[tv > 0.5].mean(0) - J0   # os parent et enfant de même origine (épaule : omoplate / humérus) : axe = vers le centre du segment enfant
+    ax0 /= np.linalg.norm(ax0)
     axv = np.stack([np.cos(ang) * ax0[0] - np.sin(ang) * ax0[1], np.sin(ang) * ax0[0] + np.cos(ang) * ax0[1]], 1)
     keep = 1 - sst((np.linalg.norm(O - J, axis=1) - TAN) / TAN); tang = (delta * axv).sum(1, keepdims=True) * axv; delta = delta - (1 - keep)[:, None] * tang
     nb = [[] for _ in range(len(O))]
