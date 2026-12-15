@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Quest · prototype de l'accueil</title>
+<meta name="claude:search" content="Prototype interactif isolé de l'écran d'accueil de Quest, une application de sport en forme de jeu manga. On y teste le décor animé d'un toit urbain au coucher du soleil, le panneau des quêtes, les boutons, quatre formats d'écran, vingt-deux morphologies du personnage, le mode animations réduites et la fluidité à 30 et 60 images par seconde. Un volet de test mesure la cadence et produit un rapport à copier.">
+<style>
+@font-face{font-family:Montserrat;src:url(assets/polices/Montserrat.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:block}
+@font-face{font-family:Montserrat;src:url(assets/polices/Montserrat-Italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:block}
+@font-face{font-family:Knewave;src:url(assets/polices/Knewave-Regular.ttf) format("truetype");font-display:block}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#07060c;overflow:hidden;overscroll-behavior:none}
+body{font-family:Montserrat,system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+img{display:block;-webkit-user-drag:none;pointer-events:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+#stage{position:absolute;left:50%;top:50%;overflow:hidden;background:#140a28;transform-origin:50% 50%;contain:strict}
+#decor,#decor>*{position:absolute}
+#decor{inset:0;pointer-events:none}
+.gpu{will-change:transform}
+#lueur{border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,96,.55),rgba(255,150,70,.22) 45%,rgba(255,120,60,0) 100%)}
+#perso{filter:drop-shadow(0 0 2.4px rgba(178,90,255,.75)) drop-shadow(0 0 1px rgba(178,90,255,.5))}
+#ombre{filter:blur(2.2px)}
+.contact{border-radius:50%;background:radial-gradient(closest-side,rgba(14,6,24,.62),rgba(14,6,24,0))}
+.petale{left:0;top:0}
+#ui{position:absolute;inset:0}
+#ui>*{position:absolute}
+#top,#pills,#bottom{left:0;right:0;top:0;height:0}
+#top>*,#pills>*,#bottom>*{position:absolute}
+.press{transition:transform .08s ease-out,filter .08s ease-out}
+.press:active{transform:scale(.95);filter:brightness(1.18)}
+.ic{display:block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.hexb{width:48px;height:48px;display:grid;place-items:center}
+.hexb img{position:absolute;width:44px}
+.hexb .ic{position:relative;width:15px;height:15px}
+#portrait{width:40px;height:40px;border-radius:50%;background-color:#140e28;background-repeat:no-repeat;box-shadow:0 0 0 2.4px #a855f7}
+.cerne{-webkit-text-stroke:2.6px rgba(10,8,22,.92);paint-order:stroke fill;white-space:nowrap}
+#niv{font:italic 700 13px/1 Montserrat}
+#xpt{font:600 11px/1 Montserrat;text-align:right}
+#xpb{height:8px;border-radius:4px;background:rgba(10,8,22,.75);overflow:hidden}
+#xpf{height:100%;width:100%;border-radius:4px;background:#a855f7;transform-origin:0 50%}
+.pill{height:30px;border-style:solid}
+.pill>div{position:absolute;inset:0 -36px;display:flex;align-items:center;justify-content:center;gap:6px;font:italic 600 13px/1 Montserrat;white-space:nowrap}
+.pill .ic{width:18px;height:18px}
+#dot{position:absolute;width:7px;height:7px;border-radius:50%;background:#e82832;left:13px;top:-5px}
+#go{display:grid;place-items:center}
+#go img{position:absolute;inset:0;width:100%;height:100%}
+#go>div{position:relative;display:flex;align-items:center;gap:10px;font:25px/1 Knewave;-webkit-text-stroke:3.4px #46060a;paint-order:stroke fill;white-space:nowrap}
+#go .ic{flex:none}
+#gains{height:36px;border-radius:18px;background:rgba(13,10,26,.8);display:flex;align-items:center;gap:8px;padding:0 14px 0 12px;font:600 13px/1 Montserrat;text-align:left;white-space:nowrap;overflow:hidden}
+#gains .ic{width:20px;height:20px;color:#c896ff;flex:none}
+#gains b{font-weight:600;color:#78e65a}
+#gains i{font-style:normal;font-weight:500;color:#cdc8dc}
+#gains s{margin-left:auto;text-decoration:none;color:#c896ff;font-size:18px;line-height:1}
+#nav{left:0;right:0;bottom:0;height:56px;background:#0d0a1a;display:flex;justify-content:space-between;padding:0 12px}
+#nav button{position:relative;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;gap:5px;font:600 11px/1 Montserrat;color:#e1dceb}
+#nav button::before{content:"";position:absolute;inset:0 -9px}
+#nav .ic{width:24px;height:24px}
+#nav .on{color:#c896ff}
+#nav .on::after{content:"";position:absolute;bottom:2px;left:50%;width:28px;height:2px;margin-left:-14px;border-radius:1px;background:#a855f7}
+#scrim{position:absolute;inset:0;background:#06040e;opacity:0;pointer-events:none}
+#panel{position:absolute;left:0;right:0;bottom:0;border-style:solid;border-width:0;display:none;will-change:transform}
+#pin{padding:0 20px 22px}
+#phead{display:flex;align-items:flex-start;justify-content:space-between;padding-bottom:14px;touch-action:none}
+#phead h2{margin:0;font:700 19px/1.2 Montserrat}
+#phead p{margin:5px 0 0;font:500 12px/1.2 Montserrat;color:#c4bcd6}
+#pclose{position:relative;flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.13);display:grid;place-items:center}
+#pclose::before{content:"";position:absolute;inset:-6px}
+#pclose svg{width:14px;height:14px}
+.q{padding-bottom:14px}
+.q .l1{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.q .nom{font:600 14px/19px Montserrat}
+.q .txt{font:600 12px/19px Montserrat;white-space:nowrap;color:#c896ff}
+.q .bar{margin-top:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.q .bar i{display:block;height:100%;border-radius:3px;background:#a855f7}
+.q .l3{margin-top:10px;height:30px;display:flex;align-items:center;justify-content:space-between}
+.q .btn{position:relative;height:30px;padding:0 16px;border-radius:15px;font:700 13px/30px Montserrat;background:#a855f7}
+.q .btn::before{content:"";position:absolute;inset:-9px -4px}
+.q .btn.or{background:#f4c452;color:#1e1208;font-weight:800}
+.q .xp{font:700 13px/1 Montserrat;color:#f4c452}
+.q .recu{font:500 12px/1 Montserrat;color:#c4bcd6}
+.q.ok .txt{color:#f4c452}
+.q.pris .nom,.q.pris .txt{color:#c4bcd6}
+.q.pris .bar i{background:#786096}
+#toast{position:absolute;left:50%;transform:translateX(-50%);max-width:86%;padding:9px 14px;border-radius:14px;background:rgba(13,10,26,.92);font:600 12px/1.3 Montserrat;text-align:center;opacity:0;transition:opacity .18s;pointer-events:none}
+#gainxp{position:absolute;font:800 15px/1 Montserrat;color:#f4c452;opacity:0;pointer-events:none;white-space:nowrap}
+/* outils de test : volontairement hors direction artistique */
+#hud{position:fixed;left:50%;top:2px;transform:translateX(-50%);white-space:nowrap;z-index:30;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.6);font:600 11px/1.3 ui-monospace,Menlo,monospace;color:#b9f5c8;pointer-events:none}
+#tbtn{position:fixed;left:0;top:44%;z-index:30;padding:10px 6px;border-radius:0 8px 8px 0;background:rgba(0,0,0,.62);font:700 10px/1 system-ui;letter-spacing:.08em;writing-mode:vertical-rl;color:#fff}
+#tp{position:fixed;inset:0;z-index:40;background:#17161c;color:#eee;font:14px/1.35 system-ui,sans-serif;overflow:auto;padding:14px 14px 40px;display:none;-webkit-user-select:text;user-select:text}
+#tp h3{margin:16px 0 6px;font:700 12px system-ui;letter-spacing:.06em;text-transform:uppercase;color:#9d98b3}
+#tp .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#tp button,#tp select,#tp input[type=number]{font:600 13px system-ui;color:#eee;background:#2a2932;border:0;border-radius:8px;padding:9px 11px;min-height:38px}
+#tp button.sel{background:#7c3aed}
+#tp button.go{background:#1f8a4c}
+#tp label{display:flex;gap:7px;align-items:center;padding:6px 8px 6px 0}
+#tp input[type=checkbox]{width:18px;height:18px}
+#tp textarea{width:100%;height:190px;background:#0e0d12;color:#cfe;border:0;border-radius:8px;padding:8px;font:11px/1.35 ui-monospace,Menlo,monospace}
+#tp .x{position:sticky;top:0;float:right;background:#3a3944}
+#tp small{color:#9d98b3}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="decor">
+    <img id="ciel" class="gpu" src="assets/decor/ciel.webp" alt="">
+    <div id="lueur" class="gpu"></div>
+    <img id="soleil" src="assets/decor/soleil.webp" alt="">
+    <img id="ville" src="assets/decor/ville.webp" alt="">
+    <img id="banniere" src="assets/decor/banniere.webp" alt="">
+    <img id="toit" src="assets/decor/toit.webp" alt="">
+    <img id="sac" src="assets/decor/sac.webp" alt="">
+    <canvas id="ombre"></canvas>
+    <div id="c1" class="contact"></div><div id="c2" class="contact"></div>
+    <img id="perso" alt="">
+    <img id="cerisier" src="assets/decor/cerisier.webp" alt="">
+    <div id="petales"></div>
+  </div>
+  <div id="ui">
+    <div id="top">
+      <img id="logo" src="assets/ui/logo.webp" alt="Quest">
+      <button id="btro" class="hexb press" data-toast="Classement : écran hors prototype" aria-label="Classement"><img src="assets/ui/hexagone.webp" alt=""><span class="ic" style="--m:url(assets/ui/ic_trophee.webp)"></span></button>
+      <button id="broue" class="hexb press" data-toast="Paramètres : écran hors prototype" aria-label="Paramètres"><img src="assets/ui/hexagone.webp" alt=""><span class="ic" style="--m:url(assets/ui/ic_roue.webp)"></span></button>
+      <div id="portrait"></div>
+      <div id="niv" class="cerne">NIVEAU 3</div>
+      <div id="xpt" class="cerne">236 / 500 XP</div>
+      <div id="xpb"><div id="xpf"></div></div>
+    </div>
+    <div id="pills">
+      <button id="pserie" class="pill press" data-toast="Série : 1 jour d'affilée"><div><span class="ic" style="--m:url(assets/ui/ic_flamme.webp)"></span><span>Série 1 j</span></div></button>
+      <button id="pquetes" class="pill press" aria-label="Quêtes du jour"><div><span style="position:relative"><span class="ic" style="--m:url(assets/ui/ic_cadeau.webp)"></span><span id="dot"></span></span><span id="pqt">Quêtes 2 / 3</span></div></button>
+    </div>
+    <div id="bottom">
+      <button id="go" class="press" data-toast="Préparation de la séance : écran hors prototype"><img src="assets/ui/bouton.webp" alt=""><div><span class="ic" style="--m:url(assets/ui/ic_haltere.webp);width:28px;height:28px"></span><span>S'ENTRAÎNER</span><span class="ic" style="--m:url(assets/ui/ic_chevron.webp);width:18px;height:18px"></span></div></button>
+      <button id="gains" class="press" data-toast="Bilan du corps : écran hors prototype"><span class="ic" style="--m:url(assets/ui/ic_bras.webp)"></span><span>Muscle <b>+10 à 20 g</b><i> (estimé)</i></span><s>›</s></button>
+    </div>
+    <nav id="nav">
+      <button class="on press"><span class="ic" style="--m:url(assets/ui/ic_accueil.webp)"></span>Accueil</button>
+      <button class="press" data-toast="Entraînement : écran hors prototype"><span class="ic" style="--m:url(assets/ui/ic_haltere.webp);width:28px"></span>Entraînement</button>
+      <button class="press" data-toast="Course : écran hors prototype"><span class="ic" style="--m:url(assets/ui/ic_coureur.webp)"></span>Course</button>
+      <button class="press" data-toast="Quêtes : écran hors prototype"><span class="ic" style="--m:url(assets/ui/ic_parchemin.webp)"></span>Quêtes</button>
+      <button class="press" data-toast="Mon âme : écran hors prototype"><span class="ic" style="--m:url(assets/ui/ic_silhouette.webp)"></span>Mon âme</button>
+    </nav>
+  </div>
+  <div id="scrim"></div>
+  <div id="panel" role="dialog" aria-label="Quêtes du jour">
+    <div id="pin">
+      <div id="phead"><div><h2>Quêtes du jour</h2><p id="psub"></p></div>
+        <button id="pclose" class="press" aria-label="Fermer"><svg viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+      <div id="plist"></div>
+    </div>
+  </div>
+  <div id="gainxp"></div>
+  <div id="toast"></div>
+</div>
+<div id="hud"></div>
+<button id="tbtn">TEST</button>
+<div id="tp"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), E=id=>document.getElementById(id);
+const CORPS={fille_A_pose:.502,fille_bas_du_corps:.507,fille_enrobee:.516,fille_forte:.538,fille_mince:.473,fille_moyenne:.513,fille_obesite:.708,fille_puissante:.516,fille_seche:.489,fille_tres_forte:.643,fille_tres_mince:.437,garcon_A_pose:.619,garcon_enrobe:.603,garcon_forte:.638,garcon_massif:.683,garcon_mince:.521,garcon_moyen:.584,garcon_obesite:.775,garcon_puissant:.676,garcon_sec:.532,garcon_tres_fort:.77,garcon_tres_mince:.51};
+const NOMS=Object.keys(CORPS);
+const lib=n=>n.replace('garcon_','Garçon · ').replace('fille_','Fille · ').replace('A_pose','athlétique').replace('bas_du_corps','bas du corps').replace('tres_','très ').replace('obesite','obésité').replace('enrobee','enrobée').replace('enrobe','enrobé').replace('seche','sèche');
+const FORMATS=['reel','360x780','360x800','360x640','412x915'];
+const mq=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+const S={fmt:innerWidth<=480?'reel':'360x780',morph:'garcon_A_pose',reduced:mq.matches,cap:60,nuages:true,petales:true,lueur:true,hud:true};
+const Q0=()=>({xp:236,q:[
+ {id:'seance',nom:'Séance pectoraux, dos et épaules : 12 séries',prog:12,cible:12,unite:'séries',xp:60,pris:false},
+ {id:'prot',nom:'104 g de protéines',prog:62,cible:104,unite:'g',xp:30,pris:false,act:'+ Noter',pas:21},
+ {id:'pesee',nom:'Pesée du matin',prog:1,cible:1,unite:'pesée',xp:15,pris:true}]});
+let G=Q0();
+let W=360,H=780,TOP=30,k=1,s=1,SC=1,L={};
+const stage=E('stage');
+function box(el,l,t,w,h){const st=el.style;st.left=l+'px';st.top=t+'px';if(w!=null)st.width=w+'px';if(h!=null)st.height=h+'px'}
+
+/* ---------- mise en page (points = pixels CSS), mêmes règles que l'aperçu validé ---------- */
+function layout(){
+  const vw=innerWidth,vh=innerHeight;
+  if(S.fmt==='reel'){W=Math.min(vw,480);H=vh;TOP=8;SC=1}else{[W,H]=S.fmt.split('x').map(Number);TOP=30;SC=Math.min(vw/W,vh/H)}
+  stage.style.width=W+'px';stage.style.height=H+'px';stage.style.transform=`translate(-50%,-50%) scale(${SC})`;
+  k=W/360;s=W/922;const up=44*k,rh=1706*s,rt=H-up-rh,P=(x,y)=>[x*s,H-up-(1706-y)*s];
+  L.cielX=-.05*W;L.cielY=Math.min(0,rt-146.67*k)-.05*rh;box(E('ciel'),0,0,W*1.1,rh*1.1);
+  const d=150*s,[sx,sy]=P(650,800);box(E('soleil'),sx-d/2,sy-d/2,d,d*403/400);box(E('lueur'),sx-d*1.7,sy-d*1.7,d*3.4,d*3.4);
+  const cw=490*k,chh=cw*347/1700;box(E('ville'),(W-cw)/2-13.33*k,P(0,945)[1]-chh,cw,chh);
+  const bh=213.33*k;box(E('banniere'),2.67*k,rt+30*k,bh*322/800,bh);
+  box(E('toit'),0,rt,W,rh);
+  const gh=330*s,gw=gh*136/600,[bx,by]=P(790,618);box(E('sac'),bx-gw/2,by,gw,gh);
+  const tw=260*k;box(E('cerisier'),W-tw+34*k,-45*k,tw,tw*456/906);E('cerisier').style.transform='scaleX(-1)';
+  L.plie=H<700;L.fy=H-(L.plie?134:178);L.ch=Math.min(1.11*W,L.fy-(TOP+100));
+  // interface
+  box(E('logo'),8,TOP+2,118);
+  box(E('btro'),W-82-24,TOP);box(E('broue'),W-34-24,TOP);
+  const cy=TOP+74;box(E('portrait'),16,cy-20);box(E('niv'),66,cy-17);
+  E('xpt').style.right='12px';E('xpt').style.top=(cy-15)+'px';
+  box(E('xpb'),66,cy+4,W-78);
+  const p1=E('pserie'),p2=E('pquetes');box(p1,12,TOP+118,118);box(p2,W-12-142,TOP+118,142);
+  p1.style.borderWidth='0 34.9px';p1.style.borderImage='url(assets/ui/pastille_1.webp) 0 150 fill / 0 34.9px stretch';
+  p2.style.borderWidth='0 36.9px';p2.style.borderImage='url(assets/ui/pastille_2.webp) 0 150 fill / 0 36.9px stretch';
+  const bw=288,bhh=bw*226/791,bcy=H-(L.plie?97:141);box(E('go'),W/2-bw/2,bcy-bhh/2,bw,bhh);
+  E('gains').style.display=L.plie?'none':'flex';box(E('gains'),16,H-102,W-32);
+  // panneau : seule la partie basse unie s'étire, le bord au pinceau garde ses proportions
+  const tp=W*354/1240,pn=E('panel');pn.style.borderWidth=tp+'px 0 0 0';pn.style.borderImage=`url(assets/ui/panneau.webp) 354 0 0 0 fill / ${tp}px 0 0 0 stretch`;
+  E('pin').style.marginTop=-(tp-(.1087*W+31))+'px';
+  perso();petInit();setPanel(pp);xpShow(G.xp);
+}
+/* ---------- personnage statique + ombre calculée à partir de la silhouette ---------- */
+const pim=E('perso');
+function perso(){
+  const r=CORPS[S.morph],ch=L.ch,w=ch*r,x0=W/2-w/2,fy=L.fy;
+  if(!pim.src.endsWith(S.morph+'.webp'))pim.src='assets/corps/'+S.morph+'.webp';
+  box(pim,x0,fy-ch+2.67*k,w,ch);
+  E('portrait').style.backgroundImage=`url(assets/corps/${S.morph}.webp)`;
+  E('portrait').style.backgroundSize=`${40*r/.17}px ${40/.17}px`;E('portrait').style.backgroundPosition='50% 2px';
+  for(const [id,f] of [['c1',-.2],['c2',.2]])box(E(id),W/2+w*f-27*k,fy-9*k,54*k,14*k);
+  const draw=()=>{const shh=ch*.3,sh=.35,ext=sh*shh+7,cv=E('ombre');cv.width=Math.ceil(w+ext+8);cv.height=Math.ceil(shh);box(cv,x0-ext,fy-4.67*k,cv.width,cv.height);
+    const c=cv.getContext('2d');c.setTransform(1,0,-sh,1,ext,0);c.scale(1,-1);c.drawImage(pim,0,-shh,w,shh);
+    c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-in';const g=c.createLinearGradient(0,0,0,shh);g.addColorStop(0,'rgba(22,10,34,.62)');g.addColorStop(1,'rgba(22,10,34,.15)');c.fillStyle=g;c.fillRect(0,0,cv.width,cv.height)};
+  if(pim.complete&&pim.naturalWidth)draw();else pim.onload=draw;
+}
+/* ---------- pétales ---------- */
+let PET=[];
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function petInit(){
+  const host=E('petales'),R=rng(3);host.textContent='';PET=[];
+  for(let i=0;i<9;i++){const el=new Image();el.src=`assets/decor/petale_${i%5+1}.webp`;el.className='petale gpu';el.style.position='absolute';const z=(13+R()*11)*k;el.style.width=z+'px';host.appendChild(el);
+    PET.push({el,x:R()*W,y:(.2+R()*.54)*H,vy:(16+R()*16)*k,amp:(8+R()*14)*k,fr:.5+R()*.7,ph:R()*6.28,r:R()*360,vr:(R()-.5)*70})}
+  petDraw(0);
+}
+function petDraw(t){const y0=-.05*H,y1=.8*H;for(const p of PET){const f=(p.y-y0)/(y1-y0),o=Math.min(1,f/.06,(1-f)/.08);
+  p.el.style.transform=`translate3d(${p.x+p.amp*Math.sin(p.fr*t+p.ph)}px,${p.y}px,0) rotate(${p.r}deg)`;p.el.style.opacity=Math.max(0,o)}}
+/* ---------- interpolations pilotées par la boucle (donc soumises à la cadence choisie) ---------- */
+const TW=new Map(),out=p=>1-Math.pow(1-p,3);
+function tween(key,dur,fn,done,fade){if(S.reduced)dur=fade?120:0;if(dur<=0){TW.delete(key);fn(1);done&&done();return}TW.set(key,{t:0,dur,fn,done});fn(0)}
+/* ---------- panneau des quêtes ---------- */
+let pp=0,popen=false;
+function setPanel(p){pp=p;const pn=E('panel'),sc=E('scrim');
+  if(S.reduced){pn.style.transform='none';pn.style.opacity=p}else{pn.style.opacity=1;pn.style.transform=`translate3d(0,${(1-p)*100}%,0)`}
+  sc.style.opacity=p*.6;sc.style.pointerEvents=p>0?'auto':'none'}
+function openPanel(){if(popen)return;popen=true;renderQ();E('panel').style.display='block';const a=pp;tween('panel',300,p=>setPanel(a+(1-a)*out(p)),null,true)}
+function closePanel(){if(!popen)return;popen=false;const a=pp;tween('panel',240,p=>setPanel(a*(1-out(p))),()=>{E('panel').style.display='none'},true)}
+function fin(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const mn=Math.max(0,Math.round((m-n)/6e4));return Math.floor(mn/60)+' h '+String(mn%60).padStart(2,'0')}
+const pct=q=>Math.min(100,Math.round(100*q.prog/q.cible)),fr=v=>String(v).replace('.',',');
+function renderQ(){
+  const ok=G.q.filter(q=>pct(q)>=100).length;
+  E('psub').textContent=`${ok} / ${G.q.length} réussies · fin dans ${fin()}`;
+  E('plist').innerHTML=G.q.map((q,i)=>{const w=pct(q),cl=q.pris?'pris':w>=100?'ok':'';
+    const l3=q.pris?`<span class="recu">✓ +${q.xp} XP reçus</span>`:w>=100?`<button class="btn or press" data-claim="${i}">RÉCLAMER +${q.xp} XP</button>`:`<button class="btn press" data-note="${i}">${q.act}</button><span class="xp">+${q.xp} XP</span>`;
+    return `<div class="q ${cl}"><div class="l1"><span class="nom">${q.nom}</span><span class="txt">${fr(q.prog)} / ${fr(q.cible)} ${q.unite}</span></div><div class="bar"><i style="width:${w}%"></i></div><div class="l3">${l3}</div></div>`}).join('');
+  E('pqt').textContent=`Quêtes ${ok} / ${G.q.length}`;E('dot').style.display=G.q.some(q=>pct(q)>=100&&!q.pris)?'block':'none';
+}
+function xpShow(v){E('xpt').textContent=`${Math.round(v)} / 500 XP`;E('xpf').style.transform=`scaleX(${Math.min(1,v/500)})`}
+function gainXP(n,el){const a=G.xp;G.xp+=n;tween('xp',650,p=>xpShow(a+n*out(p)));
+  if(S.reduced)return;const g=E('gainxp'),r=el.getBoundingClientRect(),o=stage.getBoundingClientRect();g.textContent=`+${n} XP`;const x=(r.left-o.left)/SC+10,y=(r.top-o.top)/SC;
+  tween('gx',900,p=>{g.style.transform=`translate3d(${x}px,${y-46*out(p)}px,0)`;g.style.opacity=p<.75?1:(1-p)*4},()=>g.style.opacity=0)}
+E('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.claim!=null){const q=G.q[+b.dataset.claim];q.pris=true;gainXP(q.xp,b);renderQ()}
+  else if(b.dataset.note!=null){const q=G.q[+b.dataset.note];q.prog=Math.min(q.cible,q.prog+q.pas);renderQ();toast(`Noté : ${fr(q.prog)} / ${q.cible} ${q.unite}`)}});
+E('pquetes').addEventListener('click',openPanel);E('pclose').addEventListener('click',closePanel);E('scrim').addEventListener('click',closePanel);
+addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
+{ // glisser vers le bas pour fermer
+  let y0=null,dy=0;const hd=E('phead'),pn=E('panel');
+  hd.addEventListener('pointerdown',e=>{if(S.reduced||e.target.closest('button'))return;y0=e.clientY;dy=0;hd.setPointerCapture(e.pointerId)});
+  hd.addEventListener('pointermove',e=>{if(y0==null)return;dy=Math.max(0,(e.clientY-y0)/SC);TW.delete('panel');setPanel(Math.max(0,1-dy/pn.offsetHeight))});
+  const end=()=>{if(y0==null)return;y0=null;if(dy>80)closePanel();else{const a=pp;tween('panel',180,p=>setPanel(a+(1-a)*out(p)))}};
+  hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
+}
+/* ---------- boutons ---------- */
+let tt=0;function toast(m){const t=E('toast');t.textContent=m;t.style.bottom=(popen?E('panel').offsetHeight-4:(L.plie?150:196))+'px';t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1500)}
+E('ui').addEventListener('click',e=>{const b=e.target.closest('[data-toast]');if(b)toast(b.dataset.toast)});
+/* ---------- entrée de l'interface ---------- */
+function entree(){const els=[['top',-26,0],['pills',-18,90],['bottom',34,60],['nav',56,0]];
+  pim.style.opacity=0;tween('perso',520,p=>pim.style.opacity=out(p),null,true);
+  for(const [id,d,delay] of els){const el=E(id);el.style.opacity=0;setTimeout(()=>tween('in'+id,420,p=>{const q=out(p);el.style.transform=S.reduced?'none':`translate3d(0,${d*(1-q)}px,0)`;el.style.opacity=q},()=>{el.style.transform='none'},true),S.reduced?0:delay)}}
+/* ---------- boucle : cadence limitée à 30 ou 60 images par seconde ---------- */
+let last=0,T0=0,hudN=0,hudT=0,rafLast=0,errs=0,TEST=null;
+addEventListener('error',()=>errs++);addEventListener('unhandledrejection',()=>errs++);
+function frame(t){
+  requestAnimationFrame(frame);
+  if(TEST&&rafLast)TEST.raf.push(t-rafLast);rafLast=t;
+  const min=S.cap?1000/S.cap:0;if(S.cap&&t-last<min-2.5)return;
+  const dtr=t-last,dt=Math.min(100,dtr)/1000;last=t;if(!T0)T0=t;const ts=(t-T0)/1000;
+  if(!S.reduced){
+    if(S.nuages)E('ciel').style.transform=`translate3d(${L.cielX+.04*W*Math.sin(ts*6.2832/80)}px,${L.cielY}px,0)`;
+    if(S.lueur){const a=Math.sin(ts*6.2832/5),lu=E('lueur');lu.style.opacity=.72+.24*a;lu.style.transform=`scale(${1+.06*a})`}
+    if(S.petales){const y0=-.05*H,y1=.8*H;for(const p of PET){p.y+=p.vy*dt;p.x-=5*k*dt;p.r+=p.vr*dt;if(p.y>y1){p.y=y0;p.x=(.1+Math.random()*.95)*W}}petDraw(ts)}
+  }
+  for(const [key,w] of TW){w.t+=dt*1000;const p=Math.min(1,w.t/w.dur);w.fn(p);if(p>=1){TW.delete(key);w.done&&w.done()}}
+  hudN++;if(t-hudT>=500){const f=hudN*1000/(t-hudT);hudN=0;hudT=t;if(S.hud)E('hud').textContent=f.toFixed(0)+' i/s'+(TEST?' · test '+Math.max(0,Math.ceil((TEST.dur-(t-TEST.t0))/1000))+' s':'')}
+  if(TEST)testTick(t,dtr);
+}
+function statique(){E('ciel').style.transform=`translate3d(${L.cielX}px,${L.cielY}px,0)`;const lu=E('lueur');lu.style.opacity=.72;lu.style.transform='none';E('petales').style.display=S.petales?'block':'none';E('lueur').style.display=S.lueur?'block':'none';petDraw(0)}
+/* ---------- mesures ---------- */
+const mem=()=>performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null;
+async function bat(){try{if(!navigator.getBattery)return null;const b=await navigator.getBattery();return{n:Math.round(b.level*100),c:b.charging}}catch(e){return null}}
+let wl=null,RES=[];try{RES=JSON.parse(localStorage.getItem('quest_proto_accueil_tests')||'[]')}catch(e){}
+async function startTest(sec,auto){
+  closeTP();closePanel();const b=await bat();try{wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}
+  TEST={t0:performance.now(),dur:sec*1000,iv:[],raf:[],hid:0,err0:errs,mem0:mem(),bat0:b,auto,step:0,veille:!!wl,skip:true};
+}
+addEventListener('visibilitychange',()=>{if(TEST&&document.hidden)TEST.hid++});
+function testTick(t,dtr){
+  if(TEST.skip)TEST.skip=false;else TEST.iv.push(dtr);
+  const el=t-TEST.t0;
+  if(TEST.auto){const c=Math.floor(el/4000);if(c!==TEST.step){TEST.step=c;c%2?openPanel():closePanel()}}
+  if(el>=TEST.dur)endTest();
+}
+async function endTest(){
+  const X=TEST;TEST=null;closePanel();try{wl&&wl.release()}catch(e){}
+  const b1=await bat(),v=X.iv.slice().sort((a,b)=>a-b),n=v.length,q=p=>v[Math.min(n-1,Math.floor(p*n))]||0,rf=X.raf.slice().sort((a,b)=>a-b),hz=rf.length?1000/rf[rf.length>>1]:0;
+  const cible=S.cap?1000/S.cap:(rf[rf.length>>1]||16.7),tard=v.filter(x=>x>cible*1.5).length,long=v.filter(x=>x>50).length,sum=v.reduce((a,b)=>a+b,0);
+  const d=new Date(),h=String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0');
+  const r=[`[${h}] format ${S.fmt} (${W}×${Math.round(H)} pt, fenêtre ${innerWidth}×${innerHeight}, densité ${devicePixelRatio}) · ${lib(S.morph)}`,
+   `réglages : cadence ${S.cap||'écran'} · animations ${S.reduced?'réduites':'complètes'} (nuages ${S.nuages?'oui':'non'}, pétales ${S.petales?'oui':'non'}, lueur ${S.lueur?'oui':'non'}) · scénario auto ${X.auto?'oui':'non'} · durée ${Math.round(X.dur/1000)} s`,
+   `cadence mesurée : ${(n*1000/sum).toFixed(1)} i/s (écran ≈ ${hz.toFixed(0)} Hz) · intervalle médian ${q(.5).toFixed(1)} ms, 95 % ${q(.95).toFixed(1)} ms, 99 % ${q(.99).toFixed(1)} ms, pire ${(v[n-1]||0).toFixed(0)} ms`,
+   `images en retard (> 1,5 × la cible) : ${tard} sur ${n} (${(100*tard/Math.max(1,n)).toFixed(2)} %) · blocages > 50 ms : ${long}`,
+   `stabilité : erreurs ${errs-X.err0} · passages en arrière-plan ${X.hid} · mémoire JS ${X.mem0==null?'non disponible':X.mem0+' → '+mem()+' Mo'}`,
+   `batterie : ${X.bat0&&b1?`${X.bat0.n} % → ${b1.n} %${b1.c?' (EN CHARGE : mesure non valable)':''}`:'non mesurable par la page, à relever à la main'} · écran maintenu allumé par la page : ${X.veille?'oui':'non'}`,
+   `navigateur : ${navigator.userAgent}`].join('\n');
+  RES.push(r);try{localStorage.setItem('quest_proto_accueil_tests',JSON.stringify(RES.slice(-30)))}catch(e){}
+  openTP();
+}
+/* ---------- volet de test ---------- */
+function openTP(){const tp=E('tp');tp.style.display='block';
+  const chip=(v,l,key)=>`<button data-k="${key}" data-v="${v}" class="${String(S[key])===String(v)?'sel':''}">${l}</button>`;
+  const ck=(key,l)=>`<label><input type="checkbox" data-c="${key}" ${S[key]?'checked':''}>${l}</label>`;
+  tp.innerHTML=`<button class="x" data-x>Fermer</button><b>Prototype de l'accueil · outils de test</b><br><small>Ces réglages ne font pas partie de l'application.</small>
+  <h3>Format d'écran</h3><div class="row">${FORMATS.map(f=>chip(f,f==='reel'?'Écran réel':f.replace('x',' × '),'fmt')).join('')}</div>
+  <h3>Morphologie (${NOMS.indexOf(S.morph)+1} / ${NOMS.length})</h3><div class="row"><button data-m="-1">◀</button><select data-sel>${NOMS.map(n=>`<option value="${n}" ${n===S.morph?'selected':''}>${lib(n)}</option>`).join('')}</select><button data-m="1">▶</button></div>
+  <h3>Animations</h3><div class="row">${ck('reduced','Animations réduites')}${ck('nuages','Nuages')}${ck('petales','Pétales')}${ck('lueur','Lueur du soleil')}</div>
+  <h3>Cadence</h3><div class="row">${chip(30,'30 i/s','cap')}${chip(60,'60 i/s','cap')}${chip(0,"Celle de l'écran",'cap')}${ck('hud','Compteur')}</div>
+  <h3>Interface</h3><div class="row"><button data-a="entree">Rejouer l'entrée</button><button data-a="panel">Ouvrir le panneau</button><button data-a="reset">Remettre les quêtes à zéro</button></div>
+  <h3>Mesure</h3><div class="row"><label><input type="checkbox" id="auto" checked>Scénario automatique (panneau ouvert et fermé toutes les 4 s)</label></div>
+  <div class="row"><button class="go" data-t="30">Test 30 s</button><button class="go" data-t="120">Test 2 min</button><button class="go" data-t="600">Test 10 min</button></div>
+  <small>Pendant un test : débranche le chargeur, ne touche pas l'écran si le scénario automatique est coché, note le pourcentage de batterie avant et après le test de 10 min.</small>
+  <h3>Résultats (${RES.length})</h3><textarea readonly id="res">${RES.join('\n\n')}</textarea>
+  <div class="row"><button data-a="copy">Copier les résultats</button><button data-a="clear">Effacer</button><span id="cm"></span></div>`;
+  const ta=E('res');ta.scrollTop=ta.scrollHeight;
+}
+function closeTP(){E('tp').style.display='none'}
+function apply(){layout();statique()}
+E('tbtn').addEventListener('click',openTP);
+E('tp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('x' in d)return closeTP();
+  if(d.k){S[d.k]=d.k==='cap'?+d.v:d.v;apply();return openTP()}
+  if(d.m){S.morph=NOMS[(NOMS.indexOf(S.morph)+ +d.m+NOMS.length)%NOMS.length];apply();return openTP()}
+  if(d.t)return startTest(+d.t,E('auto').checked);
+  if(d.a==='entree'){closeTP();entree()}
+  if(d.a==='panel'){closeTP();openPanel()}
+  if(d.a==='reset'){G=Q0();renderQ();xpShow(G.xp);openTP()}
+  if(d.a==='clear'){RES=[];try{localStorage.removeItem('quest_proto_accueil_tests')}catch(e){}openTP()}
+  if(d.a==='copy'){const ta=E('res');ta.select();const fin=ok=>E('cm').textContent=ok?'Copié.':'Copie refusée : sélectionne le texte et copie-le à la main.';
+    try{navigator.clipboard.writeText(ta.value).then(()=>fin(true),()=>fin(document.execCommand('copy')))}catch(x){fin(document.execCommand('copy'))}}
+});
+E('tp').addEventListener('change',e=>{const t=e.target;if(t.dataset.c){S[t.dataset.c]=t.checked;if(t.dataset.c==='reduced')setPanel(pp);apply();E('hud').style.display=S.hud?'block':'none'}
+  if('sel' in t.dataset){S.morph=t.value;apply();openTP()}});
+addEventListener('resize',apply);
+// accès aux réglages pour les tests automatisés du conteneur
+window.__proto={S,apply,openPanel,closePanel,startTest,get RES(){return RES},get G(){return G},entree};
+layout();statique();renderQ();entree();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
