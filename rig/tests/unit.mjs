@@ -182,4 +182,16 @@ ok(sb && rig.com[0] >= sb[0] && rig.com[0] <= sb[1], `centre de masse au repos d
     const res = []; let pire = 1;
     for (const [nom, c] of Object.entries(CLIPS)) { let mn = 1; for (let i = 0; i < 12; i++) { evalClip(c, (i / 12) * c.dur, A.rig); A.ch.skinAll(); let k = 0; for (const v of cov) if (inside(bm.out[2 * v], bm.out[2 * v + 1])) k++; mn = Math.min(mn, k / cov.length); } res.push(`${nom} ${(100 * mn).toFixed(1)} %`); pire = Math.min(pire, mn); }
     ok(cov.length > 300 && pire > 0.9, `traversées du second short : ${cov.length} sommets du corps couverts au repos ; part minimale encore couverte pendant chaque animation : ${res.join(", ")}`); } }
+// COLONNE : zone souple évasée côté ventre, poids télescopiques, 12 influences (§N.21)
+{ const zlib = await import("zlib"), fs = await import("fs"), { buildCharacter } = await import("../src/character.js"), { CLIPS, evalClip } = await import("../src/anim.js");
+  const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`./fixtures/alpha_${k}.bin.gz`, import.meta.url)))), mk = (view) => { const rig = new Rig(view); return { rig, ch: buildCharacter(view, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: {} }) }; };
+  const A = mk(VIEW), B = mk({ ...VIEW, colonne: undefined }), fl = (c, p) => { c.rig.solve(poseFrom(p)); c.ch.skinAll(); return c.ch.quality().flipped; }, res = [], ref = [];
+  for (const a of [10, 20, 30, 40, 50]) { res.push(fl(A, { "spine.lumbar": a }) + fl(A, { "spine.thoracic": a })); ref.push(fl(B, { "spine.lumbar": a }) + fl(B, { "spine.thoracic": a })); }
+  const comb = fl(A, { "spine.lumbar": 45, "spine.thoracic": 40 }), combRef = fl(B, { "spine.lumbar": 45, "spine.thoracic": 40 });
+  // au repos et sans flexion de la colonne, l'évasement ne change RIEN (les vertèbres ont toutes la même transformation)
+  let d = 0; for (const p of [{}, { "femur_l.flex": 90 }, { "arm_l.elev": 120, "tibia_l.flex": 80 }]) { A.rig.solve(poseFrom(p)); A.ch.skinAll(); B.rig.solve(poseFrom(p)); B.ch.skinAll(); for (const k of Object.keys(A.ch.meshes)) { const x = A.ch.meshes[k].out, y = B.ch.meshes[k].out; for (let i = 0; i < x.length; i++) d = Math.max(d, Math.abs(x[i] - y[i])); } }
+  // partition de l'unité : la somme des poids de chaque sommet vaut 1
+  let ds = 0; const W = A.ch.meshes.bodyN.W; for (let v = 0; v < A.ch.meshes.bodyN.nv; v++) { let sum = 0; for (let j = 0; j < W.maxInf; j++) sum += W.bw[v * W.maxInf + j]; ds = Math.max(ds, Math.abs(sum - 1)); }
+  let run = 0; for (let i = 0; i < 16; i++) { evalClip(CLIPS.run, (i / 16) * CLIPS.run.dur, A.rig); A.ch.skinAll(); run = Math.max(run, A.ch.quality().flipped); }
+  ok(res.every((x) => x === 0) && comb === 0 && d < 0.02 && ds < 1e-3 && run === 0 && W.maxInf === 12, `colonne évasée : retournés en flexion lombaire + thoracique de 10 à 50° = [${res}] (sans l'évasement : [${ref}]) ; enroulement 45 + 40 : ${comb} (avant ${combRef}) ; écart sans flexion de la colonne ${d.toFixed(3)} px ; somme des poids à 1 près de ${ds.toExponential(1)} ; course ${run}`); }
 process.exit(fail ? 1 : 0);

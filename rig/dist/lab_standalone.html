@@ -610,6 +610,10 @@ function cutRaw(c) {
       else if (M === "symetrique") r = rin;
       else if (M === "bande") { const b = SOFT.band * (c.lmax || 80), t = l * c.theta > 0 ? 1 : sstep(1 - Math.abs(l) / b); r = c.r + (rin - c.r) * t; }
     }
+    // ÉVASEMENT (chaînes : colonne) : la zone souple s'élargit avec la distance latérale à l'axe. Loin des pivots (le ventre, à 100-160 px
+    // des vertèbres), la rotation de chaque vertèbre est ainsi répartie sur une plus grande hauteur : la surface se comprime au lieu de se replier.
+    // Statique (ne dépend pas de la pose), sans effet au repos ni près de l'axe.
+    if (c.evase) { const ls = c.n[0] * dy - c.n[1] * dx, l = c.evaseCote && ls * c.evaseCote < 0 ? 0 : Math.abs(ls), e = Math.min(c.evaseMax || 1e9, c.evase * l); if (e > r) r = e; }   // evaseCote : un seul côté de l'axe (+1 ou −1)
     return sstep((s + r) / (2 * r));
   };
 }
@@ -620,7 +624,11 @@ function resolveCut(view, c, side) {
   return { p: [c.p[0] + o[0], c.p[1] + o[1]], n: norm(n), r: r * (view.radiusScale || 1) };
 }
 /* chaîne : bones [b0..bk], cuts [c1..ck] (cut j sépare b_{j-1} et b_j) → poids par os */
-function chainWeights(bones, cuts, x, y, out, scale = 1) {
+function chainWeights(bones, cuts, x, y, out, scale = 1, telescopique = false) {
+  // TÉLESCOPIQUE (zones souples larges qui se recouvrent, ex. colonne évasée) : poids = différence de deux transitions voisines rendues
+  // monotones (partition de l'unité). Identique à la forme en produit quand les zones ne se recouvrent pas.
+  if (telescopique) { let T = 1; for (let k = 0; k < bones.length; k++) { const tn = k + 1 < bones.length ? Math.min(T, cuts[k](x, y)) : 0, w = scale * (T - tn);
+      if (w > 1e-4) { if (out.add) out.add(bones[k], w); else out[bones[k]] = (out[bones[k]] || 0) + w; } T = tn; if (T < 1e-4) break; } return out; }
   let acc = scale;
   for (let k = 0; k < bones.length; k++) {
     const t = k + 1 < bones.length ? cuts[k](x, y) : 1;
@@ -1017,11 +1025,12 @@ function buildCharacter(view, rig, imgs, step = 6) {
   const spineBones = ["pelvis", ...VERT, "skull"].map(I), spineCuts = [];
   for (let k = 1; k < spineBones.length - 1; k++) {
     const h = rig.bones[spineBones[k]].head, nx = rig.bones[spineBones[k + 1]].head, d = [nx[0] - h[0], nx[1] - h[1]], l = Math.hypot(...d);
-    const c = { p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1), rmax: 3 * l }; reg(c, rig.bones[spineBones[k - 1]].id, rig.bones[spineBones[k]].id); spineCuts.push(cutFn(c));
+    const EV = view.colonne?.evasement ?? 0, c = { p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1), rmax: 3 * l, evase: EV, evaseMax: view.colonne?.evasementMax, evaseCote: view.colonne?.evasementCote }; reg(c, rig.bones[spineBones[k - 1]].id, rig.bones[spineBones[k]].id); spineCuts.push(cutFn(c));
   }
   spineCuts.push(C("neckHead"));
+  const TELE = !!view.colonne?.telescopique;
   const bodyW = (side) => { const hip = C("hip", side), leg = [`femur_${side}`, `tibia_${side}`, `talus_${side}`, `toes_${side}`].map(I), lc = [C("knee", side), C("ankle", side), C("ball", side)];
-    return (x, y, acc) => { const t = hip(x, y), o = acc || {}; chainWeights(spineBones, spineCuts, x, y, o, 1 - t); if (t > 1e-4) chainWeights(leg, lc, x, y, o, t); return o; }; };
+    return (x, y, acc) => { const t = hip(x, y), o = acc || {}; chainWeights(spineBones, spineCuts, x, y, o, 1 - t, TELE); if (t > 1e-4) chainWeights(leg, lc, x, y, o, t); return o; }; };
   const armW = (side) => { const b = [`scap_${side}`, `humerus_${side}`, `ulna_${side}`, `hand_${side}`].map(I), c = [C("shoulder", side), C("elbow", side), C("wrist", side)];
     return (x, y, acc) => chainWeights(b, c, x, y, acc || {}); };
   const label = (side) => { const hip = resolveCut(view, view.cuts.hip, side), kn = resolveCut(view, view.cuts.knee, side), an = resolveCut(view, view.cuts.ankle, side);
@@ -1033,7 +1042,7 @@ function buildCharacter(view, rig, imgs, step = 6) {
     const g = buildGrid(imgs.alpha[tex], W, H, step), off = side === view.near ? [0, 0] : view.farOffset;
     const rest = new Float32Array(g.pos.length), uv = new Float32Array(g.pos.length);
     for (let i = 0; i < g.nv; i++) { rest[2 * i] = g.pos[2 * i] + off[0]; rest[2 * i + 1] = g.pos[2 * i + 1] + off[1]; uv[2 * i] = g.pos[2 * i] / W; uv[2 * i + 1] = g.pos[2 * i + 1] / H; }
-    const Wt = packWeights(g.nv, wfn).fill(rest), lab = label(side); const cutsAt = DYN.length;
+    const Wt = packWeights(g.nv, wfn, tex !== "arm" ? (view.colonne?.influences ?? 4) : 4).fill(rest), lab = label(side); const cutsAt = DYN.length;
     for (const c of g.cells) c.lab = lab(c.cx + off[0], c.cy + off[1]);
     return { tex, side, nv: g.nv, cells: g.cells, rest, uv, W: Wt, out: new Float32Array(g.pos.length), dyn: DYN.slice(cutsAt0, cutsAt) };
   };
@@ -1417,6 +1426,10 @@ const VIEW = {
   textures: { body: "assets/garcon_profil/body.webp", bodySkin: "assets/garcon_profil/body_nu.webp", arm: "assets/garcon_profil/arm.webp", ref: "assets/garcon_profil/ref.webp" },
   // ÉQUIPEMENTS interchangeables (directive du 15/12) : identifiant stable, emplacement, texture propre, région du maillage,
   // points d'attache dans l'ordre de rendu. Un équipement n'a AUCUN effet sur le squelette, les poids, les animations ni les correctifs anatomiques.
+  // COLONNE (15/12, §N.21) : la zone souple de chaque vertèbre s'évase vers le ventre (rayon = 0,8 × la distance à l'axe, côté ventral seulement),
+  // les poids de la chaîne sont une partition de l'unité (télescopique) et un sommet du corps peut suivre jusqu'à 12 os. Le ventre se comprime
+  // au lieu de se replier. Sans effet au repos ni sur le dos.
+  colonne: { evasement: 0.8, evasementCote: -1, telescopique: true, influences: 12 },
   equipment: [
     { id: "bas_short_noir_base", famille: "moulant", slot: "bas", nom: "Short noir de base (P00)", tex: "equip_short", src: "assets/garcon_profil/equip_short.webp", maillage: "body", zone: [410, 548, 645, 868], parDefaut: true,
       attaches: [{ apres: "tronc et tête", labels: ["torso"] }, { apres: "cuisse proche", labels: ["thigh"] }, { apres: "jambe éloignée", labels: ["thigh"], eloigne: true }],

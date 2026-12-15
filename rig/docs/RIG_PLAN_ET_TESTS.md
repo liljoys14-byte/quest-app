@@ -570,6 +570,28 @@ Suite prévue quand le chantier rouvrira : plis par pose (plusieurs dessins ou p
 
 **Méthode proposée (non commencée).** (1) Correctif générique de compression le long d'une chaîne : le ventre cède vers l'avant au lieu de se replier, même principe que la compression cuisse / ventre de la hanche, sans logique propre à la colonne ; critère : 0 retourné jusqu'à 50° de flexion lombaire, course et squat inchangés. (2) Ensuite seulement, un dessin du tronc enroulé (plis des abdominaux) et un dessin du tronc en extension, en correctifs locaux. (3) Rythme lombo-pelvien des animations.
 
+### N.21 Colonne : le ventre se comprime au lieu de se replier (zone souple évasée, poids télescopiques, 12 influences) — implémenté, testé, NON validé
+**Cause exacte (trouvée après les deux essais sans effet de N.20).** La zone souple d'une vertèbre fait ±23 px le long de la colonne, à toute distance de l'axe. Au niveau du ventre (100 à 160 px des pivots), 40° répartis sur 130 px de lombaires dépassent ce que la surface peut absorber : elle se replie. Élargir la zone seule AGGRAVAIT (37 retournés dès 30°), pour deux raisons découvertes en lisant les poids d'un sommet du ventre : la formule de chaîne en produit suppose des zones qui ne se recouvrent pas, et chaque sommet ne gardait que ses 4 plus fortes influences (les autres étaient coupées, d'où des sauts de poids).
+
+**Correction (moteur, générique, données dans `VIEW.colonne`).**
+- `evasement` 0,8, `evasementCote` −1 : le rayon de la zone souple d'une coupe vaut au moins 0,8 × la distance latérale à l'axe, côté ventre seulement (`skin.js`, option `evase` d'une coupe, statique : aucun recalcul par image).
+- `telescopique` : poids de la chaîne = différence de transitions voisines rendues monotones, partition de l'unité exacte ; identique à l'ancienne formule quand les zones ne se recouvrent pas.
+- `influences` 12 pour les maillages pesés par la chaîne du tronc (corps et tenues à maillage propre) ; bras inchangés (4).
+- Pivots, longueurs, animations, correctifs dessinés : inchangés. Sans flexion de la colonne, l'écart de position avec l'ancien moteur est de 0,009 px (arrondi).
+
+**Mesures (avant → après).** Flexion lombaire 40° : 33 → 0 ; 50° : 118 → 0 ; 60° : 192 → 69. Flexion thoracique 50° : 10 → 0 ; 60° : 38 → 0. Enroulement 45 + 40 : 83 → 0. Lombaires 40 + thoraciques 30 + hanche 90 : 152 → 79. Animations : course 0 → 0 (exigé), charnière 0, mollets 0, coup de pied 42 → 42 ; **squat 114 → 119 (5 de plus, cachés dans le pli de la hanche)**. `flip_sweep` : aucune régression ; anomalies « rigides » 83 → 34, « pivot » 496 → 104 ; chevauchement de l'épaule 0,892 → 0,881. 43/43 unitaires (1 nouveau), `correctives_check` conforme, tests de la personnalisation verts. CPU sur PC : environ +0,3 ms par image (1,24 → 1,55 ms au minimum mesuré, mesure bruitée), dû aux 12 influences.
+
+**Réglages essayés et écartés.** Évasement 0,5 (67 retournés à 50°) ; 1,2 (retournés en flexion thoracique) ; plafonds de 80 et 100 px (25 et 2 retournés à 50°) ; 8 influences (insuffisant en thoracique) ; 10 influences (1 retourné).
+
+**Planche.** `captures/N21_colonne_avant_apres.png` : l'encoche du ventre à 40° disparaît, l'enroulement est plus régulier ; l'extension ne change pas.
+
+**Défauts connus (non masqués).**
+- Aucun pli dessiné des abdominaux : le ventre se comprime en restant lisse.
+- Extension : angle vif dans le creux des reins à l'extension maximale combinée, ventre étiré sans relief (inchangé).
+- 69 retournés restent à 60° de flexion lombaire, 79 dans la pose combinée avec la hanche à 90°.
+- Squat : 5 retournés cachés de plus.
+- Rythme lombo-pelvien des animations non revu. Non mesuré sur le Samsung S25.
+
 ### N.5 Limites honnêtes
 - Épaule 120-170° : traitée par S03b (N.6) ; vers 135° on est à mi-chemin entre deux dessins (zone la moins nette).
 - Transition 45→75° : fondu entre deux dessins différents → légers doubles traits de muscles pendant ~30° (correction propre : une ressource intermédiaire, ou une transition plus courte).

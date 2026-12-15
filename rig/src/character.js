@@ -25,11 +25,12 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   const spineBones = ["pelvis", ...VERT, "skull"].map(I), spineCuts = [];
   for (let k = 1; k < spineBones.length - 1; k++) {
     const h = rig.bones[spineBones[k]].head, nx = rig.bones[spineBones[k + 1]].head, d = [nx[0] - h[0], nx[1] - h[1]], l = Math.hypot(...d);
-    const c = { p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1), rmax: 3 * l }; reg(c, rig.bones[spineBones[k - 1]].id, rig.bones[spineBones[k]].id); spineCuts.push(cutFn(c));
+    const EV = view.colonne?.evasement ?? 0, c = { p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1), rmax: 3 * l, evase: EV, evaseMax: view.colonne?.evasementMax, evaseCote: view.colonne?.evasementCote }; reg(c, rig.bones[spineBones[k - 1]].id, rig.bones[spineBones[k]].id); spineCuts.push(cutFn(c));
   }
   spineCuts.push(C("neckHead"));
+  const TELE = !!view.colonne?.telescopique;
   const bodyW = (side) => { const hip = C("hip", side), leg = [`femur_${side}`, `tibia_${side}`, `talus_${side}`, `toes_${side}`].map(I), lc = [C("knee", side), C("ankle", side), C("ball", side)];
-    return (x, y, acc) => { const t = hip(x, y), o = acc || {}; chainWeights(spineBones, spineCuts, x, y, o, 1 - t); if (t > 1e-4) chainWeights(leg, lc, x, y, o, t); return o; }; };
+    return (x, y, acc) => { const t = hip(x, y), o = acc || {}; chainWeights(spineBones, spineCuts, x, y, o, 1 - t, TELE); if (t > 1e-4) chainWeights(leg, lc, x, y, o, t); return o; }; };
   const armW = (side) => { const b = [`scap_${side}`, `humerus_${side}`, `ulna_${side}`, `hand_${side}`].map(I), c = [C("shoulder", side), C("elbow", side), C("wrist", side)];
     return (x, y, acc) => chainWeights(b, c, x, y, acc || {}); };
   const label = (side) => { const hip = resolveCut(view, view.cuts.hip, side), kn = resolveCut(view, view.cuts.knee, side), an = resolveCut(view, view.cuts.ankle, side);
@@ -41,7 +42,7 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     const g = buildGrid(imgs.alpha[tex], W, H, step), off = side === view.near ? [0, 0] : view.farOffset;
     const rest = new Float32Array(g.pos.length), uv = new Float32Array(g.pos.length);
     for (let i = 0; i < g.nv; i++) { rest[2 * i] = g.pos[2 * i] + off[0]; rest[2 * i + 1] = g.pos[2 * i + 1] + off[1]; uv[2 * i] = g.pos[2 * i] / W; uv[2 * i + 1] = g.pos[2 * i + 1] / H; }
-    const Wt = packWeights(g.nv, wfn).fill(rest), lab = label(side); const cutsAt = DYN.length;
+    const Wt = packWeights(g.nv, wfn, tex !== "arm" ? (view.colonne?.influences ?? 4) : 4).fill(rest), lab = label(side); const cutsAt = DYN.length;
     for (const c of g.cells) c.lab = lab(c.cx + off[0], c.cy + off[1]);
     return { tex, side, nv: g.nv, cells: g.cells, rest, uv, W: Wt, out: new Float32Array(g.pos.length), dyn: DYN.slice(cutsAt0, cutsAt) };
   };

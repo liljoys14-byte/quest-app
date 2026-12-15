@@ -53,6 +53,10 @@ function cutRaw(c) {
       else if (M === "symetrique") r = rin;
       else if (M === "bande") { const b = SOFT.band * (c.lmax || 80), t = l * c.theta > 0 ? 1 : sstep(1 - Math.abs(l) / b); r = c.r + (rin - c.r) * t; }
     }
+    // ÉVASEMENT (chaînes : colonne) : la zone souple s'élargit avec la distance latérale à l'axe. Loin des pivots (le ventre, à 100-160 px
+    // des vertèbres), la rotation de chaque vertèbre est ainsi répartie sur une plus grande hauteur : la surface se comprime au lieu de se replier.
+    // Statique (ne dépend pas de la pose), sans effet au repos ni près de l'axe.
+    if (c.evase) { const ls = c.n[0] * dy - c.n[1] * dx, l = c.evaseCote && ls * c.evaseCote < 0 ? 0 : Math.abs(ls), e = Math.min(c.evaseMax || 1e9, c.evase * l); if (e > r) r = e; }   // evaseCote : un seul côté de l'axe (+1 ou −1)
     return sstep((s + r) / (2 * r));
   };
 }
@@ -63,7 +67,11 @@ export function resolveCut(view, c, side) {
   return { p: [c.p[0] + o[0], c.p[1] + o[1]], n: norm(n), r: r * (view.radiusScale || 1) };
 }
 /* chaîne : bones [b0..bk], cuts [c1..ck] (cut j sépare b_{j-1} et b_j) → poids par os */
-export function chainWeights(bones, cuts, x, y, out, scale = 1) {
+export function chainWeights(bones, cuts, x, y, out, scale = 1, telescopique = false) {
+  // TÉLESCOPIQUE (zones souples larges qui se recouvrent, ex. colonne évasée) : poids = différence de deux transitions voisines rendues
+  // monotones (partition de l'unité). Identique à la forme en produit quand les zones ne se recouvrent pas.
+  if (telescopique) { let T = 1; for (let k = 0; k < bones.length; k++) { const tn = k + 1 < bones.length ? Math.min(T, cuts[k](x, y)) : 0, w = scale * (T - tn);
+      if (w > 1e-4) { if (out.add) out.add(bones[k], w); else out[bones[k]] = (out[bones[k]] || 0) + w; } T = tn; if (T < 1e-4) break; } return out; }
   let acc = scale;
   for (let k = 0; k < bones.length; k++) {
     const t = k + 1 < bones.length ? cuts[k](x, y) : 1;
