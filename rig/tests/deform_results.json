@@ -984,7 +984,7 @@
    }
   },
   "perf": {
-   "msParImage_poidsEtPeau": 0.837,
+   "msParImage_poidsEtPeau": 0.754,
    "recalculsDePoids": 0
   }
  },
@@ -1200,36 +1200,36 @@
      "angle": 100,
      "flipped": 0,
      "degen": 0,
-     "volume": 0.9848,
+     "volume": 0.9849,
      "stretch": 2.48
     },
     {
      "angle": 110,
-     "flipped": 7,
-     "degen": 15,
-     "volume": 0.9868,
-     "stretch": 2.65
+     "flipped": 2,
+     "degen": 9,
+     "volume": 0.9858,
+     "stretch": 2.66
     },
     {
      "angle": 120,
-     "flipped": 178,
-     "degen": 26,
-     "volume": 0.9933,
-     "stretch": 2.83
+     "flipped": 148,
+     "degen": 49,
+     "volume": 0.9876,
+     "stretch": 5.12
     },
     {
      "angle": 130,
-     "flipped": 238,
-     "degen": 27,
-     "volume": 0.9939,
-     "stretch": 3.02
+     "flipped": 201,
+     "degen": 118,
+     "volume": 0.9862,
+     "stretch": 7.35
     },
     {
      "angle": 140,
-     "flipped": 270,
-     "degen": 24,
-     "volume": 0.9935,
-     "stretch": 3.22
+     "flipped": 235,
+     "degen": 145,
+     "volume": 0.9849,
+     "stretch": 9.42
     }
    ],
    "cheville": [
@@ -1888,14 +1888,14 @@
    "hanche 100 + genou 120": {
     "flipped": 28,
     "degen": 187,
-    "volume": 0.9628,
+    "volume": 0.963,
     "stretch": 3.19
    },
    "hanche 120 + genou 140 + cheville 30": {
-    "flipped": 234,
-    "degen": 571,
-    "volume": 0.9362,
-    "stretch": 3.56
+    "flipped": 203,
+    "degen": 593,
+    "volume": 0.9303,
+    "stretch": 5.12
    },
    "épaule 120 + coude 120": {
     "flipped": 115,
@@ -1918,13 +1918,13 @@
   },
   "clips": {
    "squat": {
-    "maxFlipped": 151,
-    "maxDegen": 27,
+    "maxFlipped": 114,
+    "maxDegen": 40,
     "volume": [
-     0.969,
+     0.9692,
      1.0001
     ],
-    "maxStretch": 3.37
+    "maxStretch": 3.9
    },
    "hinge": {
     "maxFlipped": 0,
@@ -1957,7 +1957,7 @@
     "maxFlipped": 42,
     "maxDegen": 226,
     "volume": [
-     0.9632,
+     0.9633,
      1.0014
     ],
     "maxStretch": 3.47
@@ -1970,7 +1970,7 @@
    }
   },
   "perf": {
-   "msParImage_poidsEtPeau": 1.615,
+   "msParImage_poidsEtPeau": 1.566,
    "recalculsDePoids": 672
   }
  }

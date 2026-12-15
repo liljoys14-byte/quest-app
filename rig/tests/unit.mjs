@@ -86,13 +86,39 @@ ok(sb && rig.com[0] >= sb[0] && rig.com[0] <= sb[1], `centre de masse au repos d
   const snap = () => { rig.solve(poseFrom({ "femur_l.flex": 95, "tibia_l.flex": 110, "pelvis.tilt": 8 })); ch.skinAll(); return Float32Array.from(ch.meshes.bodyN.out); };
   const nL = ch.layers.length; ch.setEquipment(id, true); const A = snap(); ch.setEquipment(id, false); const B = snap(); let d = 0; for (let k = 0; k < A.length; k++) d = Math.max(d, Math.abs(A[k] - B[k]));
   ok(d === 0 && ch.layers.length === nL && ch.layers.length === 7 && ch.equipLayers.length === 3 && ch.equipLayers.every((l) => l.idx.length > 0 && l.hidden), `équipement « ${id} » : écart de sommets avec / sans = ${d} ; couches anatomiques ${ch.layers.length}, calques d'équipement ${ch.equipLayers.length}`); }
-// CORPS COMPLET SANS TENUE : un correctif dont la texture a été dessinée AVEC une tenue (dessineAvec) ne peint rien dans la zone de cette tenue
+// DOMAINES (Kenny, 15/12 14h22) : chaque correctif déclare son domaine ; un correctif anatomique ne peint aucun pixel de vêtement.
+// Contrôle au pixel : pour chaque ressource dessinée AVEC une tenue (dessineAvec), aucun sommet peint ne lit le dessin dans l'alpha de cette tenue.
 { const zlib = await import("zlib"), fs = await import("fs"), { buildCharacter } = await import("../src/character.js"), { CORRECTIVES } = await import("../src/correctives.js");
   const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`./fixtures/alpha_${k}.bin.gz`, import.meta.url)))), data = {};
   for (const [k, v] of Object.entries(VIEW.correctives)) if (v.json) data[k] = JSON.parse(fs.readFileSync(new URL("../" + v.json, import.meta.url)));
-  const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: data }); let n = 0, bad = 0, raw = 0;
-  for (const c of ch.corr.list) for (const id of c.def.texture?.dessineAvec || []) { n++; const [x0, y0, x1, y1] = VIEW.equipment.find((e) => e.id === id).zone, D = data[c.def.texture.data];
-    for (let v = 0; v < c.m.nv; v++) { const x = c.m.rest[2 * v], y = c.m.rest[2 * v + 1]; if (x >= x0 && x <= x1 && y >= y0 && y <= y1) { if (c.mask[v] > 0) bad++; if (D.mask[v] > 0.05) raw++; } } }
-  const nus = CORRECTIVES.filter((d) => d.region?.maillage === "bodyN" && d.texture && !d.texture.dessineAvec).map((d) => d.id);
-  ok(n === 2 && bad === 0 && raw > 0, `correctifs dessinés avec le short : ${n}, sommets encore peints dans la zone du short ${bad} (${raw} avant effacement) ; correctifs du corps dessinés sans tenue ou hors zone : ${nus.join(", ")}`); }
+  const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: data }), E = { bas_short_noir_base: al("equip_short") }, W = 1086, H = 1448;
+  const DOM = ["anatomie", "vetement", "cheveux", "visage", "effet", "accessoire"], sansDom = CORRECTIVES.filter((d) => !DOM.includes(d.domaine)).map((d) => d.id);
+  const sansDecl = CORRECTIVES.filter((d) => d.domaine === "anatomie" && d.texture && !Array.isArray(d.texture.dessineAvec)).map((d) => d.id);
+  ok(sansDom.length === 0 && sansDecl.length === 0, `domaines : ${CORRECTIVES.length} correctifs, sans domaine [${sansDom}], ressources anatomiques sans déclaration de tenue [${sansDecl}]`);
+  let n = 0, bad = 0, raw = 0; const det = [];
+  for (const c of ch.corr.list) { if (!c.sp) continue; for (const id of c.def.texture.dessineAvec) { n++; let b = 0, r = 0; const D = data[c.def.texture.data];
+    for (let v = 0; v < c.m.nv; v++) { const x = Math.round(c.sp.uv[2 * v] * W), y = Math.round(c.sp.uv[2 * v + 1] * H); if (x < 0 || y < 0 || x >= W || y >= H || E[id][y * W + x] <= 32) continue; if (c.sp.mask[v] > 0.02) b++; if (D.mask[v] > 0.02) r++; }
+    bad += b; raw += r; det.push(`${c.def.id} ${r}→${b}`); } }
+  ok(n === 5 && bad === 0 && raw > 0, `aucun pixel de vêtement dans un correctif anatomique : sommets peints sur le short, avant → après effacement : ${det.join(", ")}`);
+  const g = ch.corr.list.find((c) => c.def.id === "genou_S08"); let dg = 0; for (let v = 0; v < g.m.nv; v++) dg = Math.max(dg, Math.abs(g.mask[v] - data.corr_S08.mask[v]));
+  ok(dg === 0, `l'effacement ne touche que la texture : masque de géométrie du genou inchangé (écart ${dg})`); }
+// TENUES ET ANIMATIONS : chaque animation et chaque pose sportive, AVEC puis SANS le short : squelette, trajectoires articulaires,
+// sommets et triangles retournés strictement identiques (une tenue ne change jamais l'anatomie ni le mouvement).
+{ const zlib = await import("zlib"), fs = await import("fs"), { buildCharacter } = await import("../src/character.js"), { CLIPS, evalClip } = await import("../src/anim.js");
+  const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`./fixtures/alpha_${k}.bin.gz`, import.meta.url)))), data = {};
+  for (const [k, v] of Object.entries(VIEW.correctives)) if (v.json) data[k] = JSON.parse(fs.readFileSync(new URL("../" + v.json, import.meta.url)));
+  const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: data }), id = VIEW.equipment[0].id;
+  const area = (P, a, b, c) => (P[2 * b] - P[2 * a]) * (P[2 * c + 1] - P[2 * a + 1]) - (P[2 * c] - P[2 * a]) * (P[2 * b + 1] - P[2 * a + 1]);
+  const snap = () => { ch.skinAll(); let f = 0; for (const l of ch.layers) for (let i = 0; i < l.idx.length; i += 3) { const r = area(l.mesh.rest, l.idx[i], l.idx[i + 1], l.idx[i + 2]), o = area(l.mesh.out, l.idx[i], l.idx[i + 1], l.idx[i + 2]); if (r && o / r < 0) f++; }
+    return { H: rig.H.map((h) => Array.from(h)).flat(), V: Float32Array.from(ch.meshes.bodyN.out), f }; };
+  const cas = [...Object.entries(CLIPS).map(([k, c]) => [k, (i) => evalClip(c, (i / 24) * c.dur, rig), 24]),
+    ...["fente", "hanche", "genou", "bassin_av", "bassin_re", "colonne_f"].map((k) => [k, () => { const T = TESTS[k]; if (T.fn) T.fn(rig); else rig.solve(poseFrom(T.p)); }, 1]),
+    ...[[130, 0], [140, 90], [-25, 0]].map(([h, g]) => [`hanche ${h}`, () => rig.solve(poseFrom({ "femur_l.flex": h, "tibia_l.flex": g })), 1])];
+  let dH = 0, dV = 0, dF = 0, n = 0; for (const [, pose, N] of cas) for (let i = 0; i < N; i++) { n++; ch.setEquipment(id, true); pose(i); const A = snap(); ch.setEquipment(id, false); pose(i); const B = snap();
+    for (let k = 0; k < A.H.length; k++) dH = Math.max(dH, Math.abs(A.H[k] - B.H[k])); for (let k = 0; k < A.V.length; k++) dV = Math.max(dV, Math.abs(A.V[k] - B.V[k])); dF = Math.max(dF, Math.abs(A.f - B.f)); }
+  ok(dH === 0 && dV === 0 && dF === 0 && n > 100, `tenue portée / retirée sur ${cas.length} mouvements (${n} images : ${cas.map((c) => c[0]).join(", ")}) : écart squelette ${dH}, sommets ${dV}, triangles retournés ${dF}`); }
+// RELAIS DES CORRECTIFS DE HANCHE : entre 100 et 130°, S10 s'efface pendant que S11 arrive, la somme des influences reste 1 (pas de trou ni de double dessin)
+{ const { CORRECTIVES } = await import("../src/correctives.js"); const cu = (id) => CORRECTIVES.find((d) => d.id === id).courbe, ev = (c, x) => { if (x <= c[0][0]) return c[0][1]; for (let i = 1; i < c.length; i++) if (x <= c[i][0]) return c[i - 1][1] + (c[i][1] - c[i - 1][1]) * (x - c[i - 1][0]) / (c[i][0] - c[i - 1][0]); return c[c.length - 1][1]; };
+  let worst = 0; for (let a = 80; a <= 150; a++) worst = Math.max(worst, Math.abs(ev(cu("hanche_S10"), a) + ev(cu("hanche_S11"), a) - 1));
+  ok(worst < 1e-9, `relais hanche S10 → S11 de 80 à 150° : écart maximal de la somme des influences à 1 = ${worst.toExponential(1)}`); }
 process.exit(fail ? 1 : 0);

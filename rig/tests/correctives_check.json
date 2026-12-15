@@ -48,6 +48,14 @@
    "actif_hors_angles": 0,
    "sommets_deplaces_max": 1192
   },
+  "hanche_S11": {
+   "retournes_ajoutes": 10,
+   "deplacement_max_px": 7.99,
+   "saut_max_px_par_deg": 0.52,
+   "hors_region": 0,
+   "actif_hors_angles": 0,
+   "sommets_deplaces_max": 1235
+  },
   "coude_S12": {
    "retournes_ajoutes": 0,
    "deplacement_max_px": 12.5,
@@ -64,6 +72,14 @@
    "actif_hors_angles": 0,
    "sommets_deplaces_max": 817
   },
+  "contact_hanche": {
+   "retournes_ajoutes": 1,
+   "deplacement_max_px": 70.33,
+   "saut_max_px_par_deg": 3.75,
+   "hors_region": 0,
+   "actif_hors_angles": 0,
+   "sommets_deplaces_max": 621
+  },
   "contact_coude": {
    "retournes_ajoutes": 0,
    "deplacement_max_px": 35.82,
@@ -76,7 +92,7 @@
  "animations": {
   "squat": {
    "retournes_max_sans": 151,
-   "retournes_max_avec": 151,
+   "retournes_max_avec": 114,
    "pire_ajout_sur_une_image": 0
   },
   "hinge": {

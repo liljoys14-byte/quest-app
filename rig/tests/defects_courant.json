@@ -303,11 +303,11 @@
    "trous_pli": 0,
    "trous_pli_px": 0,
    "inversion_problematique": 17,
-   "chevauchement_voulu": 217,
+   "chevauchement_voulu": 186,
    "pixels_inversion_visibles": 112,
-   "intersection_indesirable_px": 448,
-   "trous": 1,
-   "trous_px": 72,
+   "intersection_indesirable_px": 112,
+   "trous": 2,
+   "trous_px": 116,
    "echelle": 0.5
   }
  },
@@ -326,10 +326,10 @@
   "apres": {
    "trous_pli": 0,
    "trous_pli_px": 0,
-   "inversion_problematique": 0,
-   "chevauchement_voulu": 151,
-   "pixels_inversion_visibles": 0,
-   "intersection_indesirable_px": 244,
+   "inversion_problematique": 1,
+   "chevauchement_voulu": 113,
+   "pixels_inversion_visibles": 4,
+   "intersection_indesirable_px": 36,
    "trous": 1,
    "trous_px": 76,
    "echelle": 0.5

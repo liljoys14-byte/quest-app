@@ -15,7 +15,7 @@ export const VIEW = {
   // ÉQUIPEMENTS interchangeables (directive du 15/12) : identifiant stable, emplacement, texture propre, région du maillage,
   // points d'attache dans l'ordre de rendu. Un équipement n'a AUCUN effet sur le squelette, les poids, les animations ni les correctifs anatomiques.
   equipment: [
-    { id: "bas_short_noir_base", slot: "bas", nom: "Short noir de base (P00)", tex: "equip_short", src: "assets/garcon_profil/equip_short.webp", maillage: "body", zone: [410, 560, 645, 855], parDefaut: true,
+    { id: "bas_short_noir_base", slot: "bas", nom: "Short noir de base (P00)", tex: "equip_short", src: "assets/garcon_profil/equip_short.webp", maillage: "body", zone: [410, 548, 645, 868], parDefaut: true,
       attaches: [{ apres: "tronc et tête", labels: ["torso"] }, { apres: "cuisse proche", labels: ["thigh"] }, { apres: "jambe éloignée", labels: ["thigh"], eloigne: true }],
       meta: { personnage: "ame_garcon", vue: "profil_gauche", morphologie: "P00", type: "moulant-court", version: 1 },
       // Champs PRÉVUS par vêtement (Kenny, 15/12 13h45), lus par le moteur quand ils seront fournis ; null = solution intermédiaire actuelle
@@ -29,7 +29,7 @@ export const VIEW = {
       chaines: [] },               // chaînes secondaires éventuelles (pans, capes, lacets)
   ],
   // correctifs « sprite » (ressources dessinées, méthode hybride) : données de correspondance + texture
-  correctives: { stars_body_nu: { tex: "assets/garcon_profil/stars_body_nu.webp" }, corr_S10_ns: { tex: "assets/garcon_profil/corr_S10_ns.webp" }, corr_S10: { json: "assets/garcon_profil/corr_S10.json", tex: "assets/garcon_profil/corr_S10.webp" }, stars_arm: { tex: "assets/garcon_profil/stars_arm.webp" }, corr_S12_ns: { tex: "assets/garcon_profil/corr_S12_ns.webp" }, corr_S12: { json: "assets/garcon_profil/corr_S12.json", tex: "assets/garcon_profil/corr_S12.webp" }, stars_body: { tex: "assets/garcon_profil/stars_body.webp" }, corr_S08_ns: { tex: "assets/garcon_profil/corr_S08_ns.webp" }, corr_S03a: { json: "assets/garcon_profil/corr_S03a.json", tex: "assets/garcon_profil/corr_S03a.webp" }, corr_S03b: { json: "assets/garcon_profil/corr_S03b.json", tex: "assets/garcon_profil/corr_S03b.webp" },
+  correctives: { stars_body_nu: { tex: "assets/garcon_profil/stars_body_nu.webp" }, corr_S10_ns: { tex: "assets/garcon_profil/corr_S10_ns.webp" }, corr_S10: { json: "assets/garcon_profil/corr_S10.json", tex: "assets/garcon_profil/corr_S10.webp" }, corr_S11_ns: { tex: "assets/garcon_profil/corr_S11_ns.webp" }, corr_S11: { json: "assets/garcon_profil/corr_S11.json", tex: "assets/garcon_profil/corr_S11.webp" }, stars_arm: { tex: "assets/garcon_profil/stars_arm.webp" }, corr_S12_ns: { tex: "assets/garcon_profil/corr_S12_ns.webp" }, corr_S12: { json: "assets/garcon_profil/corr_S12.json", tex: "assets/garcon_profil/corr_S12.webp" }, stars_body: { tex: "assets/garcon_profil/stars_body.webp" }, corr_S08_ns: { tex: "assets/garcon_profil/corr_S08_ns.webp" }, corr_S03a: { json: "assets/garcon_profil/corr_S03a.json", tex: "assets/garcon_profil/corr_S03a.webp" }, corr_S03b: { json: "assets/garcon_profil/corr_S03b.json", tex: "assets/garcon_profil/corr_S03b.webp" },
     corr_S08: { json: "assets/garcon_profil/corr_S08.json", tex: "assets/garcon_profil/corr_S08.webp" },
     corr_S03a_tronc: { json: "assets/garcon_profil/corr_S03a_tronc.json" }, corr_S03b_tronc: { json: "assets/garcon_profil/corr_S03b_tronc.json" } },
   J: { // articulations au repos (mesurées sur P00 / body_on_p00 ; voir RIG_SPRITES.md §pivots)

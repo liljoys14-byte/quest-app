@@ -397,7 +397,7 @@ Statuts (Kenny 13h28) : coude S12 et épaule locale validés « comme bases de t
 - **Suite prévue** : dessin anatomique de la hanche fléchie à 90° sur le corps SANS short (cuisse isolée + bassin, rendu du rig), correctif local `hanche_S10` sur le corps ; puis correctif graphique du short (ourlet, plis) séparé, dans son propre calque.
 - **Appareil de référence** (Kenny, 15/12) : Samsung Galaxy S25, SM-S931B/DS, Snapdragon 8 Elite for Galaxy, 12 Go, 1080 × 2340, 120 Hz, 4 000 mAh. Ce n'est PAS la configuration minimale. Le protocole Samsung (1 personnage 10 min, puis 2, 4, 8) se fera à 30 et 60 images/s avec fluidité, chauffe, consommation et stabilité WebGL ; budgets fixés après les mesures réelles ; prévoir un profil pour téléphones moins puissants. NON fait.
 
-### N.13 Hanche fléchie : correctif anatomique local S10, corps complet sans tenue (Kenny, 15/12 13h45) — implémenté, testé, NON validé
+### N.13 Hanche fléchie : correctif anatomique local S10, corps complet sans tenue (Kenny, 15/12 13h45) — implémenté, testé, VALIDÉ comme base de travail du prototype (Kenny, 15/12 14h22)
 **Traces de l'ancien short supprimées (implémenté, contrôlé à l'œil).** `tools/split_equipment.py` remplace maintenant le corps sous l'équipement ET sur 22 px autour, sur toute la largeur ; l'ombre et le trait que le short posait sur la peau (taille, ourlet) sont déplacés dans le calque du short (voile sombre). Recomposition short + corps nu contre l'image d'origine : 0,128/255 d'écart moyen, 2 333 px au-dessus de 16/255 (l'écart est le prix de la suppression des traces ; avant : 0,026).
 **Défaut trouvé pendant le contrôle sans short, corrigé.** Bras levé, une bande noire (la ceinture du short) réapparaissait sur le corps nu. Cause mesurée : les masques de `tronc_S03a` et `tronc_S03b` descendent jusqu'à y = 642 (489 sommets dans la zone du short) et leurs textures ont été dessinées AVEC le short. Correction générique : champ `texture.dessineAvec: [id d'équipement]` ; le masque du correctif s'efface dans la zone de cet équipement (fondu 16 px). Test unitaire dédié (27e test). C'est le blocage « textures de correctifs en couleurs complètes » de l'audit §N.10, traité ici pour le short seulement.
 **Erreur de rendu trouvée, corrigée.** Quand deux ressources se recouvrent sur une couche et que la première vaut 1, le poids de la seconde était divisé par ~0 (`k3/(1-k)`), d'où des pixels verts et blancs au bord du dos (bras levé + hanche fléchie). Le poids est maintenant borné à 1 dans `render.js`.
@@ -414,6 +414,36 @@ Statuts (Kenny 13h28) : coude S12 et épaule locale validés « comme bases de t
 - Genou S08 : son masque commence à y = 840, l'ourlet du short était à 841 ; aucune trace visible sur les planches, non mesuré.
 - Mesures sur Samsung S25 : non faites.
 **Par vêtement (spécifié seulement).** `VIEW.equipment[]` porte les champs prévus : `maillagePropre`, `poids` (« hérités » aujourd'hui), `correctifs`, `occlusion`, `souplesse`, `compatibilite`, `chaines`. Seuls l'id, le slot, la texture, la zone et les attaches sont utilisés par le moteur.
+
+### N.14 Hanche en flexion profonde S11, domaines des correctifs, fragments (Kenny, 15/12 14h22) — implémenté, testé, NON validé
+**Dessin S11.** Base = rendu du rig, corps sans short, hanche à 130°, tronc et cuisse seuls (`R11_hanche130_sans_short.png`). Retouche dans le projet Quest de ChatGPT (registre, entrée 10, même conversation que S10), un seul essai. Recalage : translation nulle ; IoU hors disque 0,991, dans le disque 0,933. Sobriété respectée. Fichiers : `rig_S11_hanche130/`.
+**Intégration locale (pivots et longueurs inchangés).** `hanche_S11` : même région et même méthode que S10. Relais des textures : S10 monte de 35 à 80°, tient jusqu'à 100°, s'efface à 130° ; S11 monte de 100 à 130°, tient ensuite. La somme des deux influences vaut 1 de 80 à 150° (test unitaire). Géométrie S11 de 104 à 128°.
+- Réglage : DELTA_MAX 20 ajoutait 11 à 14 retournés (53 avec lombaires à 20°) ; DELTA_MAX 12 : 2 ; **retenu DELTA_MAX 8, lissage 30** : 0 ajouté en flexion seule, avec genou à 90° et avec bascule de 10° ; 1 à 7 avec lombaires à 20° (plafond du contrôle : 10). Rendu identique à l'œil entre les trois réglages (la texture et la découpe font la forme).
+**Compression cuisse / ventre (`contact_hanche`).** Extension générique du correctif de contact : `vers` (os qui donne la direction du segment parent), `porteurs` (os comptés du côté parent), `seul` (ne déplacer qu'un côté). Ici le ventre cède sous la cuisse, la cuisse garde sa forme.
+- Essai des deux côtés déplacés : ÉCARTÉ (cassure anguleuse du contour de la cuisse, visible).
+- Retenu (ventre seul) : retournés du balayage 120° 178 → 148, 130° 238 → 201, 140° 270 → 235 ; squat 151 → 114 ; combiné hanche 120 + genou 140 + cheville 30 : 348 → 203. Rendu inchangé à l'œil (les triangles déplacés sont sous la cuisse).
+- Prix : l'étirement maximal mesuré passe à 5,1 (120°), 7,4 (130°), 9,4 (140°) contre 2,8 à 3,2 : ce sont les triangles du ventre écrasés sous la cuisse, cachés. À surveiller si une tenue ou une vue les rend visibles.
+**Ce qui n'est PAS obtenu.** Il reste 148 à 235 triangles retournés cachés de 120 à 140° (pli intérieur de la zone souple). Les réduire davantage demande d'agrandir le rayon intérieur de la zone souple de la hanche, ce qui déformerait toutes les poses et invaliderait l'ajustement de S10 : non fait, à décider.
+**Défauts visibles (classeur).** Squat profond : intersections indésirables 244 → 36 px, mais 1 inversion visible ajoutée (4 px). Une pose de genou : intersections 448 → 112 px, 1 trou ajouté (116 px contre 72). Continuité inchangée. CPU médian 0,95 → 1,19 ms, p95 1,70 ms (PC).
+**Domaines (règle de Kenny : un correctif anatomique ne contient aucun graphisme de vêtement).** Chaque correctif déclare `domaine` (anatomie, vetement, cheveux, visage, effet, accessoire) ; les 11 actuels sont « anatomie ». Chaque ressource anatomique déclare `texture.dessineAvec` (tenues présentes dans le dessin source, liste vide si dessiné sans tenue). L'effacement se fait d'après le pixel lu dans le dessin (uv2), sur le masque de la TEXTURE seulement : la géométrie validée n'est pas touchée (testé sur le genou, écart 0).
+Audit au pixel (alpha réel du short, `tests/fixtures/alpha_equip_short.bin.gz`), sommets peints lisant un pixel du short, avant → après :
+| Correctif | Dessiné avec le short | Avant | Après | Verdict |
+|---|---|---|---|---|
+| epaule_S03a, epaule_S03b | oui (toile P00) | 0 | 0 | conforme, rien à refaire |
+| tronc_S03a | oui | 212 | 0 | corrigé par effacement, pas reconstruit |
+| tronc_S03b | oui | 213 | 0 | corrigé par effacement, pas reconstruit |
+| genou_S08 | oui (toile S02) | 0 | 0 | conforme ; l'ourlet était à 841, le masque lit plus bas |
+| coude_S12 | non (bras rendu seul) | sans objet | sans objet | conforme par construction |
+| hanche_S10, hanche_S11 | non (corps sans short) | sans objet | sans objet | conforme par construction |
+Limite : l'audit porte sur le short, seule tenue existante. Les cheveux et le visage sont encore cuits dans la texture du corps (§N.10).
+**Fragments et contours (point 5 de Kenny).** Comparaison à 90°, membres éloignés affichés ou non, correctifs actifs ou non :
+- Trait gris-violet détaché sous la cuisse : présent SANS membres éloignés et SANS correctifs. Cause : restes semi-transparents de l'ancien short autour du corps nu (le short était plus large que la cuisse). Retirés par `tools/clean_fragments.py` (531 pixels). Corrigé.
+- Forme sombre à bord dentelé et traits violets derrière le fessier : présents seulement avec les membres éloignés. Ils viennent de la jambe et du bras éloignés PROVISOIRES, pas des correctifs. Non traités (ces membres seront redessinés).
+- Liseré violet « interne » entre le fessier et la jambe éloignée : c'est le contour cuit du corps proche, normal tant que la jambe éloignée provisoire passe derrière.
+- Pixels parasites au recouvrement de deux correctifs : corrigés en §N.13.
+**Tests ajoutés (31 unitaires au total).** Domaines déclarés ; aucun pixel de vêtement dans un correctif anatomique ; effacement limité à la texture ; 14 mouvements (5 animations sur 24 images, fente, montée de genou, squat très profond, bassin, colonne, hanche 130, 140 et extension) avec puis sans short : écart du squelette 0, des sommets 0, des triangles retournés 0 ; relais S10 → S11.
+**Contrôle visuel** : `captures/N14_hanche_profonde_avec_sans_short.png` (100, 115, 130, 140°, squat profond, montée de genou avec lombaires ; 4 lignes).
+**Reste pour la hanche (non terminée).** Extension (aucun dessin), adducteurs (vues où ils se voient), mouvements combinés à valider, transition 100-115° encore un peu confuse (les deux dessins se mélangent), rythme lombo-pelvien dans les animations, short qui se plie encore comme la peau (étape suivante).
 
 ### N.5 Limites honnêtes
 - Épaule 120-170° : traitée par S03b (N.6) ; vers 135° on est à mi-chemin entre deux dessins (zone la moins nette).
