@@ -1,0 +1,17 @@
+// Assemble le laboratoire en UN fichier HTML autonome (modules + textures WebP en base64).
+// Usage : node tools/bundle.mjs <sortie.html>   (après tools/webp.py)
+import fs from "fs"; import path from "path";
+const R = path.dirname(new URL(import.meta.url).pathname) + "/..";
+const order = [["anatomy", "src/anatomy.js"], ["rig", "src/rig.js"], ["skin", "src/skin.js"], ["character", "src/character.js"], ["render", "src/render.js"], ["anim", "src/anim.js"], ["view_garcon_profil", "src/view_garcon_profil.js"], ["lab", "lab.js"]];
+let js = "const __m={};\n";
+for (const [name, file] of order) {
+  let s = fs.readFileSync(`${R}/${file}`, "utf8"); const ex = [];
+  s = s.replace(/import\s*\{([^}]+)\}\s*from\s*"\.\/(?:src\/)?([\w_]+)\.js";/g, (_, names, mod) => `const {${names}} = __m["${mod}"];`);
+  s = s.replace(/export\s+(const|function|class|let)\s+([A-Za-z_$][\w$]*)/g, (_, k, n) => { ex.push(n); return `${k} ${n}`; });
+  s = s.replace(/export\s*\{([^}]+)\};?/g, (_, names) => { ex.push(...names.split(",").map((x) => x.trim()).filter(Boolean)); return ""; });
+  js += `__m["${name}"]=(()=>{\n${s}\nreturn {${ex.join(",")}};})();\n`;
+}
+const tex = {}; for (const k of ["body", "arm", "ref"]) { const f = `${R}/dist/${k}.webp`; tex[k] = "data:image/webp;base64," + fs.readFileSync(f).toString("base64"); }
+let html = fs.readFileSync(`${R}/lab.html`, "utf8");
+html = html.replace('<script type="module" src="./lab.js"></script>', `<script>window.__TEX=${JSON.stringify(tex)};</script>\n<script>\n${js}\n</script>`);
+fs.writeFileSync(process.argv[2] || `${R}/dist/lab_standalone.html`, html); console.log("ok", (html.length / 1024).toFixed(0), "Ko");
