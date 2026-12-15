@@ -54,6 +54,10 @@ export const CORRECTIVES = [
   { id: "hanche_S10", domaine: "anatomie", nom: "hanche S10 (fessier, pli de hanche, haut du quadriceps)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["femur_l", "pelvis"] },
     courbe: [[35, 0], [80, 1], [100, 1], [130, 0]], geometrie: { type: "delta", data: "corr_S10", repereOs: "femur_l", courbe: [[35, 0], [80, 1], [92, 1], [104, 0]] }, texture: { data: "corr_S10", tex: "corr_S10", etoiles: { base: "stars_body_nu", tex: "corr_S10_ns" }, dessineAvec: [] },
     occlusion: { couches: ["tronc et tête", "cuisse proche"], decoupe: true }, depend: [], validation: { balayage: SW.hanche, ...V0, retournes_ajoutes_max: 6 } },   // 0 ajouté en flexion seule, avec genou fléchi et avec bascule du bassin ; 1 à 5 ajoutés quand les lombaires sont déjà fléchies de 20° (le pli lombaire en retourne déjà 17 à 33) : plafond de non-aggravation
+  // Hanche en EXTENSION (S13, dessinée à −25° sur le corps sans tenue) : fessier contracté qui se fond dans l'arrière de la cuisse, avant de la hanche tendu.
+  { id: "hanche_S13", domaine: "anatomie", nom: "hanche S13 (extension : fessier contracté, avant de la hanche tendu)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["femur_l", "pelvis"], signe: 1 },
+    courbe: [[-60, 1], [-22, 1], [-5, 0]], geometrie: { type: "delta", data: "corr_S13", repereOs: "femur_l" }, texture: { data: "corr_S13", tex: "corr_S13", etoiles: { base: "stars_body_nu", tex: "corr_S13_ns" }, dessineAvec: [] },
+    occlusion: { couches: ["tronc et tête", "cuisse proche"], decoupe: true }, depend: [], validation: { balayage: SW.hanche, ...V0 } },
   { id: "hanche_S11", domaine: "anatomie", nom: "hanche S11 (flexion profonde : cuisse contre le ventre, fessier étiré)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["femur_l", "pelvis"] },
     courbe: [[100, 0], [130, 1], [160, 1]], geometrie: { type: "delta", data: "corr_S11", repereOs: "femur_l", courbe: [[104, 0], [128, 1], [160, 1]] }, texture: { data: "corr_S11", tex: "corr_S11", etoiles: { base: "stars_body_nu", tex: "corr_S11_ns" }, dessineAvec: [] },
     occlusion: { couches: ["tronc et tête", "cuisse proche"], decoupe: true }, depend: [], validation: { balayage: SW.hanche, ...V0, retournes_ajoutes_max: 10 } },   // 0 ajouté en flexion seule, avec genou fléchi et avec bascule du bassin ; 1 à 5 ajoutés quand les lombaires sont déjà fléchies de 20° (le pli lombaire en retourne déjà 17 à 33) : plafond de non-aggravation
@@ -78,7 +82,8 @@ export function vertAngle(rig, m, v) { const W = m.W, mi = W.maxInf; let a = 0; 
 const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 export function buildCorrectives(rig, ch, data = {}) {
   const list = [], loaded = new Set(), on = (n, s) => rig.idx[n.replace("*", "_" + s)];
-  const driver = (c) => (c.rel ? Math.abs(wrapA(rig.phi[c.rel[0]] - rig.phi[c.rel[1]])) : rig.phi[c.B]) * 57.2958;
+  // pilote relatif : valeur absolue par défaut ; `signe` (+1 ou −1) garde le sens (flexion positive, extension négative) pour les correctifs d'un seul côté
+  const driver = (c) => (c.rel ? (c.def.pilote.signe ? c.def.pilote.signe * wrapA(rig.phi[c.rel[0]] - rig.phi[c.rel[1]]) : Math.abs(wrapA(rig.phi[c.rel[0]] - rig.phi[c.rel[1]]))) : rig.phi[c.B]) * 57.2958;
   // 1) correctifs à ressource (géométrie « delta » et/ou texture)
   for (const def of CORRECTIVES) { if (def.geometrie?.type === "contact") continue;
     const key = def.texture?.data || def.geometrie?.data, D = data[key];

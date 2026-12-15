@@ -537,6 +537,25 @@ Suite prévue quand le chantier rouvrira : plis par pose (plusieurs dessins ou p
 
 **Mesure des tenues (préparée, NON faite sur le S25).** Bouton « Lancer la mesure » du labo : course, corps seul / short noir / short rouge, 1 puis 4 personnages, 2 s de mise en route puis 5 s mesurées par cas (45 s en tout). Résultat en texte à copier : images par seconde, temps entre images (médiane, p95, p99, pire), temps CPU (médiane, p95), mémoire JS (si le navigateur la donne), mémoire GPU estimée, pertes de contexte. Vérifié sur PC en rendu logiciel (chiffres non représentatifs). Limites : pas de temps GPU, pas de température ni de consommation.
 
+### N.19 Hanche en extension : correctif anatomique local S13 (Kenny, 15/12 17h14) — implémenté, testé, NON validé
+**Diagnostic avant dessin.** De 0 à −40° : 0 triangle retourné, étirement max 1,56. Le défaut n'est pas dans le maillage mais dans la forme : le fessier reste une bosse posée sur le bassin, avec une marche dessous, et l'arrière de la cuisse démarre brutalement. C'est donc un défaut de dessin de pose, traité par un correctif local.
+
+**Dessin S13.** Base = rendu du rig, corps sans short, hanche à −25°, tronc et cuisse seuls (`R15_hanche_extension25_sans_short.png`). Retouche dans le projet Quest de ChatGPT, même conversation que S10 et S11 (registre, entrée 13), un seul essai. Recalage : translation nulle ; IoU hors disque 0,945, dans le disque de 160 px 0,946. Composé dans un disque de 160 px autour de la hanche (fondu jusqu'à 185 px). Sobriété respectée. Fichiers : `rig_S13_hanche_extension/`.
+
+**Intégration (méthode locale, pivots et longueurs inchangés).** `hanche_S13`, domaine « anatomie », dessinée sans tenue : région 100 à 160 px, DELTA_MAX 20, lissage 18 (déplacement max 6,45 px). Influence 0 à −5°, 1 à partir de −22°. Nouveau dans le schéma : `pilote.signe` garde le sens de l'angle (flexion positive, extension négative) ; sans lui le pilote relatif reste une valeur absolue, donc rien ne change pour les autres correctifs. Réglage essayé et ÉCARTÉ : DELTA_MAX 24, lissage 5 (3 à 5 retournés ajoutés, étirement 4,4).
+
+**Mesures.** 42/42 unitaires (1 nouveau : influence 1 à −25°, 0,21 à −10°, 0 au repos et en flexion ; S10 et S11 à 0 en extension). `correctives_check` : tous les critères respectés ; S13 : 0 retourné ajouté, saut 0,57 px/°, rien hors région ; course 0 (exigé), squat 114, coup de pied 42, inchangés. `flip_sweep` : aucune régression. Étirement max à −20° : 1,28 → 1,62. Tests de la personnalisation (tenues, textile, plis, second short, changement en pleine animation) : tous passent.
+
+**Planches.** `captures/N19_hanche_extension_gros_plan.png` (avant / après à −25°, taille réelle) et `captures/N19_hanche_extension_avec_sans_short.png` (extension 10, 20, 30, avec genou fléchi, avec antéversion, avec lombaires en extension ; avec et sans short).
+
+**Défauts connus (non masqués).**
+- Petite encoche blanche à l'arrière, sous le fessier, et contour noir plus fin sur le fessier : le dessin dépasse un peu du maillage à cet endroit.
+- Un seul dessin (−25°) : à −10° c'est un fondu à 21 %.
+- Avec le short, l'effet est presque invisible (le short couvre la zone) ; le short n'a ni remontée ni tension dessinée à l'arrière en extension (chantier textile en attente).
+- Seule la jambe proche est traitée ; en course et en fente c'est surtout la jambe éloignée (membre provisoire) qui part en extension.
+- Extension combinée avec la bascule du bassin et les lombaires : rendue sur la planche, pas de correctif propre. Rythme lombo-pelvien des animations non revu.
+- Non mesuré sur le Samsung S25.
+
 ### N.5 Limites honnêtes
 - Épaule 120-170° : traitée par S03b (N.6) ; vers 135° on est à mi-chemin entre deux dessins (zone la moins nette).
 - Transition 45→75° : fondu entre deux dessins différents → légers doubles traits de muscles pendant ~30° (correction propre : une ressource intermédiaire, ou une transition plus courte).
