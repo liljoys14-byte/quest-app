@@ -1,0 +1,24 @@
+{
+ "_": "Repères de la main trois-quarts S06d (image maîtresse 1254x1254, px natifs). Posés à l'œil sur les jointures et les plis DESSINÉS (± 8 px). Le poignet et le CMC du pouce ne sont pas dessinés : ESTIMATIONS.",
+ "pivots": {
+  "wrist": [715, 165],
+  "index_mcp": [510, 610], "index_pip": [450, 835], "index_dip": [425, 970], "index_tip": [418, 1115],
+  "middle_mcp": [635, 630], "middle_pip": [592, 885], "middle_dip": [560, 1055], "middle_tip": [545, 1210],
+  "ring_mcp": [750, 630], "ring_pip": [725, 865], "ring_dip": [695, 1015], "ring_tip": [660, 1155],
+  "little_mcp": [855, 608], "little_pip": [868, 795], "little_dip": [840, 905], "little_tip": [792, 1022],
+  "thumb_cmc": [590, 275], "thumb_mcp": [385, 490], "thumb_ip": [318, 625], "thumb_tip": [275, 765]
+ },
+ "doigts": {
+  "index": ["index_mcp", "index_pip", "index_dip", "index_tip"],
+  "middle": ["middle_mcp", "middle_pip", "middle_dip", "middle_tip"],
+  "ring": ["ring_mcp", "ring_pip", "ring_dip", "ring_tip"],
+  "little": ["little_mcp", "little_pip", "little_dip", "little_tip"]
+ },
+ "pouce": ["thumb_cmc", "thumb_mcp", "thumb_ip", "thumb_tip"],
+ "courbe_commissures": [[0, 560], [380, 590], [425, 640], [540, 732], [673, 760], [795, 732], [900, 690], [1254, 690]],
+ "ligne_pouce": [[420, 590], [600, 230]],
+ "pouce_haut_y": 230,
+ "recouvrement": { "racine_doigt": 60, "hauteur_racine": 190, "lateral": 26, "fondu_paume": 34, "pouce_sous_paume": 70, "fondu_pouce": 50, "pouce_haut": 50, "fondu_pouce_haut": 40 },
+ "zone_souple_facteur": 0.55,
+ "echelle_px_par_px_rig": 8.41
+}

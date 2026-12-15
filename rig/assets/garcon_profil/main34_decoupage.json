@@ -1,0 +1,352 @@
+{
+ "source": "S06d_main_maitresse.png",
+ "taille": [
+  1254,
+  1254
+ ],
+ "ordre_repos_dessous_vers_dessus": [
+  "thumb",
+  "little",
+  "ring",
+  "middle",
+  "index",
+  "palm"
+ ],
+ "boites": {
+  "thumb": [
+   251,
+   179,
+   454,
+   604
+  ],
+  "little": [
+   766,
+   499,
+   139,
+   530
+  ],
+  "ring": [
+   628,
+   534,
+   192,
+   623
+  ],
+  "middle": [
+   504,
+   548,
+   212,
+   666
+  ],
+  "index": [
+   377,
+   484,
+   225,
+   636
+  ],
+  "palm": [
+   424,
+   0,
+   537,
+   762
+  ]
+ },
+ "pivots_px": {
+  "wrist": [
+   715.0,
+   165.0
+  ],
+  "index_mcp": [
+   510.0,
+   610.0
+  ],
+  "index_pip": [
+   450.0,
+   835.0
+  ],
+  "index_dip": [
+   425.0,
+   970.0
+  ],
+  "index_tip": [
+   418.0,
+   1115.0
+  ],
+  "middle_mcp": [
+   635.0,
+   630.0
+  ],
+  "middle_pip": [
+   592.0,
+   885.0
+  ],
+  "middle_dip": [
+   560.0,
+   1055.0
+  ],
+  "middle_tip": [
+   545.0,
+   1210.0
+  ],
+  "ring_mcp": [
+   750.0,
+   630.0
+  ],
+  "ring_pip": [
+   725.0,
+   865.0
+  ],
+  "ring_dip": [
+   695.0,
+   1015.0
+  ],
+  "ring_tip": [
+   660.0,
+   1155.0
+  ],
+  "little_mcp": [
+   855.0,
+   608.0
+  ],
+  "little_pip": [
+   868.0,
+   795.0
+  ],
+  "little_dip": [
+   840.0,
+   905.0
+  ],
+  "little_tip": [
+   792.0,
+   1022.0
+  ],
+  "thumb_cmc": [
+   590.0,
+   275.0
+  ],
+  "thumb_mcp": [
+   385.0,
+   490.0
+  ],
+  "thumb_ip": [
+   318.0,
+   625.0
+  ],
+  "thumb_tip": [
+   275.0,
+   765.0
+  ]
+ },
+ "mesures": {
+  "index": {
+   "longueurs_px": [
+    232.9,
+    137.3,
+    145.2
+   ],
+   "largeurs_aux_articulations_px": [
+    127.2,
+    106.0,
+    88.0
+   ]
+  },
+  "middle": {
+   "longueurs_px": [
+    258.6,
+    173.0,
+    155.7
+   ],
+   "largeurs_aux_articulations_px": [
+    129.6,
+    108.0,
+    95.0
+   ]
+  },
+  "ring": {
+   "longueurs_px": [
+    236.3,
+    153.0,
+    144.3
+   ],
+   "largeurs_aux_articulations_px": [
+    120.0,
+    100.0,
+    88.0
+   ]
+  },
+  "little": {
+   "longueurs_px": [
+    187.5,
+    113.5,
+    126.5
+   ],
+   "largeurs_aux_articulations_px": [
+    106.8,
+    89.0,
+    72.0
+   ]
+  },
+  "thumb": {
+   "longueurs_px": [
+    297.1,
+    150.7,
+    146.5
+   ],
+   "largeurs_aux_articulations_px": [
+    136.5,
+    105.0,
+    84.0
+   ]
+  }
+ },
+ "zones_souples": {
+  "index_mcp": {
+   "centre": [
+    510.0,
+    610.0
+   ],
+   "rayon_px": 70.0
+  },
+  "index_pip": {
+   "centre": [
+    450.0,
+    835.0
+   ],
+   "rayon_px": 58.3
+  },
+  "index_dip": {
+   "centre": [
+    425.0,
+    970.0
+   ],
+   "rayon_px": 48.4
+  },
+  "middle_mcp": {
+   "centre": [
+    635.0,
+    630.0
+   ],
+   "rayon_px": 71.3
+  },
+  "middle_pip": {
+   "centre": [
+    592.0,
+    885.0
+   ],
+   "rayon_px": 59.4
+  },
+  "middle_dip": {
+   "centre": [
+    560.0,
+    1055.0
+   ],
+   "rayon_px": 52.3
+  },
+  "ring_mcp": {
+   "centre": [
+    750.0,
+    630.0
+   ],
+   "rayon_px": 66.0
+  },
+  "ring_pip": {
+   "centre": [
+    725.0,
+    865.0
+   ],
+   "rayon_px": 55.0
+  },
+  "ring_dip": {
+   "centre": [
+    695.0,
+    1015.0
+   ],
+   "rayon_px": 48.4
+  },
+  "little_mcp": {
+   "centre": [
+    855.0,
+    608.0
+   ],
+   "rayon_px": 58.7
+  },
+  "little_pip": {
+   "centre": [
+    868.0,
+    795.0
+   ],
+   "rayon_px": 49.0
+  },
+  "little_dip": {
+   "centre": [
+    840.0,
+    905.0
+   ],
+   "rayon_px": 39.6
+  },
+  "thumb_cmc": {
+   "centre": [
+    590.0,
+    275.0
+   ],
+   "rayon_px": 75.1
+  },
+  "thumb_mcp": {
+   "centre": [
+    385.0,
+    490.0
+   ],
+   "rayon_px": 57.8
+  },
+  "thumb_ip": {
+   "centre": [
+    318.0,
+    625.0
+   ],
+   "rayon_px": 46.2
+  }
+ },
+ "phalanges": {
+  "1": "index_prox",
+  "2": "index_mid",
+  "3": "index_dist",
+  "4": "middle_prox",
+  "5": "middle_mid",
+  "6": "middle_dist",
+  "7": "ring_prox",
+  "8": "ring_mid",
+  "9": "ring_dist",
+  "10": "little_prox",
+  "11": "little_mid",
+  "12": "little_dist",
+  "13": "thumb_mc",
+  "14": "thumb_prox",
+  "15": "thumb_dist"
+ },
+ "ecart_reconstruction": {
+  "alpha_max": 0.22239500284194946,
+  "couleur_moy": 0.00035277276765555143,
+  "couleur_max": 2.4092371463775635,
+  "pixels_ecart_sup_2": 9,
+  "pixels_main": 455016
+ },
+ "occlusion_px": {
+  "thumb": 29794,
+  "little": 19275,
+  "ring": 24633,
+  "middle": 25707,
+  "index": 20891,
+  "palm": 0
+ },
+ "recouvrement_px": {
+  "racine_doigt": 60,
+  "hauteur_racine": 190,
+  "lateral": 26,
+  "fondu_paume": 34,
+  "pouce_sous_paume": 70,
+  "fondu_pouce": 50,
+  "pouce_haut": 50,
+  "fondu_pouce_haut": 40
+ },
+ "echelle_px_par_px_rig": 8.41,
+ "note": "PRÉPARATION : rien n'est branché dans le moteur. Pivots posés à l'œil sur les plis dessinés (± 8 px natifs)."
+}

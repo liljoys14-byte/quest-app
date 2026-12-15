@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 22h50, après N.31)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 23h45, après N.32)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -60,7 +60,7 @@ Après N.29 (15/12, 22h15) : `unit.mjs` 46 sur 46 ; `hand_check.mjs` 17 sur 17 (
 
 **Feuille de route de la personnalisation (gardée, non développée maintenant).** Relief anatomique séparé de la couleur de peau ; champ d'étoiles entièrement séparé ; cheveux et visage sur des calques indépendants ; chaussures interchangeables ; chaînes secondaires ; compatibilité morphologique.
 
-**Prochaine priorité.** Main : la qualité graphique et anatomique de la main de N.29 a été REFUSÉE par Kenny le 15/12 à 22h26 (le squelette, les contrôleurs et les tests sont conservés ; version sauvegardée). Diagnostic, méthode révisée, nouvelle référence candidate S06d (main complète en trois-quarts, comparée à P00) et stratégie de réintégration : N.30. Kenny (22h39) : main meilleure, POUCE refusé ; pouce refait seul (N.31), **en attente de sa validation artistique**. Tant qu'elle n'est pas donnée : aucune pièce de main, aucune modification massive du moteur, pieds SUSPENDUS, pas de S06c. Ensuite : découpe et réintégration de la main validée, dessins de poing, de main à plat et de prise, contacts, ordre de profondeur par pose (N.25), main éloignée, pieds avec la même méthode, validation globale et mesure sur le S25.
+**Prochaine priorité.** Main : la qualité graphique et anatomique de la main de N.29 a été REFUSÉE par Kenny le 15/12 à 22h26 (le squelette, les contrôleurs et les tests sont conservés ; version sauvegardée). Diagnostic, méthode révisée, nouvelle référence candidate S06d (main complète en trois-quarts, comparée à P00) et stratégie de réintégration : N.30. Kenny (22h39) : main meilleure, POUCE refusé ; pouce refait seul (N.31). **Kenny, 23h14 : main trois-quarts essai 2 VALIDÉE comme référence artistique maîtresse du prototype.** Découpage anatomique préparé sans rien intégrer (N.32), **en attente de sa validation du découpage** et de la taille de la main sur le personnage. Tant qu'elle n'est pas donnée : aucune pièce de main, aucune modification massive du moteur, pieds SUSPENDUS, pas de S06c. Ensuite : découpe et réintégration de la main validée, dessins de poing, de main à plat et de prise, contacts, ordre de profondeur par pose (N.25), main éloignée, pieds avec la même méthode, validation globale et mesure sur le S25.
 
 ---
 > **HISTORIQUE.** Les sections G à M ci-dessous, et N.1 à N.18, datent d'états antérieurs du moteur. Leurs chiffres (nombre de tests, retournés, IoU, coûts) sont ceux de leur date. N.19 à N.26 décrivent les chantiers les plus récents.
@@ -948,3 +948,38 @@ Avis de Kenny à 22h39 : S06d « meilleur globalement », dos de la main conserv
 - Essai 2 (registre ChatGPT, entrée 18 ; retouche de l'image précédente dans la même conversation ; un seul essai) : métacarpien du pouce partant du poignet, éminence thénar continue jusqu'au poignet, première commissure en arc net entre l'index et le pouce, pouce écarté d'environ 35° de l'index.
 - Contrôle que le reste n'a pas bougé (`comparaison_N31.py`) : silhouette hors zone du pouce IoU 0,992 sans aucun décalage ; écart moyen de couleur 2,7 sur 255 hors pouce (8,5 dans la zone du pouce) ; 1,65 % des pixels hors pouce modifiés de plus de 30 sur 255 (contours et éclats). Peau médiane 28, 25, 64 (P00 : 27, 25, 60). Les quatre doigts, les jointures et le dos de la main sont donc conservés à l'image près d'une régénération.
 - Réserves : le relief du MCP du pouce reste discret ; le pouce est plutôt court ; le liseré paraît un peu plus épais que sur l'essai 1 (il sera de toute façon retiré et retracé par le moteur) ; capture à 73 % du natif. Planches `captures/N31_pouce_avant_apres.png` et `N31_pouce_gros_plan.png`.
+
+### N.32 Main trois-quarts S06d VALIDÉE comme référence artistique maîtresse (Kenny, 15/12 23h14) : découpage anatomique PRÉPARÉ — rien d'intégré, en attente de la validation du découpage
+Décision de Kenny : l'essai 2 (pouce corrigé) est la référence artistique maîtresse de la main du prototype ; pas d'essai 3 ; pas de doigts isolés ; découpage à présenter AVANT toute intégration. Les pieds restent suspendus. Aucun fichier du moteur (`src/`) n'a été modifié.
+
+**1. Référence en pleine résolution.** Image récupérée à sa résolution d'origine, 1254 × 1254 (deux captures au pixel près, recouvrement de 568 lignes identique à 0 sur 255). Fichier maître, non modifié : `assets/garcon_profil/S06d_main_maitresse.png` et `sources/…/rig_S06d_main_trois_quarts/S06d_MAITRESSE_essai2_natif_1254.png` (empreinte SHA-256 à côté). Planche `captures/N32_S06d_reference_maitresse_1254.png`.
+
+**2. Découpage** (`tools/prep_hand34.py`, repères dans `assets/garcon_profil/main34_reference.json`, résultat `main34_decoupage.json` ; pièces dans `sources/…/rig_S06d_main_trois_quarts/decoupage_N32/`). Le dessin n'est NI redimensionné NI déformé : les pièces sont des découpes de l'image maîtresse en pixels natifs.
+- SIX pièces : paume (dos de la main, jointures, poignet, amorce d'avant-bras), pouce (deux phalanges + éminence thénar portée par le métacarpien mobile), index, majeur, annulaire, auriculaire. Les 14 phalanges et le métacarpien du pouce ne sont pas des morceaux séparés : ce sont 15 ZONES de poids à l'intérieur des pièces (planche 2, vignette 4), comme pour le genou ou le coude, ce qui évite toute coupure visible dans un doigt.
+- Surfaces de chevauchement : chaque doigt est prolongé de 190 px natifs (23 px du rig) sous la paume, jusqu'au-dessus de sa jointure, et de 26 px sur les côtés ; le pouce est prolongé de 70 px sous la paume le long du premier métacarpien. La paume passe AU-DESSUS, avec un bord fondu de 34 px le long de la ligne des commissures et de 50 px le long du pouce. Aucun contour ni liseré n'existe sur ces bords : ils traversent la peau.
+- Masques d'occlusion (un par pièce, `occlusion_*.png`) : partie de la pièce cachée par une autre au repos (pouce 29 794 px, index 20 891, majeur 25 707, annulaire 24 633, auriculaire 19 275).
+- Liseré : le liseré magenta du dessin et le fond sont retirés (couleur du bord reprise à l'intérieur, pas de frange). Le moteur retracera un liseré extérieur fin sur la silhouette ASSEMBLÉE (essai à 0,45 px du rig sur la planche), donc jamais entre deux pièces.
+- Ordre des couches au repos, du dessous vers le dessus : pouce, auriculaire, annulaire, majeur, index, paume. L'ordre par pose (pouce devant la paume en opposition, doigts devant en fermeture) relève de N.25.
+
+**3. Pivots et longueurs** (posés à l'œil sur les jointures et les plis DESSINÉS, ± 8 px natifs, soit ± 1 px du rig ; le poignet et la base du pouce ne sont pas dessinés : ESTIMÉS). Échelle si la main garde sa longueur de 126 px du rig : 8,41 px natifs par px du rig.
+| Segment | Dessin (px du rig à 8,41) | Squelette actuel (estimations d'après P00) |
+|---|---|---|
+| Poignet → jointure du majeur | 56,1 | 54 |
+| Majeur : proximale / moyenne / distale | 30,8 / 20,6 / 18,5 (70) | 36 / 20 / 16 (72) |
+| Index | 27,7 / 16,3 / 17,3 (61) | 32 / 18 / 14 (64) |
+| Annulaire | 28,1 / 18,2 / 17,2 (63) | 32 / 18 / 14 (64) |
+| Auriculaire | 22,3 / 13,5 / 15,0 (51) | 24 / 13 / 11 (48) |
+| Pouce : métacarpien / proximale / distale | 35,3 / 17,9 / 17,4 | 34 / 24 / 20 |
+Les totaux concordent à 3 px près ; les proximales dessinées sont plus courtes et les distales plus longues que les estimations. Proposition : dans cette représentation, les pivots suivent les jointures DESSINÉES (on ne déforme pas le dessin) ; les identifiants, contrôleurs, limites et données d'animation du squelette logique ne changent pas. Les valeurs « squelette actuel » étaient des estimations, pas des mesures.
+
+**4. Zones souples** (rayon = 0,55 × la largeur du doigt à l'articulation ; à la racine la largeur n'est pas mesurable, elle est estimée) : jointures des doigts 59 à 71 px natifs (7 à 8,5 px du rig), IPP 49 à 59, IPD 40 à 52, pouce 75 / 58 / 46. À régler à l'intégration avec les tests de retournement.
+
+**5. Reconstruction au repos.** Les six pièces recomposées redonnent la main maîtresse : écart de couleur moyen 0,0004 sur 255, maximum 2,4 ; 9 pixels sur 455 016 au-delà de 2 sur 255 ; écart d'opacité au-delà de 10 % sur 133 pixels, tous sur le contour extérieur aux frontières de pièces (à corriger avant intégration). Aucune fissure, aucun double contour, aucun liseré interne (planche 2, vignettes 5 et 6).
+
+**6. Écarts graphiques et points ouverts (rien n'est masqué).**
+1. RACCORD AVEC L'AVANT-BRAS, le point principal. L'avant-bras de P00 fait 63 à 65 px de large au poignet ; la nouvelle main, à la longueur du squelette (126), fait 35 px au poignet et 70 aux jointures (P00 : 83 avec le pouce). La nouvelle main est plus fine et plus réaliste que celle de P00, dont le poignet est presque aussi large que la paume. Montage d'étude sur P00 à trois tailles : `captures/N32_main_raccord_P00.png` (8,41 : longueur 126, poignet 35 ; 7,40 : longueur 143, poignet 39 ; 6,60 : longueur 160, poignet 44). Aucune taille ne supprime la marche : il faudra un raccord DESSINÉ du poignet (bas de l'avant-bras de P00 repris pour s'affiner vers la nouvelle main), pas une pince géométrique.
+2. Netteté : la main est dessinée à 8,4 px par px du rig, le corps de P00 à 1 : la main paraît plus nette et plus détaillée que le reste du corps (visible sur le montage).
+3. Zones cachées : entre les doigts et sous la paume, il n'existe que ce qui est dessiné. Écarter un doigt ou le fléchir découvrira des bords non dessinés (faces latérales des doigts, peau des commissures) : à compléter par retouche de CETTE image, au cas par cas.
+4. Cette vue montre le dos de la main : la flexion des doigts s'y fait vers l'arrière du dessin. Le poing, la main à plat, la paume et la prise demandent leurs propres dessins, cohérents avec cette référence (N.30, étapes B et C). La vue trois-quarts ne sera pas déformée pour les simuler.
+5. Pivots posés à l'œil ; poignet et base du pouce estimés ; aucune source anatomique chiffrée obtenue à ce jour.
+Planches : `captures/N32_main_decoupage_1.png` (référence, pièces, pivots et zones souples) et `N32_main_decoupage_2.png` (phalanges et chevauchements, reconstruction, écart).
