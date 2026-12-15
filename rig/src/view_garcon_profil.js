@@ -22,8 +22,8 @@ export const VIEW = {
       // (maillage et poids du corps). Aucun de ces champs ne peut toucher au squelette, aux contacts, aux animations ni aux correctifs anatomiques.
       // TEXTILE : déformation propre au short, dans son calque (src/textile.js). Paramètres indépendants du corps.
       textile: [
-        { type: "suivi", elasticite: 0.4 },                                                    // le tissu n'épouse que 40 % du relief musculaire des correctifs
-        { type: "ceinture", os: "pelvis", de: 578, a: 612, rigidite: 0.8 },                    // ceinture tenue par le bassin
+        { type: "suivi", elasticite: 1 },                                                      // short moulant : il épouse tout le relief (en dessous de 1, la cuisse dépasse du tissu tant que la tenue partage la topologie du corps)
+        { type: "ceinture", os: "pelvis", sauf: ["femur*"], sauf_gain: 12, de: 578, a: 612, rigidite: 0.45 },                    // ceinture tenue par le bassin
         { type: "ourlet", os: "femur*", pilote: ["femur*", "pelvis"], de: 700, a: 850, rigidite: 0.9, remontee: 0.2, remontee_des: 20, remontee_max: 22 },   // ourlet rigide ; le tissu remonte de 0,2 px par degré de flexion au-delà de 20°, plafonné à 22 px
         { type: "ampleur", os: "femur*", de: 720, a: 850, px: 3 },                             // 3 px d'aisance autour de la cuisse (négatif = compressif)
       ],

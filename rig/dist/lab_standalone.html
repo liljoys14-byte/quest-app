@@ -918,6 +918,7 @@ __m["character"]=(()=>{
 const { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQuality, SOFT_K, SOFT, rinOf } = __m["skin"];
 const { VERT } = __m["rig"];
 const { buildCorrectives } = __m["correctives"];
+const { buildTextile, applyTextile } = __m["textile"];
 
 function alphaOf(img) {
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
@@ -978,12 +979,14 @@ function buildCharacter(view, rig, imgs, step = 6) {
   ];
   // ÉQUIPEMENTS : calques posés sur le corps, MÊME maillage et MÊMES poids que la région qu'ils couvrent (poids hérités),
   // texture propre. Ils ne sont pas dans `layers` (anatomie, diagnostics, tests) mais dans `drawLayers` (ordre de rendu).
-  const equipLayers = [], drawLayers = layers.slice();
+  const equipLayers = [], equipMeshes = [], drawLayers = layers.slice();
   for (const e of view.equipment || []) for (const at of e.attaches) {
     const mesh = at.eloigne ? M[e.maillage + "F"] : M[e.maillage + "N"], [zx0, zy0, zx1, zy1] = e.zone, a = [];
+    // la tenue a SES positions de sommets (em.out) : même topologie et mêmes uv que le corps, déformation textile propre (src/textile.js)
+    let em = equipMeshes.find((x) => x.equip === e && x.base === mesh); if (!em) { em = { equip: e, base: mesh, tex: mesh.tex, side: mesh.side, nv: mesh.nv, uv: mesh.uv, rest: mesh.rest, out: new Float32Array(mesh.out.length), pre: new Float32Array(mesh.out.length), set: new Set() }; equipMeshes.push(em); }
     for (const c of mesh.cells) { if (!at.labels.includes(c.lab)) continue; const [p, q, r, s] = c.ids;
-      if (![p, q, r, s].some((v) => mesh.rest[2 * v] >= zx0 && mesh.rest[2 * v] <= zx1 && mesh.rest[2 * v + 1] >= zy0 && mesh.rest[2 * v + 1] <= zy1)) continue; a.push(p, q, r, p, r, s); }
-    const L = { name: `équipement ${e.id} (${at.apres})`, equip: e.id, slot: e.slot, mesh, idx: new Uint32Array(a), tint: at.eloigne ? ft : 1, provisional: !!at.eloigne, tex: e.tex, hidden: !e.parDefaut };
+      if (![p, q, r, s].some((v) => mesh.rest[2 * v] >= zx0 && mesh.rest[2 * v] <= zx1 && mesh.rest[2 * v + 1] >= zy0 && mesh.rest[2 * v + 1] <= zy1)) continue; a.push(p, q, r, p, r, s); em.set.add(p).add(q).add(r).add(s); }
+    const L = { name: `équipement ${e.id} (${at.apres})`, equip: e.id, slot: e.slot, mesh: em, idx: new Uint32Array(a), tint: at.eloigne ? ft : 1, provisional: !!at.eloigne, tex: e.tex, hidden: !e.parDefaut };
     equipLayers.push(L); drawLayers.splice(drawLayers.findIndex((l) => l.name === at.apres) + 1, 0, L);
   }
   const stats = { vertices: Object.values(M).reduce((a, m) => a + m.nv, 0), triangles: layers.reduce((a, l) => a + l.idx.length / 3, 0) };
@@ -998,7 +1001,7 @@ function buildCharacter(view, rig, imgs, step = 6) {
   // nombre de candidats dont |s| ≤ R (recherche dichotomique)
   const upto = (d, R) => { let lo = 0, hi = d.candS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (d.candS[mid] <= R) lo = mid + 1; else hi = mid; } return lo; };
   const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-  const ch = { meshes: M, layers, drawLayers, equipLayers, equipment: view.equipment || [], stats, softInner: true, refills: 0,
+  const ch = { meshes: M, layers, drawLayers, equipLayers, equipMeshes, textile: true, equipment: view.equipment || [], stats, softInner: true, refills: 0,
     /* met à jour la rotation relative de chaque coupe ; ne recalcule les poids d'un maillage que si un pli
      * intérieur est actif (ou vient de se désactiver) et que l'angle a changé de plus de 0,25° */
     updateWeights() {
@@ -1015,11 +1018,13 @@ function buildCharacter(view, rig, imgs, step = 6) {
             set = buf.subarray(0, n); }
           m.W.fill(m.rest, set); ch.refills++; ch.refilledVerts = (ch.refilledVerts || 0) + set.length; } }
     },
-    skinAll() { ch.updateWeights(); for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); ch.corr.apply(); },
+    skinAll() { ch.updateWeights(); for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); for (const em of equipMeshes) em.pre.set(em.base.out);   // peau avant correctifs anatomiques (pour l'élasticité du tissu)
+      ch.corr.apply(); for (const em of equipMeshes) { if (ch.textile) applyTextile(rig, em); else em.out.set(em.base.out); } },
     setCorrectives(on) { ch.corr.on = !!on; },
     // tenue : affiche ou retire un équipement par identifiant ; un seul équipement par emplacement (slot)
     setEquipment(id, on = true) { for (const l of equipLayers) { if (l.equip === id) l.hidden = !on; else if (on && l.slot === (equipLayers.find((x) => x.equip === id) || {}).slot) l.hidden = true; } },
     quality() { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
+  for (const em of equipMeshes) { em.verts = Uint32Array.from(em.set); delete em.set; buildTextile(rig, em); }
   ch.corr = buildCorrectives(rig, ch, imgs.correctives || {});
   return ch;
 }
@@ -1117,7 +1122,7 @@ class Renderer {
   removeCharacter(c) { this.freeChar(c); this.chars = this.chars.filter((x) => x !== c); }
   upload(c) {
     const gl = this.gl; c.mb = new Map(); c.ib = new Map();
-    for (const m of Object.values(c.ch.meshes)) {
+    for (const m of [...Object.values(c.ch.meshes), ...(c.ch.equipMeshes || [])]) {
       const pos = gl.createBuffer(), uv = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, uv); gl.bufferData(gl.ARRAY_BUFFER, m.uv, gl.STATIC_DRAW);
       const sp = (m.sprites || []).map((q) => { const u = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, u); gl.bufferData(gl.ARRAY_BUFFER, q.uv, gl.STATIC_DRAW); const k = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, k); gl.bufferData(gl.ARRAY_BUFFER, q.mask, gl.STATIC_DRAW); return { uv: u, mask: k, q }; });
       gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, m.out.byteLength, gl.DYNAMIC_DRAW); c.mb.set(m, { pos, uv, sp });
@@ -1161,7 +1166,7 @@ class Renderer {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const P = this.pMesh; gl.useProgram(P.p); gl.uniform4f(P.u.uView, view[0], view[1], view[2], view[3]);
     const aP = gl.getAttribLocation(P.p, "aPos"), aU = gl.getAttribLocation(P.p, "aUv"), aU2 = gl.getAttribLocation(P.p, "aUv2"), aM = gl.getAttribLocation(P.p, "aMix"), aU3 = gl.getAttribLocation(P.p, "aUv3"), aM3 = gl.getAttribLocation(P.p, "aMix3");
-    for (const c of this.chars) for (const m of Object.values(c.ch.meshes)) { const b = c.mb.get(m); gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); }
+    for (const c of this.chars) for (const m of [...Object.values(c.ch.meshes), ...(c.ch.equipMeshes || [])]) { const b = c.mb.get(m); gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); }
     // instances = copies décalées (même pose) ; chars = personnages indépendants (rig et pose propres)
     for (const c of this.chars) for (const [ox, oy] of instances) { gl.uniform4f(P.u.uView, view[0] - ox - c.off[0], view[1] - oy - c.off[1], view[2], view[3]);
     for (const l of (c.ch.drawLayers || c.ch.layers)) {
@@ -1333,6 +1338,14 @@ const VIEW = {
       meta: { personnage: "ame_garcon", vue: "profil_gauche", morphologie: "P00", type: "moulant-court", version: 1 },
       // Champs PRÉVUS par vêtement (Kenny, 15/12 13h45), lus par le moteur quand ils seront fournis ; null = solution intermédiaire actuelle
       // (maillage et poids du corps). Aucun de ces champs ne peut toucher au squelette, aux contacts, aux animations ni aux correctifs anatomiques.
+      // TEXTILE : déformation propre au short, dans son calque (src/textile.js). Paramètres indépendants du corps.
+      textile: [
+        { type: "suivi", elasticite: 1 },                                                      // short moulant : il épouse tout le relief (en dessous de 1, la cuisse dépasse du tissu tant que la tenue partage la topologie du corps)
+        { type: "ceinture", os: "pelvis", sauf: ["femur*"], sauf_gain: 12, de: 578, a: 612, rigidite: 0.45 },                    // ceinture tenue par le bassin
+        { type: "ourlet", os: "femur*", pilote: ["femur*", "pelvis"], de: 700, a: 850, rigidite: 0.9, remontee: 0.2, remontee_des: 20, remontee_max: 22 },   // ourlet rigide ; le tissu remonte de 0,2 px par degré de flexion au-delà de 20°, plafonné à 22 px
+        { type: "ampleur", os: "femur*", de: 720, a: 850, px: 3 },                             // 3 px d'aisance autour de la cuisse (négatif = compressif)
+      ],
+      chevauchements: { dessus: ["cuisse proche"], dessous: [] },   // l'ordre de dessin vient des attaches ; champ lu plus tard pour les tenues superposées
       maillagePropre: null,        // { grille, zone } : maillage dédié (pantalon, armure, vêtement ample)
       poids: "herites",            // "herites" (du corps, par région) ou table de poids propre
       correctifs: [],              // correctifs dépendants de la pose, même schéma que src/correctives.js, limités aux calques de l'équipement
@@ -1402,7 +1415,7 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
     while (extra.length > n - 1) R.removeCharacter(extra.pop().h);
     while (extra.length < n - 1) { const r2 = new Rig(VIEW), c2 = buildCharacter(VIEW, r2, alphas); extra.push({ rig: r2, ch: c2, h: R.addCharacter(c2, [(extra.length + 1) * 520, 0]), phase: (extra.length + 1) * 0.37 }); }
   }
-  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount, SOFT, setCorrectives: (on) => { ch.setCorrectives(on); for (const e of extra) e.ch.setCorrectives(on); }, setEquip: (id, on) => { ch.setEquipment(id, on); for (const e of extra) e.ch.setEquipment(id, on); }, setStars: (on) => { ch.corr.separateStars = !!on; for (const e of extra) e.ch.corr.separateStars = !!on; } };
+  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount, SOFT, setCorrectives: (on) => { ch.setCorrectives(on); for (const e of extra) e.ch.setCorrectives(on); }, setTextile: (on) => { ch.textile = !!on; for (const e of extra) e.ch.textile = !!on; }, setEquip: (id, on) => { ch.setEquipment(id, on); for (const e of extra) e.ch.setEquipment(id, on); }, setStars: (on) => { ch.corr.separateStars = !!on; for (const e of extra) e.ch.corr.separateStars = !!on; } };
   // ---------- interface ----------
   const clipSel = $("#clip"), testSel = $("#test");
   for (const [k, c] of Object.entries(CLIPS)) clipSel.add(new Option(c.name, k));

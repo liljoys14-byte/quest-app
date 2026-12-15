@@ -445,6 +445,29 @@ Limite : l'audit porte sur le short, seule tenue existante. Les cheveux et le vi
 **Contrôle visuel** : `captures/N14_hanche_profonde_avec_sans_short.png` (100, 115, 130, 140°, squat profond, montée de genou avec lombaires ; 4 lignes).
 **Reste pour la hanche (non terminée).** Extension (aucun dessin), adducteurs (vues où ils se voient), mouvements combinés à valider, transition 100-115° encore un peu confuse (les deux dessins se mélangent), rythme lombo-pelvien dans les animations, short qui se plie encore comme la peau (étape suivante).
 
+### N.15 Short indépendant : textile dans son propre calque (Kenny, 15/12 14h22, point 4) — implémenté, testé, NON validé
+**Architecture.** Chaque tenue a maintenant SES positions de sommets (`ch.equipMeshes[].out`, une par maillage du corps couvert : proche et éloigné). Elle part de la peau déformée, puis applique ses déformateurs, déclarés dans `VIEW.equipment[].textile` (liste ordonnée, types génériques dans `src/textile.js`, aucun code propre à un vêtement). Le rendu envoie ces positions dans des tampons séparés. Rien n'est écrit dans les maillages du corps ni dans le squelette.
+| Demande de Kenny | Paramètre | État | Valeur du short actuel |
+|---|---|---|---|
+| Élasticité | `suivi.elasticite` (part du relief des correctifs anatomiques épousée par le tissu) | implémenté | 1 (moulant) |
+| Ceinture | `ceinture` : bande tenue rigidement par un os, `rigidite`, `sauf` (os exclus : pli de l'aine) | implémenté | bassin, rigidité 0,45 |
+| Ourlets | `ourlet` : bande rigide sur le membre + `remontee` (px par degré de flexion, seuil, plafond) | implémenté | 0,2 px/° au-delà de 20°, plafond 22 px |
+| Compression | `ampleur.px` (positif = ample, négatif = compressif) | implémenté | +3 px |
+| Chevauchements | ordre de dessin par `attaches` ; champ `chevauchements` déclaré | ordre implémenté, champ seulement spécifié | cuisse par-dessus le bassin |
+| Plis | dessins de plis par pose, domaine « vetement », même schéma que les correctifs anatomiques | SPÉCIFIÉ seulement (demande un dessin du short fléchi) | aucun |
+Pantalon, short ample, armure : même mécanisme (une entrée dans `VIEW.equipment`, sa texture, ses déformateurs), sans toucher aux animations. Ce qui manque pour un vêtement ample ou long : un maillage propre (`maillagePropre`, spécifié), sinon le tissu ne peut pas s'écarter beaucoup du corps.
+**Deux défauts trouvés au contrôle visuel, traités.**
+- Élasticité à 0,4 : de fines fentes laissaient voir la cuisse à travers le short. Cause : tant que la tenue partage la topologie du corps, la cuisse (dessinée après le tissu du bassin) dépasse dès que le tissu ne suit plus exactement la peau. Valeur ramenée à 1 pour ce short ; le paramètre reste disponible pour une tenue à maillage propre.
+- Ceinture rigide : un petit fragment dépassait devant, au pli de l'aine, à 90°. Les sommets entraînés par la cuisse sont exclus de la bande (`sauf`), rigidité ramenée de 0,8 à 0,45.
+**Mesures.** 34/34 unitaires, dont 3 nouveaux : textile actif ou coupé sur 64 poses (5 animations, extension, 45, 90, 130° avec lombaires) : écart du squelette et des 4 maillages du corps 0 ; textile coupé, la tenue suit exactement la peau ; loi de l'ourlet vérifiée (0 px à 20°, 14 px à 90°, 22 px à 140°) ; au repos le tissu s'écarte de 3,0 px au plus. `correctives_check`, `flip_sweep` : inchangés. Coût : non mesurable ici (calcul complet de la peau 1,2 à 1,8 ms médian sur PC avec ou sans textile, bruit de ±0,3 ms) ; à mesurer sur le Samsung S25.
+**Contrôle visuel** : `captures/N15_short_textile_1.png` (repos, 45, 90, 130°, extension) et `N15_short_textile_2.png` (lombaires 40°, squat profond, fente, coup de pied), avant / après (`tests/textile_board.cjs` ; bascule `__lab.setTextile`).
+**Limites honnêtes.**
+- L'effet reste discret : l'ourlet remonte sur la cuisse en flexion et la ceinture reste plus droite quand le tronc se penche, mais le short garde la forme de la peau ailleurs. Il n'y a encore AUCUN pli dessiné : à 90° et au-delà, le tissu est lisse et « en tube ».
+- Lombaires à 40° : un léger décrochement de la ceinture dans le dos (la bande reste avec le bassin pendant que le dos avance).
+- Extension : pas de remontée ni de tension dessinée à l'arrière.
+- Jambe éloignée : même textile, mais sur le membre provisoire.
+- Non fait : plis dessinés, maillage propre, chaînes secondaires, second short (prévu après validation de celui-ci).
+
 ### N.5 Limites honnêtes
 - Épaule 120-170° : traitée par S03b (N.6) ; vers 135° on est à mi-chemin entre deux dessins (zone la moins nette).
 - Transition 45→75° : fondu entre deux dessins différents → légers doubles traits de muscles pendant ~30° (correction propre : une ressource intermédiaire, ou une transition plus courte).

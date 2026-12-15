@@ -24,6 +24,8 @@ export function buildTextile(rig, em) {
         if (d.type === "ceinture") w = 1 - sstep((y - d.de) / (d.a - d.de)); else w = sstep((y - d.de) / (d.a - d.de));
         // ourlet et ampleur : seulement les sommets portés par l'os du membre (ou ses enfants), pas le tissu du bassin
         if (d.type !== "ceinture") { let k = 0; for (let j = 0; j < mi; j++) if (W.bi[v * mi + j] === o.B) k += W.bw[v * mi + j]; w *= k; }
+        // ceinture : pas les sommets entraînés par un membre (pli de l'aine), sinon la bande rigide déchire le pli
+        else if (d.sauf) { let k = 0; const ex = d.sauf.map(on); for (let j = 0; j < mi; j++) if (ex.includes(W.bi[v * mi + j])) k += W.bw[v * mi + j]; w *= (1 - Math.min(1, (d.sauf_gain ?? 3) * k)); }
         if (w > 1e-3) { vs.push(v); ws.push(w); } }
       o.vs = Uint32Array.from(vs); o.ws = Float32Array.from(ws); }
     ops.push(o); }
