@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 22h35, après N.30)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 22h50, après N.31)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -60,7 +60,7 @@ Après N.29 (15/12, 22h15) : `unit.mjs` 46 sur 46 ; `hand_check.mjs` 17 sur 17 (
 
 **Feuille de route de la personnalisation (gardée, non développée maintenant).** Relief anatomique séparé de la couleur de peau ; champ d'étoiles entièrement séparé ; cheveux et visage sur des calques indépendants ; chaussures interchangeables ; chaînes secondaires ; compatibilité morphologique.
 
-**Prochaine priorité.** Main : la qualité graphique et anatomique de la main de N.29 a été REFUSÉE par Kenny le 15/12 à 22h26 (le squelette, les contrôleurs et les tests sont conservés ; version sauvegardée). Diagnostic, méthode révisée, nouvelle référence candidate S06d (main complète en trois-quarts, comparée à P00) et stratégie de réintégration : N.30, **en attente de la validation artistique de Kenny**. Tant qu'elle n'est pas donnée : aucune pièce de main, aucune modification massive du moteur, pieds SUSPENDUS, pas de S06c. Ensuite : découpe et réintégration de la main validée, dessins de poing, de main à plat et de prise, contacts, ordre de profondeur par pose (N.25), main éloignée, pieds avec la même méthode, validation globale et mesure sur le S25.
+**Prochaine priorité.** Main : la qualité graphique et anatomique de la main de N.29 a été REFUSÉE par Kenny le 15/12 à 22h26 (le squelette, les contrôleurs et les tests sont conservés ; version sauvegardée). Diagnostic, méthode révisée, nouvelle référence candidate S06d (main complète en trois-quarts, comparée à P00) et stratégie de réintégration : N.30. Kenny (22h39) : main meilleure, POUCE refusé ; pouce refait seul (N.31), **en attente de sa validation artistique**. Tant qu'elle n'est pas donnée : aucune pièce de main, aucune modification massive du moteur, pieds SUSPENDUS, pas de S06c. Ensuite : découpe et réintégration de la main validée, dessins de poing, de main à plat et de prise, contacts, ordre de profondeur par pose (N.25), main éloignée, pieds avec la même méthode, validation globale et mesure sur le S25.
 
 ---
 > **HISTORIQUE.** Les sections G à M ci-dessous, et N.1 à N.18, datent d'états antérieurs du moteur. Leurs chiffres (nombre de tests, retournés, IoU, coûts) sont ceux de leur date. N.19 à N.26 décrivent les chantiers les plus récents.
@@ -942,3 +942,9 @@ Réserves : mesures de proportions faites à l'œil sur des repères ; capture �
 - Étape C : dessins complémentaires demandés un par un, chacun validé avant le suivant : poing, main à plat (pompe, côté réellement vu), prise sur barre ; puis paume et tranche si un exercice les montre.
 - Étape D : contacts (doigts contre paume, pouce contre index), ordre de profondeur par pose (N.25), transitions entre représentations (doigts fantômes, doubles contours, sauts), raccord du poignet sans pince.
 - Étape E : main éloignée, puis reprise des pieds avec la même méthode (pied complet validé avant découpage).
+
+### N.31 Main trois-quarts S06d : pouce refait (demande de Kenny, 15/12 22h39) — dessiné, rien d'intégré, en attente de validation artistique
+Avis de Kenny à 22h39 : S06d « meilleur globalement », dos de la main conservé, mais POUCE REFUSÉ (collé sur le côté, base mal construite, angle faux, jonction avec la paume et l'index non crédible). Demande : corriger uniquement le pouce.
+- Essai 2 (registre ChatGPT, entrée 18 ; retouche de l'image précédente dans la même conversation ; un seul essai) : métacarpien du pouce partant du poignet, éminence thénar continue jusqu'au poignet, première commissure en arc net entre l'index et le pouce, pouce écarté d'environ 35° de l'index.
+- Contrôle que le reste n'a pas bougé (`comparaison_N31.py`) : silhouette hors zone du pouce IoU 0,992 sans aucun décalage ; écart moyen de couleur 2,7 sur 255 hors pouce (8,5 dans la zone du pouce) ; 1,65 % des pixels hors pouce modifiés de plus de 30 sur 255 (contours et éclats). Peau médiane 28, 25, 64 (P00 : 27, 25, 60). Les quatre doigts, les jointures et le dos de la main sont donc conservés à l'image près d'une régénération.
+- Réserves : le relief du MCP du pouce reste discret ; le pouce est plutôt court ; le liseré paraît un peu plus épais que sur l'essai 1 (il sera de toute façon retiré et retracé par le moteur) ; capture à 73 % du natif. Planches `captures/N31_pouce_avant_apres.png` et `N31_pouce_gros_plan.png`.
