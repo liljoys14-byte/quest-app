@@ -556,6 +556,20 @@ Suite prévue quand le chantier rouvrira : plis par pose (plusieurs dessins ou p
 - Extension combinée avec la bascule du bassin et les lombaires : rendue sur la planche, pas de correctif propre. Rythme lombo-pelvien des animations non revu.
 - Non mesuré sur le Samsung S25.
 
+### N.20 Colonne lombaire et thoracique : DIAGNOSTIC seul (Kenny, 15/12 17h14) — mesuré, rien de corrigé
+**Mesures (corps sans tenue, correctifs actifs).**
+- Flexion lombaire : 0 triangle retourné jusqu'à 30°, puis 33 à 40°, 118 à 50°, 192 à 60° (tous dans le pli du ventre). Écrasement du ventre : 0,39 à 20°, 0,09 à 30°, 0,004 à 40°.
+- Flexion thoracique : 0 retourné jusqu'à 40°, 10 à 50°, 38 à 60°.
+- Extension lombaire et thoracique jusqu'à −30° : 0 retourné ; étirement du ventre 1,94 (lombaires −30°) et 1,72 (thoraciques −30°).
+- Combinés : lombaires 45 + thoraciques 40 : 83 retournés ; lombaires 40 + thoraciques 30 + hanche 90 : 152 (93 à la colonne, 59 à la hanche).
+- Planche `captures/N20_colonne_diagnostic.png` : lombaires 20 et 40, thoraciques 40, enroulement complet, extension 25, extension lombaires 30 + thoraciques 20.
+
+**Ce que l'on voit.** Les courbes du dos sont régulières. Défauts : une encoche au pli du ventre à partir de 40° de flexion lombaire ; abdominaux écrasés sans pli dessiné dans l'enroulement complet ; angle vif dans le creux des reins à l'extension maximale combinée ; ventre étiré sans relief en extension.
+
+**Cause (moteur, pas dessin).** Les pivots des vertèbres sont près du dos, le ventre est à 100 à 160 px devant : 40° de flexion demandent au ventre de raccourcir d'environ 100 px sur 130 px de hauteur, il se replie donc sur lui-même. Deux essais rapides sans effet, annulés : élargir la demi-largeur prise en compte autour des coupes (aucun changement) ; rendre les coupes de la colonne dynamiques comme celles des membres (33 → 30 retournés à 40°, 192 → 170 à 60°, pas assez pour le justifier). Constat au passage : les coupes de la colonne ne sont pas dans la liste des coupes dynamiques (pli intérieur assoupli), contrairement à celles des membres ; ce n'est pas la cause principale.
+
+**Méthode proposée (non commencée).** (1) Correctif générique de compression le long d'une chaîne : le ventre cède vers l'avant au lieu de se replier, même principe que la compression cuisse / ventre de la hanche, sans logique propre à la colonne ; critère : 0 retourné jusqu'à 50° de flexion lombaire, course et squat inchangés. (2) Ensuite seulement, un dessin du tronc enroulé (plis des abdominaux) et un dessin du tronc en extension, en correctifs locaux. (3) Rythme lombo-pelvien des animations.
+
 ### N.5 Limites honnêtes
 - Épaule 120-170° : traitée par S03b (N.6) ; vers 135° on est à mi-chemin entre deux dessins (zone la moins nette).
 - Transition 45→75° : fondu entre deux dessins différents → légers doubles traits de muscles pendant ~30° (correction propre : une ressource intermédiaire, ou une transition plus courte).
