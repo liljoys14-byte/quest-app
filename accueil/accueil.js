@@ -1,4 +1,4 @@
-/* Quest — NOUVEL ACCUEIL (BÊTA, 15/12/2026)
+/* Quest — NOUVEL ACCUEIL (intégré en bêta le 15/12/2026, OFFICIEL par défaut depuis le soir même, décision de Kenny)
  * Intégration du prototype validé par Kenny (prototypes/accueil/, MASTER_PROJECT.md §10.26) dans l'app.
  * Rien n'est redessiné : mêmes ressources (accueil/assets/), mêmes positions, mêmes animations.
  *
@@ -249,10 +249,10 @@ function bilanJour() {
 let RES = []; try { RES = JSON.parse(localStorage.getItem(RES_K) || '[]'); } catch (e) {}
 function reglages() {
   api.modal(`<div class="a2reg"><h3>Réglages</h3>
-   <p class="small">Nouvel accueil en <b>bêta</b> sur cet appareil. L'ancien accueil reste disponible à tout moment ; tes données ne changent pas.</p>
-   <button class="btn ghost w" id="a2anc" style="margin-top:8px">Revenir à l'ancien accueil</button>
+   <p class="small">L'ancien accueil reste disponible en secours ; tes données ne changent pas.</p>
+   <button class="btn ghost w" id="a2anc" style="margin-top:8px">Utiliser l'ancien accueil (secours)</button>
    <button class="btn ghost w" id="a2cpt" style="margin-top:8px">Compte, sauvegarde et confidentialité</button>
-   <h3 style="margin-top:18px">Outils de la bêta</h3>
+   <h3 style="margin-top:18px">Outils de test</h3>
    <p class="small">Cadence des animations (${S.reduced ? 'animations réduites par le téléphone' : 'animations complètes'}) :</p>
    <div class="row2"><button class="btn ghost ${S.cap === 60 ? 'sel' : ''}" data-cap="60">60 i/s</button><button class="btn ghost ${S.cap === 30 ? 'sel' : ''}" data-cap="30">30 i/s</button></div>
    <p class="small" style="margin-top:10px">Mesure de fluidité (chargeur débranché, ne touche pas l'écran : le panneau s'ouvre et se ferme tout seul toutes les 4 s) :</p>
@@ -286,7 +286,7 @@ async function endTest() {
   const b1 = await bat(), v = X.iv.slice().sort((a, b) => a - b), n = v.length, q = p => v[Math.min(n - 1, Math.floor(p * n))] || 0, rf = X.raf.slice().sort((a, b) => a - b), hz = rf.length ? 1000 / rf[rf.length >> 1] : 0;
   const cible = 1000 / S.cap, tard = v.filter(x => x > cible * 1.5).length, long = v.filter(x => x > 50).length, sum = v.reduce((a, b) => a + b, 0) || 1;
   const d = new Date(), h = String(d.getHours()).padStart(2, '0') + 'h' + String(d.getMinutes()).padStart(2, '0');
-  const r = [`[${h}] APP (accueil bêta) · écran ${W}×${Math.round(H)} pt, fenêtre ${innerWidth}×${innerHeight}, densité ${devicePixelRatio} · corps ${api.corps()}`,
+  const r = [`[${h}] APP (accueil officiel) · écran ${W}×${Math.round(H)} pt, fenêtre ${innerWidth}×${innerHeight}, densité ${devicePixelRatio} · corps ${api.corps()}`,
     `réglages : cadence ${S.cap} · animations ${S.reduced ? 'réduites' : 'complètes'} · scénario auto oui · durée ${Math.round(X.dur / 1000)} s`,
     `cadence mesurée : ${(n * 1000 / sum).toFixed(1)} i/s (écran ≈ ${hz.toFixed(0)} Hz) · intervalle médian ${q(.5).toFixed(1)} ms, 95 % ${q(.95).toFixed(1)} ms, 99 % ${q(.99).toFixed(1)} ms, pire ${(v[n - 1] || 0).toFixed(0)} ms`,
     `images en retard (> 1,5 × la cible) : ${tard} sur ${n} (${(100 * tard / Math.max(1, n)).toFixed(2)} %) · blocages > 50 ms : ${long}`,

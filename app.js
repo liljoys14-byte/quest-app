@@ -39,7 +39,7 @@ const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-15 · accueil bêta';
+const APPV='2026-12-15 · accueil officiel';
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
@@ -432,7 +432,7 @@ function vAme(){
  <iframe id="crea" class="crea" src="createur.html" title="Créateur d'âme"></iframe>
  <div id="compteBox"></div>
  <button class="btn ghost w" id="intro" style="margin-top:10px">Revoir l'intro et refaire le bilan d'éveil</button>
- <button class="btn ghost w" id="bascAcc" style="margin-top:10px">${accueilBeta()?'Revenir à l\'ancien accueil':'Essayer le nouvel accueil (bêta)'}</button>
+ <button class="btn ghost w" id="bascAcc" style="margin-top:10px">${accueilBeta()?'Utiliser l\'ancien accueil (secours)':'Revenir au nouvel accueil'}</button>
  <div class="small" style="margin-top:14px;text-align:center;opacity:.7">Version ${APPV}</div>`;
  $('#intro').onclick=()=>onboarding();
  $('#bascAcc').onclick=()=>{basculerAccueil(!accueilBeta());vAme()};
@@ -561,10 +561,11 @@ function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S
    Le module accueil/accueil.js dessine l'accueil validé (décor du toit urbain, interface, panneau des quêtes).
    Il ne lit et n'écrit les données QUE par l'objet ci-dessous, qui reprend les calculs de l'ancien accueil sans les changer
    (niveau, XP, série, quêtes du moteur, réclamation, saisies). L'ancien accueil (vAccueil) reste intact et sert de secours.
-   Bascule : réglage local de l'appareil (localStorage 'quest_accueil' = 'beta' | 'ancien', défaut 'ancien'),
-   ou adresse ?accueil=beta / ?accueil=ancien. Aucune donnée du joueur n'est touchée par la bascule. */
+   OFFICIEL depuis le 15/12 au soir (décision de Kenny) : le nouvel accueil est celui par défaut. L'ancien reste en secours :
+   automatiquement si le nouveau plante à l'affichage, ou sur demande (localStorage 'quest_accueil' = 'ancien', réglable dans
+   Mon âme ou Réglages, ou adresse ?accueil=ancien ; ?accueil=beta remet le nouveau). Aucune donnée du joueur n'est touchée. */
 const ACC_K='quest_accueil';
-function accueilBeta(){try{return localStorage.getItem(ACC_K)==='beta'&&!!Quest.accueilBeta}catch(e){return false}}
+function accueilBeta(){let v=null;try{v=localStorage.getItem(ACC_K)}catch(e){}return v!=='ancien'&&!!Quest.accueilBeta}
 function navSkin(){const nv=document.getElementById('tabs');if(!nv)return;const on=accueilBeta();if(!navSkin.old)navSkin.old=nv.innerHTML;
  if(on&&!nv.classList.contains('beta')){nv.classList.add('beta');nv.innerHTML='<div>'+[['accueil','ic_accueil','Accueil'],['train','ic_haltere','Entraînement'],['course','ic_coureur','Course'],['quete','ic_parchemin','Quêtes'],['ame','ic_silhouette','Mon âme']]
   .map(([t,ic,l])=>`<button data-t="${t}"><span class="bic${ic==='ic_haltere'?' lg':''}" style="--m:url(${new URL('accueil/assets/ui/'+ic+'.webp',location.href).href})"></span>${l}</button>`).join('')+'</div>'}
@@ -576,10 +577,10 @@ async function sauvegardeAvantBeta(){ // point de restauration des données, fai
   snap.local={};for(const k of['quest_moteur','quest_quetes_ok']){try{snap.local[k]=localStorage.getItem(k)}catch(e){}}
   store.set(K,snap)}catch(e){console.error(e)}}
 function basculerAccueil(beta){try{localStorage.setItem(ACC_K,beta?'beta':'ancien')}catch(e){}if(beta)sauvegardeAvantBeta();navSkin();
- toast(beta?'Nouvel accueil activé (bêta)':'Ancien accueil rétabli')}
+ toast(beta?'Nouvel accueil rétabli':'Ancien accueil (secours) activé')}
 function accueilBetaStop(){document.body.classList.remove('acc2');try{Quest.accueilBeta&&Quest.accueilBeta.demonter()}catch(e){console.error(e)}}
 function rafraichirAccueil(){if(accueilBeta()&&document.body.classList.contains('acc2')){try{return Quest.accueilBeta.rafraichir()}catch(e){console.error(e)}}vAccueil()}
-function vAccueilBeta(){try{document.body.classList.add('acc2');Quest.accueilBeta.monter(app,ACC_API)}
+function vAccueilBeta(){sauvegardeAvantBeta();try{document.body.classList.add('acc2');Quest.accueilBeta.monter(app,ACC_API)}
  catch(e){console.error(e);accueilBetaStop();toast('Nouvel accueil indisponible : ancien accueil affiché');vAccueil()}}
 const ZNOM=t=>String(t).replace(/\b(pectoraux|dos|epaules|quadriceps|ischios|fessiers|abdos|biceps|triceps|mollets|trapezes|obliques|avantbras)\b/g,z=>(ZL[z]||z).toLowerCase());
 const ACC_ACT={prot:'+ Noter',repas:'+ Noter',pesee:'Se peser',bilan:'Faire le bilan'};
