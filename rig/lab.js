@@ -24,9 +24,11 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
   const rig = new Rig(VIEW), t0 = performance.now();
   const FTEX = {}; for (const e of Object.values(VIEW.eloignes || {})) { try { FTEX[e.tex] = await load((window.__TEX || {})[e.tex] || e.src); } catch (err) { console.warn("membre éloigné absent : " + e.tex, err); } }
   const EALPHA = {}; for (const [k, im] of Object.entries(FTEX)) EALPHA[k] = alphaOf(im); for (const e of VIEW.equipment || []) if (e.maillagePropre && ETEX[e.tex]) EALPHA[e.tex] = alphaOf(ETEX[e.tex]);   // tenues à maillage propre : leur silhouette
+  // main articulée (facultative : sans ses textures, la main de P00 reste)
+  const MTEX = {}; try { for (const [k, src] of Object.entries(VIEW.main?.src || {})) MTEX[k] = await load((window.__TEX || {})[k] || src); for (const [k, im] of Object.entries(MTEX)) EALPHA[k] = alphaOf(im); } catch (err) { console.warn("main articulée absente", err); for (const k of Object.keys(MTEX)) delete EALPHA[k]; }
   const ch = buildCharacter(VIEW, rig, { alpha: { body: alphaOf(body), arm: alphaOf(arm), ...EALPHA }, correctives: CORR });
   S.stats.build = performance.now() - t0;
-  const cv = $("#gl"), ov = $("#ov"), R = new Renderer(cv); R.texture("body", skin || body); R.texture("arm", arm); if (skin) for (const [k, im] of Object.entries(ETEX)) R.texture(k, im); else ch.equipLayers.forEach((l) => { l.hidden = true; }); for (const [k, im] of Object.entries(CTEX)) R.texture(k, im); for (const [k, im] of Object.entries(FTEX)) R.texture(k, im); R.setCharacter(ch);
+  const cv = $("#gl"), ov = $("#ov"), R = new Renderer(cv); R.texture("body", skin || body); R.texture("arm", arm); if (skin) for (const [k, im] of Object.entries(ETEX)) R.texture(k, im); else ch.equipLayers.forEach((l) => { l.hidden = true; }); for (const [k, im] of Object.entries(CTEX)) R.texture(k, im); for (const [k, im] of Object.entries(FTEX)) R.texture(k, im); for (const [k, im] of Object.entries(MTEX)) R.texture(k, im); R.setCharacter(ch);
   // personnages SUPPLÉMENTAIRES (test de charge) : rig, pose et peau indépendants, textures partagées
   const alphas = { alpha: { body: alphaOf(body), arm: alphaOf(arm), ...EALPHA }, correctives: CORR }, extra = [];
   function setCount(n) {
@@ -37,14 +39,18 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
   // ---------- interface ----------
   const clipSel = $("#clip"), testSel = $("#test");
   for (const [k, c] of Object.entries(CLIPS)) clipSel.add(new Option(c.name, k));
-  for (const [k, c] of Object.entries(TESTS)) testSel.add(new Option(c.name, k));
+  for (const [k, c] of Object.entries(TESTS)) testSel.add(new Option(c.name, k)); clipSel.value = S.clip; testSel.value = S.test;
   const MAN = [["pelvis", "Bassin antéversion", -30, 30], ["spine.lumbar", "Colonne lombaire (flexion)", -45, 60], ["spine.thoracic", "Colonne thoracique", -30, 50], ["spine.cervical", "Cou (flexion)", -50, 50], ["head", "Tête (C0-C1)", -25, 25],
-    ["arm_l.elev", "Épaule G : élévation totale", -60, 180], ["ulna_l.flex", "Coude G", 0, 150], ["hand_l.dev", "Poignet G (déviation)", -30, 20],
+    ["arm_l.elev", "Épaule G : élévation totale", -60, 180], ["ulna_l.flex", "Coude G", 0, 150], ["hand_l.dev", "Poignet G (déviation, vue de dos)", -30, 20],
+    ["main_l.poignet", "Poignet G (flexion +, extension −, tranche)", -90, 80], ["main_l.fermeture", "Main G : fermeture (%)", -30, 100, 0.01], ["main_l.doigts.index", "Index (%)", -30, 100, 0.01, 1], ["main_l.doigts.middle", "Majeur (%)", -30, 100, 0.01, 1],
+    ["main_l.doigts.ring", "Annulaire (%)", -30, 100, 0.01, 1], ["main_l.doigts.little", "Auriculaire (%)", -30, 100, 0.01, 1], ["main_l.pouce.flex", "Pouce : flexion (%)", 0, 100, 0.01], ["main_l.pouce.abduction", "Pouce : abduction (écart au repos)", -20, 50, 1, 0, 20],
     ["femur_l.flex", "Hanche G", -30, 130], ["tibia_l.flex", "Genou G", 0, 155], ["talus_l.flex", "Cheville G", -50, 30], ["toes_l.ext", "Orteils G (MTP)", -45, 70],
     ["arm_l.elevShoulder", "Haussement d'épaule G", -10, 40], ["arm_l.protract", "Protraction d'épaule G", -20, 30]];
   const man = $("#man");
-  for (const [k, n, a, b] of MAN) { S.man[k] = 0; const row = document.createElement("label"); row.innerHTML = `<span>${n}</span><input type=range min=${a} max=${b} value=0 step=1><b>0°</b>`;
-    const inp = row.querySelector("input"), out = row.querySelector("b"); inp.oninput = () => { S.man[k] = +inp.value; out.textContent = inp.value + "°"; S.mode = "man"; sync(); }; man.appendChild(row); }
+  // [paramètre, libellé, min, max, échelle (1), facultatif (non appliqué tant qu'il n'est pas touché), décalage]
+  for (const [k, n, a, b, sc = 1, opt = 0, off = 0] of MAN) { S.man[k] = opt ? null : off; const u = sc === 1 ? "°" : " %", row = document.createElement("label"); row.innerHTML = `<span>${n}</span><input type=range min=${a} max=${b} value=0 step=1><b>${opt ? "–" : "0" + u}</b>`;
+    const inp = row.querySelector("input"), out = row.querySelector("b"); inp.oninput = () => { S.man[k] = +inp.value * sc + off; out.textContent = inp.value + u; S.mode = "man"; if (k.startsWith("main_l.") && !S.vueMain) { S.vueMain = "tranche"; $("#vuemain").value = "tranche"; } sync(); }; man.appendChild(row); }
+  $("#vuemain").onchange = (e) => { S.vueMain = e.target.value; }; $("#cadre").onchange = (e) => { S.cadre = e.target.value; };
   // TENUE : le changement ne touche ni S.t ni la pose : l'animation continue
   { const ts = $("#tenue"); if (ts) { ts.add(new Option("corps seul", "")); for (const e of VIEW.equipment || []) if (ch.equipLayers.some((l) => l.equip === e.id)) ts.add(new Option(e.nom, e.id)); ts.value = (VIEW.equipment.find((e) => e.parDefaut && ch.equipLayers.some((l) => l.equip === e.id && !l.hidden)) || { id: "" }).id;
     ts.onchange = () => { for (const e of VIEW.equipment) window.__lab.setEquip(e.id, false); if (ts.value) window.__lab.setEquip(ts.value, true); }; } }
@@ -90,7 +96,7 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
   function currentPose(u) {
     if (S.mode === "clip") { const c = CLIPS[S.clip]; return evalClip(c, u === undefined ? S.t : u * c.dur, rig); }
     if (S.mode === "test") { const T = TESTS[S.test]; const p = poseFrom(T.fn ? T.fn(rig) : T.p); return p; }
-    if (S.mode === "man") { const p = neutralPose(); for (const [k, v] of Object.entries(S.man)) setParam(p, k, v); return p; }
+    if (S.mode === "man") { const p = neutralPose(); for (const [k, v] of Object.entries(S.man)) if (v !== null) setParam(p, k, v); return p; }
     return neutralPose();
   }
   // ---------- boucle ----------
@@ -106,10 +112,12 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
     if (S.mode === "clip" && S.play) S.t = (S.t + dt * S.speed) % CLIPS[S.clip].dur;
     const a = performance.now(); const pose = currentPose(); if (S.mode !== "clip") { pose.constraintMode = S.cmode; rig.solve(pose); }
     for (const e of extra) { const cl = CLIPS[S.mode === "clip" ? S.clip : "squat"]; e.rig.modeOverride = S.cmode; evalClip(cl, (S.t + e.phase * cl.dur) % cl.dur, e.rig); }
+    { const vue = S.vueMain || pose.ctl.main_l.vue; ch.setHandView(vue); for (const e of extra) e.ch.setHandView("dos"); }
     const b = performance.now(); ch.skinAll(); for (const e of extra) e.ch.skinAll(); const c = performance.now();
     // caméra : boîte englobante du mouvement, au ratio du canevas
     const inst = [[0, 0]];
-    const f0 = S.viewOverride || S.fit, f = S.n > 1 && !S.viewOverride ? [f0[0], f0[1], f0[2] + (S.n - 1) * 520, f0[3]] : f0, m = S.viewOverride ? 0 : 40, bw = f[2] - f[0] + 2 * m, bh = f[3] - f[1] + 2 * m, ar = cw / chh; let vw = bw, vh = bh; if (bw / bh > ar) vh = bw / ar; else vw = bh * ar;
+    const hm = rig.P("hand_l", [VIEW.J.WRI[0] * 0.5 + VIEW.J.HTIP[0] * 0.5, VIEW.J.WRI[1] * 0.5 + VIEW.J.HTIP[1] * 0.5]), cadreMain = S.cadre === "main" && !S.viewOverride ? [hm[0] - 150, hm[1] - 120, hm[0] + 150, hm[1] + 120] : null;
+    const f0 = S.viewOverride || cadreMain || S.fit, f = S.n > 1 && !S.viewOverride ? [f0[0], f0[1], f0[2] + (S.n - 1) * 520, f0[3]] : f0, m = S.viewOverride ? 0 : 40, bw = f[2] - f[0] + 2 * m, bh = f[3] - f[1] + 2 * m, ar = cw / chh; let vw = bw, vh = bh; if (bw / bh > ar) vh = bw / ar; else vw = bh * ar;
     const view = [(f[0] + f[2]) / 2 - vw / 2, (f[1] + f[3]) / 2 - vh / 2 - 0, vw, vh];
     // ombre au sol : sous les pieds, s'efface quand ils montent
     const fl = rig.P("talus_l", VIEW.J.BALL), fr = rig.P("talus_r", rig.J("BALL", "r")), lift = Math.max(0, VIEW.groundY - 20 - Math.max(fl[1], fr[1]));

@@ -225,4 +225,16 @@ ok(sb && rig.com[0] >= sb[0] && rig.com[0] <= sb[1], `centre de masse au repos d
   // chevauchement au repos : part des sommets de la jambe éloignée situés dans la boîte de la jambe proche (elle doit rester presque cachée)
   set(A, {}); const nb = A.ch.meshes.bodyN; let x0 = 1e9, x1 = -1e9; for (let v = 0; v < nb.nv; v++) if (nb.rest[2 * v + 1] > 700) { x0 = Math.min(x0, nb.out[2 * v]); x1 = Math.max(x1, nb.out[2 * v]); } let dedans = 0, tot = 0; for (let v = 0; v < L.nv; v++) if (L.rest[2 * v + 1] > 700) { tot++; if (L.out[2 * v] >= x0 && L.out[2 * v] <= x1) dedans++; }
   ok(propres && cotes && iNear < 1e-6 && iFar < 1e-6 && bouge > 50 && ecart < 0.01 && flipsNear === 0 && A.ch.quality("eloignes").flipped === 0, `membres éloignés S04/S05 : maillages propres (jambe ${L.nv} sommets, bras ${R.nv}), os du côté éloigné seulement ; côté proche bougé : éloignés déplacés de ${iNear.toFixed(4)} px ; côté éloigné bougé : proche déplacé de ${iFar.toFixed(4)} px ; squelette et corps proche avec/sans ces ressources sur 5 animations : écart ${ecart.toFixed(4)} ; retournés des membres éloignés au repos 0, par animation (max) : ${parClip.join(", ")} ; au repos ${(100 * dedans / tot).toFixed(0)} % de la jambe éloignée dans l'emprise de la jambe proche`); }
+// ---------- MAIN PROCHE ARTICULÉE (N.29) : le détail est dans tests/hand_check.mjs ; ici, la non-régression du corps ----------
+{ const zlib = await import("zlib"), fs = await import("fs"), { buildCharacter } = await import("../src/character.js");
+  const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`./fixtures/alpha_${k}.bin.gz`, import.meta.url))));
+  const base = { body: al("body"), arm: al("arm") }, avec = { ...base }; for (const p of Object.values(VIEW.main.data.pieces)) avec[p.tex] = al(p.tex);
+  const mk = (alpha) => { const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha, correctives: {} }); return { rig, ch }; }, A = mk(base), B = mk(avec);
+  const pose = () => { const p = neutralPose(); p.ctl.arm_l.elev = 70; p.v["ulna_l.flex"] = 40; p.ctl.main_l.fermeture = 1; p.ctl.main_l.poignet = 40; return p; };
+  for (const X of [A, B]) { X.ch.setHandView("dos"); X.rig.solve(pose()); X.ch.skinAll(); }
+  let e = 0; for (const k of ["bodyN", "armN"]) for (let i = 0; i < A.ch.meshes[k].out.length; i++) e = Math.max(e, Math.abs(A.ch.meshes[k].out[i] - B.ch.meshes[k].out[i]));
+  const tri = (c) => c.layers.filter((l) => l.mesh === c.meshes.armN).reduce((a, l) => a + l.idx.length, 0);
+  B.ch.setHandView("tranche"); B.rig.solve(pose()); B.ch.skinAll(); const q = B.ch.quality("main");
+  ok(A.ch.handLayers.length === 0 && B.ch.handLayers.length === 6 && e === 0 && tri(A.ch) === tri(B.ch) && B.rig.bones.filter((b) => b.doigt).length === 15 && Number.isFinite(q.maxStretch),
+    `main articulée : sans ses textures la main de P00 reste ; vue de dos, corps et bras identiques (écart ${e} px, mêmes triangles) ; 15 os, 6 pièces ; vue par la tranche calculée (${q.flipped} retournés main fermée + poignet 40°)`); }
 process.exit(fail ? 1 : 0);

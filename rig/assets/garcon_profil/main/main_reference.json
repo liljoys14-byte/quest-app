@@ -1,0 +1,14 @@
+{
+ "note": "Références de la main vue par la tranche. AUCUNE valeur n'est une référence anatomique définitive : voir le champ statut de chaque groupe.",
+ "px_texture_par_px_rig": 4,
+ "mcp_majeur_px_rig": 54,
+ "debord_base_px_rig": 9,
+ "longueurs_px_rig": { "index": [31, 18, 14], "middle": [36, 20, 16], "ring": [33, 18, 15], "little": [22, 13, 10], "thumb": [34, 24, 20] },
+ "statut_longueurs": { "middle": "fixé par Kenny le 15/12 21h34", "index, ring, little": "ESTIMÉ sur P00 (vue de dos, main relâchée) ; table publiée non récupérée", "thumb": "ESTIMÉ ; pli MCP non dessiné" },
+ "recul_mcp_px_rig": { "index": 2, "middle": 0, "ring": 3, "little": 7 },
+ "statut_recul_mcp": "ESTIMÉ, ordre de grandeur anatomique sans source",
+ "epaisseur": { "profil_u_facteur": [[0, 1.0], [0.11, 1.02], [0.36, 1.08], [0.64, 1.22], [0.84, 1.30], [2, 1.30]], "statut": "MESURÉ : rapport d'épaisseur entre le doigt de S06a corrigé et les doigts de S06b aux mêmes stations ; S06a lui-même n'est pas sourcé" },
+ "reperes_S06b_px": { "index": [558, 696, 838, 1034], "middle": [417, 565, 718, 1044], "ring": [530, 672, 805, 1043], "little": [666, 782, 890, 1050], "thumb": [448, 612] },
+ "paume": { "recouvrement_doigts_px_rig": 6, "fondu_avant_bras_px_rig": 20, "fondu_px": 16, "coupe_pouce_px": [[505, 490], [712, 498]] },
+ "pouce": { "cmc_H": [4.2, 5.5], "angle_repos_deg": 18.7, "bord_poignet": [12.8, 1.0], "statut": "pivot CMC et angle lus sur S06a corrigé ; ESTIMÉ" }
+}

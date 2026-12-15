@@ -17,6 +17,7 @@ export function setParam(pose, k, val) {
   else if (/^arm_[lr]\./.test(k)) c[k.slice(0, 5)][k.slice(6)] = val;
   else if (/^ik\./.test(k)) { const [, e, f] = k.split("."); c.ik[e][f] = val; }
   else if (k === "gravityArms") c.gravityArms = val;
+  else if (/^main_[lr]\./.test(k)) { const q = k.split("."); let o = c[q[0]]; for (let i = 1; i < q.length - 1; i++) o = o[q[i]]; o[q[q.length - 1]] = val; }   // main articulée : main_l.fermeture, main_l.vue, main_l.poignet, main_l.doigts.index, main_l.pouce.flex…
   else pose.v[k] = val;
 }
 export function poseFrom(params) { const p = neutralPose(); for (const [k, v] of Object.entries(params)) setParam(p, k, v); return p; }
@@ -29,8 +30,14 @@ export function sampleKeys(keys, t) {
   return out;
 }
 
+/* bras tendu vers l'avant et un peu vers le bas : la main proche est dégagée du corps (démonstrations de la main) */
+const MAIN_BRAS = { "main_l.vue": "tranche", "arm_l.elev": 55, "ulna_l.flex": 25 };
+const MK = (t, o) => ({ t, p: { ...MAIN_BRAS, "main_l.doigts.index": o.i || 0, "main_l.doigts.middle": o.m || 0, "main_l.doigts.ring": o.r || 0, "main_l.doigts.little": o.l || 0, "main_l.pouce.flex": o.pf || 0, "main_l.pouce.abduction": o.abd ?? 20, "main_l.poignet": o.w || 0 } });
 const FEET = { "ik.foot_l.on": true, "ik.foot_r.on": true };
 export const CLIPS = {
+  main: { name: "Main proche : ouverture, fermeture, pouce, poignet", dur: 12, loop: true, status: "démonstration technique — pas une animation d'exercice", contacts: [],
+    keys: [MK(0, {}), MK(0.8, { i: 1 }), MK(1.6, { m: 1 }), MK(2.4, { r: 1 }), MK(3.2, { l: 1 }), MK(4, {}), MK(4.8, { abd: 60 }), MK(5.6, { abd: 5 }), MK(6.4, { pf: 1 }), MK(7.2, {}),
+      MK(8.6, { i: 1, m: 1, r: 1, l: 1, pf: 0.8 }), MK(9.4, { i: -0.25, m: -0.25, r: -0.25, l: -0.25 }), MK(10.2, { w: 70 }), MK(11.1, { w: -70 }), MK(12, {})] },
   squat: { name: "Squat au poids du corps", dur: 4.4, loop: true, balance: "contrôlé (alerte seulement)", status: "prototype — technique non validée",
     contacts: ["pied gauche planté (talon + avant-pied)", "pied droit planté"],
     keys: [
@@ -72,6 +79,13 @@ export const CLIPS = {
 };
 /* Poses de test des articulations à risque (directive §58, §66) */
 export const TESTS = {
+  main_ouverte: { name: "Main proche : ouverte (tranche)", p: { ...MAIN_BRAS } },
+  main_demi: { name: "Main proche : demi-fermée", p: { ...MAIN_BRAS, "main_l.fermeture": 0.5, "main_l.pouce.flex": 0.4 } },
+  main_fermee: { name: "Main proche : fermée (sans solveur de contact)", p: { ...MAIN_BRAS, "main_l.fermeture": 1, "main_l.pouce.flex": 1 } },
+  main_index: { name: "Main proche : index fléchi seul", p: { ...MAIN_BRAS, "main_l.doigts.index": 1 } },
+  main_extension: { name: "Main proche : doigts en extension, pouce écarté", p: { ...MAIN_BRAS, "main_l.fermeture": -0.3, "main_l.pouce.abduction": 60 } },
+  main_poignet_flex: { name: "Main proche : poignet fléchi 70°", p: { ...MAIN_BRAS, "main_l.poignet": 70 } },
+  main_poignet_ext: { name: "Main proche : poignet en extension 70°", p: { ...MAIN_BRAS, "main_l.poignet": -70 } },
   neutre: { name: "Pose de référence (comparaison avec P00)", p: {} },
   coude: { name: "Coude 150° (bras devant à 90°)", p: { "arm_l.elev": 90, "ulna_l.flex": 150 } },
   epaule60: { name: "Épaule 60° (élévation avant)", p: { "arm_l.elev": 60, "ulna_l.flex": 10 } },

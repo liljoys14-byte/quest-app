@@ -2,12 +2,12 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 21h45, après N.28)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 22h20, après N.29)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
-**Version.** Moteur AAE, prototype 0.24, âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
+**Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
 
-**Éléments réellement actifs.** 236 éléments SPÉCIFIÉS dans la matrice ; **46 implémentés au moins en partie** (42 os de déformation : bassin, 24 vertèbres, crâne, et par côté scapula, humérus, avant-bras, main, fémur, tibia, talus, orteils) ; **43 testés** ; **33 validés par Kenny comme bases de travail** ; **aucun validé définitivement**. Non implémentés : les 14 phalanges de chaque main et le métacarpien mobile du pouce (15 os articulés par main), les 14 phalanges de chaque pied, mâchoire, regard, paupières, côtes, chaînes secondaires (cheveux, tissu), points d'attache. Détail par élément : `RIG_MATRICE_ANATOMIQUE.md`.
+**Éléments réellement actifs.** 236 éléments SPÉCIFIÉS dans la matrice ; **61 implémentés au moins en partie** (57 os de déformation : bassin, 24 vertèbres, crâne, par côté scapula, humérus, avant-bras, main, fémur, tibia, talus, orteils, et depuis N.29 les **15 os de la main PROCHE** : 14 phalanges + métacarpien mobile du pouce, dans la seule représentation « tranche côté pouce ») ; **59 testés** ; **33 validés par Kenny comme bases de travail** ; **aucun validé définitivement**. Non implémentés : la main éloignée, les 14 phalanges de chaque pied, mâchoire, regard, paupières, côtes, chaînes secondaires (cheveux, tissu), points d'attache, solveur de contact et préhension, représentations « dos articulé », « tranche côté auriculaire » dessinée et « paume » de la main.
 
 **Ressources disponibles.**
 | Ressource | Rôle | Statut |
@@ -21,6 +21,7 @@ Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une sec
 | calques d'étoiles (corps, genou, coude, hanche ; fichiers séparés pour S04 / S05) | étoiles séparées | partiel |
 
 **Tests exécutés sur cet état (tous relancés le 15/12 après N.24).**
+Après N.29 (15/12, 22h15) : `unit.mjs` 46 sur 46 ; `hand_check.mjs` 17 sur 17 (côté pouce) et 17 sur 17 (côté auriculaire, composition provisoire) ; `correctives_check` conforme ; `flip_sweep` sans régression ; `spine_check` conforme ; `check_standalone` conforme (main présente). Aucune mesure sur téléphone de cette version.
 | Test | Résultat |
 |---|---|
 | `tests/unit.mjs` | 45 sur 45 |
@@ -49,7 +50,7 @@ Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une sec
 9. Coude au-delà de 120° : 7 à 26 retournés ; colonne à 60° : 69.
 10. Hanche : contours irréguliers au fessier, transitions entre dessins, adducteurs, transition 100 à 115°.
 11. Genou : ligne de contact trop droite, transition 75 à 90°.
-12. Mains et pieds : blocs figés ; chaussure cuite dans la texture.
+12. Main proche (N.29) : articulée seulement vue par la tranche côté pouce (paume vers l'avant ou vers le haut) ; la POMPE montre la main proche par le côté de l'auriculaire, qui n'a pas de dessin (composition provisoire) ; pas de solveur de contact (les doigts fermés traversent la paume et le pouce) ; raccord avec l'avant-bras par une pince géométrique (poignet de P00 large de 68 px pour une main épaisse de 25) ; proportions, épaisseurs et positions des MCP non sourcées ; écartement, opposition, pronation hors du plan. Main éloignée et main vue de dos : figées. Pieds : blocs figés ; chaussure cuite dans la texture.
 13. Ordre des couches fixe : un membre éloigné ne peut pas passer devant le tronc (spécification N.25).
 14. Aucun pli dessiné (abdominaux, dos, nuque) ; étoiles étirées avec la peau.
 15. Textile : plis rigides, bandes déformées, pas de gravité ni de mouvement secondaire, ceinture, traversées possibles, compatibilité morphologique non démontrée.
@@ -59,7 +60,7 @@ Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une sec
 
 **Feuille de route de la personnalisation (gardée, non développée maintenant).** Relief anatomique séparé de la couleur de peau ; champ d'étoiles entièrement séparé ; cheveux et visage sur des calques indépendants ; chaussures interchangeables ; chaînes secondaires ; compatibilité morphologique.
 
-**Prochaine priorité.** Mains et pieds : méthode par la tranche VALIDÉE par Kenny le 15/12 à 19h25 ; S06a essai 2 VALIDÉ à 21h34 comme ressource graphique de départ, corrigé par segment (N.27, N.28) ; S06b (cinq doigts) DESSINÉ et CONTRÔLÉ, première reconstruction de la main ouverte faite (N.28), **en attente de l'avis de Kenny ; rien n'est intégré au rig, aucune phalange n'est implémentée**. Aucune autre ressource des mains et des pieds avant sa validation de S06b ; la main ouverte doit être vérifiée avant le poing et la préhension. Ensuite : ordre de profondeur par pose (N.25), contacts et préhension, puis validation globale et mesure sur le S25.
+**Prochaine priorité.** Main proche : S06b validé par Kenny le 15/12 à 21h57 comme base graphique ; épaisseurs et raccords corrigés, pouce articulé, main intégrée au moteur et testée (N.29), **en attente de l'avis de Kenny**. Décision à prendre avec lui : la représentation de la main proche pour la pompe (côté de l'auriculaire). Ensuite, dans l'ordre : solveur de contact et préhension, ordre de profondeur par pose (N.25), S06c puis pieds (interdits avant sa validation), validation globale et mesure sur le S25.
 
 ---
 > **HISTORIQUE.** Les sections G à M ci-dessous, et N.1 à N.18, datent d'états antérieurs du moteur. Leurs chiffres (nombre de tests, retournés, IoU, coûts) sont ceux de leur date. N.19 à N.26 décrivent les chantiers les plus récents.
@@ -837,6 +838,56 @@ Fichiers (`sources/.../rig_S06b_doigts/`) : `S06b_brut.png`, cinq `S06b_<doigt>_
 **Estimé ou non sourcé** (aucune de ces valeurs n'est une référence anatomique définitive) : longueurs de l'index, de l'annulaire, de l'auriculaire (rapports au majeur 0,87 / 0,91 / 0,62 mesurés sur P00 vue de dos, main relâchée) et du pouce ; répartition 50 / 28 / 22 % des phalanges ; TOUTES les épaisseurs en tranche ; reculs des MCP vers le poignet (index 2, annulaire 3, auriculaire 7 px du rig, ordre de grandeur anatomique sans source) ; alignement des quatre doigts sur un même axe ; proportions publiées des phalanges toujours non récupérées (Buryanov et Kotiuk 2010).
 
 **Statuts.** S06a : dessiné, corrigé, VALIDÉ comme ressource de départ, non intégré. S06b : dessiné, contrôlé, EN ATTENTE de validation, non intégré. Phalanges : 0 implémentée, 0 testée dans le moteur. Les ressources ne contiennent ni gant, ni accessoire ; couleur de peau et étoiles restent cuites dans le dessin (séparation prévue à la feuille de route). Planche : `captures/N28_S06b_doigts_controle.png`.
+
+
+### N.29 Main proche : épaisseurs et raccords corrigés, pouce articulé, intégration au moteur — implémenté et testé, en attente d'avis
+Demande de Kenny du 15/12 à 21h57 : S06b validé comme base graphique de travail ; corriger épaisseurs et raccords, compléter le pouce, sourcer, intégrer la main proche (méthode commune, contrôleurs), tester, planche et démonstration animée ; pas de S06c ni de pieds avant.
+
+**1. Corrections graphiques** (`tools/prep_hand.py`, paramètres dans `assets/garcon_profil/main/main_reference.json` ; les originaux ne sont pas touchés, les pièces corrigées sont dans `assets/garcon_profil/main/`).
+- Épaisseur PROGRESSIVE des quatre doigts autour de leur axe : facteur 1,00 au bout, 1,02 à 11 % de la longueur, 1,08 à 36 %, 1,22 à 64 %, 1,30 à partir de 84 % (rapports mesurés entre le doigt de S06a et les doigts de S06b aux mêmes stations). Longueurs, pivots et extrémités inchangés. Épaisseurs obtenues (proximale / moyenne / distale, px du rig) : index 14,8 / 11,0 / 9,8 ; majeur 16,8 / 12,0 / 10,5 ; annulaire 16,0 / 11,5 / 10,0 ; auriculaire 12,0 / 9,0 / 7,8 (le doigt de S06a : 14,7 / 11,8 / 10,3). La marche au raccord paume / doigts n'est plus visible sur la reconstruction.
+- Paume : doigt de S06a retiré (bord fondu 6 px du rig au-delà du MCP), pouce et éminence thénar retirés le long d'une ligne et remplacés par le pouce articulé de S06b ; amorce d'avant-bras fondue sur 20 px.
+- Pouce (S06b, non corrigé en longueur) : pivots CMC, MCP, IP ; base fondue dans le poignet. Le pli MCP n'étant pas dessiné, MCP et CMC sont posés aux longueurs ESTIMÉES (34 / 24, distale dessinée 23,4). Défaut : petite encoche floue à la base du pouce, côté poignet.
+
+**2. Références anatomiques : NON obtenues.** L'étude de référence est identifiée (Buryanov et Kotiuk, 2010, Int. J. Morphol. 28(3) : radiographies de 66 adultes), mais sa table chiffrée n'a pas pu être lue (site de la revue fermé aux robots, copies sans la table). Aucune source chiffrée trouvée non plus pour l'épaisseur des doigts ni pour la position relative des MCP. Toutes les dimensions restent donc au statut indiqué dans `main_reference.json` : majeur fixé par Kenny ; index, annulaire, auriculaire, pouce, épaisseurs et reculs des MCP ESTIMÉS. Indice non vérifié, à ne pas prendre pour une source : de mémoire, cette table donnerait un auriculaire d'environ 55 px du rig (référence actuelle 45, dessin de S06b 54,8) et un annulaire d'environ 69 (référence 66). À trancher quand la table sera sous les yeux ; tout est paramétré, la correction se relance en une commande.
+
+**3. Constat d'orientation (important).** Le personnage regarde vers la gauche et montre son côté gauche. Pour sa main gauche (proche), la tranche CÔTÉ POUCE n'est visible que paume vers l'avant ou vers le haut (supination : curl, prise par-dessous). En POMPE, paume au sol, la main proche se présente par le côté de l'AURICULAIRE, pouce caché derrière ; c'est la main ÉLOIGNÉE qui montre le côté du pouce. S06a et S06b servent donc tels quels à la main proche en supination et à la future main éloignée ; la pompe de la main proche demande la représentation « tranche côté auriculaire » (mêmes os, mêmes doigts, ordre des couches inversé, bord de paume sans pouce), qui n'a pas de dessin. Une composition provisoire existe (`view.main.cote = "auriculaire"`, testée numériquement, non montrée). La spécification de RIG_SPRITES §E bis est corrigée sur ce point.
+
+**4. Intégration** (`src/hand.js`, `src/rig.js`, `src/character.js`, données générées `src/main_garcon_profil.js`).
+- 15 os ajoutés à la main proche (identifiants de la matrice : `index|middle|ring|little_prox|mid|dist_l`, `thumb_mc|prox|dist_l`), 57 os de déformation au total. Les métacarpiens 2 à 5 restent dans le squelette logique.
+- UNE méthode pour les cinq doigts : chaîne [main, os 1, os 2, os 3], trois coupes de zone souple (rayon 6 px au MCP, 4 px aux IP, élargissement dynamique du pli comme pour le genou), un maillage, une texture, des poids et une couche par doigt. 6 pièces (paume + 5), 4 474 sommets, 8 088 triangles, pas de 1,5 px.
+- Représentations : `main_l.vue = "dos"` (main de P00, figée) ou `"tranche"`. Le bras de P00 est partagé en deux couches du même maillage (aucune fissure). Pièces non affichées : ni skinnées ni dessinées. Sans les textures de la main, rien ne change.
+- Poignet : `hand_l.flex` (flexion palmaire +, extension −) dans le plan de la tranche, en plus de `hand_l.dev` (vue de dos).
+- Contrôleurs (`pose.ctl.main_l`) : `fermeture` (collective), `doigts.index|middle|ring|little` (un doigt), `pouce.flex`, `pouce.abduction`, `pouce.opposition` (logique seulement), `poignet`, `coord` (degrés à la fermeture complète : MCP 90, IPP 100, IPD 67, pouce 50 / 80 ; configurable), `auto: false` (automatismes coupés : chaque articulation se règle seule par `os.flex`).
+- Limites : flexions AAOS de la matrice (MCP 90, IPP 100, IPD 90, pouce 50 / 80, abduction 70, poignet 80 / 70) ; extensions (MCP 45, IPD 10, IP du pouce 20) citées de mémoire, À VÉRIFIER. Signalées, jamais corrigées en silence. Le couplage IPD = 2/3 IPP est une valeur de modèle, pas une mesure.
+- Plan de la vue : flexion et extension des doigts et du poignet, abduction palmaire du pouce, flexion du pouce. HORS du plan, NON résolus : écartement des doigts, opposition et abduction radiale du pouce, pronation et supination (autre représentation nécessaire).
+- Raccord avec l'avant-bras : P00 montre l'avant-bras par sa face large (68 px au poignet, axe décalé de 13 px) alors que la main vue par la tranche fait 25 px. Faute de dessin, le bas de l'avant-bras de P00 est resserré progressivement vers l'axe de la main (`view.main.pince` : sur 110 px, facteur 0,40 au poignet), en vue par la tranche seulement. PROVISOIRE : texture et étoiles comprimées, forme en cône.
+- Accessoires : gants, protections et bracelets pourront être des équipements portés par ces mêmes os ; rien dans la main ne dépend d'eux. Peau et étoiles sont encore cuites dans les dessins.
+
+**5. Tests** (`node tests/hand_check.mjs`, 17 critères ; `unit.mjs` 46).
+| Contrôle | Résultat |
+|---|---|
+| Main ouverte | écart au dessin 0,0000 px, 0 triangle retourné |
+| Flexion de chaque doigt seul (90 / 100 / 67°) | autres pièces 0,0000 px ; 0 retourné ; étirement max 2,9 à 3,4, compression min 0,15 |
+| Fermeture progressive 0 → 100 % | 0 retourné à chaque palier ; saut max d'un sommet 3,89 px par pas de 2 % |
+| Extension (MCP −27°) | 0 retourné, étirement max 1,73 |
+| Pouce : abduction 0 à 70°, flexion 50 / 80° | 0 retourné ; doigts et paume immobiles |
+| Poignet −90 à +80° | 0 retourné dans la main |
+| Longueurs des phalanges | conservées, écart max 2 × 10⁻¹³ px sur 9 poses |
+| Contrôle manuel d'une articulation, coordination modifiée, limite dépassée | conformes (signalée sans correction) |
+| Vue de dos | corps et bras identiques à avant (0 px), main articulée non calculée |
+| Non-régression | correctifs, balayage des retournés, colonne : inchangés |
+Qualité MATHÉMATIQUE : bonne (aucune inversion). Qualité ANATOMIQUE et GRAPHIQUE : insuffisantes main fermée, voir ci-dessous.
+
+**6. Défauts visibles (planche `captures/N29_main_articulee.png`, 16 poses).**
+1. Aucun solveur de contact : un doigt fléchi à fond décrit une boucle qui traverse la paume et le pouce ; le poing n'est pas un poing. C'est le chantier « contacts et préhension ».
+2. Ordre des couches fixe : les doigts repliés passent derrière la paume.
+3. Compression locale jusqu'à 0,15 et étirement jusqu'à 3,4 dans les plis des doigts à 90 / 100° (plis non dessinés).
+4. Avant-bras en cône près du poignet (pince provisoire) ; léger pli au poignet fléchi à 70°.
+5. Pouce : forme massive à la base, encoche au poignet, MCP estimé.
+6. La main vue par la tranche paraît petite à côté de la main de P00 vue de dos (87 px de large aux MCP) : les deux représentations ne sont pas encore raccordées par une transition.
+7. Résolution : pièces à 4 px par px du rig, issues de captures à 73 % et 88 % du natif.
+
+**Laboratoire** : animation « Main proche : ouverture, fermeture, pouce, poignet » (12 s : chaque doigt, pouce, fermeture, extension, poignet), 7 poses dans « Poses à risque », curseurs manuels (fermeture, quatre doigts, pouce, poignet), sélecteurs « Main proche (représentation) » et « Cadrage : main proche ». Version autonome contrôlée avant publication.
 
 ## Décisions attendues de Kenny (une à la fois)
 1. Valider la priorité 1 (planche avant/après) et la correction proposée pour les plis (§L).

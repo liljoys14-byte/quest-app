@@ -6,6 +6,7 @@
  *  (signalées, pas de correction silencieuse) → 7 centre de masse et appuis → transformations de peau.
  */
 import { BY_ID, SEG_MASS } from "./anatomy.js";
+import { handGeometry, applyHandControllers, LIMITES_MAIN, mainNeutre } from "./hand.js";
 
 const VERT = ["l5", "l4", "l3", "l2", "l1", "t12", "t11", "t10", "t9", "t8", "t7", "t6", "t5", "t4", "t3", "t2", "t1", "c7", "c6", "c5", "c4", "c3", "c2", "c1"];
 const REGION = { lumbar: VERT.slice(0, 5), thoracic: VERT.slice(5, 17), cervical: VERT.slice(17) };
@@ -34,10 +35,11 @@ function lim(id, axis) {
 
 /* BORNES DURES : sécurité du solveur et non-inversion anatomique (pas des valeurs physiologiques).
  * Seules ces bornes corrigent la pose ; les amplitudes publiées (souples) ne font qu'avertir. */
-export const HARD = { femur: [-45, 145], tibia: [-5, 165], talus: [-65, 45], toes: [-50, 90], humerus: [-80, 185], ulna: [-5, 160], hand: [-40, 30], vert: 2.5 /* × amplitude WP du segment */ };
+export const HARD = { femur: [-45, 145], tibia: [-5, 165], talus: [-65, 45], toes: [-50, 90], humerus: [-80, 185], ulna: [-5, 160], hand: [-40, 30], handFlex: [-100, 95] /* poignet dans le plan de la tranche : la pompe demande environ 90° d'extension */, vert: 2.5 /* × amplitude WP du segment */ };
 function hardClamp(key, val) {
   const [id, ax] = key.split("."); const bn = id.replace(/_(l|r)$/, "");
   let L = HARD[bn]; if (/^(l|t|c)\d+$/.test(id)) L = [-HARD.vert * WPW[id], HARD.vert * WPW[id]];
+  if (bn === "hand" && ax === "flex") L = HARD.handFlex;
   if (!L || !(ax === "flex" || ax === "ext" || ax === "dev")) return val;
   return Math.min(L[1], Math.max(L[0], val));
 }
@@ -66,6 +68,7 @@ export function neutralPose() {
         foot_l: { on: false, w: 1, x: 470, y: 1405, pitch: 0, toeFlat: true }, foot_r: { on: false, w: 1, x: 477, y: 1402, pitch: 0, toeFlat: true },
         hand_l: { on: false, w: 1, x: 548, y: 700 }, hand_r: { on: false, w: 1, x: 555, y: 697 },
       },
+      main_l: mainNeutre(), main_r: mainNeutre(),   // mains articulées (src/hand.js) : vue, fermeture, doigts, pouce, poignet
       gravityArms: false,                    // les bras pendent verticalement (coordination automatique)
     },
   };
@@ -88,6 +91,9 @@ export class Rig {
       mk(`scap_${s}`, "t3", P(J.SH), { side: s }); mk(`humerus_${s}`, `scap_${s}`, P(J.SH), { side: s });
       mk(`ulna_${s}`, `humerus_${s}`, P(J.ELB), { side: s }); mk(`hand_${s}`, `ulna_${s}`, P(J.WRI), { side: s });
     }
+    // MAIN ARTICULÉE (src/hand.js) : 15 os par main déclarée dans view.main (14 phalanges + métacarpien mobile du pouce)
+    this.mains = {}; for (const s of view.main?.cotes || []) { const g = this.mains[s] = handGeometry(view, s); this.bones[this.idx[`hand_${s}`]].flexSgn = g.sigma;
+      for (const b of g.bones) mk(b.id, b.parent, b.head, { side: s, doigt: b }); }
     this.n = this.bones.length;
     this.phi = new Float64Array(this.n); this.H = this.bones.map((b) => b.head.slice()); this.T = new Float64Array(this.n * 4);
   }
@@ -108,12 +114,14 @@ export class Rig {
       v[`scapula_${s}.upward`] = scap; v[`humerus_${s}.flex`] = e - scap;
       v[`clavicle_${s}.elev`] = a.elevShoulder; v[`clavicle_${s}.protr`] = a.protract;
     }
+    for (const s of Object.keys(this.mains)) applyHandControllers(v, c[`main_${s}`], s);
   }
   local(b, v) {   // angle plan local (radians) d'un os de déformation, depuis les valeurs logiques
     const id = b.id, g = (k) => v[k] || 0;
     if (id === "pelvis") return 0; // l'antéversion est portée par la racine du bassin (voir fk)
     if (b.vert) return -g(`${id}.flex`) * D2R;
     if (id === "skull") return -g("skull.flex") * D2R;
+    if (b.doigt) { const q = b.doigt; return q.sgn * ((v[`${id}.${q.axe}`] ?? q.repos) - q.repos) * D2R; }   // même loi pour les 15 os de la main
     const [bn, s] = id.split("_");
     switch (bn) {
       case "femur": return (g(`${id}.flex`) + g("pelvis.tilt")) * D2R;   // la bascule du bassin sur place fléchit d'autant la hanche
@@ -123,7 +131,7 @@ export class Rig {
       case "scap": return 0;
       case "humerus": return (g(`humerus_${s}.flex`) + g(`scapula_${s}.upward`)) * D2R; // angle visible = GH + omoplate
       case "ulna": return g(`${id}.flex`) * D2R;
-      case "hand": return g(`${id}.dev`) * D2R;
+      case "hand": return (g(`${id}.dev`) + (b.flexSgn || 0) * g(`${id}.flex`)) * D2R;   // déviation (vue de dos) + flexion palmaire (vue par la tranche)
     }
     return 0;
   }
@@ -227,6 +235,7 @@ export class Rig {
     this.constrain(v, pose, (id) => !/^(l|t|c)\d+$/.test(id) && id !== "skull");
     // 5. FK des membres
     for (const s of ["l", "r"]) for (const k of ["femur", "tibia", "talus", "toes", "humerus", "ulna", "hand"]) this.fkBone(this.bones[this.idx[`${k}_${s}`]], v, pose);
+    for (const b of this.bones) if (b.doigt) this.fkBone(b, v, pose);
     // 6. contacts vérifiés APRÈS toutes les corrections (IK, bornes, contraintes)
     this.contacts = {}; const ik = pose.ctl.ik;
     for (const s of ["l", "r"]) {
@@ -248,7 +257,7 @@ export class Rig {
     const bn = id.replace(/_(l|r)$/, ""), side = id.match(/_(l|r)$/)?.[1];
     const ld = LIMITS_LOADED[`${bn}.${ax}`];
     if (ld && side && pose.ctl.ik[`foot_${side}`]?.on) { L = [L ? L[0] : null, ld.max]; src = "en charge : " + ld.src; }
-    const o = (this.V.limits || {})[`${bn}.${ax}`]; if (o) { L = o.range; src = o.src || "surcharge de la vue"; }
+    const o = (this.V.limits || {})[`${bn}.${ax}`] || (this.mains[side] ? LIMITES_MAIN[`${bn}.${ax}`] : null); if (o) { L = o.range; src = o.src || "surcharge de la vue"; }
     return L && L[0] !== null && L[1] !== null ? { L, src } : null;
   }
   constrain(v, pose, filter) {

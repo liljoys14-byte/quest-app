@@ -10,6 +10,7 @@ for (const b of rig.bones) { const m = b.id.match(/^(scap|humerus|ulna|hand|femu
 MAP2D.clavicle_l = "scap_l"; MAP2D.clavicle_r = "scap_r"; MAP2D.radius_l = "ulna_l"; MAP2D.radius_r = "ulna_r";
 const KIND = { root: "racine / orientation", anat: "articulation anatomique", aux: "contrôleur auxiliaire", def: "os de déformation", sec: "chaîne secondaire", sock: "point d'attache" };
 const dof = (b) => Object.entries(b.dof).map(([k, r]) => `${k} ${r.min ?? ""}${r.min !== null && r.max !== null ? "–" : ""}${r.max ?? (r.min === null ? "?" : "")}${r.max !== null || r.min !== null ? "°" : ""} [${r.src}]`).join(" ; ") || "—";
+for (const b of rig.bones) if (b.doigt) MAP2D[b.id] = b.id;   // 15 os de la main proche articulée (N.29)
 const piv = (b) => { const k = MAP2D[b.id]; if (!k) return "—"; const h = rig.bones[rig.idx[k]].head; return `${h[0].toFixed(0)},${h[1].toFixed(0)}`; };
 const st = (b) => MAP2D[b.id] ? "implémenté (prototype profil G) — non validé" : b.status;
 // ÉTAT RÉEL par élément (Kenny, 15/12 17h53) : spécifié / implémenté / testé / validé visuellement / défauts connus.
@@ -29,7 +30,8 @@ const ETAT = [
   [/^scap_l$/, "oui (un os pour scapula et clavicule)", "oui", BT + " : épaule S03a, S03b", "clavicule, thorax et descente du bras restants"],
   [/^humerus_l$/, "oui", "oui", BT, "étoiles non séparées à l'épaule"],
   [/^ulna_l$/, "oui (un os pour radius et ulna)", "oui", BT + " : coude S12", "pronation et supination impossibles en profil"],
-  [/^hand_l$/, "en un seul bloc", "balayage seulement", "non", "main figée relâchée ; aucune phalange implémentée ; ressources de la tranche DESSINÉES mais non intégrées : S06a (validé comme départ), S06b (en attente), voir N.28"],
+  [/^((index|middle|ring|little)_(prox|mid|dist)|thumb_(mc|prox|dist))_l$/, "oui (N.29 : os, articulation, poids, texture et contrôleur propres ; représentation « tranche côté pouce » seulement)", "oui (tests/hand_check.mjs : flexions, longueurs, inversions, limites)", "non, en attente", "sans solveur de contact (les doigts fermés traversent la paume) ; proportions et épaisseurs non sourcées ; écartement, opposition et pronation hors du plan"],
+  [/^hand_l$/, "oui (deux représentations : dos figée, tranche articulée)", "oui (N.29)", "non, en attente", "poignet : déviation (vue de dos) et flexion / extension (vue par la tranche, N.29) ; raccord avec l'avant-bras provisoire (pince géométrique, pas de dessin) ; la main de P00 vue de dos reste figée"],
   [/^(femur|tibia|talus|toes)_r$/, "oui (jambe éloignée S04, maillage et poids propres)", "oui (N.24)", "non, en attente", "aucun correctif dessiné (genou, hanche) ; chaussure cuite ; étoiles séparées en fichier mais non branchées"],
   [/^(scap|humerus|ulna|hand)_r$/, "oui (bras éloigné S05, maillage et poids propres)", "oui (N.24)", "non, en attente", "aucun correctif dessiné (épaule, coude) ; main figée paume visible"],
 ];

@@ -40,8 +40,8 @@ Hanche 525,660 · genou 535,975 · cheville 558,1345 · base des orteils 470,140
 | S12 | coude fléchi (correctif local) | base de travail |
 | V01, V02 | plis du short ; short rouge ample expérimental | prototype validé, pas la qualité commerciale ; textile en attente |
 | S04, S05 | jambe et bras éloignés, face interne | faits le 15/12, en attente d'avis |
-| S06a | main proche vue par la tranche | DESSINÉ (essai 2), corrigé par segment, VALIDÉ par Kenny le 15/12 21h34 comme ressource graphique de départ ; NON intégré, NON testé dans le moteur (N.27, N.28) |
-| S06b | cinq doigts isolés | DESSINÉ (un essai), mesuré, corrigé par segment, première reconstruction faite ; EN ATTENTE de validation ; NON intégré (N.28) |
+| S06a | main proche vue par la tranche | DESSINÉ (essai 2), corrigé par segment, VALIDÉ par Kenny le 15/12 21h34 comme ressource graphique de départ ; paume INTÉGRÉE au moteur et TESTÉE (N.29), pouce d'origine remplacé par le pouce articulé de S06b ; intégration en attente de validation |
+| S06b | cinq doigts isolés | DESSINÉ (un essai), VALIDÉ par Kenny le 15/12 21h57 comme base graphique de travail ; corrigé en longueur et en épaisseur ; INTÉGRÉ au moteur et TESTÉ (N.29) ; intégration en attente de validation |
 | S06c, S07a, S14a à S14d | poing de contrôle, main éloignée, pied nu, orteils, chaussure | spécifiés, NON produits (interdits avant la validation de S06b) |
 
 Attention : dans le tableau historique ci-dessous, S08, S09 et S10 désignaient d'autres ressources (tête, short, basket). Les codes du tableau ci-dessus sont ceux du dépôt et du registre ChatGPT.
@@ -94,6 +94,8 @@ Règles communes à S02 à S05 :
 **Comptage corrigé.** Une main a 14 phalanges (2 au pouce, 3 par doigt). Les **15 nouveaux os articulés par main** sont ces 14 phalanges plus le métacarpien mobile du pouce. Un pied a 14 phalanges (2 au gros orteil, 3 par orteil) : **14 nouveaux os articulés par pied**. Total pour deux mains et deux pieds : **58**.
 
 **Rien n'est retiré du squelette logique.** Les métacarpiens 2 à 5, le carpe, les métatarsiens, le calcanéus et le médio-pied restent des éléments de la matrice, avec leurs identifiants. En profil, ils sont seulement DESSINÉS d'un bloc (paume, pied) parce que leurs mouvements sortent du plan. Cette fusion est une simplification de RENDU de cette vue, pas une limite du moteur : une autre vue pourra leur donner un os de déformation sans changer ni les identifiants ni les animations.
+
+**CORRECTION du 15/12 22h (N.29).** Pour la main PROCHE (gauche, personnage tourné vers la gauche), la tranche côté pouce se voit paume vers l'avant ou vers le haut (supination). En pompe, paume au sol, la main proche montre le côté de l'AURICULAIRE et c'est la main éloignée qui montre le côté du pouce. S06a et S06b servent donc à la main proche en supination et à la main éloignée (S07a) ; la main proche à plat demande un dessin de la paume vue du côté de l'auriculaire (à ajouter à la liste, après validation de Kenny). Le squelette, les doigts et les données d'animation sont les mêmes.
 
 **Orientations de la main (architecture).** Une main a plusieurs REPRÉSENTATIONS graphiques : dos, tranche côté pouce, tranche côté auriculaire, paume, intermédiaires. Toutes partagent les mêmes identifiants anatomiques, les mêmes angles et les mêmes données d'animation ; seule la représentation affichée change (`hand_l.vue`), choisie d'après la pronation de l'avant-bras et la direction de la vue. Le prototype n'en produit que deux (dos, déjà dans P00 ; tranche côté pouce, S06a). La pronation, la supination, l'opposition du pouce et l'écartement des doigts ne sont PAS résolus par une rotation 2D : ils passent par un changement de représentation ou par un petit décalage, et le resteront. Les transitions entre représentations devront être testées (doigts fantômes, doubles contours, saut de silhouette).
 

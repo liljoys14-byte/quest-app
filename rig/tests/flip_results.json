@@ -924,6 +924,26 @@
   ]
  },
  "poses": {
+  "main@0.00": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.943
+  },
+  "main@3.00": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.943
+  },
+  "main@6.00": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.943
+  },
+  "main@9.00": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.943
+  },
   "squat@0.00": {
    "flipped": 0,
    "causes": {},
@@ -1034,6 +1054,41 @@
     "skinning (pli intérieur de zone souple)": 14
    },
    "epaule_couverte": 0.969
+  },
+  "test:main_ouverte": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.943
+  },
+  "test:main_demi": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.943
+  },
+  "test:main_fermee": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.943
+  },
+  "test:main_index": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.943
+  },
+  "test:main_extension": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.943
+  },
+  "test:main_poignet_flex": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.943
+  },
+  "test:main_poignet_ext": {
+   "flipped": 0,
+   "causes": {},
+   "epaule_couverte": 0.943
   },
   "test:neutre": {
    "flipped": 0,

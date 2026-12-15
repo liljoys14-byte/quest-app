@@ -6,8 +6,9 @@
  * le long du corps). Abduction, rotations axiales, pronation/supination = HORS DU PLAN → sprites
  * directionnels ou correctifs (voir docs/rig/RIG_SPRITES.md), jamais une rotation plane.
  */
+import { MAIN_TRANCHE } from "./main_garcon_profil.js";
 export const VIEW = {
-  id: "garcon_profil_gauche", moteur: "AAE prototype 0.24 (rapport N.24)", character: "ame_garcon", direction: "profil_gauche", near: "l", far: "r",
+  id: "garcon_profil_gauche", moteur: "AAE prototype 0.29 (rapport N.29)", character: "ame_garcon", direction: "profil_gauche", near: "l", far: "r",
   size: [1086, 1448], groundY: 1420, heightPx: 1403,
   // body = silhouette de RÉFÉRENCE (corps + short de P00) : sert au maillage et aux poids, jamais remplacée par une tenue.
   // bodySkin = le corps SANS équipement (S09, même toile, mêmes uv) : c'est lui qui est dessiné ; les tenues se posent dessus.
@@ -63,6 +64,9 @@ export const VIEW = {
   },
   farOffset: [7, -3],   // décalage de profondeur des membres éloignés (px)
   // membres éloignés dessinés (face interne) : ressources propres ; `teinte` = assombrissement de profondeur (réglage de rendu, pas d'anatomie)
+  // MAIN PROCHE ARTICULÉE, vue par la tranche (S06a paume, S06b doigts ; src/hand.js, tools/prep_hand.py). cote : "pouce" | "auriculaire" (provisoire).
+  main: { cotes: ["l"], cote: "pouce", data: MAIN_TRANCHE, pas: 6, rayons: { mcp: 6, ip: 4 }, coupeBras: 4, abductionRepos: 20, pince: { longueur: 110, facteur: 0.40, centre: 13 },
+    src: Object.fromEntries(Object.entries(MAIN_TRANCHE.pieces).map(([k, p]) => [p.tex, `assets/garcon_profil/main/${k}.webp`])) },
   eloignes: { jambe: { id: "S04", tex: "leg_far", src: "assets/garcon_profil/leg_far.webp", teinte: 0.7 }, bras: { id: "S05", tex: "arm_far", src: "assets/garcon_profil/arm_far.webp", teinte: 0.7 } },
   farTint: 0.58,        // assombrissement des membres éloignés (provisoire, en attendant leurs sprites)
   // os de déformation de la vue -> correspondance avec le squelette logique

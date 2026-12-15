@@ -3,6 +3,7 @@ import { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQual
 import { VERT } from "./rig.js";
 import { buildCorrectives } from "./correctives.js";
 import { buildTextile, applyTextile } from "./textile.js";
+import { DOIGTS } from "./hand.js";
 
 export function alphaOf(img) {
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
@@ -66,9 +67,33 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     { name: "cuisse proche", mesh: M.bodyN, idx: idx(M.bodyN, (l) => l === "thigh"), tint: 1 },
     { name: "bras proche", mesh: M.armN, idx: idx(M.armN, () => true), tint: 1 },
   ];
+  // MAIN ARTICULÉE vue par la tranche (src/hand.js) : une pièce = une texture, un maillage, des poids et une couche PROPRES.
+  // Le bras de P00 est partagé en deux couches du MÊME maillage (aucune fissure) : « bras proche » et « main proche (dos) » ;
+  // la vue par la tranche masque la seconde et affiche les pièces. Pièces non affichées = ni skinnées ni dessinées.
+  const handLayers = [], MA = view.main, HG = MA && rig.mains[near];
+  if (HG && MA.cotes.includes(near) && Object.values(HG.pieces).every((pc) => imgs.alpha[pc.tex])) {
+    const wr = resolveCut(view, view.cuts.wrist, near), sW = (c) => (c.cx - wr.p[0]) * wr.n[0] + (c.cy - wr.p[1]) * wr.n[1], lim = MA.coupeBras ?? -8;
+    const bras = layers[layers.length - 1], a0 = [], a1 = []; for (const c of M.armN.cells) { const [p, q, r, s] = c.ids; (sW(c) > lim ? a1 : a0).push(p, q, r, p, r, s); }
+    bras.idx = new Uint32Array(a0); const dos = { name: "main proche (dos)", mesh: M.armN, idx: new Uint32Array(a1), tint: 1, mainDos: true }; layers.push(dos);
+    // PINCE DE L'AVANT-BRAS (provisoire) : P00 montre l'avant-bras par sa face large (main vue de dos) ; quand la main est vue par la
+    // tranche, le poignet se présente par son épaisseur. Faute d'un dessin de l'avant-bras dans cette rotation, le bas de l'avant-bras de
+    // P00 est resserré progressivement vers son axe (facteur 1 à `longueur` px du poignet, `facteur` au poignet), après la peau et les correctifs.
+    const PI = MA.pince; if (PI) { const vs = [], ks = []; for (let v = 0; v < M.armN.nv; v++) { const s = (M.armN.rest[2 * v] - wr.p[0]) * wr.n[0] + (M.armN.rest[2 * v + 1] - wr.p[1]) * wr.n[1]; if (s <= -PI.longueur) continue; const u = Math.min(1, (s + PI.longueur) / PI.longueur); vs.push(v); ks.push(1 - (1 - PI.facteur) * u * u * (3 - 2 * u)); }
+      handLayers.pince = { vs: Uint32Array.from(vs), ks: Float32Array.from(ks), os: I(`ulna_${near}`), p: wr.p, n: wr.n, f: PI.facteur, centre: PI.centre || 0 }; }
+    const R = MA.rayons || { mcp: 6, ip: 4 }, pas = MA.pas || 6;
+    const chaine = (f) => () => { const cn = HG.chaines[f], ids = [`hand_${near}`, ...cn.ids], b = ids.map(I);
+      const cuts = cn.pivots.slice(0, 3).map((p, k) => cutFn(reg({ p, n: cn.dir, r: k === 0 ? R.mcp : R.ip }, ids[k], ids[k + 1]))); return (x, y, acc) => chainWeights(b, cuts, x, y, acc || {}); };
+    const paume = () => { const b = [I(`ulna_${near}`), I(`hand_${near}`)], c = [C("wrist", near)]; return (x, y, acc) => chainWeights(b, c, x, y, acc || {}); };
+    for (const nom of HG.ordre) { const pc = HG.pieces[nom], [tw, th] = pc.taille, pl = HG.place(pc); cutsAt0 = DYN.length; const wfn = nom === "palm" ? paume() : chaine(nom)();
+      const g = buildGrid(imgs.alpha[pc.tex], tw, th, pas), rest = new Float32Array(g.pos.length), uv = new Float32Array(g.pos.length);
+      for (let i = 0; i < g.nv; i++) { const q = pl(g.pos[2 * i], g.pos[2 * i + 1]); rest[2 * i] = q[0]; rest[2 * i + 1] = q[1]; uv[2 * i] = g.pos[2 * i] / tw; uv[2 * i + 1] = g.pos[2 * i + 1] / th; }
+      const m = { tex: pc.tex, side: near, nv: g.nv, cells: g.cells, rest, uv, W: packWeights(g.nv, wfn, 4).fill(rest), out: Float32Array.from(rest), dyn: DYN.slice(cutsAt0), piece: nom };
+      const a = []; for (const c of g.cells) { const [p, q, r, s] = c.ids; a.push(p, q, r, p, r, s); }
+      const L = { name: `main proche, ${nom}`, mesh: m, idx: new Uint32Array(a), tint: 1, main: true, piece: nom, tex: pc.tex, hidden: true }; m.calques = [L]; M[`main_${nom}`] = m; handLayers.push(L); }
+  }
   // ÉQUIPEMENTS : calques posés sur le corps, MÊME maillage et MÊMES poids que la région qu'ils couvrent (poids hérités),
   // texture propre. Ils ne sont pas dans `layers` (anatomie, diagnostics, tests) mais dans `drawLayers` (ordre de rendu).
-  const equipLayers = [], equipMeshes = [], drawLayers = layers.slice();
+  const equipLayers = [], equipMeshes = [], drawLayers = [...layers, ...handLayers];
   const G = [];   // maillages PROPRES de tenues (famille « ample ») : hors de `M` (anatomie), mais skinnés par le même squelette
   for (const e of view.equipment || []) for (const at of e.attaches) {
     if (e.maillagePropre) {   // la tenue a SA silhouette, SA grille et SES poids (évalués à ses propres sommets) : un seul tissu continu du bassin à la cuisse
@@ -85,7 +110,7 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     const L = { name: `équipement ${e.id} (${at.apres})`, equip: e.id, slot: e.slot, mesh: em, idx: new Uint32Array(a), tint: at.eloigne ? ft : 1, provisional: !!at.eloigne, tex: e.tex, hidden: !e.parDefaut };
     equipLayers.push(L); drawLayers.splice(drawLayers.findIndex((l) => l.name === at.apres) + 1, 0, L);
   }
-  const stats = { vertices: Object.values(M).reduce((a, m) => a + m.nv, 0), triangles: layers.reduce((a, l) => a + l.idx.length / 3, 0) };
+  const stats = { vertices: Object.values(M).reduce((a, m) => a + (m.piece ? 0 : m.nv), 0), triangles: layers.reduce((a, l) => a + l.idx.length / 3, 0), main: { sommets: handLayers.reduce((a, l) => a + l.mesh.nv, 0), triangles: handLayers.reduce((a, l) => a + l.idx.length / 3, 0) } };
   // demi-largeur du membre au niveau de chaque coupe (sommets du maillage dans la zone de repos)
   const SK = [...Object.values(M), ...G];   // tout ce que le squelette déforme : le corps, puis les maillages propres des tenues
   for (const m of SK) for (const d of m.dyn) { const c = d.c; let lm = 0;
@@ -98,7 +123,7 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   // nombre de candidats dont |s| ≤ R (recherche dichotomique)
   const upto = (d, R) => { let lo = 0, hi = d.candS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (d.candS[mid] <= R) lo = mid + 1; else hi = mid; } return lo; };
   const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-  const ch = { meshes: M, garmentMeshes: G, layers, drawLayers, equipLayers, equipMeshes, textile: true, equipment: view.equipment || [], stats, softInner: true, refills: 0,
+  const ch = { meshes: M, garmentMeshes: G, layers, handLayers, drawLayers, equipLayers, equipMeshes, textile: true, equipment: view.equipment || [], stats, softInner: true, refills: 0,
     /* met à jour la rotation relative de chaque coupe ; ne recalcule les poids d'un maillage que si un pli
      * intérieur est actif (ou vient de se désactiver) et que l'angle a changé de plus de 0,25° */
     updateWeights() {
@@ -117,12 +142,16 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     },
     // une tenue à maillage propre non portée n'est ni skinnée ni déformée (elle ne coûte rien)
     skinAll() { ch.updateWeights(); for (const m of SK) { if (m.calques && m.calques.every((l) => l.hidden)) continue; skin(m.rest, m.nv, m.W, rig.T, m.out); } for (const em of equipMeshes) em.pre.set(em.base.out);   // peau avant correctifs anatomiques (pour l'élasticité du tissu)
-      ch.corr.apply(); for (const em of equipMeshes) { if (em.own && em.base.calques.every((l) => l.hidden)) continue; if (ch.textile) applyTextile(rig, em); else em.out.set(em.base.out); } },
+      ch.corr.apply(); ch.pinceAvantBras(); for (const em of equipMeshes) { if (em.own && em.base.calques.every((l) => l.hidden)) continue; if (ch.textile) applyTextile(rig, em); else em.out.set(em.base.out); } },
     setCorrectives(on) { ch.corr.on = !!on; },
+    pinceAvantBras() { const q = handLayers.pince; if (!q || ch.handView !== "tranche") return; const A = rig.apply(q.os, q.p), a = rig.phi[q.os], c = Math.cos(a), s = Math.sin(a), ux = c * q.n[0] - s * q.n[1], uy = s * q.n[0] + c * q.n[1], O = M.armN.out;
+      for (let i = 0; i < q.vs.length; i++) { const v = q.vs[i], dx = O[2 * v] - A[0], dy = O[2 * v + 1] - A[1], al = dx * ux + dy * uy, k = q.ks[i], g = (1 - k) / (1 - q.f) * q.centre, lx = dx - al * ux + g * uy, ly = dy - al * uy - g * ux; O[2 * v] = A[0] + al * ux + k * lx; O[2 * v + 1] = A[1] + al * uy + k * ly; } },   // recentrage : l'axe de l'avant-bras de P00 est décalé de `centre` px par rapport à l'axe de la main
+    // représentation de la main proche : "dos" (main de P00, figée) ou "tranche" (main articulée) ; sans ressource, reste "dos"
+    setHandView(vue) { const tr = vue === "tranche" && handLayers.length > 0; for (const l of handLayers) l.hidden = !tr; for (const l of layers) if (l.mainDos) l.hidden = tr; ch.handView = tr ? "tranche" : "dos"; return ch.handView; },
     // tenue : affiche ou retire un équipement par identifiant ; un seul équipement par emplacement (slot)
     setEquipment(id, on = true) { for (const l of equipLayers) { if (l.equip === id) l.hidden = !on; else if (on && l.slot === (equipLayers.find((x) => x.equip === id) || {}).slot) l.hidden = true; } },
     // qualité du maillage : côté proche par défaut (références historiques) ; quality("eloignes") = membres éloignés dessinés seuls
-    quality(quoi) { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional || (quoi === "eloignes") !== !!l.eloigne) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
+    quality(quoi) { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of (quoi === "main" ? handLayers : layers)) { if (l.provisional || (quoi === "eloignes") !== !!l.eloigne) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
   for (const em of equipMeshes) { em.verts = Uint32Array.from(em.set); delete em.set; buildTextile(rig, em); }
   ch.corr = buildCorrectives(rig, ch, imgs.correctives || {});
   return ch;
