@@ -14,7 +14,7 @@ export const POSES = {
   "genou 90": { "femur_l.flex": 90, "tibia_l.flex": 90 }, "genou 120": { "femur_l.flex": 90, "tibia_l.flex": 120 }, "genou 140": { "femur_l.flex": 90, "tibia_l.flex": 140 },
   "combiné bras": { "arm_l.elev": 120, "ulna_l.flex": 130, "hand_l.dev": -20 }, "combiné jambe": { "femur_l.flex": 120, "tibia_l.flex": 140, "talus_l.flex": 30 },
 };
-const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: { corr_S03a: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a.json`)), corr_S03b: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03b.json`)) } }), out = {};
+const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: { corr_S03a: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a.json`)), corr_S03b: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03b.json`)), corr_S03a_tronc: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a_tronc.json`)), corr_S03b_tronc: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03b_tronc.json`)) } }), out = {};
 const run = (setup) => { const o = {}; for (const mode of ["avant", "apres"]) { ch.softInner = mode === "apres"; if (ch.setCorrectives) ch.setCorrectives(mode === "apres"); setup(); ch.skinAll(); const J = ["tibia_l", "ulna_l", "humerus_l", "femur_l"].map((b) => [...rig.H[rig.idx[b]], 60]); o[mode] = classifyDefects(ch, { joints: J }); } return o; };
 for (const [n, p] of Object.entries(POSES)) out[n] = run(() => rig.solve(poseFrom(p)));
 out["squat profond"] = run(() => evalClip(CLIPS.squat, 2.1, rig));

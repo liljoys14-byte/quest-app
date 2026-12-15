@@ -12,7 +12,7 @@ import { setParam, CLIPS, evalClip, TESTS, poseFrom } from "../src/anim.js";
 import { diagnoseFlips } from "../src/diagnose.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const alpha = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(`${here}/fixtures/alpha_${k}.bin.gz`)));
-const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: alpha("body"), arm: alpha("arm") }, correctives: { corr_S03a: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a.json`)), corr_S03b: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03b.json`)) } });
+const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: alpha("body"), arm: alpha("arm") }, correctives: { corr_S03a: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a.json`)), corr_S03b: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03b.json`)), corr_S03a_tronc: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a_tronc.json`)), corr_S03b_tronc: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03b_tronc.json`)) } });
 const SWEEPS = {
   "genou (tibia_l.flex)": ["tibia_l.flex", 0, 150, 10], "hanche (femur_l.flex)": ["femur_l.flex", -30, 140, 10], "cheville (talus_l.flex)": ["talus_l.flex", -50, 45, 5],
   "orteils (toes_l.ext)": ["toes_l.ext", -40, 70, 10], "coude (ulna_l.flex)": ["ulna_l.flex", 0, 150, 10], "épaule (arm_l.elev)": ["arm_l.elev", -60, 180, 10],

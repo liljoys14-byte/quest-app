@@ -13,7 +13,7 @@ for (const [name, file] of order) {
 }
 const tex = {}; for (const k of ["body", "arm", "ref"]) { const f = `${R}/dist/${k}.webp`; tex[k] = "data:image/webp;base64," + fs.readFileSync(f).toString("base64"); }
 // correctifs « sprite » : données + texture intégrées (window.__CORR)
-const corr = {}; for (const k of ["corr_S03a", "corr_S03b"]) { const j = `${R}/assets/garcon_profil/${k}.json`, t = `${R}/assets/garcon_profil/${k}.webp`; if (fs.existsSync(j)) corr[k] = { json: JSON.parse(fs.readFileSync(j)), tex: "data:image/webp;base64," + fs.readFileSync(t).toString("base64") }; }
+const corr = {}; for (const k of ["corr_S03a", "corr_S03b", "corr_S03a_tronc", "corr_S03b_tronc"]) { const j = `${R}/assets/garcon_profil/${k}.json`, t = `${R}/assets/garcon_profil/${k}.webp`; if (fs.existsSync(j)) corr[k] = { json: JSON.parse(fs.readFileSync(j)), tex: fs.existsSync(t) ? "data:image/webp;base64," + fs.readFileSync(t).toString("base64") : null }; }
 let html = fs.readFileSync(`${R}/lab.html`, "utf8");
 html = html.replace('<script type="module" src="./lab.js"></script>', `<script>window.__TEX=${JSON.stringify(tex)};window.__CORR=${JSON.stringify(corr)};</script>\n<script>\n${js}\n</script>`);
 fs.writeFileSync(process.argv[2] || `${R}/dist/lab_standalone.html`, html); console.log("ok", (html.length / 1024).toFixed(0), "Ko");

@@ -18,6 +18,9 @@ export const CORRECTIVES = [
   // Angle de référence 80° = élévation du rig qui ressemble le plus à S03a (IoU 0,82 ; 0,92 après correspondance).
   // Courbe : rien sous 45°, plein dès 75° (transition courte : le fondu entre deux dessins différents laisse de légers doubles traits), maintenu au-delà tant que S03b (bras au-dessus de la tête) n'existe pas.
   { name: "épaule S03a (deltoïde, aisselle)", type: "sprite", data: "corr_S03a", mesh: "armN", refBone: "humerus_l", maskBones: ["scap_l", "humerus_l"], curve: [[45, 0], [75, 1], [110, 1], [160, 0]] },
+  // côté TRONC des mêmes ressources (aisselle, grand dorsal, pectoral) : correspondance identité, masque par sommet
+  { name: "tronc S03a (aisselle, pectoral)", type: "sprite", data: "corr_S03a_tronc", tex: "corr_S03a", mesh: "bodyN", refBone: "humerus_l", curve: [[45, 0], [75, 1], [110, 1], [160, 0]] },
+  { name: "tronc S03b (aisselle, grand dorsal)", type: "sprite", data: "corr_S03b_tronc", tex: "corr_S03b", mesh: "bodyN", refBone: "humerus_l", curve: [[110, 0], [160, 1], [185, 1]] },
   // S03b (bras levé au-dessus de la tête, validé pour la suite le 15/12 après composition) : grand dorsal étiré, aisselle,
   // deltoïde sur l'épaule, trapèze. Angle de référence 180° (IoU 0,84 brute ; 0,91 après correspondance). Relais avec S03a
   // entre 110° et 160° (les deux poids se complètent : la somme ne dépasse jamais 1).
@@ -31,12 +34,13 @@ export function buildCorrectives(rig, ch, data = {}) {
     const D = data[def.data], m = ch.meshes[def.mesh]; if (!D || !m) continue;
     if (D.uv2.length !== 2 * m.nv) { console.warn(`correctif ${def.name} : maillage différent (${D.uv2.length / 2} ≠ ${m.nv}), ignoré`); continue; }
     // masque = poids des os choisis au repos (continu, suit les zones souples) ; la main et l'avant-bras gardent P00
-    const mask = new Float32Array(m.nv), ids = def.maskBones.map((b) => rig.idx[b]), mi = m.W.maxInf;
-    for (let v = 0; v < m.nv; v++) { let w = 0; for (let k = 0; k < mi; k++) if (ids.includes(m.W.bi[v * mi + k])) w += m.W.bw[v * mi + k]; mask[v] = w; }
+    const mask = new Float32Array(m.nv), ids = (def.maskBones || []).map((b) => rig.idx[b]), mi = m.W.maxInf;
+    if (D.mask) mask.set(D.mask);   // masque par sommet fourni (tronc)
+    else for (let v = 0; v < m.nv; v++) { let w = 0; for (let k = 0; k < mi; k++) if (ids.includes(m.W.bi[v * mi + k])) w += m.W.bw[v * mi + k]; mask[v] = w; }
     // jusqu'à DEUX ressources par maillage (canaux 2 et 3 du shader) ; masque commun (mêmes os)
-    m.mixMask = mask; const slot = m.uv2 ? 3 : 2; if (slot === 3 && m.uv3) { console.warn(`correctif ${def.name} : plus de 2 ressources sur ${def.mesh}, ignoré`); continue; }
-    if (slot === 2) { m.uv2 = Float32Array.from(D.uv2); m.tex2 = def.data; m.mix = 0; } else { m.uv3 = Float32Array.from(D.uv2); m.tex3 = def.data; m.mix3 = 0; }
-    list.push({ def, m, D, mask, slot, delta: Float32Array.from(D.delta), B: rig.idx[def.refBone], phiRef: D.phi_ref, sprite: true });
+    const slot = m.uv2 ? 3 : 2; if (slot === 2) m.mixMask = mask; else m.mixMask3 = mask; if (slot === 3 && m.uv3) { console.warn(`correctif ${def.name} : plus de 2 ressources sur ${def.mesh}, ignoré`); continue; }
+    if (slot === 2) { m.uv2 = Float32Array.from(D.uv2); m.tex2 = def.tex || def.data; m.mix = 0; } else { m.uv3 = Float32Array.from(D.uv2); m.tex3 = def.tex || def.data; m.mix3 = 0; }
+    list.push({ def, m, D, mask, slot, identity: !!D.identite, delta: Float32Array.from(D.delta), B: rig.idx[def.refBone], phiRef: D.phi_ref, sprite: true });
   }
   for (const def of CORRECTIVES) if (def.type === "contact") for (const m of Object.values(ch.meshes)) {
     const s = m.side, P = rig.idx[`${def.par}_${s}`], C = rig.idx[`${def.chi}_${s}`], T = rig.idx[`${def.tail}_${s}`];
@@ -54,7 +58,7 @@ export function buildCorrectives(rig, ch, data = {}) {
   return { list, on: true, stats: {},
     apply() { this.stats = {}; if (!this.on) { for (const c of list) if (c.sprite) { c.m.mix = 0; c.m.mix3 = 0; } return; }
       for (const c of list) if (c.sprite) { const { def, m, mask, delta, B } = c, th = rig.phi[B] * 57.2958, f = curve(def.curve, th); if (c.slot === 2) m.mix = f; else m.mix3 = f;
-        this.stats[def.name] = { angle: +th.toFixed(1), influence: +f.toFixed(2) }; if (f <= 0) continue;
+        this.stats[def.name] = { angle: +th.toFixed(1), influence: +f.toFixed(2) }; if (f <= 0 || c.identity) continue;
         const a = rig.phi[B] - c.phiRef, co = Math.cos(rig.phi[B]), si = Math.sin(rig.phi[B]), O = m.out;   // delta stocké dans le repère de l'os : on le tourne avec lui
         for (let v = 0; v < m.nv; v++) { const k = f * mask[v]; if (k < 1e-3) continue; const dx = delta[2 * v], dy = delta[2 * v + 1]; O[2 * v] += k * (co * dx - si * dy); O[2 * v + 1] += k * (si * dx + co * dy); } }
       for (const c of list) if (!c.sprite) { const { def, m, P, C, T, kids } = c, th = Math.abs(wrapA(rig.phi[C] - rig.phi[P])) * 57.2958;

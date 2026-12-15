@@ -18,7 +18,7 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
   const [body, arm, ref] = await Promise.all([load(TEX.body), load(TEX.arm), load(TEX.ref)]);
   // correctifs « sprite » : facultatifs (le labo fonctionne sans, ex. version autonome)
   const CORR = {}, CTEX = {};
-  for (const [k, c] of Object.entries(VIEW.correctives || {})) { try { const src = (window.__CORR || {})[k]; CORR[k] = src ? src.json : await (await fetch(c.json)).json(); CTEX[k] = await load(src ? src.tex : c.tex); } catch (e) { console.warn("correctif " + k + " absent", e); } }
+  for (const [k, c] of Object.entries(VIEW.correctives || {})) { try { const src = (window.__CORR || {})[k]; CORR[k] = src ? src.json : await (await fetch(c.json)).json(); if (src ? src.tex : c.tex) CTEX[k] = await load(src ? src.tex : c.tex); } catch (e) { console.warn("correctif " + k + " absent", e); } }
   const rig = new Rig(VIEW), t0 = performance.now();
   const ch = buildCharacter(VIEW, rig, { alpha: { body: alphaOf(body), arm: alphaOf(arm) }, correctives: CORR });
   S.stats.build = performance.now() - t0;

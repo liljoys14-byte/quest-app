@@ -1,0 +1,76 @@
+{
+ "S03a (rig à 80°)": {
+  "humérus": {
+   "rotation_residuelle_deg": 3.3,
+   "articulation_rig": [
+    562.1,
+    322.8
+   ],
+   "articulation_dessin": [
+    558.9,
+    341.0
+   ],
+   "ecart_px_x_y": [
+    -3.2,
+    18.3
+   ],
+   "rms_px": 16.9,
+   "sommets": 285
+  },
+  "avant-bras": {
+   "rotation_residuelle_deg": -13.9,
+   "articulation_rig": [
+    372.7,
+    354.2
+   ],
+   "articulation_dessin": [
+    361.1,
+    324.1
+   ],
+   "ecart_px_x_y": [
+    -11.6,
+    -30.1
+   ],
+   "rms_px": 10.0,
+   "sommets": 229
+  },
+  "coude_flexion_dessinee_deg": -17.2
+ },
+ "S03b (rig à 180°)": {
+  "humérus": {
+   "rotation_residuelle_deg": 2.4,
+   "articulation_rig": [
+    557.3,
+    294.0
+   ],
+   "articulation_dessin": [
+    546.4,
+    293.4
+   ],
+   "ecart_px_x_y": [
+    -11.0,
+    -0.6
+   ],
+   "rms_px": 15.9,
+   "sommets": 285
+  },
+  "avant-bras": {
+   "rotation_residuelle_deg": 5.8,
+   "articulation_rig": [
+    559.3,
+    102.0
+   ],
+   "articulation_dessin": [
+    551.9,
+    113.6
+   ],
+   "ecart_px_x_y": [
+    -7.4,
+    11.5
+   ],
+   "rms_px": 12.3,
+   "sommets": 229
+  },
+  "coude_flexion_dessinee_deg": 3.4
+ }
+}
