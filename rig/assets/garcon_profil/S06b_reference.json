@@ -1,0 +1,113 @@
+{
+ "echelle_px_par_px_rig": 8.0,
+ "x_pivot_base": 1150,
+ "debord_raccord_px_rig": 8,
+ "doigts": {
+  "pouce": {
+   "pivots_x": [
+    1150,
+    878.0,
+    686.0,
+    526.0
+   ],
+   "y": 140,
+   "segments_px_rig": [
+    34,
+    24,
+    20
+   ],
+   "epaisseurs_px_rig": [
+    17,
+    15,
+    13,
+    11
+   ]
+  },
+  "index": {
+   "pivots_x": [
+    1150,
+    902.0,
+    758.0,
+    646.0
+   ],
+   "y": 330,
+   "segments_px_rig": [
+    31,
+    18,
+    14
+   ],
+   "epaisseurs_px_rig": [
+    15,
+    13,
+    12,
+    10
+   ]
+  },
+  "majeur": {
+   "pivots_x": [
+    1150,
+    862.0,
+    702.0,
+    574.0
+   ],
+   "y": 510,
+   "segments_px_rig": [
+    36,
+    20,
+    16
+   ],
+   "epaisseurs_px_rig": [
+    15,
+    13.5,
+    12,
+    10.5
+   ]
+  },
+  "annulaire": {
+   "pivots_x": [
+    1150,
+    886.0,
+    742.0,
+    622.0
+   ],
+   "y": 690,
+   "segments_px_rig": [
+    33,
+    18,
+    15
+   ],
+   "epaisseurs_px_rig": [
+    14.5,
+    13,
+    11.5,
+    10
+   ]
+  },
+  "auriculaire": {
+   "pivots_x": [
+    1150,
+    974.0,
+    870.0,
+    790.0
+   ],
+   "y": 870,
+   "segments_px_rig": [
+    22,
+    13,
+    10
+   ],
+   "epaisseurs_px_rig": [
+    12.5,
+    11,
+    10,
+    9
+   ]
+  }
+ },
+ "sources": {
+  "majeur": "valeurs fixées par Kenny le 15/12 21h34 (36/20/16)",
+  "index, annulaire, auriculaire": "longueurs relatives au majeur mesurées sur P00 (vue de dos, main relâchée : 0,87 / 0,91 / 0,62), réparties 50/28/22 % ; ESTIMATIONS",
+  "pouce": "estimé sur P00 ; à contrôler sur S06a corrigé",
+  "epaisseurs": "S06a corrigé pour l'index ; autres doigts : largeurs de P00 vues de dos, ESTIMATIONS"
+ }
+}
