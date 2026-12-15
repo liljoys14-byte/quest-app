@@ -515,6 +515,8 @@ Pantalon, short ample, armure : même mécanisme (une entrée dans `VIEW.equipme
 - Jambe éloignée : même dessin, assombri, sur le membre provisoire.
 - Une seule morphologie (P00), une seule vue.
 
+**Erreur trouvée et corrigée (labo en ligne).** `tools/bundle.mjs` n'intégrait pas `textile.js` : la version autonome publiée depuis §N.15 (versions 1797348487 et 1797349700) ne démarrait pas (« __m.textile is undefined »), alors que les planches, faites sur le serveur local, étaient justes. Corrigé, et la version autonome est désormais contrôlée dans un navigateur avant publication (liste des tenues lue, aucune erreur).
+
 **Protocole Samsung Galaxy S25 (à faire par Kenny, 5 minutes).** Ouvrir le labo dans Chrome sur le téléphone, écran à 120 Hz, batterie au-dessus de 50 %, pas en charge. Animation « Course ». Pour chacune des trois tenues (corps seul, short de base, second short), avec 1 puis 4 personnages : laisser tourner 60 secondes et noter les images par seconde et le temps CPU affichés. Changer de tenue 5 fois pendant la course et noter tout à-coup. À la fin, noter si le téléphone a chauffé. Résultats attendus dans ce paragraphe ; rien n'est mesuré à ce jour.
 
 ### N.5 Limites honnêtes

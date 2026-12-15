@@ -2,7 +2,7 @@
 // Usage : node tools/bundle.mjs <sortie.html>   (après tools/webp.py)
 import fs from "fs"; import path from "path";
 const R = path.dirname(new URL(import.meta.url).pathname) + "/..";
-const order = [["anatomy", "src/anatomy.js"], ["rig", "src/rig.js"], ["skin", "src/skin.js"], ["correctives", "src/correctives.js"], ["diagnose", "src/diagnose.js"], ["character", "src/character.js"], ["render", "src/render.js"], ["anim", "src/anim.js"], ["view_garcon_profil", "src/view_garcon_profil.js"], ["lab", "lab.js"]];
+const order = [["anatomy", "src/anatomy.js"], ["rig", "src/rig.js"], ["skin", "src/skin.js"], ["correctives", "src/correctives.js"], ["diagnose", "src/diagnose.js"], ["textile", "src/textile.js"], ["character", "src/character.js"], ["render", "src/render.js"], ["anim", "src/anim.js"], ["view_garcon_profil", "src/view_garcon_profil.js"], ["lab", "lab.js"]];
 let js = "const __m={};\n";
 for (const [name, file] of order) {
   let s = fs.readFileSync(`${R}/${file}`, "utf8"); const ex = [];
