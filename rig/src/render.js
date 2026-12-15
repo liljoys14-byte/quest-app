@@ -4,11 +4,14 @@
  * Bandes (en px de l'image maîtresse) : liseré violet clair intérieur, trait noir, halo violet externe.
  */
 const VS_MESH = `#version 300 es
-in vec2 aPos; in vec2 aUv; uniform vec4 uView; out vec2 vUv;
-void main(){ vec2 p=(aPos-uView.xy)/uView.zw; gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.); vUv=aUv; }`;
+in vec2 aPos; in vec2 aUv; in vec2 aUv2; in float aMix; uniform vec4 uView; out vec2 vUv; out vec2 vUv2; out float vMix;
+void main(){ vec2 p=(aPos-uView.xy)/uView.zw; gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.); vUv=aUv; vUv2=aUv2; vMix=aMix; }`;
 const FS_MESH = `#version 300 es
-precision highp float; in vec2 vUv; uniform sampler2D uTex; uniform float uTint; out vec4 o;
-void main(){ vec4 c=texture(uTex,vUv); o=vec4(c.rgb*uTint,c.a); }`;
+precision highp float; in vec2 vUv; in vec2 vUv2; in float vMix; uniform sampler2D uTex; uniform sampler2D uTex2; uniform float uMix; uniform float uTint; out vec4 o;
+// correctif « sprite » : même point de matière lu dans la ressource dessinée (uv2), fondu selon f(θ)·masque
+// la couverture (alpha) reste celle du maillage : seule la COULEUR est reprise de la ressource, là où elle est couverte
+// (sinon la peau devient translucide là où uv2 tombe hors de la silhouette dessinée)
+void main(){ vec4 c=texture(uTex,vUv); float k=uMix*vMix; if(k>0.001){ vec4 d=texture(uTex2,vUv2); float kk=k*smoothstep(.5,.95,d.a); c.rgb=mix(c.rgb,d.rgb/max(d.a,1e-3)*c.a,kk); } o=vec4(c.rgb*uTint,c.a); }`;
 const VS_QUAD = `#version 300 es
 in vec2 aPos; out vec2 vUv; void main(){ vUv=aPos*.5+.5; gl_Position=vec4(aPos,0.,1.); }`;
 const FS_H = `#version 300 es
@@ -77,11 +80,12 @@ export class Renderer {
     const gl = this.gl; c.mb = new Map(); c.ib = new Map();
     for (const m of Object.values(c.ch.meshes)) {
       const pos = gl.createBuffer(), uv = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, uv); gl.bufferData(gl.ARRAY_BUFFER, m.uv, gl.STATIC_DRAW);
-      gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, m.out.byteLength, gl.DYNAMIC_DRAW); c.mb.set(m, { pos, uv });
+      let uv2 = null, mix = null; if (m.uv2) { uv2 = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, uv2); gl.bufferData(gl.ARRAY_BUFFER, m.uv2, gl.STATIC_DRAW); mix = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, mix); gl.bufferData(gl.ARRAY_BUFFER, m.mixMask, gl.STATIC_DRAW); }
+      gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, m.out.byteLength, gl.DYNAMIC_DRAW); c.mb.set(m, { pos, uv, uv2, mix });
     }
     for (const l of c.ch.layers) { const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, l.idx, gl.STATIC_DRAW); c.ib.set(l, { ib, n: l.idx.length }); }
   }
-  freeChar(c) { const gl = this.gl; if (this.lost) return; for (const b of c.mb.values()) { gl.deleteBuffer(b.pos); gl.deleteBuffer(b.uv); } for (const b of c.ib.values()) gl.deleteBuffer(b.ib); c.mb.clear(); c.ib.clear(); }
+  freeChar(c) { const gl = this.gl; if (this.lost) return; for (const b of c.mb.values()) { gl.deleteBuffer(b.pos); gl.deleteBuffer(b.uv); if (b.uv2) { gl.deleteBuffer(b.uv2); gl.deleteBuffer(b.mix); } } for (const b of c.ib.values()) gl.deleteBuffer(b.ib); c.mb.clear(); c.ib.clear(); }
   freeTargets() { const gl = this.gl; for (const o of [this.fbo, this.fd]) if (o) { gl.deleteFramebuffer(o.f); gl.deleteTexture(o.t); } this.fbo = this.fd = null; }
   target(w, h) {
     const gl = this.gl; if (this.fbo && this.fw === w && this.fh === h) return;
@@ -117,7 +121,7 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo.f); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const P = this.pMesh; gl.useProgram(P.p); gl.uniform4f(P.u.uView, view[0], view[1], view[2], view[3]);
-    const aP = gl.getAttribLocation(P.p, "aPos"), aU = gl.getAttribLocation(P.p, "aUv");
+    const aP = gl.getAttribLocation(P.p, "aPos"), aU = gl.getAttribLocation(P.p, "aUv"), aU2 = gl.getAttribLocation(P.p, "aUv2"), aM = gl.getAttribLocation(P.p, "aMix");
     for (const c of this.chars) for (const m of Object.values(c.ch.meshes)) { const b = c.mb.get(m); gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); }
     // instances = copies décalées (même pose) ; chars = personnages indépendants (rig et pose propres)
     for (const c of this.chars) for (const [ox, oy] of instances) { gl.uniform4f(P.u.uView, view[0] - ox - c.off[0], view[1] - oy - c.off[1], view[2], view[3]);
@@ -126,6 +130,9 @@ export class Renderer {
       gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, b.uv); gl.enableVertexAttribArray(aU); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 0, 0);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[l.mesh.tex]); gl.uniform1i(P.u.uTex, 0); gl.uniform1f(P.u.uTint, l.tint);
+      if (b.uv2 && this.tex[l.mesh.tex2] && l.mesh.mix > 0) { gl.bindBuffer(gl.ARRAY_BUFFER, b.uv2); gl.enableVertexAttribArray(aU2); gl.vertexAttribPointer(aU2, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b.mix); gl.enableVertexAttribArray(aM); gl.vertexAttribPointer(aM, 1, gl.FLOAT, false, 0, 0);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex[l.mesh.tex2]); gl.uniform1i(P.u.uTex2, 1); gl.uniform1f(P.u.uMix, l.mesh.mix); gl.activeTexture(gl.TEXTURE0); }
+      else { if (aU2 >= 0) { gl.disableVertexAttribArray(aU2); gl.vertexAttrib2f(aU2, 0, 0); } if (aM >= 0) { gl.disableVertexAttribArray(aM); gl.vertexAttrib1f(aM, 0); } gl.uniform1f(P.u.uMix, 0); }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib.ib); gl.drawElements(gl.TRIANGLES, ib.n, gl.UNSIGNED_INT, 0);
     } }
     gl.disable(gl.BLEND);

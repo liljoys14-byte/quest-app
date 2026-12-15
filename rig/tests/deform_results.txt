@@ -1,21 +1,21 @@
-genou      retournés : avant dès 70° (cumul 570) → après dès 120° (cumul 378) ; dégénérés 61 → 32 ; volume [0.9959, 1] → [0.9852, 1] ; étirement max 3.56 → 3.56
+genou      retournés : avant dès 70° (cumul 570) → après dès 120° (cumul 227) ; dégénérés 61 → 1843 ; volume [0.9959, 1] → [0.9321, 1] ; étirement max 3.56 → 3.56
 hanche     retournés : avant dès 80° (cumul 1098) → après dès 110° (cumul 693) ; dégénérés 168 → 92 ; volume [0.9935, 1.0014] → [0.9844, 1.0014] ; étirement max 3.22 → 3.22
 cheville   retournés : avant dès -50° (cumul 166) → après dès —° (cumul 0) ; dégénérés 21 → 0 ; volume [0.9945, 1.0066] → [0.988, 1.0032] ; étirement max 3.61 → 3.38
 orteils    retournés : avant dès 30° (cumul 258) → après dès 60° (cumul 4) ; dégénérés 27 → 3 ; volume [0.9896, 1.0059] → [0.9906, 1.0053] ; étirement max 2.8 → 2.72
-coude      retournés : avant dès 80° (cumul 175) → après dès 120° (cumul 125) ; dégénérés 27 → 14 ; volume [1, 1.007] → [0.9992, 1.007] ; étirement max 4.17 → 4.17
-épaule     retournés : avant dès -60° (cumul 1432) → après dès 110° (cumul 979) ; dégénérés 111 → 49 ; volume [0.9971, 1.0079] → [0.9971, 1.0079] ; étirement max 6.64 → 6.64
+coude      retournés : avant dès 80° (cumul 175) → après dès 120° (cumul 71) ; dégénérés 27 → 453 ; volume [1, 1.007] → [0.986, 1.0021] ; étirement max 4.17 → 4.57
+épaule     retournés : avant dès -60° (cumul 1432) → après dès 70° (cumul 1034) ; dégénérés 111 → 167 ; volume [0.9971, 1.0079] → [0.9971, 1.0019] ; étirement max 6.64 → 9.28
 poignet    retournés : avant dès —° (cumul 0) → après dès —° (cumul 0) ; dégénérés 0 → 0 ; volume [0.9985, 1.0022] → [0.9985, 1.0021] ; étirement max 2.05 → 2.05
 lombaire   retournés : avant dès 40° (cumul 343) → après dès 40° (cumul 343) ; dégénérés 69 → 69 ; volume [0.9689, 1.0213] → [0.9689, 1.0213] ; étirement max 2.27 → 2.27
 cou        retournés : avant dès 30° (cumul 90) → après dès 30° (cumul 90) ; dégénérés 12 → 12 ; volume [0.9944, 1.0062] → [0.9944, 1.0062] ; étirement max 3.41 → 3.41
-COMBINÉ hanche 100 + genou 120 : 200r/31d v0.9919 ×2.92 → 65r/8d v0.9797 ×2.92
-COMBINÉ hanche 120 + genou 140 + cheville 30 : 348r/36d v0.9864 ×3.33 → 284r/31d v0.9815 ×3.33
-COMBINÉ épaule 120 + coude 120 : 138r/14d v1.0112 ×4.36 → 129r/9d v1.0108 ×4.36
-COMBINÉ épaule 90 + coude 150 + poignet -30 : 117r/13d v1.0134 ×4.17 → 39r/6d v1.0122 ×4.17
+COMBINÉ hanche 100 + genou 120 : 200r/31d v0.9919 ×2.92 → 34r/177d v0.9606 ×2.92
+COMBINÉ hanche 120 + genou 140 + cheville 30 : 348r/36d v0.9864 ×3.33 → 237r/557d v0.9343 ×3.33
+COMBINÉ épaule 120 + coude 120 : 138r/14d v1.0112 ×4.36 → 120r/30d v1.0005 ×6.45
+COMBINÉ épaule 90 + coude 150 + poignet -30 : 117r/13d v1.0134 ×4.17 → 62r/162d v0.9901 ×5.05
 COMBINÉ lombaire 40 + hanche 90 : 237r/28d v0.9791 ×2.31 → 147r/20d v0.9753 ×2.31
 FK→IK : saut max d'un sommet par pas 11.78 → 11.69 px ; retournés max 114 → 0
-ANIM squat : retournés max 343 → 151 ; dégénérés 48 → 27 ; volume 0.9934,1.0001 → 0.9673,1.0001 ; étirement 3.37 → 3.37
+ANIM squat : retournés max 343 → 151 ; dégénérés 48 → 27 ; volume 0.9934,1.0001 → 0.968,1.0001 ; étirement 3.37 → 3.37
 ANIM hinge : retournés max 74 → 0 ; dégénérés 27 → 0 ; volume 0.9991,1.0017 → 0.9934,1.0017 ; étirement 2.52 → 2.52
 ANIM calf : retournés max 40 → 0 ; dégénérés 5 → 0 ; volume 0.9949,0.9998 → 0.995,0.9998 ; étirement 2.06 → 1.53
-ANIM run : retournés max 77 → 0 ; dégénérés 14 → 0 ; volume 0.9982,1.008 → 0.9813,1.0028 ; étirement 2.81 → 2.81
-ANIM kick : retournés max 255 → 95 ; dégénérés 44 → 18 ; volume 0.9952,1.0066 → 0.9753,1.0062 ; étirement 3.47 → 3.47
-PERF (Node, PC) : 0.809 → 4.255 ms/image (poids + peau) ; recalculs de poids 672
+ANIM run : retournés max 77 → 0 ; dégénérés 14 → 5 ; volume 0.9982,1.008 → 0.9814,1.0034 ; étirement 2.81 → 2.81
+ANIM kick : retournés max 255 → 47 ; dégénérés 44 → 215 ; volume 0.9952,1.0066 → 0.9603,1.0014 ; étirement 3.47 → 3.47
+PERF (Node, PC) : 0.71 → 2.083 ms/image (poids + peau) ; recalculs de poids 672

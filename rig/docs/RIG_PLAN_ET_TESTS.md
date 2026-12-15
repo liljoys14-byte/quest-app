@@ -267,6 +267,57 @@ PERF (Node, PC) : 0.809 → 4.255 ms/image (poids + peau) ; recalculs de poids 6
 5. Coût CPU (Node, PC) : 0,8 → 4,3 ms par image pour les poids et la peau. Ça reste dans le budget sur PC, mais c'est trop lourd pour 8 personnages sur téléphone. Optimisation à faire : valeurs s et ℓ précalculées, ou calcul sur le GPU.
 6. Contours (`captures/P2_articulations_avant_apres.png`) : aucune double ligne ni couture lumineuse créée par la correction. Défauts déjà présents avant : trait sombre sous l'aisselle à 120° (→ S03a/S03b), et halo visible dans l'espace entre l'avant-bras et le torse (c'est un vrai vide, il est donc normal qu'il ait un halo).
 
+## N. Flexions profondes : architecture hybride (Kenny, 15/12 10h57) — spécifié / implémenté / testé
+
+Kenny a validé la zone asymétrique comme **amélioration intermédiaire** ; les plis profonds restent trop « tube élastique ». Architecture approuvée : zone asymétrique + correctifs de pose + superposition anatomique + masques d'occlusion + corrections de volume + contact/compression. Code : `src/correctives.js` (correctifs), `src/defects.js` (classement des défauts), `tools/fit_sprite_corrective.py` + `tools/raster_mesh.py` (correctifs issus d'une ressource dessinée).
+
+### N.1 Performance (point 5) — mesuré AVANT toute optimisation (`tests/profile_cpu.mjs`, Node, PC)
+| poste (ms/image, moyenne sur les 5 animations) | rayon fixe | zone asym. (avant optim.) | zone asym. (après optim.) |
+|---|---|---|---|
+| résolution du rig | 0,20 | 0,23 | 0,17 |
+| **recalcul des poids** | 0,00 | **2,41** | **0,44** |
+| skinning | 0,74 | 0,77 | 0,71 |
+| total médian / p95 | 0,86 / 1,33 | 2,51 / 8,39 | 1,08 / 2,56 |
+
+Goulots réels (profil V8) : objet `{}` créé par sommet + parcours `for…in` + tri (≈ 40 %), coupes INCHANGÉES réévaluées (≈ 25 %), union de sommets par `Set`/`flatMap` (allocations, ramasse-miettes). Corrections, sans refonte : accumulateur typé sans allocation (`WeightAcc`), cache par coupe et par sommet invalidé par génération, candidats triés par distance au plan (seul le préfixe |s| ≤ max(r_in ancien, nouveau) change), union par marquage. **Résultats strictement identiques** (0 différence sur tout le balayage). Non fait (pas nécessaire à ce stade) : niveaux de détail, transfert GPU des poids. Le skinning (0,7 ms) devient le premier poste ; transfert GPU à étudier seulement si le Samsung le demande.
+
+### N.2 Qualité du maillage (point 4) — `tests/defects_sweep.mjs`
+Rastérisation des couches dans l'ordre de rendu (tampon d'identifiants) → quatre classes séparées :
+- **inversion problématique** = triangle retourné VISIBLE (seul cas qui compte à l'écran) ;
+- **chevauchement voulu** = retourné ou recouvrement entièrement caché par une couche postérieure (pas un défaut) ;
+- **intersection indésirable** = pixels couverts par deux segments différents d'une même couche (double contour) ;
+- **trou de pli** = fond fermé à < 60 px d'une articulation (les espaces fermés normaux bras/tête sont seulement comptés).
+Qualité mathématique (retournés, dégénérés) et qualité anatomique (planches) sont validées SÉPARÉMENT ; on ne vise pas zéro retourné si l'image devient moins naturelle (ex. les triangles aplatis au contact comptent comme « dégénérés » : c'est la compression voulue).
+
+### N.3 Correctifs (points 1 à 3)
+Courbes d'influence continues (smoothstep par morceaux) sur les angles anatomiques ; appliqués après le skinning.
+| correctif | type | pilote | état |
+|---|---|---|---|
+| contact genou (mollet/ischios) | contact : chair ramenée sur le plan bissecteur, marge douce 5 px | flexion 60→105° | implémenté, testé |
+| contact coude (avant-bras/biceps) | idem, marge 4 px | flexion 60→105° | implémenté, testé |
+| épaule S03a (deltoïde, aisselle) | **sprite** : forme (delta par sommet) + texture (uv2 dans S03a), même maillage → pas de fantôme | élévation 45→75°, maintenu au-delà | implémenté, testé ; S03a en attente de validation |
+| rotule, creux poplité, quadriceps, biceps/triceps (gonflement), fessiers/pli de hanche, plis du short, colonne/cervicales | sprite ou procédural selon le cas | à définir | spécifié seulement |
+
+Ordre de composition : il n'est PAS universel (« enfant sur parent » refusé comme règle). Il est défini par articulation, vue et pose dans la table des couches ; au pli, le contact remplace la superposition (les deux chairs s'aplatissent l'une contre l'autre). Occlusion par couche : prévue avec les sprites du côté éloigné. Volume : mesuré (min −4 % au squat), non compensé à ce stade.
+
+Correctif sprite, méthode : (1) chercher l'angle du rig qui ressemble le plus à la ressource (S03a : 80°, IoU 0,82) ; (2) flux optique dense DIS rig → ressource (IoU 0,92 après correspondance, déplacement moyen 13 px, max 46 px) ; (3) par sommet : delta (repère de l'humérus) et uv2 ; masque = poids omoplate + humérus (la main reste celle de P00). Le shader garde la couverture du maillage et ne reprend que la couleur (sinon peau translucide).
+
+### N.4 Résultats (avant = rayon fixe sans correctifs ; après = zone asym. + correctifs)
+Voir `tests/defects_apres_correctifs.json`, `tests/deform_results.txt`, `tests/continuity_results.json` et la planche `captures/N_flexions_avant_apres.png`.
+- Coude 130° : intersections visibles 2 988 → 52 px ; coude 150° : 9 812 → 3 624 px (reste : main contre l'épaule).
+- Genou 120° : inversions visibles 28 → 5 ; genou 140° : 39 → 15 (reste à traiter par la rotule/creux poplité).
+- Squat profond : inversions visibles 15 → 0 ; pompe basse : 4 → 0, intersections 1 064 → 0.
+- Animations (retournés max) : course 77 → 0, coup de pied 255 → 47, squat 343 → 151 (cachés).
+- Continuité (pas de 1°, différence seconde par sommet) : pic ≤ 0,96 px, aucun saut.
+- Bug trouvé et corrigé pendant les tests : le contact du coude agissait aussi sur le tronc voisin (course 0 → 79 retournés) ; restreint aux sommets portés par les deux segments.
+
+### N.5 Limites honnêtes
+- Épaule 120-170° : S03a tourné au-delà de sa pose ; la « boule » du deltoïde de P00 n'existe plus à 90° mais l'épaule levée au-dessus de la tête demande S03b.
+- Transition 45→75° : fondu entre deux dessins différents → légers doubles traits de muscles pendant ~30° (correction propre : une ressource intermédiaire, ou une transition plus courte).
+- Petites encoches sombres sous l'aisselle à 90-120° (correspondance imparfaite au bord du maillage).
+- Le genou garde un aspect lisse et tubulaire à 120-140° : il manque la rotule et le creux poplité (correctifs dessinés à prévoir).
+- Mesures sur PC (Node, SwiftShader) : non représentatives du Samsung.
+
 ## Décisions attendues de Kenny (une à la fois)
 1. Valider la priorité 1 (planche avant/après) et la correction proposée pour les plis (§L).
 2. 22 corps : déformation par curseurs ou jeux de sprites propres (T-92).

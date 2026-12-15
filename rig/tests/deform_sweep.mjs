@@ -12,7 +12,7 @@ import { setParam, CLIPS, evalClip } from "../src/anim.js";
 import { SOFT } from "../src/skin.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(`${here}/fixtures/alpha_${k}.bin.gz`)));
-const AL = { alpha: { body: al("body"), arm: al("arm") } };
+const AL = { alpha: { body: al("body"), arm: al("arm") }, correctives: { corr_S03a: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a.json`)) } };
 const area = (P, a, b, c) => (P[2 * b] - P[2 * a]) * (P[2 * c + 1] - P[2 * a + 1]) - (P[2 * c] - P[2 * a]) * (P[2 * b + 1] - P[2 * a + 1]);
 function measure(ch) {
   let flipped = 0, degen = 0, n = 0, A0 = 0, A1 = 0, maxS = 1;
@@ -26,7 +26,7 @@ const COMBO = { "hanche 100 + genou 120": { "femur_l.flex": 100, "tibia_l.flex":
   "épaule 120 + coude 120": { "arm_l.elev": 120, "ulna_l.flex": 120 }, "épaule 90 + coude 150 + poignet -30": { "arm_l.elev": 90, "ulna_l.flex": 150, "hand_l.dev": -30 }, "lombaire 40 + hanche 90": { "spine.lumbar": 40, "femur_l.flex": 90 } };
 const res = {};
 for (const mode of ["avant", "apres"]) {
-  const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, AL); ch.softInner = mode === "apres"; const R = (res[mode] = { sweeps: {}, combos: {}, clips: {}, fkik: null, perf: null });
+  const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, AL); ch.softInner = mode === "apres"; ch.setCorrectives(mode === "apres"); const R = (res[mode] = { sweeps: {}, combos: {}, clips: {}, fkik: null, perf: null });
   for (const [j, [k, a, b]] of Object.entries(SW)) { R.sweeps[j] = []; for (let v = a; v <= b; v += 10) { const p = neutralPose(); setParam(p, k, v); rig.solve(p); ch.skinAll(); R.sweeps[j].push({ angle: v, ...measure(ch) }); } }
   for (const [n, o] of Object.entries(COMBO)) { const p = neutralPose(); for (const [k, v] of Object.entries(o)) setParam(p, k, v); rig.solve(p); ch.skinAll(); R.combos[n] = measure(ch); }
   // transition FK → IK (pied planté, bassin abaissé de 0 à 250 px, poids IK 0 → 1) : pas de saut de sommet

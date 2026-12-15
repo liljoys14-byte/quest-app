@@ -1,0 +1,314 @@
+{
+ "épaule 90": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 0,
+   "chevauchement_voulu": 78,
+   "pixels_inversion_visibles": 0,
+   "intersection_indesirable_px": 396,
+   "trous": 1,
+   "trous_px": 72,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 3,
+   "chevauchement_voulu": 20,
+   "pixels_inversion_visibles": 12,
+   "intersection_indesirable_px": 0,
+   "trous": 1,
+   "trous_px": 72,
+   "echelle": 0.5
+  }
+ },
+ "épaule 120": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 0,
+   "chevauchement_voulu": 112,
+   "pixels_inversion_visibles": 0,
+   "intersection_indesirable_px": 952,
+   "trous": 1,
+   "trous_px": 72,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 0,
+   "chevauchement_voulu": 106,
+   "pixels_inversion_visibles": 0,
+   "intersection_indesirable_px": 712,
+   "trous": 1,
+   "trous_px": 72,
+   "echelle": 0.5
+  }
+ },
+ "épaule 170": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 0,
+   "chevauchement_voulu": 150,
+   "pixels_inversion_visibles": 0,
+   "intersection_indesirable_px": 2588,
+   "trous": 2,
+   "trous_px": 140,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 1,
+   "chevauchement_voulu": 145,
+   "pixels_inversion_visibles": 4,
+   "intersection_indesirable_px": 2252,
+   "trous": 2,
+   "trous_px": 140,
+   "echelle": 0.5
+  }
+ },
+ "coude 90": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 0,
+   "chevauchement_voulu": 85,
+   "pixels_inversion_visibles": 0,
+   "intersection_indesirable_px": 556,
+   "trous": 2,
+   "trous_px": 4564,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 3,
+   "chevauchement_voulu": 22,
+   "pixels_inversion_visibles": 12,
+   "intersection_indesirable_px": 0,
+   "trous": 2,
+   "trous_px": 6460,
+   "echelle": 0.5
+  }
+ },
+ "coude 130": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 0,
+   "chevauchement_voulu": 110,
+   "pixels_inversion_visibles": 0,
+   "intersection_indesirable_px": 2988,
+   "trous": 2,
+   "trous_px": 160,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 3,
+   "chevauchement_voulu": 48,
+   "pixels_inversion_visibles": 12,
+   "intersection_indesirable_px": 52,
+   "trous": 3,
+   "trous_px": 648,
+   "echelle": 0.5
+  }
+ },
+ "coude 150": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 0,
+   "chevauchement_voulu": 117,
+   "pixels_inversion_visibles": 0,
+   "intersection_indesirable_px": 9812,
+   "trous": 2,
+   "trous_px": 96,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 4,
+   "chevauchement_voulu": 58,
+   "pixels_inversion_visibles": 16,
+   "intersection_indesirable_px": 3624,
+   "trous": 2,
+   "trous_px": 96,
+   "echelle": 0.5
+  }
+ },
+ "genou 90": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 7,
+   "chevauchement_voulu": 104,
+   "pixels_inversion_visibles": 32,
+   "intersection_indesirable_px": 1788,
+   "trous": 1,
+   "trous_px": 48,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 0,
+   "chevauchement_voulu": 0,
+   "pixels_inversion_visibles": 0,
+   "intersection_indesirable_px": 1568,
+   "trous": 1,
+   "trous_px": 48,
+   "echelle": 0.5
+  }
+ },
+ "genou 120": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 28,
+   "chevauchement_voulu": 128,
+   "pixels_inversion_visibles": 212,
+   "intersection_indesirable_px": 144,
+   "trous": 1,
+   "trous_px": 72,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 5,
+   "chevauchement_voulu": 29,
+   "pixels_inversion_visibles": 20,
+   "intersection_indesirable_px": 4,
+   "trous": 1,
+   "trous_px": 72,
+   "echelle": 0.5
+  }
+ },
+ "genou 140": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 39,
+   "chevauchement_voulu": 142,
+   "pixels_inversion_visibles": 396,
+   "intersection_indesirable_px": 168,
+   "trous": 2,
+   "trous_px": 1204,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 15,
+   "chevauchement_voulu": 70,
+   "pixels_inversion_visibles": 80,
+   "intersection_indesirable_px": 20,
+   "trous": 2,
+   "trous_px": 84,
+   "echelle": 0.5
+  }
+ },
+ "combiné bras": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 0,
+   "chevauchement_voulu": 144,
+   "pixels_inversion_visibles": 0,
+   "intersection_indesirable_px": 3564,
+   "trous": 0,
+   "trous_px": 0,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 2,
+   "chevauchement_voulu": 132,
+   "pixels_inversion_visibles": 8,
+   "intersection_indesirable_px": 788,
+   "trous": 0,
+   "trous_px": 0,
+   "echelle": 0.5
+  }
+ },
+ "combiné jambe": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 37,
+   "chevauchement_voulu": 311,
+   "pixels_inversion_visibles": 396,
+   "intersection_indesirable_px": 740,
+   "trous": 1,
+   "trous_px": 72,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 15,
+   "chevauchement_voulu": 222,
+   "pixels_inversion_visibles": 80,
+   "intersection_indesirable_px": 452,
+   "trous": 1,
+   "trous_px": 72,
+   "echelle": 0.5
+  }
+ },
+ "squat profond": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 15,
+   "chevauchement_voulu": 328,
+   "pixels_inversion_visibles": 88,
+   "intersection_indesirable_px": 880,
+   "trous": 1,
+   "trous_px": 76,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 0,
+   "chevauchement_voulu": 151,
+   "pixels_inversion_visibles": 0,
+   "intersection_indesirable_px": 244,
+   "trous": 1,
+   "trous_px": 76,
+   "echelle": 0.5
+  }
+ },
+ "pompe basse": {
+  "avant": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 4,
+   "chevauchement_voulu": 104,
+   "pixels_inversion_visibles": 20,
+   "intersection_indesirable_px": 1064,
+   "trous": 1,
+   "trous_px": 72,
+   "echelle": 0.5
+  },
+  "apres": {
+   "trous_pli": 0,
+   "trous_pli_px": 0,
+   "inversion_problematique": 0,
+   "chevauchement_voulu": 0,
+   "pixels_inversion_visibles": 0,
+   "intersection_indesirable_px": 0,
+   "trous": 1,
+   "trous_px": 72,
+   "echelle": 0.5
+  }
+ }
+}

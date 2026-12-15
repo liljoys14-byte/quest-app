@@ -1,6 +1,7 @@
 /* AAE — assemblage d'un personnage pour une vue : maillages, poids, couches et ordre de rendu. */
 import { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQuality, SOFT_K, SOFT, rinOf } from "./skin.js";
 import { VERT } from "./rig.js";
+import { buildCorrectives } from "./correctives.js";
 
 export function alphaOf(img) {
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
@@ -88,7 +89,9 @@ export function buildCharacter(view, rig, imgs, step = 6) {
             set = buf.subarray(0, n); }
           m.W.fill(m.rest, set); ch.refills++; ch.refilledVerts = (ch.refilledVerts || 0) + set.length; } }
     },
-    skinAll() { ch.updateWeights(); for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); },
+    skinAll() { ch.updateWeights(); for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); ch.corr.apply(); },
+    setCorrectives(on) { ch.corr.on = !!on; },
     quality() { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
+  ch.corr = buildCorrectives(rig, ch, imgs.correctives || {});
   return ch;
 }

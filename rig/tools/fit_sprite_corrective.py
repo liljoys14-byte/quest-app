@@ -1,0 +1,54 @@
+"""Correctif de pose « SPRITE » à partir d'une ressource dessinée (méthode de référence hybride, 15/12).
+Principe : à l'angle de référence θ* (pose du rig qui ressemble le plus à la ressource), on calcule une
+correspondance dense (flux optique DIS sur silhouette + luminance) entre le rendu du rig et la ressource.
+Pour chaque sommet du maillage visé : delta = déplacement vers la ressource (forme), uv2 = coordonnée du
+même point de matière dans la ressource (texture). Au rendu, forme et texture passent progressivement de
+P00 à la ressource selon une courbe d'influence f(θ) ; même maillage, donc pas de fantôme.
+Un masque limite le correctif à la région voulue (ex. épaule + bras pour S03a ; la main reste celle de P00).
+Usage : python3 tools/fit_sprite_corrective.py dump_theta.json ressource.png sortie_prefix mesh bones_masque angle_ref os_ref
+   ex.  ... /tmp/s03a/m80_0.json S03a.png assets/garcon_profil/corr_S03a armN scap_l,humerus_l 80 humerus_l
+Sorties : <prefix>.png (texture RGBA, halo extérieur retiré comme prep) + <prefix>.json (uv2, delta, masque, rapport)."""
+import sys, json, os, numpy as np, cv2
+from PIL import Image
+sys.path.insert(0, os.path.dirname(__file__))
+from raster_mesh import render, load_tex, over_white
+import importlib.util
+spec = importlib.util.spec_from_file_location('prep', os.path.join(os.path.dirname(__file__), 'prep_garcon_profil.py'))
+
+def baked(rgb):   # même retrait du halo extérieur que prep_garcon_profil (mode « cuit »), sans exécuter le script
+    src = open(os.path.join(os.path.dirname(__file__), 'prep_garcon_profil.py')).read()
+    head = src.split('ARM_POLY')[0]; g = {'__name__': 'prep_head'}; sys_argv = sys.argv; sys.argv = ['x', '/tmp/']; exec(head, g); sys.argv = sys_argv
+    return g['baked_alpha'](rgb)
+
+def prep_flow(I):
+    g = I.min(2); sil = (g < 0.6).astype(np.float32)
+    dist = np.minimum(cv2.distanceTransform((sil > 0).astype(np.uint8), cv2.DIST_L2, 5), 25) / 25
+    return (np.clip(0.5 * dist + 0.5 * sil * (1 - I.mean(2)) * 3, 0, 1) * 255).astype(np.uint8)
+
+def main(dump_p, res_p, prefix, mesh, mask_bones, theta_ref, ref_bone):
+    A = os.path.join(os.path.dirname(__file__), '..', 'assets', 'garcon_profil') + '/'
+    d = json.load(open(dump_p)); tex = {'body': load_tex(A + 'body.png'), 'arm': load_tex(A + 'arm.png')}
+    S8 = np.asarray(Image.open(res_p).convert('RGB')); S = S8.astype(np.float32) / 255; H, W = S.shape[:2]
+    R = over_white(render(d, tex, (W, H)))
+    dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); dis.setFinestScale(1); dis.setPatchSize(12); dis.setGradientDescentIterations(25)
+    F = cv2.GaussianBlur(dis.calc(prep_flow(R), prep_flow(S), None), (0, 0), 4)
+    m = d['meshes'][mesh]; O = np.array(m['out'], np.float32).reshape(-1, 2)
+    xi = np.clip(np.round(O[:, 0]).astype(int), 0, W - 1); yi = np.clip(np.round(O[:, 1]).astype(int), 0, H - 1)
+    delta = F[yi, xi]; q = O + delta; uv2 = q / [W, H]
+    # masque : poids des os choisis au REPOS (rest) → transmis par l'appelant JS ; ici on exporte la liste des os
+    a, rgb = baked(S8)
+    Image.fromarray(np.dstack([rgb, (a * 255).astype(np.uint8)])).save(prefix + '.png')
+    phi = d['bones'][ref_bone]['phi']
+    # delta exprimé dans le repère de l'os de référence (pour suivre sa rotation autour de θ*)
+    c, s = np.cos(-phi), np.sin(-phi); dl = np.stack([c * delta[:, 0] - s * delta[:, 1], s * delta[:, 0] + c * delta[:, 1]], 1)
+    gx, gy = np.meshgrid(np.arange(W), np.arange(H)); Sb = cv2.remap(S, (gx + F[..., 0]).astype(np.float32), (gy + F[..., 1]).astype(np.float32), cv2.INTER_LINEAR, borderValue=(1, 1, 1))
+    roi = np.zeros((H, W), bool); ys, xs = O[:, 1], O[:, 0]; roi[int(max(0, ys.min() - 20)):int(ys.max() + 20), int(max(0, xs.min() - 20)):int(xs.max() + 20)] = True
+    sr, sg, sb = R.min(2) < 0.6, S.min(2) < 0.6, Sb.min(2) < 0.6
+    rep = {'ressource': os.path.basename(res_p), 'maillage': mesh, 'angle_ref_deg': float(theta_ref), 'os_ref': ref_bone, 'phi_ref': phi, 'os_masque': mask_bones.split(','),
+           'iou_rig_vs_ressource_avant': float((sr & sg & roi).sum() / max(1, ((sr | sg) & roi).sum())),
+           'iou_ressource_ramenee_sur_rig': float((sr & sb & roi).sum() / max(1, ((sr | sb) & roi).sum())),
+           'deplacement_max_px': float(np.abs(delta).max()), 'deplacement_moyen_px': float(np.linalg.norm(delta, axis=1).mean())}
+    json.dump({**rep, 'uv2': np.round(uv2, 5).ravel().tolist(), 'delta': np.round(dl, 2).ravel().tolist()}, open(prefix + '.json', 'w'))
+    print(json.dumps(rep, ensure_ascii=False, indent=1))
+
+if __name__ == '__main__': main(*sys.argv[1:8])
