@@ -491,6 +491,32 @@ Pantalon, short ample, armure : même mécanisme (une entrée dans `VIEW.equipme
 - Jambe éloignée : le même dessin sert au membre provisoire.
 - Non relancés après ce changement (aucune donnée du corps n'est touchée, prouvé par le test d'écart 0) : `flip_sweep`, classeur de défauts, continuité, CPU. Non mesuré sur le Samsung S25.
 
+### N.17 Second short expérimental (famille « ample », maillage et poids propres), changement de tenue en pleine animation (Kenny, 15/12 16h34) — implémenté, testé, NON validé
+**Demande.** Un second short plus ample, plus long, d'une autre couleur, à la silhouette distincte, avec son maillage si nécessaire ; mêmes animations, squelette et animations intouchés ; vérifier traversées, plis, contacts, occlusions, performances ; planche corps seul / short original / second short ; changement de tenue pendant une animation sans la redémarrer ; mesures sur le Samsung S25.
+
+**Ressource (expérimentale, pas de production).** `equip_short_ample.webp` : short de sport ample rouge foncé, ourlet juste au-dessus du genou, dessiné par ChatGPT dans le projet Quest (registre, entrée 12) sur le rendu du rig au repos (`R14_repos_short.png`), un seul essai. Recalage : 1 px, IoU hors short 0,981. Charte : uni, aucun logo ni motif. Identifiant `bas_short_rouge_ample_exp`.
+
+**Moteur.** `maillagePropre` est maintenant lu (`character.js`) : la tenue a SA silhouette, SA grille (2 233 sommets, 4 216 triangles) et SES poids, calculés à ses propres sommets par les mêmes champs de poids que le corps. C'est un seul tissu continu du bassin au genou, dessiné après la cuisse (et une seconde fois, assombri, derrière le tronc pour la jambe éloignée). Ces maillages sont dans `ch.garmentMeshes`, jamais dans `ch.meshes` (anatomie : toujours 4 maillages, 7 couches). Une tenue à maillage propre non portée n'est ni skinnée ni déformée. Mêmes déformateurs textiles que le short de base (ceinture souple, ourlet). Labo : sélecteur « Tenue » (corps seul, short de base, second short), utilisable pendant la lecture.
+
+**Tests (41 unitaires, 4 nouveaux).**
+- Second short porté sur 80 images des 5 animations : écart du squelette et du corps avec un personnage qui n'a pas cette tenue = 0.
+- 5 changements de tenue pendant la course (48 images, 2 cycles), sans redémarrage : écart 0, une seule tenue par emplacement. Dans le navigateur (squat en lecture, 4 changements par le sélecteur) : le temps de l'animation continue (0,45 → 0,95 → 1,45 → 1,95 → 2,40 s), aucune erreur.
+- Traversées (sommets du corps couverts au repos qui le restent, correctifs actifs) : squat 96,6 %, charnière 97,0 %, mollets 100 %, course 97,6 %, coup de pied 97,3 %. Les 2 à 3 % restants sont au bord du pli de l'aine ; rien de visible sur la planche.
+- `correctives_check` : tous les critères respectés.
+- Coût CPU sur PC (Node, médiane, course) : 1,37 ms sans, 1,80 ms second short porté, soit environ +0,3 à 0,4 ms ; mesure bruitée (±0,2 ms). GPU non mesuré.
+- Planche `captures/N17_tenues_corps_short_second_short.png` (`tests/outfit_board.cjs`) : repos, squat, fente, course (2 instants), coup de pied × corps seul, short de base, second short.
+
+**Défauts connus (non masqués).**
+- Les plis du second short sont ceux du dessin au repos : en flexion ils se courbent avec le tissu (bandes sombres très marquées), aucun pli propre à la pose.
+- Le tissu plie à la hanche comme la peau (mêmes champs de poids) : il ne « tombe » pas, pas de gravité ni de mouvement secondaire (c'est la famille « flottant », non développée).
+- Encoche à la ceinture, devant, en squat et en coup de pied (pli de l'aine).
+- L'ourlet dessiné a une ouverture (la jambe en sort) : au repos c'est juste, en mouvement l'ouverture suit la cuisse sans s'adapter.
+- Le correctif de plis `short_plis_V01` n'appartient qu'au short de base ; le second short n'en a pas.
+- Jambe éloignée : même dessin, assombri, sur le membre provisoire.
+- Une seule morphologie (P00), une seule vue.
+
+**Protocole Samsung Galaxy S25 (à faire par Kenny, 5 minutes).** Ouvrir le labo dans Chrome sur le téléphone, écran à 120 Hz, batterie au-dessus de 50 %, pas en charge. Animation « Course ». Pour chacune des trois tenues (corps seul, short de base, second short), avec 1 puis 4 personnages : laisser tourner 60 secondes et noter les images par seconde et le temps CPU affichés. Changer de tenue 5 fois pendant la course et noter tout à-coup. À la fin, noter si le téléphone a chauffé. Résultats attendus dans ce paragraphe ; rien n'est mesuré à ce jour.
+
 ### N.5 Limites honnêtes
 - Épaule 120-170° : traitée par S03b (N.6) ; vers 135° on est à mi-chemin entre deux dessins (zone la moins nette).
 - Transition 45→75° : fondu entre deux dessins différents → légers doubles traits de muscles pendant ~30° (correction propre : une ressource intermédiaire, ou une transition plus courte).

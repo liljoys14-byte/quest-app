@@ -22,11 +22,12 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
   const CORR = {}, CTEX = {};
   for (const [k, c] of Object.entries(VIEW.correctives || {})) { try { const src = (window.__CORR || {})[k]; if (src ? src.json : c.json) CORR[k] = src ? src.json : await (await fetch(c.json)).json(); if (src ? src.tex : c.tex) CTEX[k] = await load(src ? src.tex : c.tex); } catch (e) { console.warn("correctif " + k + " absent", e); } }
   const rig = new Rig(VIEW), t0 = performance.now();
-  const ch = buildCharacter(VIEW, rig, { alpha: { body: alphaOf(body), arm: alphaOf(arm) }, correctives: CORR });
+  const EALPHA = {}; for (const e of VIEW.equipment || []) if (e.maillagePropre && ETEX[e.tex]) EALPHA[e.tex] = alphaOf(ETEX[e.tex]);   // tenues à maillage propre : leur silhouette
+  const ch = buildCharacter(VIEW, rig, { alpha: { body: alphaOf(body), arm: alphaOf(arm), ...EALPHA }, correctives: CORR });
   S.stats.build = performance.now() - t0;
   const cv = $("#gl"), ov = $("#ov"), R = new Renderer(cv); R.texture("body", skin || body); R.texture("arm", arm); if (skin) for (const [k, im] of Object.entries(ETEX)) R.texture(k, im); else ch.equipLayers.forEach((l) => { l.hidden = true; }); for (const [k, im] of Object.entries(CTEX)) R.texture(k, im); R.setCharacter(ch);
   // personnages SUPPLÉMENTAIRES (test de charge) : rig, pose et peau indépendants, textures partagées
-  const alphas = { alpha: { body: alphaOf(body), arm: alphaOf(arm) }, correctives: CORR }, extra = [];
+  const alphas = { alpha: { body: alphaOf(body), arm: alphaOf(arm), ...EALPHA }, correctives: CORR }, extra = [];
   function setCount(n) {
     while (extra.length > n - 1) R.removeCharacter(extra.pop().h);
     while (extra.length < n - 1) { const r2 = new Rig(VIEW), c2 = buildCharacter(VIEW, r2, alphas); extra.push({ rig: r2, ch: c2, h: R.addCharacter(c2, [(extra.length + 1) * 520, 0]), phase: (extra.length + 1) * 0.37 }); }
@@ -43,6 +44,9 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
   const man = $("#man");
   for (const [k, n, a, b] of MAN) { S.man[k] = 0; const row = document.createElement("label"); row.innerHTML = `<span>${n}</span><input type=range min=${a} max=${b} value=0 step=1><b>0°</b>`;
     const inp = row.querySelector("input"), out = row.querySelector("b"); inp.oninput = () => { S.man[k] = +inp.value; out.textContent = inp.value + "°"; S.mode = "man"; sync(); }; man.appendChild(row); }
+  // TENUE : le changement ne touche ni S.t ni la pose : l'animation continue
+  { const ts = $("#tenue"); if (ts) { ts.add(new Option("corps seul", "")); for (const e of VIEW.equipment || []) if (ch.equipLayers.some((l) => l.equip === e.id)) ts.add(new Option(e.nom, e.id)); ts.value = (VIEW.equipment.find((e) => e.parDefaut && ch.equipLayers.some((l) => l.equip === e.id && !l.hidden)) || { id: "" }).id;
+    ts.onchange = () => { for (const e of VIEW.equipment) window.__lab.setEquip(e.id, false); if (ts.value) window.__lab.setEquip(ts.value, true); }; } }
   clipSel.onchange = () => { S.clip = clipSel.value; S.mode = "clip"; S.t = 0; S.fit = null; sync(); };
   testSel.onchange = () => { S.test = testSel.value; S.mode = "test"; S.fit = null; sync(); };
   $("#play").onclick = () => { S.play = !S.play; sync(); };

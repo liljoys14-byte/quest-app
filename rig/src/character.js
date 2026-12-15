@@ -64,7 +64,14 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   // ÉQUIPEMENTS : calques posés sur le corps, MÊME maillage et MÊMES poids que la région qu'ils couvrent (poids hérités),
   // texture propre. Ils ne sont pas dans `layers` (anatomie, diagnostics, tests) mais dans `drawLayers` (ordre de rendu).
   const equipLayers = [], equipMeshes = [], drawLayers = layers.slice();
+  const G = [];   // maillages PROPRES de tenues (famille « ample ») : hors de `M` (anatomie), mais skinnés par le même squelette
   for (const e of view.equipment || []) for (const at of e.attaches) {
+    if (e.maillagePropre) {   // la tenue a SA silhouette, SA grille et SES poids (évalués à ses propres sommets) : un seul tissu continu du bassin à la cuisse
+      if (!imgs.alpha[e.tex]) continue; const gm = mk(e.tex, at.eloigne ? far : near, bodyW), a = [], set = new Set(); G.push(gm);
+      for (const c of gm.cells) { if (at.labels && !at.labels.includes(c.lab)) continue; const [p, q, r, s] = c.ids; a.push(p, q, r, p, r, s); set.add(p).add(q).add(r).add(s); }
+      const em = { equip: e, base: gm, own: true, tex: e.tex, side: gm.side, nv: gm.nv, uv: gm.uv, rest: gm.rest, out: new Float32Array(gm.out.length), pre: new Float32Array(gm.out.length), set }; equipMeshes.push(em);
+      const L = { name: `équipement ${e.id} (${at.apres})`, equip: e.id, slot: e.slot, mesh: em, idx: new Uint32Array(a), tint: at.eloigne ? ft : 1, provisional: !!at.eloigne, tex: e.tex, hidden: !e.parDefaut };
+      gm.calques = [L]; equipLayers.push(L); drawLayers.splice(drawLayers.findIndex((l) => l.name === at.apres) + 1, 0, L); continue; }
     const mesh = at.eloigne ? M[e.maillage + "F"] : M[e.maillage + "N"], [zx0, zy0, zx1, zy1] = e.zone, a = [];
     // la tenue a SES positions de sommets (em.out) : même topologie et mêmes uv que le corps, déformation textile propre (src/textile.js)
     let em = equipMeshes.find((x) => x.equip === e && x.base === mesh); if (!em) { em = { equip: e, base: mesh, tex: mesh.tex, side: mesh.side, nv: mesh.nv, uv: mesh.uv, rest: mesh.rest, out: new Float32Array(mesh.out.length), pre: new Float32Array(mesh.out.length), set: new Set() }; equipMeshes.push(em); }
@@ -75,7 +82,8 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   }
   const stats = { vertices: Object.values(M).reduce((a, m) => a + m.nv, 0), triangles: layers.reduce((a, l) => a + l.idx.length / 3, 0) };
   // demi-largeur du membre au niveau de chaque coupe (sommets du maillage dans la zone de repos)
-  for (const m of Object.values(M)) for (const d of m.dyn) { const c = d.c; let lm = 0;
+  const SK = [...Object.values(M), ...G];   // tout ce que le squelette déforme : le corps, puis les maillages propres des tenues
+  for (const m of SK) for (const d of m.dyn) { const c = d.c; let lm = 0;
     for (let v = 0; v < m.nv; v++) { const dx = m.rest[2 * v] - c.p[0], dy = m.rest[2 * v + 1] - c.p[1], s = dx * c.n[0] + dy * c.n[1]; if (Math.abs(s) > c.r) continue; const l = Math.abs(c.n[0] * dy - c.n[1] * dx); if (l < 160 && l > lm) lm = l; }
     c.lmax = lm || c.r;
     // sommets candidats : ceux qu'une zone élargie (jusqu'à rmax) peut atteindre ; seuls eux sont recalculés
@@ -85,11 +93,11 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   // nombre de candidats dont |s| ≤ R (recherche dichotomique)
   const upto = (d, R) => { let lo = 0, hi = d.candS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (d.candS[mid] <= R) lo = mid + 1; else hi = mid; } return lo; };
   const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-  const ch = { meshes: M, layers, drawLayers, equipLayers, equipMeshes, textile: true, equipment: view.equipment || [], stats, softInner: true, refills: 0,
+  const ch = { meshes: M, garmentMeshes: G, layers, drawLayers, equipLayers, equipMeshes, textile: true, equipment: view.equipment || [], stats, softInner: true, refills: 0,
     /* met à jour la rotation relative de chaque coupe ; ne recalcule les poids d'un maillage que si un pli
      * intérieur est actif (ou vient de se désactiver) et que l'angle a changé de plus de 0,25° */
     updateWeights() {
-      for (const m of Object.values(M)) { const changed = [];
+      for (const m of SK) { const changed = [];
         for (const d of m.dyn) { const th = ch.softInner ? wrapA(rig.phi[d.chi] - rig.phi[d.par]) : 0;
           // la zone ne change que si r_in dépasse r (sinon rayon d'origine) : seuil exact, pas de recalcul inutile
           const active = SOFT_K * Math.abs(th) * d.c.lmax > d.c.r, newTh = active ? th : 0;
@@ -102,8 +110,9 @@ export function buildCharacter(view, rig, imgs, step = 6) {
             set = buf.subarray(0, n); }
           m.W.fill(m.rest, set); ch.refills++; ch.refilledVerts = (ch.refilledVerts || 0) + set.length; } }
     },
-    skinAll() { ch.updateWeights(); for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); for (const em of equipMeshes) em.pre.set(em.base.out);   // peau avant correctifs anatomiques (pour l'élasticité du tissu)
-      ch.corr.apply(); for (const em of equipMeshes) { if (ch.textile) applyTextile(rig, em); else em.out.set(em.base.out); } },
+    // une tenue à maillage propre non portée n'est ni skinnée ni déformée (elle ne coûte rien)
+    skinAll() { ch.updateWeights(); for (const m of SK) { if (m.calques && m.calques.every((l) => l.hidden)) continue; skin(m.rest, m.nv, m.W, rig.T, m.out); } for (const em of equipMeshes) em.pre.set(em.base.out);   // peau avant correctifs anatomiques (pour l'élasticité du tissu)
+      ch.corr.apply(); for (const em of equipMeshes) { if (em.own && em.base.calques.every((l) => l.hidden)) continue; if (ch.textile) applyTextile(rig, em); else em.out.set(em.base.out); } },
     setCorrectives(on) { ch.corr.on = !!on; },
     // tenue : affiche ou retire un équipement par identifiant ; un seul équipement par emplacement (slot)
     setEquipment(id, on = true) { for (const l of equipLayers) { if (l.equip === id) l.hidden = !on; else if (on && l.slot === (equipLayers.find((x) => x.equip === id) || {}).slot) l.hidden = true; } },

@@ -149,4 +149,32 @@ ok(sb && rig.com[0] >= sb[0] && rig.com[0] <= sb[1], `centre de masse au repos d
     const sd = band.d.souple_des; rig.solve(poseFrom({ "spine.lumbar": 40 })); ch.skinAll(); const souple = dist(); band.d.souple_des = null; ch.skinAll(); const rigide = dist(); band.d.souple_des = sd;
     ok(rigide > 2 && souple < 0.35 * rigide, `ceinture souple, lombaires à 40° : écart moyen de la bande à la peau ${souple.toFixed(1)} px (${rigide.toFixed(1)} px avec la bande rigide)`); }
   ok(Object.keys(FAMILLES).length === 4 && VIEW.equipment.every((e) => FAMILLES[e.famille]), `familles de tenues déclarées : ${Object.keys(FAMILLES).join(", ")} ; chaque tenue en déclare une (${VIEW.equipment.map((e) => e.id + " = " + e.famille).join(", ")})`); }
+// SECOND SHORT EXPÉRIMENTAL (famille « ample », maillage et poids propres) : preuve de modularité
+{ const zlib = await import("zlib"), fs = await import("fs"), { buildCharacter } = await import("../src/character.js"), { CLIPS, evalClip } = await import("../src/anim.js");
+  const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`./fixtures/alpha_${k}.bin.gz`, import.meta.url)))), ID = "bas_short_rouge_ample_exp", BASE = "bas_short_noir_base";
+  const data = {}; for (const [k, v] of Object.entries(VIEW.correctives)) if (v.json) data[k] = JSON.parse(fs.readFileSync(new URL("../" + v.json, import.meta.url)));
+  const mkc = (avec) => { const rig = new Rig(VIEW); return { rig, ch: buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm"), ...(avec ? { equip_short_ample: al("equip_short_ample") } : {}) }, correctives: data }) }; };
+  const A = mkc(true), B = mkc(false), em = A.ch.equipMeshes.find((e) => e.equip.id === ID && !A.ch.equipLayers.find((l) => l.mesh === e).provisional), L = A.ch.equipLayers.filter((l) => l.equip === ID);
+  const snap = (c) => [c.rig.H.map((h) => Array.from(h)).flat(), ...Object.values(c.ch.meshes).map((m) => Float32Array.from(m.out))], diff = (x, y) => { let d = 0; for (let i = 0; i < x.length; i++) for (let k = 0; k < x[i].length; k++) d = Math.max(d, Math.abs(x[i][k] - y[i][k])); return d; };
+  ok(!!em && em.own && A.ch.garmentMeshes.length === 2 && Object.keys(A.ch.meshes).length === 4 && A.ch.layers.length === 7 && L.length === 2 && L.every((l) => l.hidden) && em.base.nv !== A.ch.meshes.bodyN.nv && !Object.values(A.ch.meshes).includes(em.base),
+    `second short : maillage PROPRE (${em.base.nv} sommets, ${L[0].idx.length / 3} triangles, hors des 4 maillages du corps), 2 calques (proche, éloigné), retiré par défaut ; sans sa silhouette la tenue est simplement absente (${B.ch.garmentMeshes.length} maillage)`);
+  // mêmes animations : avec la tenue chargée et portée ou sans elle, squelette et corps identiques sur toutes les images
+  let d = 0, n = 0; const frames = Object.values(CLIPS).flatMap((c) => [...Array(16)].map((_, i) => [c, (i / 16) * c.dur]));
+  A.ch.setEquipment(ID, true); for (const [c, t] of frames) { n++; evalClip(c, t, A.rig); A.ch.skinAll(); evalClip(c, t, B.rig); B.ch.skinAll(); d = Math.max(d, diff(snap(A), snap(B))); }
+  ok(d === 0, `second short porté sur ${n} images des ${Object.keys(CLIPS).length} animations : écart du squelette et du corps avec un personnage qui n'a pas cette tenue = ${d}`);
+  // changement de tenue PENDANT une animation, sans la redémarrer : le temps continue, le squelette et le corps ne voient rien
+  { let dd = 0, sw = 0, tPrev = -1, mono = true; const c = CLIPS.run, N = 48, seq = [BASE, ID, null, ID, BASE];
+    for (let i = 0; i < N; i++) { const t = (i / N) * 2 * c.dur; mono = mono && t > tPrev; tPrev = t; if (i % 9 === 4) { const id = seq[sw++ % seq.length]; A.ch.setEquipment(BASE, false); A.ch.setEquipment(ID, false); if (id) A.ch.setEquipment(id, true); }
+      evalClip(c, t % c.dur, A.rig); A.ch.skinAll(); evalClip(c, t % c.dur, B.rig); B.ch.skinAll(); dd = Math.max(dd, diff(snap(A), snap(B))); }
+    const vis = A.ch.equipLayers.filter((l) => !l.hidden).map((l) => l.equip), un = new Set(vis).size <= 1;
+    ok(dd === 0 && sw >= 5 && mono && un, `${sw} changements de tenue pendant la course (${N} images, 2 cycles) sans redémarrage : écart du squelette et du corps ${dd}, une seule tenue par emplacement`); }
+  // traversées : part des sommets du corps couverts par le tissu au repos qui le restent pendant les mouvements (test point dans triangle sur le tissu déformé)
+  { A.ch.setEquipment(ID, true); A.rig.solve(poseFrom({})); A.ch.skinAll(); const bm = A.ch.meshes.bodyN, idx = L.find((l) => !l.provisional).idx, O = em.out;
+    const inside = (x, y) => { for (let k = 0; k < idx.length; k += 3) { const a = idx[k] * 2, b = idx[k + 1] * 2, c = idx[k + 2] * 2, d1 = (x - O[b]) * (O[a + 1] - O[b + 1]) - (O[a] - O[b]) * (y - O[b + 1]), d2 = (x - O[c]) * (O[b + 1] - O[c + 1]) - (O[b] - O[c]) * (y - O[c + 1]), d3 = (x - O[a]) * (O[c + 1] - O[a + 1]) - (O[c] - O[a]) * (y - O[a + 1]);
+      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true; } return false; };
+    // sommets du corps nettement sous le tissu au repos (hors ceinture et ourlet : 595 < y < 900)
+    const cov = []; for (let v = 0; v < bm.nv; v++) { const x = bm.out[2 * v], y = bm.out[2 * v + 1]; if (y > 595 && y < 900 && inside(x, y)) cov.push(v); }
+    const res = []; let pire = 1;
+    for (const [nom, c] of Object.entries(CLIPS)) { let mn = 1; for (let i = 0; i < 12; i++) { evalClip(c, (i / 12) * c.dur, A.rig); A.ch.skinAll(); let k = 0; for (const v of cov) if (inside(bm.out[2 * v], bm.out[2 * v + 1])) k++; mn = Math.min(mn, k / cov.length); } res.push(`${nom} ${(100 * mn).toFixed(1)} %`); pire = Math.min(pire, mn); }
+    ok(cov.length > 300 && pire > 0.9, `traversées du second short : ${cov.length} sommets du corps couverts au repos ; part minimale encore couverte pendant chaque animation : ${res.join(", ")}`); } }
 process.exit(fail ? 1 : 0);

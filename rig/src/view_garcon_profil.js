@@ -34,7 +34,19 @@ export const VIEW = {
       occlusion: null,             // masques : parties du corps cachées par le vêtement, ordre par pose
       souplesse: null,             // { rigidite, plis: [...] } : plis et paramètres de souplesse
       compatibilite: { morphologies: ["P00"], sexes: ["garcon"], vues: ["profil_gauche"], variantes: {} },   // règles de compatibilité morphologique, variantes graphiques
-      chaines: [] },               // chaînes secondaires éventuelles (pans, capes, lacets)
+      chaines: [] },
+    // SECOND SHORT, EXPÉRIMENTAL (Kenny, 15/12 16h34) : preuve de modularité. Famille « ample » : silhouette, grille et poids PROPRES
+    // (un seul tissu continu du bassin au-dessus du genou), mêmes squelette et animations que le short de base. Pas une ressource de production.
+    { id: "bas_short_rouge_ample_exp", famille: "ample", slot: "bas", nom: "Short ample rouge (expérimental)", tex: "equip_short_ample", src: "assets/garcon_profil/equip_short_ample.webp", maillage: "body", zone: [408, 568, 637, 952], parDefaut: false,
+      maillagePropre: { silhouette: "equip_short_ample" }, poids: "propres",
+      attaches: [{ apres: "cuisse proche" }, { apres: "jambe éloignée", eloigne: true }],
+      meta: { personnage: "ame_garcon", vue: "profil_gauche", morphologie: "P00", type: "ample-long", version: 1, experimental: true },
+      textile: [
+        { type: "suivi", elasticite: 1 },
+        { type: "ceinture", os: "pelvis", sauf: ["femur*"], sauf_gain: 12, de: 572, a: 612, rigidite: 0.45, pilote: ["t12", "pelvis"], souple_des: 8, souple_a: 28 },
+        { type: "ourlet", os: "femur*", pilote: ["femur*", "pelvis"], de: 800, a: 950, rigidite: 0.9, remontee: 0.15, remontee_des: 20, remontee_max: 18 },
+      ],
+      chevauchements: { dessus: ["cuisse proche", "tronc et tête"], dessous: [] }, correctifs: [], occlusion: null },               // chaînes secondaires éventuelles (pans, capes, lacets)
   ],
   // correctifs « sprite » (ressources dessinées, méthode hybride) : données de correspondance + texture
   correctives: { plis_V01: { json: "assets/garcon_profil/plis_V01.json", tex: "assets/garcon_profil/plis_V01.webp" }, stars_body_nu: { tex: "assets/garcon_profil/stars_body_nu.webp" }, corr_S10_ns: { tex: "assets/garcon_profil/corr_S10_ns.webp" }, corr_S10: { json: "assets/garcon_profil/corr_S10.json", tex: "assets/garcon_profil/corr_S10.webp" }, corr_S11_ns: { tex: "assets/garcon_profil/corr_S11_ns.webp" }, corr_S11: { json: "assets/garcon_profil/corr_S11.json", tex: "assets/garcon_profil/corr_S11.webp" }, stars_arm: { tex: "assets/garcon_profil/stars_arm.webp" }, corr_S12_ns: { tex: "assets/garcon_profil/corr_S12_ns.webp" }, corr_S12: { json: "assets/garcon_profil/corr_S12.json", tex: "assets/garcon_profil/corr_S12.webp" }, stars_body: { tex: "assets/garcon_profil/stars_body.webp" }, corr_S08_ns: { tex: "assets/garcon_profil/corr_S08_ns.webp" }, corr_S03a: { json: "assets/garcon_profil/corr_S03a.json", tex: "assets/garcon_profil/corr_S03a.webp" }, corr_S03b: { json: "assets/garcon_profil/corr_S03b.json", tex: "assets/garcon_profil/corr_S03b.webp" },

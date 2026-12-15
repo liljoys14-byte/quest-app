@@ -12,7 +12,7 @@ for (const [name, file] of order) {
   js += `__m["${name}"]=(()=>{\n${s}\nreturn {${ex.join(",")}};})();\n`;
 }
 const tex = {}; for (const k of ["body", "arm", "ref"]) { const f = `${R}/dist/${k}.webp`; tex[k] = "data:image/webp;base64," + fs.readFileSync(f).toString("base64"); }
-for (const [k, f] of [["bodySkin", "body_nu"], ["equip_short", "equip_short"]]) tex[k] = "data:image/webp;base64," + fs.readFileSync(`${R}/assets/garcon_profil/${f}.webp`).toString("base64");   // corps sans équipement + short séparé
+for (const [k, f] of [["bodySkin", "body_nu"], ["equip_short", "equip_short"], ["equip_short_ample", "equip_short_ample"]]) tex[k] = "data:image/webp;base64," + fs.readFileSync(`${R}/assets/garcon_profil/${f}.webp`).toString("base64");   // corps sans équipement + short séparé
 // correctifs « sprite » : données + texture intégrées (window.__CORR)
 const corr = {}; for (const k of ["corr_S03a", "corr_S03b", "corr_S03a_tronc", "corr_S03b_tronc", "corr_S08", "corr_S08_ns", "stars_body", "corr_S12", "corr_S12_ns", "stars_arm", "corr_S10", "corr_S10_ns", "corr_S11", "corr_S11_ns", "plis_V01", "stars_body_nu"]) { const j = `${R}/assets/garcon_profil/${k}.json`, t = `${R}/assets/garcon_profil/${k}.webp`; if (fs.existsSync(j) || fs.existsSync(t)) corr[k] = { json: fs.existsSync(j) ? JSON.parse(fs.readFileSync(j)) : null, tex: fs.existsSync(t) ? "data:image/webp;base64," + fs.readFileSync(t).toString("base64") : null }; }
 let html = fs.readFileSync(`${R}/lab.html`, "utf8");
