@@ -32,7 +32,7 @@ Priorités : **E** = nécessaire au prototype (cahier des charges ci-dessous), *
 
 | Code | Fichier à produire | Région / côté / vue | Fonction | Prio | Dépend de |
 |---|---|---|---|---|---|
-| S02 | `garcon_profilG_corps_sans_bras_proche.png` | tronc + jambe proche + tête, côté gauche | Zones cachées sous le bras proche (côtes, dos, flanc, short) | **E** | P00 |
+| S02 | `garcon_profilG_corps_sans_bras_proche.png` — **généré le 15/12, en validation** (`sources/…/garcon_profil/rig_S02/`) | tronc + jambe proche + tête, côté gauche | Zones cachées sous le bras proche (côtes, dos, flanc, short) | **E** | P00 |
 | S03a | `garcon_profilG_epaule_90.png` | bras gauche fléchi à 90° devant | Correctif deltoïde et aisselle (épaule à 90°) | **E** | P00 |
 | S03b | `garcon_profilG_epaule_170.png` | bras gauche levé à 170° | Correctif épaule au-dessus de la tête (aisselle, grand dorsal) | **E** | P00 |
 | S04 | `garcon_profilG_jambe_eloignee.png` | cuisse + jambe + basket droites, face interne | Jambe éloignée (course, fente, coup de pied) | **E** | P00 |

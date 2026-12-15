@@ -117,6 +117,49 @@ Décision technique : limite **contextuelle** « pied en charge » = 45° (moyen
 ### Main à plat (S06a), avancée
 La pompe ne peut pas être validée avec la main relâchée actuelle (planche du 15/12 : la main pend). La main à plat, paume au sol, doigts sur calques séparés, passe **juste après S02 et S03a**, avant S03b, S04 et S05.
 
+## H. Triangles retournés : détection, origine, régression (demande de Kenny, 15/12 10h22)
+
+Rien n'est masqué : `src/diagnose.js` détecte chaque triangle retourné et lui attribue une origine (géométrie, rigide, flexion excessive, pivot, poids, skinning), puis range chaque défaut côté **moteur** ou côté **ressource graphique**. Le labo l'affiche en direct. `tests/flip_sweep.mjs` balaie chaque articulation, mesure le nombre de triangles retournés par angle et échoue si un compte dépasse la référence (`tests/flip_baseline.json`) de plus de 10 % + 5 triangles. Résultats bruts : `tests/flip_results.json`.
+
+| Articulation | Premier angle avec triangles retournés | Maximum |
+|---|---|---|
+| genou (tibia_l.flex) | 80 | 85 à 150° |
+| hanche (femur_l.flex) | 80 | 226 à 140° |
+| cheville (talus_l.flex) | -50 | 58 à 45° |
+| orteils (toes_l.ext) | 30 | 69 à 70° |
+| coude (ulna_l.flex) | 80 | 39 à 150° |
+| épaule (arm_l.elev) | -60 | 153 à 180° |
+| poignet (hand_l.dev) | aucun | 0 à -30° |
+| colonne lombaire (spine.lumbar) | 40 | 157 à 60° |
+| cou (spine.cervical) | 30 | 28 à 50° |
+
+Origines, cumul de tous les balayages et poses : pli intérieur de zone souple (skinning) 3 721, pivot 1 058, flexion excessive 944, géométrie 0, triangle rigide 0. **Lecture** : ce sont des défauts du **moteur** (les chairs se recouvrent dans le pli intérieur, comme une vraie articulation, mais le maillage 2D se retourne au lieu de se comprimer). Les 1 058 « pivot » (pli loin du pivot de l'os) sont à examiner en priorité : surtout hanche et colonne. Traitements prévus, dans l'ordre : correctifs de pose (S03a/S03b pour l'épaule), ordre de rendu dynamique dans le pli, puis compression de la zone souple au lieu du retournement. Chevauchement à l'épaule (ressource) : au moins 85,7 % de la racine du bras reste couverte dans toutes les poses testées.
+
+Défauts **ressource** identifiés séparément : membres éloignés provisoires (copies décalées : dépassent derrière la jambe et le pied) → S04/S05 ; main relâchée à la pompe → S06a.
+Défaut **outil de préparation** (moteur) : l'érosion qui retire le contour cuit efface les pointes fines des cheveux (fidélité de la tête 0,866) → à corriger (protéger les structures fines) ou cheveux sur calque séparé (S08).
+
+## I. S02 : résultat (15/12)
+Généré dans ChatGPT par retouche de P00 (image P00 jointe au pixel près, récupérée au pixel près), puis `tools/composite_hidden.py` : recalage affine (échelle 0,994, décalage 2,7 px), masque du bras proche, P00 conservé hors masque.
+- IoU de la silhouette hors masque, retouche contre P00 : **0,974** (ancien corps redessiné : 0,894) ; ΔE de l'anneau 7,7 → 7,0 (avant : 13,1 → 11,8) ; 94,8 % des pixels de P00 conservés à l'identique ; 3 147 pixels de halo résiduel du bras nettoyés (comptés).
+- Bug corrigé dans l'outil : l'harmonisation des couleurs grisait le fond sous le bras retiré ; elle ne touche plus que la peau.
+- Rig, pose neutre contre P00 : IoU 0,926 → **0,931** ; sans placeholders éloignés ni ombre : **0,942** (tronc + bras 0,952 ; bassin à pieds 0,966 ; tête 0,866 à cause des cheveux). L'objectif 0,97 n'est pas atteint : les écarts restants viennent des cheveux (outil) et des membres éloignés (S04/S05), pas de S02.
+
+## J. État : spécifié / implémenté / testé / validé
+| Élément | Spécifié | Implémenté | Testé (automatique) | Validé par Kenny |
+|---|---|---|---|---|
+| Architecture 5 niveaux, moteur AAE | oui | oui | oui | **oui** (15/12) |
+| 236 éléments anatomiques | oui | 46 en os de déformation | intégrité oui | spécification oui ; visuel non |
+| IK 2 segments (limites, origine, continuité) | oui | oui | oui (6 tests) | non |
+| Contraintes 3 modes, 4 catégories | oui | oui | oui (5 tests) | non |
+| Cheville en charge 45° | oui | oui | oui | non |
+| Contacts après corrections, appuis, phases | oui | oui | oui (5 tests) | non |
+| WebGL : libération, perte de contexte | oui | oui | oui (navigateur logiciel) | non ; Samsung non mesuré |
+| Plusieurs personnages | oui | oui | oui (1/2/4/8) | non |
+| Diagnostic des triangles retournés | oui | oui | oui (balayage + référence) | non |
+| Processus hybride S02 | oui | oui | oui (métriques) | **en attente** |
+| S03a, S03b, S04, S05, S06a | oui | non | non | non |
+| Mesure sur le Samsung | oui | outils prêts | non | non |
+
 ## Décisions attendues de Kenny (une à la fois)
 1. **Valider S02** (méthode + résultat) avant S03a.
 2. 22 corps : déformation par curseurs ou jeux de sprites propres (T-92).

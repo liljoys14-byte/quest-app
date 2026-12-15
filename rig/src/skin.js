@@ -82,12 +82,12 @@ export function skin(rest, nv, W, T, out) {
 }
 
 /* Contrôle qualité du maillage déformé (directive §30, §59) : triangles retournés, étirement, écrasement */
-export function meshQuality(m, idx) {
+export function meshQuality(m, idx, list = null) {
   let flipped = 0, maxS = 1, minS = 1, n = 0; const R = m.rest, O = m.out;
   const area = (P, a, b, c) => (P[2 * b] - P[2 * a]) * (P[2 * c + 1] - P[2 * a + 1]) - (P[2 * c] - P[2 * a]) * (P[2 * b + 1] - P[2 * a + 1]);
   for (let i = 0; i < idx.length; i += 3) {
     const a = idx[i], b = idx[i + 1], c = idx[i + 2], r = area(R, a, b, c), o = area(O, a, b, c); if (r === 0) continue; n++;
-    const q = o / r; if (q < 0) flipped++; else { if (q > maxS) maxS = q; if (q < minS) minS = q; }
+    const q = o / r; if (q < 0) { flipped++; if (list) list.push(i); } else { if (q > maxS) maxS = q; if (q < minS) minS = q; }
   }
   return { triangles: n, flipped, maxStretch: +maxS.toFixed(3), maxSquash: +minS.toFixed(3) };
 }

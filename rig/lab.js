@@ -5,6 +5,7 @@ import { alphaOf, buildCharacter } from "./src/character.js";
 import { Renderer } from "./src/render.js";
 import { CLIPS, TESTS, evalClip, poseFrom, setParam } from "./src/anim.js";
 import { COUNTS } from "./src/anatomy.js";
+import { diagnoseFlips } from "./src/diagnose.js";
 
 const $ = (s) => document.querySelector(s);
 const TEX = window.__TEX || VIEW.textures;
@@ -82,7 +83,7 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
     const view = [(f[0] + f[2]) / 2 - vw / 2, (f[1] + f[3]) / 2 - vh / 2 - 0, vw, vh];
     // ombre au sol : sous les pieds, s'efface quand ils montent
     const fl = rig.P("talus_l", VIEW.J.BALL), fr = rig.P("talus_r", rig.J("BALL", "r")), lift = Math.max(0, VIEW.groundY - 20 - Math.max(fl[1], fr[1]));
-    const okDraw = R.draw(view, [(fl[0] + fr[0]) / 2 + 60, VIEW.groundY + 2, 190, 16, 0.6 * Math.max(0, 1 - lift / 200)], inst);
+    const okDraw = R.draw(view, [(fl[0] + fr[0]) / 2 + 60, VIEW.groundY + 2, 190, 16, (S.noShadow ? 0 : 0.6) * Math.max(0, 1 - lift / 200)], inst);
     const d = performance.now();
     overlay(view, pose);
     S.stats.solve = b - a; S.stats.skin = c - b; S.stats.draw = d - c; S.stats.fps = fps; S.stats.drawn = okDraw;
@@ -116,13 +117,13 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
     const st0 = (arr) => { const a = [...arr].sort((x, y) => x - y), n = a.length; if (!n) return null; const pc = (p) => a[Math.min(n - 1, Math.floor(n * p))]; return { mean: a.reduce((x, y) => x + y, 0) / n, med: pc(0.5), p95: pc(0.95), p99: pc(0.99), max: a[n - 1], n }; };
     const F = st0(S.ftimes), Cc = st0(S.cpu), f2 = (x) => x.toFixed(1), mem = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + " Mo" : "n.d. (navigateur)";
     const gpu = R.tq ? (R.gpuMs != null ? R.gpuMs.toFixed(2) + " ms (mesuré)" : "en attente") : "non mesurable ici (extension absente) : seul le temps CPU d'envoi est connu";
-    const q = ch.quality();
+    const q = ch.quality(), dg = diagnoseFlips(rig, ch, pose);
     const st = S.stats, info = S.mode === "clip" ? CLIPS[S.clip].status : S.mode === "test" ? TESTS[S.test].name : "Manuel (FK)";
     $("#status").innerHTML = `<div>${info}</div>` +
       `<div>${fps.toFixed(0)} i/s · résolution ${st.solve.toFixed(2)} ms · peau ${st.skin.toFixed(2)} ms · rendu ${st.draw.toFixed(2)} ms · ${ch.stats.vertices} sommets · ${ch.stats.triangles} triangles · ${rig.n} os de déformation actifs / ${COUNTS.total} éléments anatomiques</div>` +
       `<div>${S.n} personnage(s) indépendant(s) · temps réel entre images (${F ? F.n : 0} dernières) : moyenne ${F ? f2(F.mean) : "-"} · médiane ${F ? f2(F.med) : "-"} · p95 ${F ? f2(F.p95) : "-"} · p99 ${F ? f2(F.p99) : "-"} · pire ${F ? f2(F.max) : "-"} ms</div>` +
       `<div>CPU par image (résolution + peau + envoi GPU) : médiane ${Cc ? Cc.med.toFixed(2) : "-"} · p95 ${Cc ? Cc.p95.toFixed(2) : "-"} ms · GPU : ${gpu} · mémoire JS ${mem} · mémoire GPU estimée ${(R.gpuBytes() / 1048576).toFixed(1)} Mo · contexte perdu ${R.stats.contextLost}× / restauré ${R.stats.contextRestored}×${R.lost ? " · <b>CONTEXTE PERDU</b>" : ""}${S.note ? " · " + S.note : ""}</div>` +
-      `<div>Maillage : ${q.flipped} triangle(s) retourné(s) sur ${q.triangles} · étirement max ×${q.maxStretch} · écrasement max ×${q.maxSquash}${rig.clamped && rig.clamped.length ? " · <b>bornes dures appliquées</b> : " + rig.clamped.map((c) => c.key).join(", ") : ""}</div>` +
+      `<div>Maillage : ${q.flipped} triangle(s) retourné(s) sur ${q.triangles}${dg.total ? " — origines : " + Object.entries(dg.causes).map(([c, n]) => `${c} ${n}`).join(", ") + " — articulations : " + Object.entries(dg.joints).map(([j, n]) => `${j} ${n}`).join(", ") : ""} · chevauchement épaule ${(dg.overlap.covered * 100).toFixed(0)} % · étirement max ×${q.maxStretch} · écrasement max ×${q.maxSquash}${rig.clamped && rig.clamped.length ? " · <b>bornes dures appliquées</b> : " + rig.clamped.map((c) => c.key).join(", ") : ""}</div>` +
       `<div>Appui : ${rig.phase || "-"} · centre de masse ${inBase === null ? "— (pas d'appui au sol)" : inBase ? "au-dessus de la base d'appui" : "<b>hors de la base d'appui</b>"} · contacts (après corrections) : ${Object.entries(rig.contacts || {}).map(([k, c]) => `${k} ${c.err.toFixed(1)} px (${c.ik})`).join(", ") || "aucun"}</div>` +
       `<div>Contraintes (mode ${rig.mode}) : stabilité ${rig.report.stabilite.length} · anatomiques corrigées ${rig.report.anatomique.length} · dépassements artistiques ${rig.report.artistique.length} · avertissements ${rig.report.avertissement.length}${rig.report.avertissement.length ? " (" + rig.report.avertissement.map((x) => `${x.key} ${x.val}°`).join(", ") + ")" : ""}</div>` +
       (v.length ? `<div class=warn>Au-delà des amplitudes de référence : ${v.join(" ; ")}</div>` : "") + (e.length ? `<div class=warn>${e.join(" ; ")}</div>` : "");

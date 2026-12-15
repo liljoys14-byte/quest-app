@@ -31,7 +31,16 @@ def main(p00, gen, mask, out, rep=None):
             mp, sp, mg, sg = Pl[..., c][ring].mean(), Pl[..., c][ring].std() + 1e-3, Gl[..., c][ring].mean(), Gl[..., c][ring].std() + 1e-3
             Gl[..., c] = (Gl[..., c] - mg) * (sp / sg) + mp
     Gh = cv2.cvtColor(np.clip(Gl, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
+    # l'harmonisation, calculée sur la peau, ne s'applique QU'À la peau : le fond blanc reste blanc
+    # (bug du 15/12 : appliquée partout, elle grisait le fond sous le bras retiré)
+    dark = np.clip((235.0 - Gr.min(2)) / 60.0, 0, 1)[..., None]
+    Gh = (Gr * (1 - dark) + Gh * dark).astype(np.uint8)
     # 3) composition : P00 partout, zone générée seulement sous le masque (fondu 6 px)
+    # 3a) halo résiduel : le liseré lumineux du bras retiré déborde du masque. Dans une bande de 10 px
+    # autour du masque, là où la retouche est du FOND et où P00 n'est pas de la peau sombre (halo, liseré
+    # clair), on prend la retouche. Les pixels concernés sont comptés dans le rapport (rien n'est caché).
+    band = (cv2.dilate(M, np.ones((21, 21))) - M).astype(bool) & (Gr.min(2) > 235) & (P.min(2) > 90)
+    M = np.maximum(M, band.astype(M.dtype))
     a = cv2.GaussianBlur(M.astype(np.float32), (0, 0), 3)[..., None]
     C = (P * (1 - a) + Gh * a).astype(np.uint8)
     Image.fromarray(cv2.cvtColor(C, cv2.COLOR_BGR2RGB)).save(out)
@@ -40,7 +49,7 @@ def main(p00, gen, mask, out, rep=None):
     r = {'recalage_affine': warp.tolist(), 'iou_silhouette_hors_masque': float((sp_ & sg_ & k).sum() / max(1, ((sp_ | sg_) & k).sum())),
          'deltaE_anneau_avant': float(np.abs(Pl - cv2.cvtColor(Gr, cv2.COLOR_BGR2LAB).astype(np.float32))[ring].mean()) if ring.any() else None,
          'deltaE_anneau_apres': float(np.abs(Pl - Gl)[ring].mean()) if ring.any() else None,
-         'pixels_P00_conserves_pct': float(100 * (a[..., 0] < 1e-3).mean())}
+         'pixels_P00_conserves_pct': float(100 * (a[..., 0] < 1e-3).mean()), 'pixels_halo_nettoyes': int(band.sum())}
     print(json.dumps(r, ensure_ascii=False, indent=1))
     if rep: json.dump(r, open(rep, 'w'), ensure_ascii=False, indent=1)
 
