@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 19h15, après N.24)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 21h40, après N.27)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.24, âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -59,7 +59,7 @@ Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une sec
 
 **Feuille de route de la personnalisation (gardée, non développée maintenant).** Relief anatomique séparé de la couleur de peau ; champ d'étoiles entièrement séparé ; cheveux et visage sur des calques indépendants ; chaussures interchangeables ; chaînes secondaires ; compatibilité morphologique.
 
-**Prochaine priorité.** Mains et pieds : spécification dans `RIG_SPRITES.md` §E bis, à valider par Kenny avant toute production. Ensuite : ordre de profondeur par pose (N.25), contacts et préhension, puis validation globale et mesure sur le S25.
+**Prochaine priorité.** Mains et pieds : méthode par la tranche VALIDÉE par Kenny le 15/12 à 19h25 ; S06a dessiné et contrôlé (N.27), en attente de son avis ; S06b seulement après. Ensuite : ordre de profondeur par pose (N.25), contacts et préhension, puis validation globale et mesure sur le S25.
 
 ---
 > **HISTORIQUE.** Les sections G à M ci-dessous, et N.1 à N.18, datent d'états antérieurs du moteur. Leurs chiffres (nombre de tests, retournés, IoU, coûts) sont ceux de leur date. N.19 à N.26 décrivent les chantiers les plus récents.
@@ -768,6 +768,38 @@ Aucun chiffre mobile n'existe pour le moteur 0.24. Le 60 i/s relevé plus tôt c
 4. Effets graphiques : la mesure se fait avec le rendu complet par défaut (halo, ombre, étoiles, correctifs, textile). Refaire le point 1 une fois avec « correctifs » décoché pour isoler leur coût.
 
 **Lecture.** Cible à 60 i/s : p95 entre images sous 16,7 ms ; à 30 i/s : sous 33,3 ms. Le S25 n'est pas la configuration minimale : un bon résultat ne vaut pas pour un téléphone d'entrée de gamme. Les chiffres PC de ce rapport ne sont pas des chiffres mobiles.
+
+### N.27 S06a, main proche vue par la tranche : première ressource des mains — dessin fait, contrôlé, NON intégré, en attente d'avis
+**Avant la génération : références mesurées sur P00 (px du rig).** Longueur de la main 126 (poignet 548,700 → bout du majeur 515,822 ; cohérent avec le rapport main / avant-bras de Winter, 0,108 / 0,146 × 169 px = 125). Poignet → articulations MCP : 54. Largeur de la paume vue de dos : 60. Doigts, de la MCP au bout : majeur 72 (36 + 20 + 16), index et annulaire 64 (32 + 18 + 14), auriculaire 48 (24 + 13 + 11) ; pouce : métacarpien 34, phalanges 24 + 20. Épaisseur du doigt 15 à la base, 11 au bout. **Estimations, non mesurables sur P00 (vue de dos)** : épaisseur de la paume par la tranche 30, du poignet 26. **Non sourcé** : partage entre phalange moyenne et distale (mesuré sur une main P00 relâchée, donc approximatif).
+Pivots dans le repère de la main (poignet à l'origine, axe vers le bout des doigts) : MCP à 54, IPP à 90, IPD à 110, bout à 126 ; pouce : CMC à (10, 12 côté paume), puis 34, 24, 20 le long d'un axe incliné de 28° côté paume. Raccord avec l'avant-bras : la ressource déborde de 30 px du rig au-delà du poignet, bout sans liseré. Fichiers : `assets/garcon_profil/S06a_reference.json`, gabarit `R18`, identité `R19` (P00 et agrandissement de sa main).
+
+**Génération (ChatGPT, projet Quest, registre entrée 15).** Deux essais. Essai 1 écarté : main 20 % plus grande que le gabarit, poignet hors du cadre, pouce trop gros. Essai 2 (correction demandée dans la même conversation) : retenu pour contrôle.
+
+**Contrôle de l'essai 2 (image 744 px ; échelle ressource → rig : 0,2104 px du rig par px, soit 1 px du rig = 4,75 px de l'image).**
+| Mesure (px du rig) | S06a | Référence P00 | Écart |
+|---|---|---|---|
+| Longueur de la main | 126 (par construction de l'échelle) | 126 | — |
+| Poignet → MCP | 46 | 54 | −15 % |
+| Doigt (MCP → bout) | 80 | 72 | +11 % |
+| Phalanges proximale / moyenne / distale | 40 / 18 / 22 | 36 / 20 / 16 | distale +35 % |
+| Épaisseur du doigt, base → bout | 15 → 10 | 15 → 11 | conforme |
+| Épaisseur du poignet | 25 | 26 (estimé) | conforme |
+| Épaisseur de la paume (avec la base du pouce) | 36 | 30 (estimé) | +20 % |
+| Couleur moyenne de la peau (R, V, B) | 27, 24, 59 | 28, 26, 57 (main de P00) | conforme |
+
+**Compatibilité avec P00.** Identité, teinte, étoiles, encrage et liseré : conformes à l'œil et à la mesure de couleur. Vue : stricte, par la tranche côté pouce, paume vers le bas, pouce séparé de l'index par du blanc, poignet et début d'avant-bras présents. Proportions : le doigt est trop long et la paume trop courte par rapport à P00.
+
+**Difficultés.**
+1. ChatGPT ne suit pas le gabarit gris au pixel (IoU 0,31 à l'essai 1) : il sert d'indication, pas de calque. Les proportions doivent donc être CORRIGÉES À LA PRÉPARATION : chaque segment dessiné (paume, phalanges) est remis à la longueur du rig par une mise à l'échelle le long de son axe (au plus 17 % ici), sans toucher au squelette. C'est possible parce que paume et doigts sont des couches séparées.
+2. Les plis dessinés des articulations ne tombent pas sur les pivots (jusqu'à 6 px du rig à l'IPD) : même correction par segment.
+3. Les trois autres doigts sont presque entièrement cachés par l'index : S06a ne donne que l'index, le pouce et la paume. Les doigts isolés (S06b) restent nécessaires.
+4. Le dessus de la main porte des tendons dessinés fixes : ils ne bougeront pas avec les doigts (correctif éventuel plus tard).
+5. Le liseré violet entoure aussi le creux entre le pouce et l'index, ce qui est correct ici, mais il devra être retiré aux raccords internes des couches (base des doigts, poignet).
+6. Récupération de l'image : 744 px de côté (limite de la capture), soit 4,75 px par px du rig : suffisant.
+
+**Décision attendue.** Garder l'essai 2 comme référence maîtresse en corrigeant les longueurs par segment à la préparation, ou demander un essai 3. S06b n'est pas lancé.
+
+**Planche.** `captures/N27_S06a_main_tranche_controle.png`.
 
 ## Décisions attendues de Kenny (une à la fois)
 1. Valider la priorité 1 (planche avant/après) et la correction proposée pour les plis (§L).
