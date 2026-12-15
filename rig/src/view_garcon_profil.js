@@ -17,10 +17,19 @@ export const VIEW = {
   equipment: [
     { id: "bas_short_noir_base", slot: "bas", nom: "Short noir de base (P00)", tex: "equip_short", src: "assets/garcon_profil/equip_short.webp", maillage: "body", zone: [410, 560, 645, 855], parDefaut: true,
       attaches: [{ apres: "tronc et tête", labels: ["torso"] }, { apres: "cuisse proche", labels: ["thigh"] }, { apres: "jambe éloignée", labels: ["thigh"], eloigne: true }],
-      meta: { personnage: "ame_garcon", vue: "profil_gauche", morphologie: "P00", type: "moulant-court", version: 1 } },
+      meta: { personnage: "ame_garcon", vue: "profil_gauche", morphologie: "P00", type: "moulant-court", version: 1 },
+      // Champs PRÉVUS par vêtement (Kenny, 15/12 13h45), lus par le moteur quand ils seront fournis ; null = solution intermédiaire actuelle
+      // (maillage et poids du corps). Aucun de ces champs ne peut toucher au squelette, aux contacts, aux animations ni aux correctifs anatomiques.
+      maillagePropre: null,        // { grille, zone } : maillage dédié (pantalon, armure, vêtement ample)
+      poids: "herites",            // "herites" (du corps, par région) ou table de poids propre
+      correctifs: [],              // correctifs dépendants de la pose, même schéma que src/correctives.js, limités aux calques de l'équipement
+      occlusion: null,             // masques : parties du corps cachées par le vêtement, ordre par pose
+      souplesse: null,             // { rigidite, plis: [...] } : plis et paramètres de souplesse
+      compatibilite: { morphologies: ["P00"], sexes: ["garcon"], vues: ["profil_gauche"], variantes: {} },   // règles de compatibilité morphologique, variantes graphiques
+      chaines: [] },               // chaînes secondaires éventuelles (pans, capes, lacets)
   ],
   // correctifs « sprite » (ressources dessinées, méthode hybride) : données de correspondance + texture
-  correctives: { stars_arm: { tex: "assets/garcon_profil/stars_arm.webp" }, corr_S12_ns: { tex: "assets/garcon_profil/corr_S12_ns.webp" }, corr_S12: { json: "assets/garcon_profil/corr_S12.json", tex: "assets/garcon_profil/corr_S12.webp" }, stars_body: { tex: "assets/garcon_profil/stars_body.webp" }, corr_S08_ns: { tex: "assets/garcon_profil/corr_S08_ns.webp" }, corr_S03a: { json: "assets/garcon_profil/corr_S03a.json", tex: "assets/garcon_profil/corr_S03a.webp" }, corr_S03b: { json: "assets/garcon_profil/corr_S03b.json", tex: "assets/garcon_profil/corr_S03b.webp" },
+  correctives: { stars_body_nu: { tex: "assets/garcon_profil/stars_body_nu.webp" }, corr_S10_ns: { tex: "assets/garcon_profil/corr_S10_ns.webp" }, corr_S10: { json: "assets/garcon_profil/corr_S10.json", tex: "assets/garcon_profil/corr_S10.webp" }, stars_arm: { tex: "assets/garcon_profil/stars_arm.webp" }, corr_S12_ns: { tex: "assets/garcon_profil/corr_S12_ns.webp" }, corr_S12: { json: "assets/garcon_profil/corr_S12.json", tex: "assets/garcon_profil/corr_S12.webp" }, stars_body: { tex: "assets/garcon_profil/stars_body.webp" }, corr_S08_ns: { tex: "assets/garcon_profil/corr_S08_ns.webp" }, corr_S03a: { json: "assets/garcon_profil/corr_S03a.json", tex: "assets/garcon_profil/corr_S03a.webp" }, corr_S03b: { json: "assets/garcon_profil/corr_S03b.json", tex: "assets/garcon_profil/corr_S03b.webp" },
     corr_S08: { json: "assets/garcon_profil/corr_S08.json", tex: "assets/garcon_profil/corr_S08.webp" },
     corr_S03a_tronc: { json: "assets/garcon_profil/corr_S03a_tronc.json" }, corr_S03b_tronc: { json: "assets/garcon_profil/corr_S03b_tronc.json" } },
   J: { // articulations au repos (mesurées sur P00 / body_on_p00 ; voir RIG_SPRITES.md §pivots)

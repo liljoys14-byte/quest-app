@@ -33,22 +33,27 @@ export function curve(pts, x) { if (x <= pts[0][0]) return pts[0][1]; for (let i
  *                   (retournés ajoutés, saut par degré, déplacement max, localité, influence nulle hors des angles d'activation)
  * Les noms d'os avec « * » sont déclinés par côté (_l, _r). */
 const V0 = { retournes_ajoutes_max: 0, saut_max_px_par_deg: 2.5, deplacement_max_px: 14 };
-const SW = { epaule: { param: "arm_l.elev", de: 0, a: 180, bases: [{}] }, genou: { param: "tibia_l.flex", de: 0, a: 150, bases: [{}, { "femur_l.flex": 90 }, { "femur_l.flex": 45, "talus_l.flex": 20 }] }, coude: { param: "ulna_l.flex", de: 0, a: 150, bases: [{}, { "arm_l.elev": 90 }] } };
+const SW = { hanche: { param: "femur_l.flex", de: -30, a: 140, bases: [{}, { "tibia_l.flex": 90 }, { "pelvis.tilt": 10 }, { "spine.lumbar": 20 }] }, epaule: { param: "arm_l.elev", de: 0, a: 180, bases: [{}] }, genou: { param: "tibia_l.flex", de: 0, a: 150, bases: [{}, { "femur_l.flex": 90 }, { "femur_l.flex": 45, "talus_l.flex": 20 }] }, coude: { param: "ulna_l.flex", de: 0, a: 150, bases: [{}, { "arm_l.elev": 90 }] } };
 export const CORRECTIVES = [
   { id: "epaule_S03a", nom: "épaule S03a (deltoïde, aisselle)", region: { maillage: "armN", masque: { type: "donnees" } }, pilote: { type: "absolu", os: "humerus_l" },
     courbe: [[45, 0], [75, 1], [110, 1], [160, 0]], geometrie: { type: "delta", data: "corr_S03a", repereOs: "humerus_l" }, texture: { data: "corr_S03a", tex: "corr_S03a" }, occlusion: null, depend: [],
     validation: { balayage: SW.epaule, ...V0, retournes_ajoutes_max: 6, deplacement_max_px: 20 } },   // refait en LOCAL le 15/12 (région 90-150 px) : 41 → 6 retournés ajoutés ; plafond de non-aggravation
   // genou : ressource S08, correctif LOCAL (région de 80 à 150 px autour de l'articulation, modèle rigide local, voir tools/fit_local_corrective.py)
   { id: "genou_S08", nom: "genou S08 (rotule, creux poplité, mollet/cuisse)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["tibia_l", "femur_l"] },
-    courbe: [[70, 0], [115, 1], [165, 1]], geometrie: { type: "delta", data: "corr_S08", repereOs: "tibia_l" }, texture: { data: "corr_S08", tex: "corr_S08", etoiles: { base: "stars_body", tex: "corr_S08_ns" } },
+    courbe: [[70, 0], [115, 1], [165, 1]], geometrie: { type: "delta", data: "corr_S08", repereOs: "tibia_l" }, texture: { data: "corr_S08", tex: "corr_S08", etoiles: { base: "stars_body_nu", tex: "corr_S08_ns" } },
     occlusion: { couches: ["jambe proche", "cuisse proche"] }, depend: [], validation: { balayage: SW.genou, ...V0 } },
   { id: "tronc_S03a", nom: "tronc S03a (aisselle, pectoral)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "absolu", os: "humerus_l" },
-    courbe: [[45, 0], [75, 1], [110, 1], [160, 0]], geometrie: null, texture: { data: "corr_S03a_tronc", tex: "corr_S03a" }, occlusion: { couches: ["tronc et tête"] }, depend: ["epaule_S03a"], validation: { balayage: SW.epaule, ...V0 } },
+    courbe: [[45, 0], [75, 1], [110, 1], [160, 0]], geometrie: null, texture: { data: "corr_S03a_tronc", tex: "corr_S03a", dessineAvec: ["bas_short_noir_base"] }, occlusion: { couches: ["tronc et tête"] }, depend: ["epaule_S03a"], validation: { balayage: SW.epaule, ...V0 } },
   { id: "tronc_S03b", nom: "tronc S03b (aisselle, grand dorsal)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "absolu", os: "humerus_l" },
-    courbe: [[110, 0], [160, 1], [185, 1]], geometrie: null, texture: { data: "corr_S03b_tronc", tex: "corr_S03b" }, occlusion: { couches: ["tronc et tête"] }, depend: ["epaule_S03b"], validation: { balayage: SW.epaule, ...V0 } },
+    courbe: [[110, 0], [160, 1], [185, 1]], geometrie: null, texture: { data: "corr_S03b_tronc", tex: "corr_S03b", dessineAvec: ["bas_short_noir_base"] }, occlusion: { couches: ["tronc et tête"] }, depend: ["epaule_S03b"], validation: { balayage: SW.epaule, ...V0 } },
   { id: "epaule_S03b", nom: "épaule S03b (bras levé, grand dorsal)", region: { maillage: "armN", masque: { type: "donnees" } }, pilote: { type: "absolu", os: "humerus_l" },
     courbe: [[110, 0], [160, 1], [185, 1]], geometrie: { type: "delta", data: "corr_S03b", repereOs: "humerus_l" }, texture: { data: "corr_S03b", tex: "corr_S03b" }, occlusion: null, depend: [],
     validation: { balayage: SW.epaule, ...V0, retournes_ajoutes_max: 6, deplacement_max_px: 20 } },   // refait en LOCAL le 15/12 : 58 → 6
+  // hanche : ressource S10 (retouche du rendu du rig, corps SANS short, hanche à 90°), correctif LOCAL du CORPS (région de 100 à 160 px autour de la hanche).
+  // Il ne s'applique jamais aux calques d'équipement : le short garde sa propre texture. La géométrie s'efface avant l'angle où le pli retourne déjà des triangles.
+  { id: "hanche_S10", nom: "hanche S10 (fessier, pli de hanche, haut du quadriceps)", region: { maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["femur_l", "pelvis"] },
+    courbe: [[35, 0], [80, 1], [150, 1]], geometrie: { type: "delta", data: "corr_S10", repereOs: "femur_l", courbe: [[35, 0], [80, 1], [92, 1], [104, 0]] }, texture: { data: "corr_S10", tex: "corr_S10", etoiles: { base: "stars_body_nu", tex: "corr_S10_ns" } },
+    occlusion: { couches: ["tronc et tête", "cuisse proche"], decoupe: true }, depend: [], validation: { balayage: SW.hanche, ...V0, retournes_ajoutes_max: 6 } },   // 0 ajouté en flexion seule, avec genou fléchi et avec bascule du bassin ; 1 à 5 ajoutés quand les lombaires sont déjà fléchies de 20° (le pli lombaire en retourne déjà 17 à 33) : plafond de non-aggravation
   // coude : ressource S12 (retouche du rendu du rig, bras seul, épaule au repos, coude à 105°), correctif LOCAL (région de 80 à 112 px autour de l'articulation).
   // La géométrie (relief de l'olécrane) s'efface entre 108 et 120° : au-delà, le pli et le contact avant-bras/bras retournent déjà des triangles et le relief en ajoutait.
   { id: "coude_S12", nom: "coude S12 (biceps, olécrane, pli du coude)", region: { maillage: "armN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["ulna_l", "humerus_l"] },
@@ -72,6 +77,10 @@ export function buildCorrectives(rig, ch, data = {}) {
     const mask = new Float32Array(m.nv), mk = def.region.masque, mi = m.W.maxInf;
     if (mk.type === "donnees") { if (!D.mask) { console.warn(`correctif ${def.nom} : masque absent, ignoré`); continue; } mask.set(D.mask); }
     else { const ids = mk.os.map((b) => rig.idx[b]); for (let v = 0; v < m.nv; v++) { let w = 0; for (let k = 0; k < mi; k++) if (ids.includes(m.W.bi[v * mi + k])) w += m.W.bw[v * mi + k]; mask[v] = w; } }
+    // texture dessinée AVEC un équipement (ressources d'avant la séparation corps / tenues) : le correctif s'efface dans la zone de
+    // cet équipement, sinon la tenue cuite réapparaît sur le corps quand elle est retirée (le corps nu et le calque de tenue prennent le relais)
+    for (const id of def.texture?.dessineAvec || []) { const e = (ch.equipment || []).find((x) => x.id === id); if (!e) continue; const [x0, y0, x1, y1] = e.zone, F = 16;
+      for (let v = 0; v < m.nv; v++) { if (!mask[v]) continue; const x = m.rest[2 * v], y = m.rest[2 * v + 1], d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)), t = Math.min(1, d / F); mask[v] *= t * t * (3 - 2 * t); } }
     // au rendu, chaque COUCHE prend au plus 2 ressources actives (occlusion.couches limite aux couches concernées)
     const sp = def.texture ? { uv: Float32Array.from(D.uv2), mask, tex: def.texture.tex, mix: 0, layers: def.occlusion?.couches || null, name: def.nom, stars: null, cut: !!def.occlusion?.decoupe } : null; if (sp) (m.sprites = m.sprites || []).push(sp);
     const P = def.pilote, rel = P.type === "relatif" ? P.os.map((b) => rig.idx[b]) : null, B = rig.idx[def.geometrie?.repereOs || (rel ? P.os[0] : P.os)];

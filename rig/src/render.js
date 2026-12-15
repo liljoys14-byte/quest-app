@@ -18,7 +18,7 @@ void main(){ vec4 c=texture(uTex,vUv); float k=uMix*vMix, k3=uMix3*vMix3, s=0., 
   // deux ressources : poids finaux k (1re) et k3 (2e), le reste pour la texture de base
   // « découpe » (uCut) : dans la région du correctif, la silhouette DESSINÉE fait foi ; la couverture du maillage est réduite là où
   // la ressource est vide (ex. renflement « en tube » du pli qui dépasse du coude dessiné), à proportion de l'influence
-  if(k3>0.001){ vec4 d=texture(uTex3,vUv3); float kk=kof(d,k3/max(1e-3,1.-k)); c.rgb=mix(c.rgb,d.rgb/max(d.a,1e-3)*c.a,kk); s=uStar3*kk; cov*=mix(1.,smoothstep(.25,.75,d.a),uCut3*k3); }
+  if(k3>0.001){ vec4 d=texture(uTex3,vUv3); float kk=kof(d,min(1.,k3/max(1e-3,1.-k))); c.rgb=mix(c.rgb,d.rgb/max(d.a,1e-3)*c.a,kk); s=uStar3*kk; cov*=mix(1.,smoothstep(.25,.75,d.a),uCut3*k3); }
   if(k>0.001){ vec4 d=texture(uTex2,vUv2); float kk=kof(d,k); c.rgb=mix(c.rgb,d.rgb/max(d.a,1e-3)*c.a,kk); s=s*(1.-kk)+uStar2*kk; cov*=mix(1.,smoothstep(.25,.75,d.a),uCut2*k); }
   if(s>0.001){ vec4 e=texture(uStars,vUv); c.rgb=c.rgb*(1.-s*e.a)+s*e.rgb*c.a; }   // calque d'étoiles prémultiplié, posé par-dessus
   c*=cov;

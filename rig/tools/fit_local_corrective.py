@@ -28,7 +28,7 @@ def sst(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def main(dump_p, res_p, prefix, mesh, par, chi, r0, r1):
     r0, r1 = float(r0), float(r1); TAN = float(os.environ.get('TAN_R', '50')); REG = float(os.environ.get('REG', '0')); REG_R = float(os.environ.get('REG_R', os.environ.get('REG', '0'))); DMAX = float(os.environ.get('DELTA_MAX', '12'))
     A = os.path.join(os.path.dirname(__file__), '..', 'assets', 'garcon_profil') + '/'
-    d = json.load(open(dump_p)); tex = {'body': load_tex(A + 'body.png'), 'arm': load_tex(A + 'arm.png')}
+    d = json.load(open(dump_p)); tex = {'body': load_tex(A + os.environ.get('BODY', 'body.png')), 'arm': load_tex(A + 'arm.png')}   # BODY=body_nu.png : corps sans équipement (hanche)
     S = np.asarray(Image.open(res_p).convert('RGB')).astype(np.float32) / 255; H, W = S.shape[:2]
     # ISOLE=1 : seul le maillage visé est rendu et comparé (articulation proche d'une autre partie du corps, ex. coude près du torse)
     iso = os.environ.get('ISOLE') == '1'; R = over_white(render(d, tex, (W, H), only=[mesh] if iso else None))

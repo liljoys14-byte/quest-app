@@ -86,4 +86,13 @@ ok(sb && rig.com[0] >= sb[0] && rig.com[0] <= sb[1], `centre de masse au repos d
   const snap = () => { rig.solve(poseFrom({ "femur_l.flex": 95, "tibia_l.flex": 110, "pelvis.tilt": 8 })); ch.skinAll(); return Float32Array.from(ch.meshes.bodyN.out); };
   const nL = ch.layers.length; ch.setEquipment(id, true); const A = snap(); ch.setEquipment(id, false); const B = snap(); let d = 0; for (let k = 0; k < A.length; k++) d = Math.max(d, Math.abs(A[k] - B[k]));
   ok(d === 0 && ch.layers.length === nL && ch.layers.length === 7 && ch.equipLayers.length === 3 && ch.equipLayers.every((l) => l.idx.length > 0 && l.hidden), `équipement « ${id} » : écart de sommets avec / sans = ${d} ; couches anatomiques ${ch.layers.length}, calques d'équipement ${ch.equipLayers.length}`); }
+// CORPS COMPLET SANS TENUE : un correctif dont la texture a été dessinée AVEC une tenue (dessineAvec) ne peint rien dans la zone de cette tenue
+{ const zlib = await import("zlib"), fs = await import("fs"), { buildCharacter } = await import("../src/character.js"), { CORRECTIVES } = await import("../src/correctives.js");
+  const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`./fixtures/alpha_${k}.bin.gz`, import.meta.url)))), data = {};
+  for (const [k, v] of Object.entries(VIEW.correctives)) if (v.json) data[k] = JSON.parse(fs.readFileSync(new URL("../" + v.json, import.meta.url)));
+  const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: data }); let n = 0, bad = 0, raw = 0;
+  for (const c of ch.corr.list) for (const id of c.def.texture?.dessineAvec || []) { n++; const [x0, y0, x1, y1] = VIEW.equipment.find((e) => e.id === id).zone, D = data[c.def.texture.data];
+    for (let v = 0; v < c.m.nv; v++) { const x = c.m.rest[2 * v], y = c.m.rest[2 * v + 1]; if (x >= x0 && x <= x1 && y >= y0 && y <= y1) { if (c.mask[v] > 0) bad++; if (D.mask[v] > 0.05) raw++; } } }
+  const nus = CORRECTIVES.filter((d) => d.region?.maillage === "bodyN" && d.texture && !d.texture.dessineAvec).map((d) => d.id);
+  ok(n === 2 && bad === 0 && raw > 0, `correctifs dessinés avec le short : ${n}, sommets encore peints dans la zone du short ${bad} (${raw} avant effacement) ; correctifs du corps dessinés sans tenue ou hors zone : ${nus.join(", ")}`); }
 process.exit(fail ? 1 : 0);

@@ -20,10 +20,14 @@ top, bot = sm(top), sm(bot); xs = np.arange(W); T = np.interp(xs, cols, top); B 
 yy = np.arange(H)[:, None]; band = (yy >= T[None, :]) & (yy <= B[None, :])
 cov = np.clip(np.minimum(yy - T[None, :] + 1, B[None, :] - yy + 1), 0, 1)          # bords haut et bas anticrénelés
 sa = (body[..., 3] > 0) * cov * band
-short = body.copy(); short[..., 3] = (body[..., 3] * sa).astype(np.uint8); Image.fromarray(short, 'RGBA').save(f'{A}equip_{name}.png')
 a9, rgb9 = baked(C); a9 = (np.clip(a9, 0, 1) * 255).astype(np.uint8)
-m = cv2.GaussianBlur(((sa > 0) & M).astype(np.float32), (0, 0), 1.2)[..., None]   # le corps n'est remplacé QUE sous l'équipement : tout pixel visible de P00 est conservé
+m = cv2.GaussianBlur((M & (yy >= T[None, :] - 22) & (yy <= B[None, :] + 22)).astype(np.float32), (0, 0), 4)[..., None]   # corps remplacé sous l'équipement ET sur 22 px autour (trait et ombre de l'équipement sur la peau), sur toute la largeur
 nu = np.clip(np.dstack([rgb9, a9]).astype(np.float32) * m + body.astype(np.float32) * (1 - m), 0, 255).astype(np.uint8); Image.fromarray(nu, 'RGBA').save(f'{A}body_nu.png')
+# l'ombre portée et le trait de l'équipement sur la peau (bandes de 22 px au-dessus et au-dessous) appartiennent à l'ÉQUIPEMENT :
+# là où P00 est plus sombre que le corps nu, l'équipement porte un voile noir d'opacité équivalente
+L0 = body[..., :3].astype(np.float32).max(2); L9 = nu[..., :3].astype(np.float32).max(2); strip = ((yy > B[None, :]) & (yy <= B[None, :] + 22)) | ((yy < T[None, :]) & (yy >= T[None, :] - 22))
+sh = np.clip((L9 - L0) / np.maximum(L9, 24), 0, 1) * strip * (body[..., 3] > 128) * (nu[..., 3] > 128); sh = cv2.GaussianBlur(sh.astype(np.float32), (0, 0), 0.8)
+short = body.copy(); short[..., 3] = (body[..., 3] * sa).astype(np.uint8); only = (sa <= 0) & (sh > 0.03); short[only, :3] = 0; short[only, 3] = (sh[only] * 255).astype(np.uint8); Image.fromarray(short, 'RGBA').save(f'{A}equip_{name}.png')
 for n in [f'equip_{name}', 'body_nu']: Image.open(f'{A}{n}.png').save(f'{A}{n}.webp', 'WEBP', quality=95, method=6)
 bn = nu.astype(np.float32) / 255; s = short.astype(np.float32) / 255; ref = body.astype(np.float32) / 255
 out = s[..., :3] * s[..., 3:] + bn[..., :3] * bn[..., 3:] * (1 - s[..., 3:]); oa = s[..., 3] + bn[..., 3] * (1 - s[..., 3]); err = np.abs(out - ref[..., :3] * ref[..., 3:]).max(2)

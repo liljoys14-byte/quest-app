@@ -984,7 +984,7 @@
    }
   },
   "perf": {
-   "msParImage_poidsEtPeau": 0.83,
+   "msParImage_poidsEtPeau": 0.837,
    "recalculsDePoids": 0
   }
  },
@@ -1165,42 +1165,42 @@
      "angle": 50,
      "flipped": 0,
      "degen": 0,
-     "volume": 0.9976,
+     "volume": 0.9978,
      "stretch": 1.7
     },
     {
      "angle": 60,
      "flipped": 0,
      "degen": 0,
-     "volume": 0.9967,
-     "stretch": 1.85
+     "volume": 0.9973,
+     "stretch": 2.07
     },
     {
      "angle": 70,
      "flipped": 0,
      "degen": 0,
-     "volume": 0.9948,
-     "stretch": 2
+     "volume": 0.9957,
+     "stretch": 2.59
     },
     {
      "angle": 80,
      "flipped": 0,
      "degen": 0,
-     "volume": 0.9921,
-     "stretch": 2.15
+     "volume": 0.9933,
+     "stretch": 2.81
     },
     {
      "angle": 90,
      "flipped": 0,
      "degen": 0,
-     "volume": 0.9887,
-     "stretch": 2.31
+     "volume": 0.9899,
+     "stretch": 2.78
     },
     {
      "angle": 100,
      "flipped": 0,
      "degen": 0,
-     "volume": 0.9844,
+     "volume": 0.9848,
      "stretch": 2.48
     },
     {
@@ -1888,7 +1888,7 @@
    "hanche 100 + genou 120": {
     "flipped": 28,
     "degen": 187,
-    "volume": 0.9625,
+    "volume": 0.9628,
     "stretch": 3.19
    },
    "hanche 120 + genou 140 + cheville 30": {
@@ -1910,10 +1910,10 @@
     "stretch": 5.1
    },
    "lombaire 40 + hanche 90": {
-    "flipped": 147,
-    "degen": 20,
-    "volume": 0.9753,
-    "stretch": 2.31
+    "flipped": 152,
+    "degen": 26,
+    "volume": 0.9763,
+    "stretch": 2.78
    }
   },
   "clips": {
@@ -1930,10 +1930,10 @@
     "maxFlipped": 0,
     "maxDegen": 0,
     "volume": [
-     0.9934,
+     0.9947,
      1.0017
     ],
-    "maxStretch": 2.52
+    "maxStretch": 2.81
    },
    "calf": {
     "maxFlipped": 0,
@@ -1957,7 +1957,7 @@
     "maxFlipped": 42,
     "maxDegen": 226,
     "volume": [
-     0.9621,
+     0.9632,
      1.0014
     ],
     "maxStretch": 3.47
@@ -1970,7 +1970,7 @@
    }
   },
   "perf": {
-   "msParImage_poidsEtPeau": 2.014,
+   "msParImage_poidsEtPeau": 1.615,
    "recalculsDePoids": 672
   }
  }

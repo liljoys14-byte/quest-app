@@ -183,7 +183,7 @@
    "trous_pli": 0,
    "trous_pli_px": 0,
    "inversion_problematique": 18,
-   "chevauchement_voulu": 68,
+   "chevauchement_voulu": 69,
    "pixels_inversion_visibles": 140,
    "intersection_indesirable_px": 40,
    "trous": 2,
@@ -209,7 +209,7 @@
    "inversion_problematique": 0,
    "chevauchement_voulu": 0,
    "pixels_inversion_visibles": 0,
-   "intersection_indesirable_px": 1568,
+   "intersection_indesirable_px": 1544,
    "trous": 1,
    "trous_px": 48,
    "echelle": 0.5
