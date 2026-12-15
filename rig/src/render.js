@@ -89,7 +89,7 @@ export class Renderer {
   removeCharacter(c) { this.freeChar(c); this.chars = this.chars.filter((x) => x !== c); }
   upload(c) {
     const gl = this.gl; c.mb = new Map(); c.ib = new Map();
-    for (const m of Object.values(c.ch.meshes)) {
+    for (const m of [...Object.values(c.ch.meshes), ...(c.ch.equipMeshes || [])]) {
       const pos = gl.createBuffer(), uv = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, uv); gl.bufferData(gl.ARRAY_BUFFER, m.uv, gl.STATIC_DRAW);
       const sp = (m.sprites || []).map((q) => { const u = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, u); gl.bufferData(gl.ARRAY_BUFFER, q.uv, gl.STATIC_DRAW); const k = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, k); gl.bufferData(gl.ARRAY_BUFFER, q.mask, gl.STATIC_DRAW); return { uv: u, mask: k, q }; });
       gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, m.out.byteLength, gl.DYNAMIC_DRAW); c.mb.set(m, { pos, uv, sp });
@@ -133,7 +133,7 @@ export class Renderer {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const P = this.pMesh; gl.useProgram(P.p); gl.uniform4f(P.u.uView, view[0], view[1], view[2], view[3]);
     const aP = gl.getAttribLocation(P.p, "aPos"), aU = gl.getAttribLocation(P.p, "aUv"), aU2 = gl.getAttribLocation(P.p, "aUv2"), aM = gl.getAttribLocation(P.p, "aMix"), aU3 = gl.getAttribLocation(P.p, "aUv3"), aM3 = gl.getAttribLocation(P.p, "aMix3");
-    for (const c of this.chars) for (const m of Object.values(c.ch.meshes)) { const b = c.mb.get(m); gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); }
+    for (const c of this.chars) for (const m of [...Object.values(c.ch.meshes), ...(c.ch.equipMeshes || [])]) { const b = c.mb.get(m); gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); }
     // instances = copies décalées (même pose) ; chars = personnages indépendants (rig et pose propres)
     for (const c of this.chars) for (const [ox, oy] of instances) { gl.uniform4f(P.u.uView, view[0] - ox - c.off[0], view[1] - oy - c.off[1], view[2], view[3]);
     for (const l of (c.ch.drawLayers || c.ch.layers)) {

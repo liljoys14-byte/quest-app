@@ -2,6 +2,7 @@
 import { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQuality, SOFT_K, SOFT, rinOf } from "./skin.js";
 import { VERT } from "./rig.js";
 import { buildCorrectives } from "./correctives.js";
+import { buildTextile, applyTextile } from "./textile.js";
 
 export function alphaOf(img) {
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
@@ -62,12 +63,14 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   ];
   // ÉQUIPEMENTS : calques posés sur le corps, MÊME maillage et MÊMES poids que la région qu'ils couvrent (poids hérités),
   // texture propre. Ils ne sont pas dans `layers` (anatomie, diagnostics, tests) mais dans `drawLayers` (ordre de rendu).
-  const equipLayers = [], drawLayers = layers.slice();
+  const equipLayers = [], equipMeshes = [], drawLayers = layers.slice();
   for (const e of view.equipment || []) for (const at of e.attaches) {
     const mesh = at.eloigne ? M[e.maillage + "F"] : M[e.maillage + "N"], [zx0, zy0, zx1, zy1] = e.zone, a = [];
+    // la tenue a SES positions de sommets (em.out) : même topologie et mêmes uv que le corps, déformation textile propre (src/textile.js)
+    let em = equipMeshes.find((x) => x.equip === e && x.base === mesh); if (!em) { em = { equip: e, base: mesh, tex: mesh.tex, side: mesh.side, nv: mesh.nv, uv: mesh.uv, rest: mesh.rest, out: new Float32Array(mesh.out.length), pre: new Float32Array(mesh.out.length), set: new Set() }; equipMeshes.push(em); }
     for (const c of mesh.cells) { if (!at.labels.includes(c.lab)) continue; const [p, q, r, s] = c.ids;
-      if (![p, q, r, s].some((v) => mesh.rest[2 * v] >= zx0 && mesh.rest[2 * v] <= zx1 && mesh.rest[2 * v + 1] >= zy0 && mesh.rest[2 * v + 1] <= zy1)) continue; a.push(p, q, r, p, r, s); }
-    const L = { name: `équipement ${e.id} (${at.apres})`, equip: e.id, slot: e.slot, mesh, idx: new Uint32Array(a), tint: at.eloigne ? ft : 1, provisional: !!at.eloigne, tex: e.tex, hidden: !e.parDefaut };
+      if (![p, q, r, s].some((v) => mesh.rest[2 * v] >= zx0 && mesh.rest[2 * v] <= zx1 && mesh.rest[2 * v + 1] >= zy0 && mesh.rest[2 * v + 1] <= zy1)) continue; a.push(p, q, r, p, r, s); em.set.add(p).add(q).add(r).add(s); }
+    const L = { name: `équipement ${e.id} (${at.apres})`, equip: e.id, slot: e.slot, mesh: em, idx: new Uint32Array(a), tint: at.eloigne ? ft : 1, provisional: !!at.eloigne, tex: e.tex, hidden: !e.parDefaut };
     equipLayers.push(L); drawLayers.splice(drawLayers.findIndex((l) => l.name === at.apres) + 1, 0, L);
   }
   const stats = { vertices: Object.values(M).reduce((a, m) => a + m.nv, 0), triangles: layers.reduce((a, l) => a + l.idx.length / 3, 0) };
@@ -82,7 +85,7 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   // nombre de candidats dont |s| ≤ R (recherche dichotomique)
   const upto = (d, R) => { let lo = 0, hi = d.candS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (d.candS[mid] <= R) lo = mid + 1; else hi = mid; } return lo; };
   const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-  const ch = { meshes: M, layers, drawLayers, equipLayers, equipment: view.equipment || [], stats, softInner: true, refills: 0,
+  const ch = { meshes: M, layers, drawLayers, equipLayers, equipMeshes, textile: true, equipment: view.equipment || [], stats, softInner: true, refills: 0,
     /* met à jour la rotation relative de chaque coupe ; ne recalcule les poids d'un maillage que si un pli
      * intérieur est actif (ou vient de se désactiver) et que l'angle a changé de plus de 0,25° */
     updateWeights() {
@@ -99,11 +102,13 @@ export function buildCharacter(view, rig, imgs, step = 6) {
             set = buf.subarray(0, n); }
           m.W.fill(m.rest, set); ch.refills++; ch.refilledVerts = (ch.refilledVerts || 0) + set.length; } }
     },
-    skinAll() { ch.updateWeights(); for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); ch.corr.apply(); },
+    skinAll() { ch.updateWeights(); for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); for (const em of equipMeshes) em.pre.set(em.base.out);   // peau avant correctifs anatomiques (pour l'élasticité du tissu)
+      ch.corr.apply(); for (const em of equipMeshes) { if (ch.textile) applyTextile(rig, em); else em.out.set(em.base.out); } },
     setCorrectives(on) { ch.corr.on = !!on; },
     // tenue : affiche ou retire un équipement par identifiant ; un seul équipement par emplacement (slot)
     setEquipment(id, on = true) { for (const l of equipLayers) { if (l.equip === id) l.hidden = !on; else if (on && l.slot === (equipLayers.find((x) => x.equip === id) || {}).slot) l.hidden = true; } },
     quality() { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
+  for (const em of equipMeshes) { em.verts = Uint32Array.from(em.set); delete em.set; buildTextile(rig, em); }
   ch.corr = buildCorrectives(rig, ch, imgs.correctives || {});
   return ch;
 }

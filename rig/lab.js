@@ -31,7 +31,7 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
     while (extra.length > n - 1) R.removeCharacter(extra.pop().h);
     while (extra.length < n - 1) { const r2 = new Rig(VIEW), c2 = buildCharacter(VIEW, r2, alphas); extra.push({ rig: r2, ch: c2, h: R.addCharacter(c2, [(extra.length + 1) * 520, 0]), phase: (extra.length + 1) * 0.37 }); }
   }
-  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount, SOFT, setCorrectives: (on) => { ch.setCorrectives(on); for (const e of extra) e.ch.setCorrectives(on); }, setEquip: (id, on) => { ch.setEquipment(id, on); for (const e of extra) e.ch.setEquipment(id, on); }, setStars: (on) => { ch.corr.separateStars = !!on; for (const e of extra) e.ch.corr.separateStars = !!on; } };
+  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount, SOFT, setCorrectives: (on) => { ch.setCorrectives(on); for (const e of extra) e.ch.setCorrectives(on); }, setTextile: (on) => { ch.textile = !!on; for (const e of extra) e.ch.textile = !!on; }, setEquip: (id, on) => { ch.setEquipment(id, on); for (const e of extra) e.ch.setEquipment(id, on); }, setStars: (on) => { ch.corr.separateStars = !!on; for (const e of extra) e.ch.corr.separateStars = !!on; } };
   // ---------- interface ----------
   const clipSel = $("#clip"), testSel = $("#test");
   for (const [k, c] of Object.entries(CLIPS)) clipSel.add(new Option(c.name, k));

@@ -20,6 +20,14 @@ export const VIEW = {
       meta: { personnage: "ame_garcon", vue: "profil_gauche", morphologie: "P00", type: "moulant-court", version: 1 },
       // Champs PRÉVUS par vêtement (Kenny, 15/12 13h45), lus par le moteur quand ils seront fournis ; null = solution intermédiaire actuelle
       // (maillage et poids du corps). Aucun de ces champs ne peut toucher au squelette, aux contacts, aux animations ni aux correctifs anatomiques.
+      // TEXTILE : déformation propre au short, dans son calque (src/textile.js). Paramètres indépendants du corps.
+      textile: [
+        { type: "suivi", elasticite: 0.4 },                                                    // le tissu n'épouse que 40 % du relief musculaire des correctifs
+        { type: "ceinture", os: "pelvis", de: 578, a: 612, rigidite: 0.8 },                    // ceinture tenue par le bassin
+        { type: "ourlet", os: "femur*", pilote: ["femur*", "pelvis"], de: 700, a: 850, rigidite: 0.9, remontee: 0.2, remontee_des: 20, remontee_max: 22 },   // ourlet rigide ; le tissu remonte de 0,2 px par degré de flexion au-delà de 20°, plafonné à 22 px
+        { type: "ampleur", os: "femur*", de: 720, a: 850, px: 3 },                             // 3 px d'aisance autour de la cuisse (négatif = compressif)
+      ],
+      chevauchements: { dessus: ["cuisse proche"], dessous: [] },   // l'ordre de dessin vient des attaches ; champ lu plus tard pour les tenues superposées
       maillagePropre: null,        // { grille, zone } : maillage dédié (pantalon, armure, vêtement ample)
       poids: "herites",            // "herites" (du corps, par région) ou table de poids propre
       correctifs: [],              // correctifs dépendants de la pose, même schéma que src/correctives.js, limités aux calques de l'équipement
