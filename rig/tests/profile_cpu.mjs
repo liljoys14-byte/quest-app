@@ -7,7 +7,7 @@ import { buildCharacter } from "../src/character.js";
 import { CLIPS, evalClip } from "../src/anim.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(`${here}/fixtures/alpha_${k}.bin.gz`)));
-const AL = { alpha: { body: al("body"), arm: al("arm") }, correctives: { corr_S03a: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a.json`)) } };
+const AL = { alpha: { body: al("body"), arm: al("arm") }, correctives: { corr_S03a: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a.json`)), corr_S03b: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03b.json`)) } };
 const N = 120, out = {};
 for (const mode of ["avant", "apres"]) {
   const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, AL); ch.softInner = mode === "apres";

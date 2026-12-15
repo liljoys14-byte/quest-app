@@ -295,7 +295,8 @@ Courbes d'influence continues (smoothstep par morceaux) sur les angles anatomiqu
 |---|---|---|---|
 | contact genou (mollet/ischios) | contact : chair ramenée sur le plan bissecteur, marge douce 5 px | flexion 60→105° | implémenté, testé |
 | contact coude (avant-bras/biceps) | idem, marge 4 px | flexion 60→105° | implémenté, testé |
-| épaule S03a (deltoïde, aisselle) | **sprite** : forme (delta par sommet) + texture (uv2 dans S03a), même maillage → pas de fantôme | élévation 45→75°, maintenu au-delà | implémenté, testé ; S03a en attente de validation |
+| épaule S03a (deltoïde, aisselle) | **sprite** : forme (delta par sommet) + texture (uv2 dans S03a), même maillage → pas de fantôme | élévation 45→75°, plein jusqu'à 110°, puis relais S03b | implémenté, testé ; S03a validé (11h27) |
+| épaule S03b (bras levé, grand dorsal, aisselle, trapèze) | sprite, 2e canal du même maillage | élévation 110→160°, maintenu au-delà | implémenté, testé ; à valider |
 | rotule, creux poplité, quadriceps, biceps/triceps (gonflement), fessiers/pli de hanche, plis du short, colonne/cervicales | sprite ou procédural selon le cas | à définir | spécifié seulement |
 
 Ordre de composition : il n'est PAS universel (« enfant sur parent » refusé comme règle). Il est défini par articulation, vue et pose dans la table des couches ; au pli, le contact remplace la superposition (les deux chairs s'aplatissent l'une contre l'autre). Occlusion par couche : prévue avec les sprites du côté éloigné. Volume : mesuré (min −4 % au squat), non compensé à ce stade.
@@ -311,8 +312,16 @@ Voir `tests/defects_apres_correctifs.json`, `tests/deform_results.txt`, `tests/c
 - Continuité (pas de 1°, différence seconde par sommet) : pic ≤ 0,96 px, aucun saut.
 - Bug trouvé et corrigé pendant les tests : le contact du coude agissait aussi sur le tronc voisin (course 0 → 79 retournés) ; restreint aux sommets portés par les deux segments.
 
+### N.6 S03b et correspondance par repères (Kenny, 15/12 11h27) — implémenté, testé, à valider
+- **S03a validé par Kenny pour la poursuite du prototype** (11h27). **S03b** (bras levé à ~170-180°) généré et composé sur P00 : IoU hors masque 0,985, 90,8 % de P00 conservé, ΔE anneau 3,5. Masque : `tools/masque_S03b_bras_leve.png`.
+- Deux correctifs sprite sur le même maillage (2 canaux dans le shader) : S03a 45→75°, plein jusqu'à 110°, relais vers S03b entre 110° et 160°. La somme des deux influences ne dépasse jamais 1. Angle de référence de S03b : 180° du rig (IoU 0,84 brute, 0,91 après correspondance).
+- **Correspondance par repères anatomiques** (priorité 2, sans sprite intermédiaire) : après le flux de silhouette, un 2e étage aligne les TRAITS d'encre internes et les REFLETS (carte de structure indépendante de la teinte), résidu borné à 12 px, 3 passes. Corrélation des repères rig ↔ ressource : S03a 0,36 → 0,61 ; S03b 0,23 → 0,47. Méthode générique (aucun repère saisi à la main) : réutilisable pour d'autres morphologies et directions. Limite : deux dessins n'ont pas exactement les mêmes traits ; le double trait diminue mais ne disparaît pas.
+- **Omoplate** : à 180° le rig monte la tête de l'humérus de 46 px (rythme scapulo-huméral 2:1 après 30°). Sur S03b, l'épaule dessinée est à ≈ 27 px du pivot du rig (20 px vers l'arrière, 17 px plus bas) ; sur S03a l'écart n'est que de 6 px. Le correctif absorbe l'écart, mais cela indique que le rig sur-élève l'épaule d'environ un tiers au-dessus de la tête : réglage du rythme à décider (non modifié).
+- Continuité sur 0→180° : pic de différence seconde 0,6 px (aucun saut). CPU inchangé (1,2 ms médian, Node).
+- Mesure réelle Samsung transmise par Kenny (1 personnage, 600 images) : 60 i/s, médiane 16,7 ms, p99 16,8 ms, pire 33,4 ms, CPU médian 4,6 ms, p95 10,7 ms, 38 Mo JS.
+
 ### N.5 Limites honnêtes
-- Épaule 120-170° : S03a tourné au-delà de sa pose ; la « boule » du deltoïde de P00 n'existe plus à 90° mais l'épaule levée au-dessus de la tête demande S03b.
+- Épaule 120-170° : traitée par S03b (N.6) ; vers 135° on est à mi-chemin entre deux dessins (zone la moins nette).
 - Transition 45→75° : fondu entre deux dessins différents → légers doubles traits de muscles pendant ~30° (correction propre : une ressource intermédiaire, ou une transition plus courte).
 - Petites encoches sombres sous l'aisselle à 90-120° (correspondance imparfaite au bord du maillage).
 - Le genou garde un aspect lisse et tubulaire à 120-140° : il manque la rotule et le creux poplité (correctifs dessinés à prévoir).

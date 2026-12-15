@@ -8,7 +8,7 @@ import { buildCharacter } from "../src/character.js";
 import { poseFrom } from "../src/anim.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(`${here}/fixtures/alpha_${k}.bin.gz`)));
-const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: { corr_S03a: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a.json`)) } });
+const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: { corr_S03a: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a.json`)), corr_S03b: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03b.json`)) } });
 const SW = { "épaule 0→180": (v) => ({ "arm_l.elev": v }), "coude 0→150 (bras à 90°)": (v) => ({ "arm_l.elev": 90, "ulna_l.flex": Math.min(v, 150) }), "genou 0→150 (hanche 90°)": (v) => ({ "femur_l.flex": 90, "tibia_l.flex": Math.min(v, 150) }) };
 const res = {};
 for (const on of [false, true]) { ch.softInner = on; ch.setCorrectives(on);

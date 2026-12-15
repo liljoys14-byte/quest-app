@@ -984,7 +984,7 @@
    }
   },
   "perf": {
-   "msParImage_poidsEtPeau": 0.71,
+   "msParImage_poidsEtPeau": 0.765,
    "recalculsDePoids": 0
   }
  },
@@ -1586,99 +1586,99 @@
      "angle": 50,
      "flipped": 0,
      "degen": 0,
-     "volume": 1.0019,
-     "stretch": 2.37
+     "volume": 1.002,
+     "stretch": 2.33
     },
     {
      "angle": 60,
      "flipped": 0,
      "degen": 0,
-     "volume": 0.9997,
-     "stretch": 3.13
+     "volume": 1.0006,
+     "stretch": 4.99
     },
     {
      "angle": 70,
-     "flipped": 10,
-     "degen": 8,
-     "volume": 0.9974,
-     "stretch": 4.06
+     "flipped": 20,
+     "degen": 9,
+     "volume": 0.9995,
+     "stretch": 9.85
     },
     {
      "angle": 80,
-     "flipped": 23,
-     "degen": 9,
-     "volume": 0.9972,
-     "stretch": 4.6
+     "flipped": 36,
+     "degen": 8,
+     "volume": 0.9997,
+     "stretch": 10.7
     },
     {
      "angle": 90,
-     "flipped": 23,
-     "degen": 10,
-     "volume": 0.9975,
-     "stretch": 5.05
+     "flipped": 39,
+     "degen": 8,
+     "volume": 1.0003,
+     "stretch": 10.55
     },
     {
      "angle": 100,
-     "flipped": 24,
-     "degen": 10,
-     "volume": 0.9978,
-     "stretch": 5.51
+     "flipped": 41,
+     "degen": 8,
+     "volume": 1.001,
+     "stretch": 10.41
     },
     {
      "angle": 110,
-     "flipped": 32,
+     "flipped": 44,
      "degen": 11,
-     "volume": 0.999,
-     "stretch": 5.98
+     "volume": 1.0026,
+     "stretch": 12.19
     },
     {
      "angle": 120,
-     "flipped": 106,
-     "degen": 14,
-     "volume": 0.9996,
-     "stretch": 6.45
+     "flipped": 111,
+     "degen": 20,
+     "volume": 1.0029,
+     "stretch": 10.43
     },
     {
      "angle": 130,
-     "flipped": 119,
-     "degen": 15,
-     "volume": 0.9999,
-     "stretch": 6.92
+     "flipped": 111,
+     "degen": 19,
+     "volume": 1.0017,
+     "stretch": 8.28
     },
     {
      "angle": 140,
-     "flipped": 125,
-     "degen": 21,
-     "volume": 1.0002,
-     "stretch": 7.39
+     "flipped": 107,
+     "degen": 22,
+     "volume": 0.9998,
+     "stretch": 10.24
     },
     {
      "angle": 150,
-     "flipped": 135,
-     "degen": 19,
-     "volume": 1.0005,
-     "stretch": 7.87
+     "flipped": 137,
+     "degen": 41,
+     "volume": 0.9981,
+     "stretch": 17.01
     },
     {
      "angle": 160,
-     "flipped": 140,
-     "degen": 17,
-     "volume": 1.0008,
-     "stretch": 8.34
+     "flipped": 191,
+     "degen": 59,
+     "volume": 0.9975,
+     "stretch": 20.33
     },
     {
      "angle": 170,
-     "flipped": 146,
-     "degen": 15,
-     "volume": 1.0011,
-     "stretch": 8.81
+     "flipped": 196,
+     "degen": 67,
+     "volume": 0.9979,
+     "stretch": 20.33
     },
     {
      "angle": 180,
-     "flipped": 151,
-     "degen": 18,
-     "volume": 1.0015,
-     "stretch": 9.28
+     "flipped": 208,
+     "degen": 67,
+     "volume": 0.9986,
+     "stretch": 20.33
     }
    ],
    "poignet": [
@@ -1898,16 +1898,16 @@
     "stretch": 3.33
    },
    "épaule 120 + coude 120": {
-    "flipped": 120,
-    "degen": 30,
-    "volume": 1.0005,
-    "stretch": 6.45
+    "flipped": 134,
+    "degen": 40,
+    "volume": 1.004,
+    "stretch": 10.43
    },
    "épaule 90 + coude 150 + poignet -30": {
-    "flipped": 62,
+    "flipped": 80,
     "degen": 162,
-    "volume": 0.9901,
-    "stretch": 5.05
+    "volume": 0.9934,
+    "stretch": 10.55
    },
    "lombaire 40 + hanche 90": {
     "flipped": 147,
@@ -1970,7 +1970,7 @@
    }
   },
   "perf": {
-   "msParImage_poidsEtPeau": 2.083,
+   "msParImage_poidsEtPeau": 1.484,
    "recalculsDePoids": 672
   }
  }

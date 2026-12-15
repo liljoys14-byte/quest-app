@@ -25,6 +25,41 @@ def prep_flow(I):
     dist = np.minimum(cv2.distanceTransform((sil > 0).astype(np.uint8), cv2.DIST_L2, 5), 25) / 25
     return (np.clip(0.5 * dist + 0.5 * sil * (1 - I.mean(2)) * 3, 0, 1) * 255).astype(np.uint8)
 
+def structure(I):
+    """Carte des REPÈRES ANATOMIQUES dessinés : traits d'encre internes (séparations musculaires) et reflets
+    clairs (arêtes des muscles), indépendante de la teinte. C'est ce qui doit coïncider entre deux dessins pour
+    éviter les doubles traits pendant le fondu."""
+    g = cv2.cvtColor((I * 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
+    sil = (I.min(2) < 0.6).astype(np.uint8); inner = cv2.erode(sil, np.ones((7, 7))) > 0
+    bl = cv2.GaussianBlur(g, (0, 0), 6)
+    dark = np.clip((bl - g) / 25, 0, 1); light = np.clip((g - bl) / 35, 0, 1)   # traits plus sombres / reflets plus clairs que le voisinage
+    m = np.where(inner, np.maximum(dark, light), 0)
+    return (cv2.GaussianBlur(m, (0, 0), 1.5) * 255).astype(np.uint8)
+
+def compose(F1, F2):
+    """flux composé : x → x + F1(x) puis + F2(x + F1(x))... ici F2 est calculé APRÈS le recalage par F1,
+    dans le repère du rig : x → x + F2(x) → (x + F2) + F1(x + F2)."""
+    H, W = F1.shape[:2]; gx, gy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+    F1w = cv2.remap(F1, gx + F2[..., 0], gy + F2[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    return F2 + F1w
+
+def refine(R, S, F, mask):
+    """2e étage : la ressource est d'abord ramenée sur le rig avec le flux de silhouette F ; on calcule alors un
+    flux RÉSIDUEL entre les cartes de repères (traits et reflets) et on le compose. Le résidu est lissé et borné."""
+    H, W = R.shape[:2]; gx, gy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+    Sb = cv2.remap(S, gx + F[..., 0], gy + F[..., 1], cv2.INTER_LINEAR, borderValue=(1, 1, 1))
+    a, b = structure(R), structure(Sb)
+    dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); dis.setPatchSize(16); dis.setGradientDescentIterations(40); dis.setVariationalRefinementIterations(10)
+    F2 = dis.calc(a, b, None); F2 = cv2.GaussianBlur(F2, (0, 0), 3)
+    n = np.linalg.norm(F2, axis=2, keepdims=True); F2 = F2 * np.minimum(1, 12 / np.maximum(n, 1e-6))   # résidu borné à 12 px
+    F2 *= cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 6)[..., None]
+    return compose(F, F2), a, b
+
+def line_score(a, b, mask):
+    """corrélation des cartes de repères dans le masque (1 = traits parfaitement superposés)"""
+    x, y = a[mask].astype(float), b[mask].astype(float); x -= x.mean(); y -= y.mean()
+    return float((x * y).sum() / (np.sqrt((x * x).sum() * (y * y).sum()) + 1e-9))
+
 def main(dump_p, res_p, prefix, mesh, mask_bones, theta_ref, ref_bone):
     A = os.path.join(os.path.dirname(__file__), '..', 'assets', 'garcon_profil') + '/'
     d = json.load(open(dump_p)); tex = {'body': load_tex(A + 'body.png'), 'arm': load_tex(A + 'arm.png')}
@@ -32,7 +67,22 @@ def main(dump_p, res_p, prefix, mesh, mask_bones, theta_ref, ref_bone):
     R = over_white(render(d, tex, (W, H)))
     dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); dis.setFinestScale(1); dis.setPatchSize(12); dis.setGradientDescentIterations(25)
     F = cv2.GaussianBlur(dis.calc(prep_flow(R), prep_flow(S), None), (0, 0), 4)
-    m = d['meshes'][mesh]; O = np.array(m['out'], np.float32).reshape(-1, 2)
+    m = d['meshes'][mesh]
+    # région du maillage visé (pour le résidu et les scores)
+    Om = np.array(m['out'], np.float32).reshape(-1, 2); reg = np.zeros((H, W), np.uint8)
+    for L in d['layers']:
+        if L['mesh'] != mesh: continue
+        for t in np.array(L['idx']).reshape(-1, 3): cv2.fillConvexPoly(reg, np.round(Om[t]).astype(np.int32), 1)
+    reg = reg.astype(bool) & (R.min(2) < 0.6)
+    gx, gy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+    Sb1 = cv2.remap(S, gx + F[..., 0], gy + F[..., 1], cv2.INTER_LINEAR, borderValue=(1, 1, 1))
+    score1 = line_score(structure(R), structure(Sb1), reg)
+    if os.environ.get('NO_REFINE') != '1':
+        for _ in range(int(os.environ.get('REFINE_PASSES', '2'))): F, _, _ = refine(R, S, F, reg)
+        Sb2 = cv2.remap(S, gx + F[..., 0], gy + F[..., 1], cv2.INTER_LINEAR, borderValue=(1, 1, 1)); score2 = line_score(structure(R), structure(Sb2), reg)
+    else: score2 = score1
+    print('correspondance des repères (corrélation des traits/reflets) : silhouette seule', round(score1, 3), '→ affinée', round(score2, 3))
+    O = np.array(m['out'], np.float32).reshape(-1, 2)
     xi = np.clip(np.round(O[:, 0]).astype(int), 0, W - 1); yi = np.clip(np.round(O[:, 1]).astype(int), 0, H - 1)
     delta = F[yi, xi]; q = O + delta; uv2 = q / [W, H]
     # masque : poids des os choisis au REPOS (rest) → transmis par l'appelant JS ; ici on exporte la liste des os
@@ -47,7 +97,7 @@ def main(dump_p, res_p, prefix, mesh, mask_bones, theta_ref, ref_bone):
     rep = {'ressource': os.path.basename(res_p), 'maillage': mesh, 'angle_ref_deg': float(theta_ref), 'os_ref': ref_bone, 'phi_ref': phi, 'os_masque': mask_bones.split(','),
            'iou_rig_vs_ressource_avant': float((sr & sg & roi).sum() / max(1, ((sr | sg) & roi).sum())),
            'iou_ressource_ramenee_sur_rig': float((sr & sb & roi).sum() / max(1, ((sr | sb) & roi).sum())),
-           'deplacement_max_px': float(np.abs(delta).max()), 'deplacement_moyen_px': float(np.linalg.norm(delta, axis=1).mean())}
+           'reperes_correlation_silhouette_seule': score1, 'reperes_correlation_affinee': score2, 'deplacement_max_px': float(np.abs(delta).max()), 'deplacement_moyen_px': float(np.linalg.norm(delta, axis=1).mean())}
     json.dump({**rep, 'uv2': np.round(uv2, 5).ravel().tolist(), 'delta': np.round(dl, 2).ravel().tolist()}, open(prefix + '.json', 'w'))
     print(json.dumps(rep, ensure_ascii=False, indent=1))
 

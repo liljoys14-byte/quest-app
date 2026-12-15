@@ -15,8 +15,8 @@
    "trous_pli": 0,
    "trous_pli_px": 0,
    "inversion_problematique": 3,
-   "chevauchement_voulu": 20,
-   "pixels_inversion_visibles": 12,
+   "chevauchement_voulu": 36,
+   "pixels_inversion_visibles": 20,
    "intersection_indesirable_px": 0,
    "trous": 1,
    "trous_px": 72,
@@ -38,10 +38,10 @@
   "apres": {
    "trous_pli": 0,
    "trous_pli_px": 0,
-   "inversion_problematique": 0,
-   "chevauchement_voulu": 106,
-   "pixels_inversion_visibles": 0,
-   "intersection_indesirable_px": 712,
+   "inversion_problematique": 3,
+   "chevauchement_voulu": 108,
+   "pixels_inversion_visibles": 12,
+   "intersection_indesirable_px": 572,
    "trous": 1,
    "trous_px": 72,
    "echelle": 0.5
@@ -62,10 +62,10 @@
   "apres": {
    "trous_pli": 0,
    "trous_pli_px": 0,
-   "inversion_problematique": 1,
-   "chevauchement_voulu": 145,
-   "pixels_inversion_visibles": 4,
-   "intersection_indesirable_px": 2252,
+   "inversion_problematique": 4,
+   "chevauchement_voulu": 192,
+   "pixels_inversion_visibles": 32,
+   "intersection_indesirable_px": 1476,
    "trous": 2,
    "trous_px": 140,
    "echelle": 0.5
@@ -86,12 +86,12 @@
   "apres": {
    "trous_pli": 0,
    "trous_pli_px": 0,
-   "inversion_problematique": 3,
-   "chevauchement_voulu": 22,
-   "pixels_inversion_visibles": 12,
+   "inversion_problematique": 7,
+   "chevauchement_voulu": 35,
+   "pixels_inversion_visibles": 36,
    "intersection_indesirable_px": 0,
    "trous": 2,
-   "trous_px": 6460,
+   "trous_px": 6492,
    "echelle": 0.5
   }
  },
@@ -110,12 +110,12 @@
   "apres": {
    "trous_pli": 0,
    "trous_pli_px": 0,
-   "inversion_problematique": 3,
-   "chevauchement_voulu": 48,
-   "pixels_inversion_visibles": 12,
-   "intersection_indesirable_px": 52,
-   "trous": 3,
-   "trous_px": 648,
+   "inversion_problematique": 8,
+   "chevauchement_voulu": 58,
+   "pixels_inversion_visibles": 32,
+   "intersection_indesirable_px": 56,
+   "trous": 2,
+   "trous_px": 692,
    "echelle": 0.5
   }
  },
@@ -134,10 +134,10 @@
   "apres": {
    "trous_pli": 0,
    "trous_pli_px": 0,
-   "inversion_problematique": 4,
-   "chevauchement_voulu": 58,
-   "pixels_inversion_visibles": 16,
-   "intersection_indesirable_px": 3624,
+   "inversion_problematique": 7,
+   "chevauchement_voulu": 73,
+   "pixels_inversion_visibles": 28,
+   "intersection_indesirable_px": 3504,
    "trous": 2,
    "trous_px": 96,
    "echelle": 0.5
@@ -231,9 +231,9 @@
    "trous_pli": 0,
    "trous_pli_px": 0,
    "inversion_problematique": 2,
-   "chevauchement_voulu": 132,
+   "chevauchement_voulu": 137,
    "pixels_inversion_visibles": 8,
-   "intersection_indesirable_px": 788,
+   "intersection_indesirable_px": 604,
    "trous": 0,
    "trous_px": 0,
    "echelle": 0.5
