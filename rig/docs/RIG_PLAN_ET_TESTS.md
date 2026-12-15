@@ -445,7 +445,7 @@ Limite : l'audit porte sur le short, seule tenue existante. Les cheveux et le vi
 **Contrôle visuel** : `captures/N14_hanche_profonde_avec_sans_short.png` (100, 115, 130, 140°, squat profond, montée de genou avec lombaires ; 4 lignes).
 **Reste pour la hanche (non terminée).** Extension (aucun dessin), adducteurs (vues où ils se voient), mouvements combinés à valider, transition 100-115° encore un peu confuse (les deux dessins se mélangent), rythme lombo-pelvien dans les animations, short qui se plie encore comme la peau (étape suivante).
 
-### N.15 Short indépendant : textile dans son propre calque (Kenny, 15/12 14h22, point 4) — implémenté, testé, NON validé
+### N.15 Short indépendant : textile dans son propre calque (Kenny, 15/12 14h22, point 4) — implémenté, testé, VALIDÉ comme base de travail (Kenny, 15/12 16h34)
 **Architecture.** Chaque tenue a maintenant SES positions de sommets (`ch.equipMeshes[].out`, une par maillage du corps couvert : proche et éloigné). Elle part de la peau déformée, puis applique ses déformateurs, déclarés dans `VIEW.equipment[].textile` (liste ordonnée, types génériques dans `src/textile.js`, aucun code propre à un vêtement). Le rendu envoie ces positions dans des tampons séparés. Rien n'est écrit dans les maillages du corps ni dans le squelette.
 | Demande de Kenny | Paramètre | État | Valeur du short actuel |
 |---|---|---|---|
@@ -467,6 +467,29 @@ Pantalon, short ample, armure : même mécanisme (une entrée dans `VIEW.equipme
 - Extension : pas de remontée ni de tension dessinée à l'arrière.
 - Jambe éloignée : même textile, mais sur le membre provisoire.
 - Non fait : plis dessinés, maillage propre, chaînes secondaires, second short (prévu après validation de celui-ci).
+
+### N.16 Plis du short à 90° (correctif graphique de VÊTEMENT), ceinture souple, familles de tenues (Kenny, 15/12 16h34) — implémenté, testé, NON validé
+**Demande.** Plis dessinés uniquement dans le calque du vêtement, transition repos → flexion profonde, pas de tube rigide ; corriger le décrochement de la ceinture tronc penché à 40° ; aucun sommet du corps, pivot, longueur, trajectoire ni animation modifié ; prévoir quatre familles de tenues (compatibilité seulement).
+
+**Correctif `short_plis_V01` (domaine « vetement »).**
+- Dessin : rendu du rig hanche à 90° avec le short (`R13_short_hanche90.png`), short repeint par ChatGPT dans le projet Quest (registre, entrée 11), un seul essai. Recalage : translation 0 px, IoU des silhouettes 0,961. Contrôle de la charte : noir mat, aucun logo ni motif, encrage manga.
+- Ressource : `plis_V01.webp` = le short dessiné seul (transparent ailleurs), `plis_V01.json` = pour chaque sommet de la TENUE, l'endroit où le tissu se trouvait dans la pose du dessin (`tools/build_garment_corrective.mjs`). Aucune géométrie : texture seule.
+- Alignement de matière : l'ourlet dessiné était jusqu'à 23 px plus court que celui du short du rig, ce qui donnait deux ourlets superposés pendant la transition. Le dessin est étiré ligne par ligne pour poser son ourlet sur celui du rig (script `construire_plis_V01.py` archivé avec les sources).
+- Moteur : `region.equipement` désigne la tenue ; la ressource est portée par le maillage PROPRE à la tenue (`ch.equipMeshes`), jamais par un maillage du corps. Un correctif de domaine « vetement » sans tenue, ou un correctif d'un autre domaine posé sur une tenue, est refusé au chargement.
+- Courbe : 0 à 20°, 1 de 80 à 160° (pilote : cuisse par rapport au bassin).
+
+**Ceinture souple.** Nouveau paramètre du déformateur `ceinture` : `pilote`, `souple_des`, `souple_a` (ici t12 par rapport au bassin, de 8 à 28°). La bande tenue par le bassin rend la main au tissu quand le tronc se penche. Lombaires à 40° : écart moyen bande / peau 16,7 px → 0,0 px.
+
+**Familles de tenues (compatibilité, `FAMILLES` dans `textile.js`).** moulant (implémentée : suit le corps, plis dessinés), ample (maillage et poids propres), rigide (armures : pièces indéformables attachées à un os), flottant (chaînes secondaires). Chaque tenue déclare sa `famille`. Seule « moulant » existe ; les trois autres sont DÉCLARÉES, pas développées. Le short moulant n'est pas la réponse définitive aux traversées : la réponse est le maillage propre de la famille « ample », à faire avec le second short.
+
+**Tests.** 37 unitaires (3 nouveaux) : plis actifs / coupés sur 64 poses → écart squelette, corps ET tissu 0, influence 0 au repos et 1 à 90°, ressource absente des maillages du corps ; ceinture souple ; familles. `correctives_check` : tous les critères respectés (course 0, coup de pied 95 → 42, inchangés). Planche `captures/N16_short_plis_avant_apres.png` (`tests/garment_board.cjs`) : repos, 30, 45, 60, 90, 130°, lombaires 40°, squat, fente, coup de pied.
+
+**Défauts connus (non masqués).**
+- Un seul dessin (90°) : à 130° les plis du dessin de 90° sont réutilisés et déformés avec le tissu ; pas de dessin propre à la flexion profonde ni à l'extension.
+- De 20 à 80° c'est un fondu entre le short lisse et le short plissé : les plis apparaissent en transparence, ils ne « naissent » pas.
+- Le short dessiné est un peu plus mat et plus gris que le short de base : léger changement de teinte pendant la transition.
+- Jambe éloignée : le même dessin sert au membre provisoire.
+- Non relancés après ce changement (aucune donnée du corps n'est touchée, prouvé par le test d'écart 0) : `flip_sweep`, classeur de défauts, continuité, CPU. Non mesuré sur le Samsung S25.
 
 ### N.5 Limites honnêtes
 - Épaule 120-170° : traitée par S03b (N.6) ; vers 135° on est à mi-chemin entre deux dessins (zone la moins nette).

@@ -142,7 +142,7 @@ export class Renderer {
       gl.bindBuffer(gl.ARRAY_BUFFER, b.uv); gl.enableVertexAttribArray(aU); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 0, 0);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[l.tex] || this.tex[l.mesh.tex]); gl.uniform1i(P.u.uTex, 0); gl.uniform1f(P.u.uTint, l.tint);
       // correctifs « sprite » : au plus 2 ressources actives pour cette couche (les plus influentes)
-      const act = (l.equip ? [] : b.sp || []).filter((q) => q.q.mix > 0 && this.tex[q.q.tex] && (!q.q.layers || q.q.layers.includes(l.name))).sort((x, y) => y.q.mix - x.q.mix);
+      const act = (b.sp || []).filter((q) => q.q.mix > 0 && this.tex[q.q.tex] && (!q.q.layers || q.q.layers.includes(l.name))).sort((x, y) => y.q.mix - x.q.mix);
       let stars = null; const bindS = (q, aU, aK, unit, uT, uK, uS, uC) => { gl.uniform1f(uC, q && q.q.cut ? 1 : 0); gl.uniform1f(uS, q && q.q.stars && this.tex[q.q.stars] ? 1 : 0); if (q && q.q.stars && this.tex[q.q.stars]) stars = q.q.stars; if (q) { gl.bindBuffer(gl.ARRAY_BUFFER, q.uv); gl.enableVertexAttribArray(aU); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, q.mask); gl.enableVertexAttribArray(aK); gl.vertexAttribPointer(aK, 1, gl.FLOAT, false, 0, 0); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, this.tex[q.q.tex]); gl.uniform1i(uT, unit); gl.uniform1f(uK, q.q.mix); }
         else { if (aU >= 0) { gl.disableVertexAttribArray(aU); gl.vertexAttrib2f(aU, 0, 0); } if (aK >= 0) { gl.disableVertexAttribArray(aK); gl.vertexAttrib1f(aK, 0); } gl.uniform1f(uK, 0); } };
       bindS(act[0], aU2, aM, 1, P.u.uTex2, P.u.uMix, P.u.uStar2, P.u.uCut2); bindS(act[1], aU3, aM3, 2, P.u.uTex3, P.u.uMix3, P.u.uStar3, P.u.uCut3);

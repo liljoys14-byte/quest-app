@@ -96,7 +96,7 @@ ok(sb && rig.com[0] >= sb[0] && rig.com[0] <= sb[1], `centre de masse au repos d
   const sansDecl = CORRECTIVES.filter((d) => d.domaine === "anatomie" && d.texture && !Array.isArray(d.texture.dessineAvec)).map((d) => d.id);
   ok(sansDom.length === 0 && sansDecl.length === 0, `domaines : ${CORRECTIVES.length} correctifs, sans domaine [${sansDom}], ressources anatomiques sans déclaration de tenue [${sansDecl}]`);
   let n = 0, bad = 0, raw = 0; const det = [];
-  for (const c of ch.corr.list) { if (!c.sp) continue; for (const id of c.def.texture.dessineAvec) { n++; let b = 0, r = 0; const D = data[c.def.texture.data];
+  for (const c of ch.corr.list) { if (!c.sp) continue; for (const id of (c.def.texture.dessineAvec || [])) { n++; let b = 0, r = 0; const D = data[c.def.texture.data];
     for (let v = 0; v < c.m.nv; v++) { const x = Math.round(c.sp.uv[2 * v] * W), y = Math.round(c.sp.uv[2 * v + 1] * H); if (x < 0 || y < 0 || x >= W || y >= H || E[id][y * W + x] <= 32) continue; if (c.sp.mask[v] > 0.02) b++; if (D.mask[v] > 0.02) r++; }
     bad += b; raw += r; det.push(`${c.def.id} ${r}→${b}`); } }
   ok(n === 5 && bad === 0 && raw > 0, `aucun pixel de vêtement dans un correctif anatomique : sommets peints sur le short, avant → après effacement : ${det.join(", ")}`);
@@ -122,7 +122,7 @@ ok(sb && rig.com[0] >= sb[0] && rig.com[0] <= sb[1], `centre de masse au repos d
   let worst = 0; for (let a = 80; a <= 150; a++) worst = Math.max(worst, Math.abs(ev(cu("hanche_S10"), a) + ev(cu("hanche_S11"), a) - 1));
   ok(worst < 1e-9, `relais hanche S10 → S11 de 80 à 150° : écart maximal de la somme des influences à 1 = ${worst.toExponential(1)}`); }
 // TEXTILE : la tenue se déforme dans SON calque ; ses déformateurs n'écrivent jamais dans le corps ni dans le squelette.
-{ const zlib = await import("zlib"), fs = await import("fs"), { buildCharacter } = await import("../src/character.js"), { CLIPS, evalClip } = await import("../src/anim.js"), { TEXTILE_TYPES } = await import("../src/textile.js");
+{ const zlib = await import("zlib"), fs = await import("fs"), { buildCharacter } = await import("../src/character.js"), { CLIPS, evalClip } = await import("../src/anim.js"), { TEXTILE_TYPES, FAMILLES } = await import("../src/textile.js");
   const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`./fixtures/alpha_${k}.bin.gz`, import.meta.url)))), data = {};
   for (const [k, v] of Object.entries(VIEW.correctives)) if (v.json) data[k] = JSON.parse(fs.readFileSync(new URL("../" + v.json, import.meta.url)));
   const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: data }), em = ch.equipMeshes.find((e) => e.base === ch.meshes.bodyN);
@@ -136,5 +136,17 @@ ok(sb && rig.com[0] >= sb[0] && rig.com[0] <= sb[1], `centre de masse au repos d
   rig.solve(poseFrom({ "femur_l.flex": 90 })); ch.skinAll(); const g90 = gap(), r90 = em.stats.remontee_px; rig.solve(poseFrom({ "femur_l.flex": 140 })); ch.skinAll(); const r140 = em.stats.remontee_px;
   const amp = VIEW.equipment[0].textile.find((d) => d.type === "ampleur").px, ou = VIEW.equipment[0].textile.find((d) => d.type === "ourlet");
   ok(g0 <= Math.abs(amp) + 0.5 && r20 === 0 && Math.abs(r90 - ou.remontee * (90 - ou.remontee_des)) < 0.2 && r140 === ou.remontee_max && g90 > 8, `paramètres du short : au repos le tissu s'écarte de ${g0.toFixed(1)} px au plus (aisance ${amp}) ; remontée de l'ourlet 0 px à 20°, ${r90} px à 90°, ${r140} px à 140° (plafond ${ou.remontee_max}) ; écart tissu / peau à 90° : ${g90.toFixed(1)} px`);
-  ok(VIEW.equipment.every((e) => (e.textile || []).every((d) => TEXTILE_TYPES.includes(d.type))) && ch.equipMeshes.length === 2 && ch.equipLayers.every((l) => ch.equipMeshes.includes(l.mesh)), `chaque tenue a ses propres positions (${ch.equipMeshes.length} maillages de tenue), déformateurs déclarés tous connus : ${VIEW.equipment[0].textile.map((d) => d.type).join(", ")}`); }
+  ok(VIEW.equipment.every((e) => (e.textile || []).every((d) => TEXTILE_TYPES.includes(d.type))) && ch.equipMeshes.length === 2 && ch.equipLayers.every((l) => ch.equipMeshes.includes(l.mesh)), `chaque tenue a ses propres positions (${ch.equipMeshes.length} maillages de tenue), déformateurs déclarés tous connus : ${VIEW.equipment[0].textile.map((d) => d.type).join(", ")}`);
+  // correctif graphique de VÊTEMENT (plis du short) : il vit dans le calque de la tenue et ne change ni le squelette ni un sommet (corps ET tissu : texture seule)
+  { const c = ch.corr.list.find((x) => x.def.id === "short_plis_V01"), corps = Object.values(ch.meshes), all = () => [...body(), ...ch.equipMeshes.map((e) => Float32Array.from(e.out))];
+    const surCorps = corps.filter((m) => (m.sprites || []).some((q) => q.tex === "plis_V01")).length, vet = ch.corr.list.filter((x) => x.def.domaine === "vetement"), horsTenue = vet.filter((x) => !ch.equipMeshes.includes(x.m) || x.def.geometrie).length;
+    const anat = ch.corr.list.filter((x) => x.def.domaine === "anatomie" && ch.equipMeshes.includes(x.m)).length; let d = 0, n = 0, mix90 = 0, mix0 = 1;
+    for (const pose of poses) { n++; c.off = false; pose(); ch.skinAll(); const A = all(); c.off = true; pose(); ch.skinAll(); const B = all(); for (let i = 0; i < A.length; i++) for (let k = 0; k < A[i].length; k++) d = Math.max(d, Math.abs(A[i][k] - B[i][k])); }
+    c.off = false; rig.solve(poseFrom({ "femur_l.flex": 90 })); ch.skinAll(); mix90 = c.sp.mix; rig.solve(poseFrom({})); ch.skinAll(); mix0 = c.sp.mix;
+    ok(!!c && ch.equipMeshes.includes(c.m) && surCorps === 0 && horsTenue === 0 && anat === 0 && d === 0 && mix90 === 1 && mix0 === 0, `plis du short (domaine vêtement) : ressource portée par le maillage de la tenue, ${surCorps} sur le corps, ${horsTenue} correctif de vêtement hors tenue ou avec géométrie, ${anat} correctif anatomique sur une tenue ; actif / coupé sur ${n} poses : écart squelette, corps et tissu ${d} ; influence ${mix0} au repos, ${mix90} à 90°`); }
+  // ceinture souple : la bande tenue par le bassin rend la main quand le tronc se penche (plus de décrochement dans le dos)
+  { const band = em.ops.find((o) => o.d.type === "ceinture"), dist = () => { let s = 0, k = 0; for (let i = 0; i < band.vs.length; i++) { const v = band.vs[i]; if (band.ws[i] < 0.5) continue; s += Math.hypot(em.out[2 * v] - em.pre[2 * v], em.out[2 * v + 1] - em.pre[2 * v + 1]); k++; } return s / Math.max(1, k); };
+    const sd = band.d.souple_des; rig.solve(poseFrom({ "spine.lumbar": 40 })); ch.skinAll(); const souple = dist(); band.d.souple_des = null; ch.skinAll(); const rigide = dist(); band.d.souple_des = sd;
+    ok(rigide > 2 && souple < 0.35 * rigide, `ceinture souple, lombaires à 40° : écart moyen de la bande à la peau ${souple.toFixed(1)} px (${rigide.toFixed(1)} px avec la bande rigide)`); }
+  ok(Object.keys(FAMILLES).length === 4 && VIEW.equipment.every((e) => FAMILLES[e.famille]), `familles de tenues déclarées : ${Object.keys(FAMILLES).join(", ")} ; chaque tenue en déclare une (${VIEW.equipment.map((e) => e.id + " = " + e.famille).join(", ")})`); }
 process.exit(fail ? 1 : 0);

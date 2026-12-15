@@ -62,6 +62,10 @@ export const CORRECTIVES = [
   { id: "coude_S12", domaine: "anatomie", nom: "coude S12 (biceps, olécrane, pli du coude)", region: { maillage: "armN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["ulna_l", "humerus_l"] },
     courbe: [[55, 0], [100, 1], [160, 1]], geometrie: { type: "delta", data: "corr_S12", repereOs: "ulna_l", courbe: [[55, 0], [95, 1], [104, 1], [115, 0]] }, texture: { data: "corr_S12", tex: "corr_S12", etoiles: { base: "stars_arm", tex: "corr_S12_ns" }, dessineAvec: [] },
     occlusion: { couches: ["bras proche"], decoupe: true }, depend: [], validation: { balayage: SW.coude, ...V0 } },
+  // VÊTEMENT : plis du short dessinés à 90° (ressource V01, retouche du rendu du rig avec le short). Domaine « vetement » : la ressource est lue
+  // dans le calque de la tenue (region.equipement), texture seule, aucune géométrie ; elle ne peut toucher ni le corps ni le squelette.
+  { id: "short_plis_V01", domaine: "vetement", nom: "short : plis à 90° (compression à la hanche, tension au fessier)", region: { equipement: "bas_short_noir_base", maillage: "bodyN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["femur_l", "pelvis"] },
+    courbe: [[20, 0], [80, 1], [160, 1]], geometrie: null, texture: { data: "plis_V01", tex: "plis_V01" }, occlusion: null, depend: [], validation: { balayage: SW.hanche, ...V0 } },
   { id: "contact_genou", domaine: "anatomie", nom: "contact genou (mollet / ischios)", region: { cote: "*", masque: { type: "rayon", k: 0.9 } }, pilote: { type: "relatif", os: ["tibia*", "femur*"] },
     courbe: [[60, 0], [105, 1]], geometrie: { type: "contact", parent: "femur*", enfant: "tibia*", bout: "talus*", marge: 5 }, texture: null, occlusion: null, depend: [], validation: { balayage: SW.genou, ...V0, deplacement_max_px: 70, saut_max_px_par_deg: 4.5 } },   // compression voulue jusqu'à ~66 px à 150°
   { id: "contact_hanche", domaine: "anatomie", nom: "contact hanche (cuisse / ventre)", region: { cote: "*", masque: { type: "rayon", k: 0.9 } }, pilote: { type: "relatif", os: ["femur*", "pelvis"] },
@@ -77,9 +81,12 @@ export function buildCorrectives(rig, ch, data = {}) {
   const driver = (c) => (c.rel ? Math.abs(wrapA(rig.phi[c.rel[0]] - rig.phi[c.rel[1]])) : rig.phi[c.B]) * 57.2958;
   // 1) correctifs à ressource (géométrie « delta » et/ou texture)
   for (const def of CORRECTIVES) { if (def.geometrie?.type === "contact") continue;
-    const key = def.texture?.data || def.geometrie?.data, D = data[key], m = ch.meshes[def.region.maillage]; if (!D || !m) continue;
+    const key = def.texture?.data || def.geometrie?.data, D = data[key];
+    // domaine « vetement » : la ressource vit dans le calque de la tenue (ses propres positions), jamais dans un maillage du corps
+    const m = def.region.equipement ? (ch.equipMeshes || []).find((e) => e.equip.id === def.region.equipement && e.base === ch.meshes[def.region.maillage]) : ch.meshes[def.region.maillage]; if (!D || !m) continue;
+    if ((def.domaine === "vetement") !== !!def.region.equipement) { console.warn(`correctif ${def.nom} : domaine et région incohérents, ignoré`); continue; }
     if (D.uv2.length !== 2 * m.nv) { console.warn(`correctif ${def.nom} : maillage différent (${D.uv2.length / 2} ≠ ${m.nv}), ignoré`); continue; }
-    const mask = new Float32Array(m.nv), mk = def.region.masque, mi = m.W.maxInf;
+    const mask = new Float32Array(m.nv), mk = def.region.masque, mi = m.W ? m.W.maxInf : 0;
     if (mk.type === "donnees") { if (!D.mask) { console.warn(`correctif ${def.nom} : masque absent, ignoré`); continue; } mask.set(D.mask); }
     else { const ids = mk.os.map((b) => rig.idx[b]); for (let v = 0; v < m.nv; v++) { let w = 0; for (let k = 0; k < mi; k++) if (ids.includes(m.W.bi[v * mi + k])) w += m.W.bw[v * mi + k]; mask[v] = w; } }
     // DOMAINES : un correctif anatomique ne porte aucun graphisme de vêtement. Une ressource dessinée AVEC une tenue (dessins d'avant la

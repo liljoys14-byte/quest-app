@@ -2,7 +2,7 @@
  * Une tenue a ses propres positions de sommets (`em.out`). Elle part de la peau déformée, puis applique ses déformateurs,
  * déclarés dans VIEW.equipment[].textile (liste ordonnée, types génériques, aucun code propre à un vêtement) :
  *   { type: "suivi", elasticite }                      part du relief anatomique (correctifs de pose) que le tissu épouse : 1 = moulant, 0 = le tissu ignore le relief
- *   { type: "ceinture", os, de, a, rigidite }          bande (y de repos de `de` à `a`, fondu) tenue rigidement par un os : la ceinture garde sa forme
+ *   { type: "ceinture", os, de, a, rigidite, pilote, souple_des, souple_a }          bande (y de repos de `de` à `a`, fondu) tenue rigidement par un os : la ceinture garde sa forme
  *   { type: "ourlet", os, pilote, de, a, rigidite, remontee, remontee_max }
  *                                                      bande de l'ourlet rigide sur son os ; le tissu de la jambe REMONTE le long du membre quand
  *                                                      l'articulation pilote fléchit (px par degré, plafonné) : il glisse au lieu de s'étirer comme la peau
@@ -12,6 +12,14 @@
  * maillage propre (vêtements amples), chaînes secondaires (pans, capes). */
 const sstep = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
 const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+// Familles de tenues (compatibilité prévue, Kenny 15/12 16h34). Seule « moulant » est implémentée ; les autres sont DÉCLARÉES pour que les données
+// d'une tenue disent dès maintenant ce dont elle a besoin (maillage et poids propres, correctifs, masques, occlusion, chaînes secondaires).
+export const FAMILLES = {
+  moulant: { maillagePropre: false, poidsPropres: false, chaines: false, implemente: true },   // suit le corps, plis dessinés (short de base)
+  ample: { maillagePropre: true, poidsPropres: true, chaines: false, implemente: false },      // silhouette distincte du corps, volume propre
+  rigide: { maillagePropre: true, poidsPropres: true, chaines: false, implemente: false },     // armures : pièces indéformables attachées à un os, chevauchements
+  flottant: { maillagePropre: true, poidsPropres: true, chaines: true, implemente: false },    // capes, pans : mouvements secondaires (chaînes)
+};
 export const TEXTILE_TYPES = ["suivi", "ceinture", "ourlet", "ampleur"];
 /* em = { base (maillage du corps), out, pre, verts (sommets de la tenue), equip } ; prépare les données par déformateur */
 export function buildTextile(rig, em) {
@@ -36,7 +44,9 @@ export function applyTextile(rig, em) {
   let e = 1; for (const o of em.ops) if (o.d.type === "suivi") e = o.d.elasticite;
   if (e === 1) O.set(S); else for (const v of em.verts) { O[2 * v] = P[2 * v] + e * (S[2 * v] - P[2 * v]); O[2 * v + 1] = P[2 * v + 1] + e * (S[2 * v + 1] - P[2 * v + 1]); }
   for (const o of em.ops) { const d = o.d; if (d.type === "suivi") continue; const k = o.B * 4, c = T[k], s = T[k + 1], tx = T[k + 2], ty = T[k + 3];
-    if (d.type === "ceinture" || d.type === "ourlet") { const g = d.rigidite ?? 1;
+    if (d.type === "ceinture" || d.type === "ourlet") { let g = d.rigidite ?? 1;
+      // ceinture SOUPLE : la bande rend la main au tissu quand le tronc se penche (sinon elle se décroche du dos)
+      if (d.type === "ceinture" && d.souple_des != null && o.rel) g *= 1 - sstep((Math.abs(wrapA(rig.phi[o.rel[0]] - rig.phi[o.rel[1]])) * 57.2958 - d.souple_des) / Math.max(1, (d.souple_a ?? d.souple_des + 20) - d.souple_des));
       for (let i = 0; i < o.vs.length; i++) { const v = o.vs[i], w = g * (d.type === "ourlet" ? sstep((o.ws[i] - 0.55) / 0.45) : o.ws[i]); if (w <= 0) continue; const x = R[2 * v], y = R[2 * v + 1];
         O[2 * v] += w * (c * x - s * y + tx - O[2 * v]); O[2 * v + 1] += w * (s * x + c * y + ty - O[2 * v + 1]); } }
     if (d.type === "ourlet" && d.remontee) { const th = o.rel ? wrapA(rig.phi[o.rel[0]] - rig.phi[o.rel[1]]) * 57.2958 : 0, a = Math.min(d.remontee_max ?? 1e9, d.remontee * Math.max(0, Math.abs(th) - (d.remontee_des ?? 0)));

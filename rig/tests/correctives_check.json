@@ -64,6 +64,14 @@
    "actif_hors_angles": 0,
    "sommets_deplaces_max": 450
   },
+  "short_plis_V01": {
+   "retournes_ajoutes": 0,
+   "deplacement_max_px": 0,
+   "saut_max_px_par_deg": 0,
+   "hors_region": 0,
+   "actif_hors_angles": 0,
+   "sommets_deplaces_max": 0
+  },
   "contact_genou": {
    "retournes_ajoutes": 0,
    "deplacement_max_px": 65.65,
