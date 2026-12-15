@@ -11,6 +11,7 @@ export function setParam(pose, k, val) {
   const c = pose.ctl;
   if (k.startsWith("root.")) pose.root[k.slice(5)] = val;
   else if (k === "pelvis") c.pelvisAnte = val;
+  else if (k === "pelvis.tilt") c.pelvisTilt = val;
   else if (k.startsWith("spine.")) c.spine[k.slice(6)] = val;
   else if (k === "head") c.head = val;
   else if (/^arm_[lr]\./.test(k)) c[k.slice(0, 5)][k.slice(6)] = val;

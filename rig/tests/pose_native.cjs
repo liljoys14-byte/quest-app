@@ -9,6 +9,6 @@ const { chromium } = require('playwright');
   await p.goto(url); await p.waitForFunction(() => window.__lab, null, { timeout: 60000 });
   await p.evaluate(({ pose, off, only }) => { const st = document.querySelector('#stage'); st.style.cssText = 'position:fixed;left:0;top:0;width:1086px;height:1448px;z-index:9';
     const L = window.__lab, S = L.S; L.TESTS.__n = { name: 'n', p: JSON.parse(pose) }; L.setCorrectives(true); for (const c of L.ch.corr.list) if (off.split(',').includes(c.def.id)) c.off = true;
-    S.noShadow = true; L.ch.layers.forEach((l) => { if (l.provisional || (only && !only.split(',').includes(l.name))) l.hidden = true; }); Object.assign(S, { mode: 'test', test: '__n', play: false, viewOverride: [0, 0, 1086, 1448], fit: null }); }, { pose, off, only });
+    S.noShadow = true; L.ch.drawLayers.forEach((l) => { if (l.provisional || (only && !only.split(',').includes(l.name))) l.hidden = true; }); Object.assign(S, { mode: 'test', test: '__n', play: false, viewOverride: [0, 0, 1086, 1448], fit: null }); }, { pose, off, only });
   await p.waitForTimeout(2500); await p.screenshot({ path: out, clip: { x: 0, y: 0, width: 1086, height: 1448 }, timeout: 120000 }); await b.close();
 })();

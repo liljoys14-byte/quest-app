@@ -984,7 +984,7 @@
    }
   },
   "perf": {
-   "msParImage_poidsEtPeau": 1.054,
+   "msParImage_poidsEtPeau": 0.83,
    "recalculsDePoids": 0
   }
  },
@@ -1970,7 +1970,7 @@
    }
   },
   "perf": {
-   "msParImage_poidsEtPeau": 1.745,
+   "msParImage_poidsEtPeau": 2.014,
    "recalculsDePoids": 672
   }
  }

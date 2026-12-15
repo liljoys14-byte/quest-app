@@ -60,6 +60,16 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     { name: "cuisse proche", mesh: M.bodyN, idx: idx(M.bodyN, (l) => l === "thigh"), tint: 1 },
     { name: "bras proche", mesh: M.armN, idx: idx(M.armN, () => true), tint: 1 },
   ];
+  // ÉQUIPEMENTS : calques posés sur le corps, MÊME maillage et MÊMES poids que la région qu'ils couvrent (poids hérités),
+  // texture propre. Ils ne sont pas dans `layers` (anatomie, diagnostics, tests) mais dans `drawLayers` (ordre de rendu).
+  const equipLayers = [], drawLayers = layers.slice();
+  for (const e of view.equipment || []) for (const at of e.attaches) {
+    const mesh = at.eloigne ? M[e.maillage + "F"] : M[e.maillage + "N"], [zx0, zy0, zx1, zy1] = e.zone, a = [];
+    for (const c of mesh.cells) { if (!at.labels.includes(c.lab)) continue; const [p, q, r, s] = c.ids;
+      if (![p, q, r, s].some((v) => mesh.rest[2 * v] >= zx0 && mesh.rest[2 * v] <= zx1 && mesh.rest[2 * v + 1] >= zy0 && mesh.rest[2 * v + 1] <= zy1)) continue; a.push(p, q, r, p, r, s); }
+    const L = { name: `équipement ${e.id} (${at.apres})`, equip: e.id, slot: e.slot, mesh, idx: new Uint32Array(a), tint: at.eloigne ? ft : 1, provisional: !!at.eloigne, tex: e.tex, hidden: !e.parDefaut };
+    equipLayers.push(L); drawLayers.splice(drawLayers.findIndex((l) => l.name === at.apres) + 1, 0, L);
+  }
   const stats = { vertices: Object.values(M).reduce((a, m) => a + m.nv, 0), triangles: layers.reduce((a, l) => a + l.idx.length / 3, 0) };
   // demi-largeur du membre au niveau de chaque coupe (sommets du maillage dans la zone de repos)
   for (const m of Object.values(M)) for (const d of m.dyn) { const c = d.c; let lm = 0;
@@ -72,7 +82,7 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   // nombre de candidats dont |s| ≤ R (recherche dichotomique)
   const upto = (d, R) => { let lo = 0, hi = d.candS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (d.candS[mid] <= R) lo = mid + 1; else hi = mid; } return lo; };
   const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-  const ch = { meshes: M, layers, stats, softInner: true, refills: 0,
+  const ch = { meshes: M, layers, drawLayers, equipLayers, stats, softInner: true, refills: 0,
     /* met à jour la rotation relative de chaque coupe ; ne recalcule les poids d'un maillage que si un pli
      * intérieur est actif (ou vient de se désactiver) et que l'angle a changé de plus de 0,25° */
     updateWeights() {
@@ -91,6 +101,8 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     },
     skinAll() { ch.updateWeights(); for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); ch.corr.apply(); },
     setCorrectives(on) { ch.corr.on = !!on; },
+    // tenue : affiche ou retire un équipement par identifiant ; un seul équipement par emplacement (slot)
+    setEquipment(id, on = true) { for (const l of equipLayers) { if (l.equip === id) l.hidden = !on; else if (on && l.slot === (equipLayers.find((x) => x.equip === id) || {}).slot) l.hidden = true; } },
     quality() { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
   ch.corr = buildCorrectives(rig, ch, imgs.correctives || {});
   return ch;

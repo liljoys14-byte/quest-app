@@ -58,7 +58,8 @@ export function neutralPose() {
     root: { x: 0, y: 0, rot: 0 },
     v: {},                                   // valeurs LOGIQUES 'os.axe' en degrés
     ctl: {                                   // NIVEAU 2 — contrôleurs
-      pelvisAnte: 0,                         // antéversion (+) / rétroversion (-) du bassin
+      pelvisAnte: 0,                         // antéversion (+) / rétroversion (-) du bassin, tout le corps suit (inclinaison du buste)
+      pelvisTilt: 0,                         // bascule du bassin SUR PLACE : antéversion (+) / rétroversion (-), compensée par les lombaires (le thorax reste) et par les hanches (les jambes restent)
       spine: { lumbar: 0, thoracic: 0, cervical: 0 }, head: 0,   // flexion (+) totale par région (spline)
       arm_l: { elev: 0, rhythm: true, elevShoulder: 0, protract: 0 }, arm_r: { elev: 0, rhythm: true, elevShoulder: 0, protract: 0 },
       ik: {
@@ -95,10 +96,10 @@ export class Rig {
   /* 2. contrôleurs → valeurs logiques */
   applyControllers(pose) {
     const v = pose.v, c = pose.ctl;
-    v["pelvis.ante"] = c.pelvisAnte;
+    const tilt = c.pelvisTilt || 0; v["pelvis.ante"] = c.pelvisAnte + tilt; v["pelvis.tilt"] = tilt;
     for (const [r, list] of Object.entries(REGION)) {          // spline de colonne : répartition pondérée (WP)
       const tot = list.reduce((a, k) => a + WPW[k], 0);
-      for (const k of list) v[`${k}.flex`] = (c.spine[r] || 0) * WPW[k] / tot;
+      for (const k of list) v[`${k}.flex`] = ((c.spine[r] || 0) - (r === "lumbar" ? tilt : 0)) * WPW[k] / tot;   // coordination lombo-pelvienne : l'antéversion creuse les lombaires
     }
     v["skull.flex"] = c.head;
     for (const s of ["l", "r"]) {                                // rythme scapulo-huméral (INMAN, ~2:1 après 30°)
@@ -115,7 +116,7 @@ export class Rig {
     if (id === "skull") return -g("skull.flex") * D2R;
     const [bn, s] = id.split("_");
     switch (bn) {
-      case "femur": return g(`${id}.flex`) * D2R;
+      case "femur": return (g(`${id}.flex`) + g("pelvis.tilt")) * D2R;   // la bascule du bassin sur place fléchit d'autant la hanche
       case "tibia": return -g(`${id}.flex`) * D2R;
       case "talus": return g(`${id}.flex`) * D2R;
       case "toes": return g(`${id}.ext`) * D2R;
@@ -193,7 +194,7 @@ export class Rig {
     const pP = this.phi[this.idx["pelvis"]];
     const pF = ang(sub(r.mid, hip)) - ang(u1), pT = ang(sub(r.end, r.mid)) - ang(u2);
     const w = f.w ?? 1, mix = (key, val) => { v[key] = (1 - w) * (v[key] || 0) + w * val; };   // passage progressif FK↔IK
-    mix(`femur_${s}.flex`, wrap(pF - pP) / D2R); mix(`tibia_${s}.flex`, -wrap(pT - pF) / D2R);
+    mix(`femur_${s}.flex`, wrap(pF - pP) / D2R - (v["pelvis.tilt"] || 0)); mix(`tibia_${s}.flex`, -wrap(pT - pF) / D2R);
     mix(`talus_${s}.flex`, wrap(phiF - pT) / D2R); if (f.toeFlat) mix(`toes_${s}.ext`, Math.max(0, f.pitch));
     return r.err;
   }

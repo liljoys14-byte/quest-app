@@ -9,7 +9,16 @@
 export const VIEW = {
   id: "garcon_profil_gauche", character: "ame_garcon", direction: "profil_gauche", near: "l", far: "r",
   size: [1086, 1448], groundY: 1420, heightPx: 1403,
-  textures: { body: "assets/garcon_profil/body.webp", arm: "assets/garcon_profil/arm.webp", ref: "assets/garcon_profil/ref.webp" },
+  // body = silhouette de RÉFÉRENCE (corps + short de P00) : sert au maillage et aux poids, jamais remplacée par une tenue.
+  // bodySkin = le corps SANS équipement (S09, même toile, mêmes uv) : c'est lui qui est dessiné ; les tenues se posent dessus.
+  textures: { body: "assets/garcon_profil/body.webp", bodySkin: "assets/garcon_profil/body_nu.webp", arm: "assets/garcon_profil/arm.webp", ref: "assets/garcon_profil/ref.webp" },
+  // ÉQUIPEMENTS interchangeables (directive du 15/12) : identifiant stable, emplacement, texture propre, région du maillage,
+  // points d'attache dans l'ordre de rendu. Un équipement n'a AUCUN effet sur le squelette, les poids, les animations ni les correctifs anatomiques.
+  equipment: [
+    { id: "bas_short_noir_base", slot: "bas", nom: "Short noir de base (P00)", tex: "equip_short", src: "assets/garcon_profil/equip_short.webp", maillage: "body", zone: [410, 560, 645, 855], parDefaut: true,
+      attaches: [{ apres: "tronc et tête", labels: ["torso"] }, { apres: "cuisse proche", labels: ["thigh"] }, { apres: "jambe éloignée", labels: ["thigh"], eloigne: true }],
+      meta: { personnage: "ame_garcon", vue: "profil_gauche", morphologie: "P00", type: "moulant-court", version: 1 } },
+  ],
   // correctifs « sprite » (ressources dessinées, méthode hybride) : données de correspondance + texture
   correctives: { stars_arm: { tex: "assets/garcon_profil/stars_arm.webp" }, corr_S12_ns: { tex: "assets/garcon_profil/corr_S12_ns.webp" }, corr_S12: { json: "assets/garcon_profil/corr_S12.json", tex: "assets/garcon_profil/corr_S12.webp" }, stars_body: { tex: "assets/garcon_profil/stars_body.webp" }, corr_S08_ns: { tex: "assets/garcon_profil/corr_S08_ns.webp" }, corr_S03a: { json: "assets/garcon_profil/corr_S03a.json", tex: "assets/garcon_profil/corr_S03a.webp" }, corr_S03b: { json: "assets/garcon_profil/corr_S03b.json", tex: "assets/garcon_profil/corr_S03b.webp" },
     corr_S08: { json: "assets/garcon_profil/corr_S08.json", tex: "assets/garcon_profil/corr_S08.webp" },

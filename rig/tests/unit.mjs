@@ -75,4 +75,15 @@ ok(sb && rig.com[0] >= sb[0] && rig.com[0] <= sb[1], `centre de masse au repos d
   rig.solve(neutralPose()); const sb2 = rig.supportBase([[900, 1420]]); ok(sb2[1] === 900, "équipement (point d'appui externe) inclus dans la base d'appui");
   const air = neutralPose(); air.root.y = -300; air.balance = "dynamique"; rig.solve(air); ok(rig.phase === "aérien", `phase d'appui : ${rig.phase} quand le corps est en l'air`);
   const st = neutralPose(); rig.solve(st); ok(rig.phase === "statique", "phase d'appui : statique au repos"); }
+// bascule du bassin SUR PLACE (antéversion / rétroversion) : le bassin tourne, le thorax et les jambes gardent leur orientation
+{ const rig = new Rig(VIEW), i = (b) => rig.idx[b]; rig.solve(neutralPose()); const k0 = rig.H[i("tibia_l")].slice(0, 2), a0 = rig.H[i("talus_l")].slice(0, 2);
+  const p = poseFrom({ "pelvis.tilt": 15 }); rig.solve(p); const dk = Math.hypot(rig.H[i("tibia_l")][0] - k0[0], rig.H[i("tibia_l")][1] - k0[1]), da = Math.hypot(rig.H[i("talus_l")][0] - a0[0], rig.H[i("talus_l")][1] - a0[1]);
+  ok(Math.abs(rig.phi[i("pelvis")] / D2R + 15) < 1e-6 && Math.abs(rig.phi[i("t12")] / D2R) < 1e-6 && dk < 1e-6 && da < 1e-6, `bascule du bassin sur place : bassin ${(rig.phi[i("pelvis")] / D2R).toFixed(1)}°, thorax ${(rig.phi[i("t12")] / D2R).toFixed(2)}°, genou déplacé de ${dk.toFixed(3)} px`); }
+// ÉQUIPEMENT : retirer ou remettre une tenue ne change ni le squelette, ni les couches anatomiques, ni un seul sommet
+{ const zlib = await import("zlib"), fs = await import("fs"), { buildCharacter } = await import("../src/character.js");
+  const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`./fixtures/alpha_${k}.bin.gz`, import.meta.url))));
+  const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: {} }); const id = VIEW.equipment[0].id;
+  const snap = () => { rig.solve(poseFrom({ "femur_l.flex": 95, "tibia_l.flex": 110, "pelvis.tilt": 8 })); ch.skinAll(); return Float32Array.from(ch.meshes.bodyN.out); };
+  const nL = ch.layers.length; ch.setEquipment(id, true); const A = snap(); ch.setEquipment(id, false); const B = snap(); let d = 0; for (let k = 0; k < A.length; k++) d = Math.max(d, Math.abs(A[k] - B[k]));
+  ok(d === 0 && ch.layers.length === nL && ch.layers.length === 7 && ch.equipLayers.length === 3 && ch.equipLayers.every((l) => l.idx.length > 0 && l.hidden), `équipement « ${id} » : écart de sommets avec / sans = ${d} ; couches anatomiques ${ch.layers.length}, calques d'équipement ${ch.equipLayers.length}`); }
 process.exit(fail ? 1 : 0);

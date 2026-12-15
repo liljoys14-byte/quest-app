@@ -94,7 +94,7 @@ export class Renderer {
       const sp = (m.sprites || []).map((q) => { const u = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, u); gl.bufferData(gl.ARRAY_BUFFER, q.uv, gl.STATIC_DRAW); const k = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, k); gl.bufferData(gl.ARRAY_BUFFER, q.mask, gl.STATIC_DRAW); return { uv: u, mask: k, q }; });
       gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, m.out.byteLength, gl.DYNAMIC_DRAW); c.mb.set(m, { pos, uv, sp });
     }
-    for (const l of c.ch.layers) { const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, l.idx, gl.STATIC_DRAW); c.ib.set(l, { ib, n: l.idx.length }); }
+    for (const l of (c.ch.drawLayers || c.ch.layers)) { const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, l.idx, gl.STATIC_DRAW); c.ib.set(l, { ib, n: l.idx.length }); }
   }
   freeChar(c) { const gl = this.gl; if (this.lost) return; for (const b of c.mb.values()) { gl.deleteBuffer(b.pos); gl.deleteBuffer(b.uv); for (const q of b.sp || []) { gl.deleteBuffer(q.uv); gl.deleteBuffer(q.mask); } } for (const b of c.ib.values()) gl.deleteBuffer(b.ib); c.mb.clear(); c.ib.clear(); }
   freeTargets() { const gl = this.gl; for (const o of [this.fbo, this.fd]) if (o) { gl.deleteFramebuffer(o.f); gl.deleteTexture(o.t); } this.fbo = this.fd = null; }
@@ -136,13 +136,13 @@ export class Renderer {
     for (const c of this.chars) for (const m of Object.values(c.ch.meshes)) { const b = c.mb.get(m); gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); }
     // instances = copies décalées (même pose) ; chars = personnages indépendants (rig et pose propres)
     for (const c of this.chars) for (const [ox, oy] of instances) { gl.uniform4f(P.u.uView, view[0] - ox - c.off[0], view[1] - oy - c.off[1], view[2], view[3]);
-    for (const l of c.ch.layers) {
+    for (const l of (c.ch.drawLayers || c.ch.layers)) {
       if (l.hidden) continue; const b = c.mb.get(l.mesh), ib = c.ib.get(l);
       gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, b.uv); gl.enableVertexAttribArray(aU); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 0, 0);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[l.mesh.tex]); gl.uniform1i(P.u.uTex, 0); gl.uniform1f(P.u.uTint, l.tint);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[l.tex] || this.tex[l.mesh.tex]); gl.uniform1i(P.u.uTex, 0); gl.uniform1f(P.u.uTint, l.tint);
       // correctifs « sprite » : au plus 2 ressources actives pour cette couche (les plus influentes)
-      const act = (b.sp || []).filter((q) => q.q.mix > 0 && this.tex[q.q.tex] && (!q.q.layers || q.q.layers.includes(l.name))).sort((x, y) => y.q.mix - x.q.mix);
+      const act = (l.equip ? [] : b.sp || []).filter((q) => q.q.mix > 0 && this.tex[q.q.tex] && (!q.q.layers || q.q.layers.includes(l.name))).sort((x, y) => y.q.mix - x.q.mix);
       let stars = null; const bindS = (q, aU, aK, unit, uT, uK, uS, uC) => { gl.uniform1f(uC, q && q.q.cut ? 1 : 0); gl.uniform1f(uS, q && q.q.stars && this.tex[q.q.stars] ? 1 : 0); if (q && q.q.stars && this.tex[q.q.stars]) stars = q.q.stars; if (q) { gl.bindBuffer(gl.ARRAY_BUFFER, q.uv); gl.enableVertexAttribArray(aU); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, q.mask); gl.enableVertexAttribArray(aK); gl.vertexAttribPointer(aK, 1, gl.FLOAT, false, 0, 0); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, this.tex[q.q.tex]); gl.uniform1i(uT, unit); gl.uniform1f(uK, q.q.mix); }
         else { if (aU >= 0) { gl.disableVertexAttribArray(aU); gl.vertexAttrib2f(aU, 0, 0); } if (aK >= 0) { gl.disableVertexAttribArray(aK); gl.vertexAttrib1f(aK, 0); } gl.uniform1f(uK, 0); } };
       bindS(act[0], aU2, aM, 1, P.u.uTex2, P.u.uMix, P.u.uStar2, P.u.uCut2); bindS(act[1], aU3, aM3, 2, P.u.uTex3, P.u.uMix3, P.u.uStar3, P.u.uCut3);
