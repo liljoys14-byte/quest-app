@@ -161,7 +161,7 @@
    "inversion_problematique": 0,
    "chevauchement_voulu": 0,
    "pixels_inversion_visibles": 0,
-   "intersection_indesirable_px": 1568,
+   "intersection_indesirable_px": 1368,
    "trous": 1,
    "trous_px": 48,
    "echelle": 0.5
@@ -182,10 +182,10 @@
   "apres": {
    "trous_pli": 0,
    "trous_pli_px": 0,
-   "inversion_problematique": 5,
-   "chevauchement_voulu": 29,
-   "pixels_inversion_visibles": 20,
-   "intersection_indesirable_px": 4,
+   "inversion_problematique": 3,
+   "chevauchement_voulu": 35,
+   "pixels_inversion_visibles": 16,
+   "intersection_indesirable_px": 12,
    "trous": 1,
    "trous_px": 72,
    "echelle": 0.5
@@ -206,12 +206,12 @@
   "apres": {
    "trous_pli": 0,
    "trous_pli_px": 0,
-   "inversion_problematique": 15,
-   "chevauchement_voulu": 43,
-   "pixels_inversion_visibles": 80,
-   "intersection_indesirable_px": 20,
-   "trous": 3,
-   "trous_px": 2076,
+   "inversion_problematique": 11,
+   "chevauchement_voulu": 79,
+   "pixels_inversion_visibles": 68,
+   "intersection_indesirable_px": 36,
+   "trous": 2,
+   "trous_px": 1664,
    "echelle": 0.5
   }
  },
@@ -254,10 +254,10 @@
   "apres": {
    "trous_pli": 0,
    "trous_pli_px": 0,
-   "inversion_problematique": 15,
-   "chevauchement_voulu": 222,
-   "pixels_inversion_visibles": 80,
-   "intersection_indesirable_px": 452,
+   "inversion_problematique": 10,
+   "chevauchement_voulu": 269,
+   "pixels_inversion_visibles": 68,
+   "intersection_indesirable_px": 572,
    "trous": 1,
    "trous_px": 72,
    "echelle": 0.5
@@ -279,9 +279,9 @@
    "trous_pli": 0,
    "trous_pli_px": 0,
    "inversion_problematique": 0,
-   "chevauchement_voulu": 151,
+   "chevauchement_voulu": 167,
    "pixels_inversion_visibles": 0,
-   "intersection_indesirable_px": 244,
+   "intersection_indesirable_px": 304,
    "trous": 1,
    "trous_px": 76,
    "echelle": 0.5

@@ -18,6 +18,10 @@ export const CORRECTIVES = [
   // Angle de référence 80° = élévation du rig qui ressemble le plus à S03a (IoU 0,82 ; 0,92 après correspondance).
   // Courbe : rien sous 45°, plein dès 75° (transition courte : le fondu entre deux dessins différents laisse de légers doubles traits), maintenu au-delà tant que S03b (bras au-dessus de la tête) n'existe pas.
   { name: "épaule S03a (deltoïde, aisselle)", type: "sprite", data: "corr_S03a", mesh: "armN", refBone: "humerus_l", maskBones: ["scap_l", "humerus_l"], curve: [[45, 0], [75, 1], [110, 1], [160, 0]] },
+  // S08 (genou fléchi à 120°, cuisse à 90°, retouche de S02) : rotule, tendon rotulien, quadriceps étiré, creux poplité, mollet
+  // aplati contre la cuisse, plis du short. Pilote = flexion RELATIVE du genou. Forme : relief local seulement (les longueurs
+  // d'os et les pivots du rig ne changent pas), repère par sommet.
+  { name: "genou S08 (rotule, creux poplité, mollet/cuisse)", type: "sprite", data: "corr_S08", mesh: "bodyN", refBone: "tibia_l", rel: ["tibia_l", "femur_l"], maskBones: ["femur_l", "tibia_l"], layers: ["jambe proche", "cuisse proche"], curve: [[70, 0], [115, 1], [165, 1]] },
   // côté TRONC des mêmes ressources (aisselle, grand dorsal, pectoral) : correspondance identité, masque par sommet
   { name: "tronc S03a (aisselle, pectoral)", layers: ["tronc et tête"], type: "sprite", data: "corr_S03a_tronc", tex: "corr_S03a", mesh: "bodyN", refBone: "humerus_l", curve: [[45, 0], [75, 1], [110, 1], [160, 0]] },
   { name: "tronc S03b (aisselle, grand dorsal)", layers: ["tronc et tête"], type: "sprite", data: "corr_S03b_tronc", tex: "corr_S03b", mesh: "bodyN", refBone: "humerus_l", curve: [[110, 0], [160, 1], [185, 1]] },
@@ -28,6 +32,9 @@ export const CORRECTIVES = [
   { name: "contact genou (mollet / ischios)", type: "contact", par: "femur", chi: "tibia", tail: "talus", on: [60, 105], margin: 5 },
   { name: "contact coude (avant-bras / biceps)", type: "contact", par: "humerus", chi: "ulna", tail: "hand", on: [60, 105], margin: 4 },
 ];
+/* rotation moyenne d'un sommet = moyenne pondérée des angles de ses os (même repère que le skinning pour des os voisins) */
+export function vertAngle(rig, m, v) { const W = m.W, mi = W.maxInf; let a = 0; for (let k = 0; k < mi; k++) { const w = W.bw[v * mi + k]; if (w) a += w * rig.phi[W.bi[v * mi + k]]; } return a; }
+const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 export function buildCorrectives(rig, ch, data = {}) {
   const list = [];
   for (const def of CORRECTIVES) if (def.type === "sprite") {
@@ -40,7 +47,9 @@ export function buildCorrectives(rig, ch, data = {}) {
     // jusqu'à DEUX ressources par maillage (canaux 2 et 3 du shader) ; masque commun (mêmes os)
     // liste de ressources par maillage ; au rendu, chaque COUCHE prend au plus 2 ressources actives (def.layers limite aux couches concernées)
     const sp = { uv: Float32Array.from(D.uv2), mask, tex: def.tex || def.data, mix: 0, layers: def.layers || null, name: def.name }; (m.sprites = m.sprites || []).push(sp);
-    list.push({ def, m, D, mask, sp, identity: !!D.identite, delta: Float32Array.from(D.delta), B: rig.idx[def.refBone], phiRef: D.phi_ref, sprite: true });
+    // pilote : angle absolu d'un os (refBone) ou angle RELATIF enfant/parent (def.rel) pour une articulation portée par un membre mobile
+    const rel = def.rel ? def.rel.map((b) => rig.idx[b]) : null;
+    list.push({ def, m, D, mask, sp, rel, perVertex: D.repere === "sommet", identity: !!D.identite, delta: Float32Array.from(D.delta), B: rig.idx[def.refBone], phiRef: D.phi_ref, sprite: true });
   }
   for (const def of CORRECTIVES) if (def.type === "contact") for (const m of Object.values(ch.meshes)) {
     const s = m.side, P = rig.idx[`${def.par}_${s}`], C = rig.idx[`${def.chi}_${s}`], T = rig.idx[`${def.tail}_${s}`];
@@ -54,12 +63,13 @@ export function buildCorrectives(rig, ch, data = {}) {
     let carries = false; for (let i = 0; i < m.W.bi.length && !carries; i++) if (m.W.bw[i] > 0 && (m.W.bi[i] === P || m.W.bi[i] === C)) carries = true;
     if (cand.length && carries) list.push({ def, m, P, C, T, kids, cand: Uint32Array.from(cand), R });
   }
-  const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
   return { list, on: true, stats: {},
     apply() { this.stats = {}; if (!this.on) { for (const c of list) if (c.sprite) c.sp.mix = 0; return; }
-      for (const c of list) if (c.sprite) { const { def, m, mask, delta, B } = c, th = rig.phi[B] * 57.2958, f = c.drive ? c.drive() : curve(def.curve, th); c.sp.mix = f;
+      for (const c of list) if (c.sprite) { const { def, m, mask, delta, B } = c, th = (c.rel ? Math.abs(wrapA(rig.phi[c.rel[0]] - rig.phi[c.rel[1]])) : rig.phi[B]) * 57.2958, f = curve(def.curve, th); c.sp.mix = f;
         this.stats[def.name] = { angle: +th.toFixed(1), influence: +f.toFixed(2) }; if (f <= 0 || c.identity) continue;
         const a = rig.phi[B] - c.phiRef, co = Math.cos(rig.phi[B]), si = Math.sin(rig.phi[B]), O = m.out;   // delta stocké dans le repère de l'os : on le tourne avec lui
+        if (c.perVertex) { // delta stocké dans le repère LOCAL de chaque sommet (rotation moyenne de ses os) : suit le membre quelle que soit la pose
+          for (let v = 0; v < m.nv; v++) { const k = f * mask[v]; if (k < 1e-3) continue; const a = vertAngle(rig, m, v), c2 = Math.cos(a), s2 = Math.sin(a), dx = delta[2 * v], dy = delta[2 * v + 1]; O[2 * v] += k * (c2 * dx - s2 * dy); O[2 * v + 1] += k * (s2 * dx + c2 * dy); } continue; }
         for (let v = 0; v < m.nv; v++) { const k = f * mask[v]; if (k < 1e-3) continue; const dx = delta[2 * v], dy = delta[2 * v + 1]; O[2 * v] += k * (co * dx - si * dy); O[2 * v + 1] += k * (si * dx + co * dy); } }
       for (const c of list) if (!c.sprite) { const { def, m, P, C, T, kids } = c, th = Math.abs(wrapA(rig.phi[C] - rig.phi[P])) * 57.2958;
         const g = sstep((th - def.on[0]) / (def.on[1] - def.on[0])); if (g <= 0) continue;

@@ -89,12 +89,41 @@ def main(dump_p, res_p, prefix, mesh, mask_bones, theta_ref, ref_bone):
     a, rgb = baked(S8)
     Image.fromarray(np.dstack([rgb, (a * 255).astype(np.uint8)])).save(prefix + '.png')
     phi = d['bones'][ref_bone]['phi']
+    per_vertex = os.environ.get('REPERE') == 'sommet'
     # delta exprimé dans le repère de l'os de référence (pour suivre sa rotation autour de θ*)
-    c, s = np.cos(-phi), np.sin(-phi); dl = np.stack([c * delta[:, 0] - s * delta[:, 1], s * delta[:, 0] + c * delta[:, 1]], 1)
+    # DELTA=residuel : on ne garde que la forme LOCALE. Par segment (os du masque), on ajuste une similitude
+    # rig → ressource ; la partie expliquée par ces similitudes (longueur, position, angle du segment : le dessin
+    # n'a pas exactement les proportions du rig) est RETIRÉE. Les longueurs d'os et les pivots du rig ne changent pas ;
+    # seuls les reliefs (rotule, mollet aplati, galbe) sont repris. Mélange continu entre segments par l'angle du sommet.
+    if os.environ.get('DELTA') == 'residuel':
+        bones = mask_bones.split(','); dom = np.array(m['dom']); angv = np.array(m['ang']); tgt = O + delta; fits = []; rep_fit = {}
+        def simil(Pn, Qn):
+            cp, cq = Pn.mean(0), Qn.mean(0); A_ = Pn - cp; B_ = Qn - cq; Hm = A_.T @ B_; U, Sg, Vt = np.linalg.svd(Hm); Rm = Vt.T @ U.T
+            if np.linalg.det(Rm) < 0: Vt[-1] *= -1; Rm = Vt.T @ U.T
+            sc = Sg.sum() / (A_ ** 2).sum(); return lambda X: sc * (Rm @ (X - cp).T).T + cq, sc, np.degrees(np.arctan2(Rm[1, 0], Rm[0, 0]))
+        phis = [d['bones'][b]['phi'] for b in bones]
+        for b, ph_b in zip(bones, phis):
+            k = (dom == b) & (np.abs(angv - ph_b) < 0.03); f, sc, rot = simil(O[k], tgt[k]); fits.append(f); rep_fit[b] = {'echelle': round(float(sc), 3), 'rotation_deg': round(float(rot), 1), 'sommets': int(k.sum())}
+        if len(bones) == 2:
+            t = np.clip((angv - phis[0]) / (phis[1] - phis[0] if abs(phis[1] - phis[0]) > 1e-6 else 1), 0, 1)[:, None]; pred = (1 - t) * fits[0](O) + t * fits[1](O)
+        else: pred = fits[0](O)
+        full = np.linalg.norm(delta, axis=1).mean(); delta = (tgt - pred).astype(np.float32)
+        # borne douce (tanh) : un relief local ne dépasse pas DELTA_MAX px ; au-delà c'est un désaccord de pose, pas un relief
+        # lissage laplacien sur le maillage (le flux optique est bruité à l'échelle du triangle : contour en dents de scie sinon)
+        nb = [[] for _ in range(len(O))]
+        for L in d['layers']:
+            if L['mesh'] != mesh: continue
+            for a_, b_, c_ in np.array(L['idx']).reshape(-1, 3): nb[a_] += [b_, c_]; nb[b_] += [a_, c_]; nb[c_] += [a_, b_]
+        nb = [np.unique(x) if len(x) else np.array([i]) for i, x in enumerate(nb)]
+        for _ in range(int(os.environ.get('DELTA_SMOOTH', '12'))): delta = np.array([0.5 * delta[i] + 0.5 * delta[n_].mean(0) for i, n_ in enumerate(nb)], np.float32)
+        dmax = float(os.environ.get('DELTA_MAX', '16')); nrm = np.linalg.norm(delta, axis=1, keepdims=True); delta = delta * (dmax * np.tanh(nrm / dmax) / np.maximum(nrm, 1e-6))
+        print('delta résiduel : moyen', round(float(np.linalg.norm(delta, axis=1).mean()), 1), 'px (complet', round(float(full), 1), 'px) ; similitudes retirées :', rep_fit)
+    ang = np.array(m['ang']) if per_vertex else np.full(len(delta), phi)
+    c, s = np.cos(-ang), np.sin(-ang); dl = np.stack([c * delta[:, 0] - s * delta[:, 1], s * delta[:, 0] + c * delta[:, 1]], 1)
     gx, gy = np.meshgrid(np.arange(W), np.arange(H)); Sb = cv2.remap(S, (gx + F[..., 0]).astype(np.float32), (gy + F[..., 1]).astype(np.float32), cv2.INTER_LINEAR, borderValue=(1, 1, 1))
     roi = np.zeros((H, W), bool); ys, xs = O[:, 1], O[:, 0]; roi[int(max(0, ys.min() - 20)):int(ys.max() + 20), int(max(0, xs.min() - 20)):int(xs.max() + 20)] = True
     sr, sg, sb = R.min(2) < 0.6, S.min(2) < 0.6, Sb.min(2) < 0.6
-    rep = {'ressource': os.path.basename(res_p), 'maillage': mesh, 'angle_ref_deg': float(theta_ref), 'os_ref': ref_bone, 'phi_ref': phi, 'os_masque': mask_bones.split(','),
+    rep = {'repere': 'sommet' if per_vertex else 'os', 'ressource': os.path.basename(res_p), 'maillage': mesh, 'angle_ref_deg': float(theta_ref), 'os_ref': ref_bone, 'phi_ref': phi, 'os_masque': mask_bones.split(','),
            'iou_rig_vs_ressource_avant': float((sr & sg & roi).sum() / max(1, ((sr | sg) & roi).sum())),
            'iou_ressource_ramenee_sur_rig': float((sr & sb & roi).sum() / max(1, ((sr | sb) & roi).sum())),
            'reperes_correlation_silhouette_seule': score1, 'reperes_correlation_affinee': score2, 'deplacement_max_px': float(np.abs(delta).max()), 'deplacement_moyen_px': float(np.linalg.norm(delta, axis=1).mean())}

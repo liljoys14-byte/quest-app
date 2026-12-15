@@ -12,6 +12,7 @@ export const VIEW = {
   textures: { body: "assets/garcon_profil/body.webp", arm: "assets/garcon_profil/arm.webp", ref: "assets/garcon_profil/ref.webp" },
   // correctifs « sprite » (ressources dessinées, méthode hybride) : données de correspondance + texture
   correctives: { corr_S03a: { json: "assets/garcon_profil/corr_S03a.json", tex: "assets/garcon_profil/corr_S03a.webp" }, corr_S03b: { json: "assets/garcon_profil/corr_S03b.json", tex: "assets/garcon_profil/corr_S03b.webp" },
+    corr_S08: { json: "assets/garcon_profil/corr_S08.json", tex: "assets/garcon_profil/corr_S08.webp" },
     corr_S03a_tronc: { json: "assets/garcon_profil/corr_S03a_tronc.json" }, corr_S03b_tronc: { json: "assets/garcon_profil/corr_S03b_tronc.json" } },
   J: { // articulations au repos (mesurées sur P00 / body_on_p00 ; voir RIG_SPRITES.md §pivots)
     HIP: [525, 660], KNEE: [535, 975], ANK: [558, 1345], BALL: [470, 1405], HEEL: [615, 1418], TOE: [392, 1398],
