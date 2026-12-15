@@ -1,0 +1,464 @@
+{
+ "source": "S06e_bras_main_continu.png",
+ "dessous": "S06e_dessous_sans_doigts.png",
+ "taille": [
+  1024,
+  1536
+ ],
+ "cadre_rig": [
+  440,
+  545,
+  640,
+  845
+ ],
+ "px_par_px_rig": 5.12,
+ "ordre_repos_dessous_vers_dessus": [
+  "palm",
+  "thumb",
+  "little",
+  "ring",
+  "middle",
+  "index"
+ ],
+ "boites": {
+  "palm": [
+   184,
+   0,
+   704,
+   1120
+  ],
+  "thumb": [
+   130,
+   835,
+   125,
+   335
+  ],
+  "little": [
+   484,
+   988,
+   150,
+   305
+  ],
+  "ring": [
+   417,
+   1002,
+   133,
+   365
+  ],
+  "middle": [
+   318,
+   1006,
+   142,
+   390
+  ],
+  "index": [
+   218,
+   972,
+   197,
+   375
+  ]
+ },
+ "pivots_px": {
+  "wrist": [
+   480.0,
+   770.0
+  ],
+  "index_mcp": [
+   305.0,
+   1015.0
+  ],
+  "index_pip": [
+   258.0,
+   1165.0
+  ],
+  "index_dip": [
+   250.0,
+   1248.0
+  ],
+  "index_tip": [
+   252.0,
+   1335.0
+  ],
+  "middle_mcp": [
+   415.0,
+   1030.0
+  ],
+  "middle_pip": [
+   395.0,
+   1205.0
+  ],
+  "middle_dip": [
+   390.0,
+   1295.0
+  ],
+  "middle_tip": [
+   385.0,
+   1390.0
+  ],
+  "ring_mcp": [
+   512.0,
+   1030.0
+  ],
+  "ring_pip": [
+   500.0,
+   1195.0
+  ],
+  "ring_dip": [
+   485.0,
+   1275.0
+  ],
+  "ring_tip": [
+   478.0,
+   1360.0
+  ],
+  "little_mcp": [
+   592.0,
+   1015.0
+  ],
+  "little_pip": [
+   585.0,
+   1150.0
+  ],
+  "little_dip": [
+   570.0,
+   1215.0
+  ],
+  "little_tip": [
+   545.0,
+   1285.0
+  ],
+  "thumb_cmc": [
+   330.0,
+   800.0
+  ],
+  "thumb_mcp": [
+   222.0,
+   912.0
+  ],
+  "thumb_ip": [
+   158.0,
+   1045.0
+  ],
+  "thumb_tip": [
+   140.0,
+   1160.0
+  ]
+ },
+ "pivots_rig": {
+  "wrist": [
+   533.8,
+   695.4
+  ],
+  "index_mcp": [
+   499.6,
+   743.2
+  ],
+  "index_pip": [
+   490.4,
+   772.5
+  ],
+  "index_dip": [
+   488.8,
+   788.8
+  ],
+  "index_tip": [
+   489.2,
+   805.7
+  ],
+  "middle_mcp": [
+   521.1,
+   746.2
+  ],
+  "middle_pip": [
+   517.1,
+   780.4
+  ],
+  "middle_dip": [
+   516.2,
+   797.9
+  ],
+  "middle_tip": [
+   515.2,
+   816.5
+  ],
+  "ring_mcp": [
+   540.0,
+   746.2
+  ],
+  "ring_pip": [
+   537.7,
+   778.4
+  ],
+  "ring_dip": [
+   534.7,
+   794.0
+  ],
+  "ring_tip": [
+   533.4,
+   810.6
+  ],
+  "little_mcp": [
+   555.6,
+   743.2
+  ],
+  "little_pip": [
+   554.3,
+   769.6
+  ],
+  "little_dip": [
+   551.3,
+   782.3
+  ],
+  "little_tip": [
+   546.4,
+   796.0
+  ],
+  "thumb_cmc": [
+   504.5,
+   701.2
+  ],
+  "thumb_mcp": [
+   483.4,
+   723.1
+  ],
+  "thumb_ip": [
+   470.9,
+   749.1
+  ],
+  "thumb_tip": [
+   467.3,
+   771.6
+  ]
+ },
+ "mesures": {
+  "index": {
+   "longueurs_px_rig": [
+    30.7,
+    16.3,
+    17.0
+   ],
+   "total_px_rig": 64.0,
+   "largeurs_px_rig": [
+    19.8,
+    17.2,
+    14.8
+   ]
+  },
+  "middle": {
+   "longueurs_px_rig": [
+    34.4,
+    17.6,
+    18.6
+   ],
+   "total_px_rig": 70.6,
+   "largeurs_px_rig": [
+    20.2,
+    17.6,
+    15.4
+   ]
+  },
+  "ring": {
+   "longueurs_px_rig": [
+    32.3,
+    15.9,
+    16.7
+   ],
+   "total_px_rig": 64.9,
+   "largeurs_px_rig": [
+    18.4,
+    16.0,
+    14.5
+   ]
+  },
+  "little": {
+   "longueurs_px_rig": [
+    26.4,
+    13.0,
+    14.5
+   ],
+   "total_px_rig": 53.9,
+   "largeurs_px_rig": [
+    16.6,
+    14.5,
+    12.1
+   ]
+  },
+  "thumb": {
+   "longueurs_px_rig": [
+    30.4,
+    28.8,
+    22.7
+   ],
+   "total_px_rig": 82.0,
+   "largeurs_px_rig": [
+    22.2,
+    17.1,
+    14.3
+   ]
+  }
+ },
+ "zones_souples": {
+  "index_mcp": {
+   "centre": [
+    305.0,
+    1015.0
+   ],
+   "rayon_px": 55.7,
+   "rayon_px_rig": 10.9
+  },
+  "index_pip": {
+   "centre": [
+    258.0,
+    1165.0
+   ],
+   "rayon_px": 48.4,
+   "rayon_px_rig": 9.5
+  },
+  "index_dip": {
+   "centre": [
+    250.0,
+    1248.0
+   ],
+   "rayon_px": 41.8,
+   "rayon_px_rig": 8.2
+  },
+  "middle_mcp": {
+   "centre": [
+    415.0,
+    1030.0
+   ],
+   "rayon_px": 56.9,
+   "rayon_px_rig": 11.1
+  },
+  "middle_pip": {
+   "centre": [
+    395.0,
+    1205.0
+   ],
+   "rayon_px": 49.5,
+   "rayon_px_rig": 9.7
+  },
+  "middle_dip": {
+   "centre": [
+    390.0,
+    1295.0
+   ],
+   "rayon_px": 43.5,
+   "rayon_px_rig": 8.5
+  },
+  "ring_mcp": {
+   "centre": [
+    512.0,
+    1030.0
+   ],
+   "rayon_px": 51.9,
+   "rayon_px_rig": 10.1
+  },
+  "ring_pip": {
+   "centre": [
+    500.0,
+    1195.0
+   ],
+   "rayon_px": 45.1,
+   "rayon_px_rig": 8.8
+  },
+  "ring_dip": {
+   "centre": [
+    485.0,
+    1275.0
+   ],
+   "rayon_px": 40.7,
+   "rayon_px_rig": 7.9
+  },
+  "little_mcp": {
+   "centre": [
+    592.0,
+    1015.0
+   ],
+   "rayon_px": 46.8,
+   "rayon_px_rig": 9.1
+  },
+  "little_pip": {
+   "centre": [
+    585.0,
+    1150.0
+   ],
+   "rayon_px": 40.7,
+   "rayon_px_rig": 7.9
+  },
+  "little_dip": {
+   "centre": [
+    570.0,
+    1215.0
+   ],
+   "rayon_px": 34.1,
+   "rayon_px_rig": 6.7
+  },
+  "thumb_cmc": {
+   "centre": [
+    330.0,
+    800.0
+   ],
+   "rayon_px": 62.6,
+   "rayon_px_rig": 12.2
+  },
+  "thumb_mcp": {
+   "centre": [
+    222.0,
+    912.0
+   ],
+   "rayon_px": 48.2,
+   "rayon_px_rig": 9.4
+  },
+  "thumb_ip": {
+   "centre": [
+    158.0,
+    1045.0
+   ],
+   "rayon_px": 40.2,
+   "rayon_px_rig": 7.8
+  },
+  "wrist": {
+   "centre": [
+    480.0,
+    770.0
+   ],
+   "rayon_px": 130.0,
+   "rayon_px_rig": 25.4
+  }
+ },
+ "phalanges": {
+  "1": "index_prox",
+  "2": "index_mid",
+  "3": "index_dist",
+  "4": "middle_prox",
+  "5": "middle_mid",
+  "6": "middle_dist",
+  "7": "ring_prox",
+  "8": "ring_mid",
+  "9": "ring_dist",
+  "10": "little_prox",
+  "11": "little_mid",
+  "12": "little_dist",
+  "13": "thumb_mc",
+  "14": "thumb_prox",
+  "15": "thumb_dist"
+ },
+ "ecart_reconstruction": {
+  "region": "main et poignet seulement (sous y = poignet - 60 px)",
+  "pixels": 230883,
+  "couleur_moy": 0.0003167691465932876,
+  "couleur_max": 1.5887359380722046,
+  "pixels_ecart_sup_8": 0,
+  "alpha_ecart_sup_10pc": 92
+ },
+ "occlusion_px": {
+  "palm": 38682,
+  "thumb": 0,
+  "little": 2058,
+  "ring": 2172,
+  "middle": 1777,
+  "index": 0
+ },
+ "note": "PRÉPARATION : rien n'est branché dans le moteur."
+}

@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 23h25, après N.32)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 0h20, après N.33)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -60,7 +60,7 @@ Après N.29 (15/12, 22h15) : `unit.mjs` 46 sur 46 ; `hand_check.mjs` 17 sur 17 (
 
 **Feuille de route de la personnalisation (gardée, non développée maintenant).** Relief anatomique séparé de la couleur de peau ; champ d'étoiles entièrement séparé ; cheveux et visage sur des calques indépendants ; chaussures interchangeables ; chaînes secondaires ; compatibilité morphologique.
 
-**Prochaine priorité.** Main : la qualité graphique et anatomique de la main de N.29 a été REFUSÉE par Kenny le 15/12 à 22h26 (le squelette, les contrôleurs et les tests sont conservés ; version sauvegardée). Diagnostic, méthode révisée, nouvelle référence candidate S06d (main complète en trois-quarts, comparée à P00) et stratégie de réintégration : N.30. Kenny (22h39) : main meilleure, POUCE refusé ; pouce refait seul (N.31). **Kenny, 23h14 : main trois-quarts essai 2 VALIDÉE comme référence artistique maîtresse du prototype.** Découpage anatomique préparé sans rien intégrer (N.32), **en attente de sa validation du découpage** et de la taille de la main sur le personnage. Tant qu'elle n'est pas donnée : aucune pièce de main, aucune modification massive du moteur, pieds SUSPENDUS, pas de S06c. Ensuite : découpe et réintégration de la main validée, dessins de poing, de main à plat et de prise, contacts, ordre de profondeur par pose (N.25), main éloignée, pieds avec la même méthode, validation globale et mesure sur le S25.
+**Prochaine priorité.** Main : la qualité graphique et anatomique de la main de N.29 a été REFUSÉE par Kenny le 15/12 à 22h26 (le squelette, les contrôleurs et les tests sont conservés ; version sauvegardée). Diagnostic, méthode révisée, nouvelle référence candidate S06d (main complète en trois-quarts, comparée à P00) et stratégie de réintégration : N.30. Kenny (22h39) : main meilleure, POUCE refusé ; pouce refait seul (N.31). **Kenny, 23h14 : main trois-quarts essai 2 VALIDÉE comme référence artistique maîtresse du prototype.** Découpage N.32 et tailles REFUSÉS par Kenny à 23h30 (assemblage avec P00 inacceptable). N.33 : diagnostic, pièce CONTINUE avant-bras + poignet + main redessinée d'après P00 (S06e), surfaces cachées dessinées, nouveau découpage, montage sur le personnage : **en attente de sa validation artistique**. Aucun os modifié, rien d'intégré. Tant qu'elle n'est pas donnée : aucune pièce de main, aucune modification massive du moteur, pieds SUSPENDUS, pas de S06c. Ensuite : découpe et réintégration de la main validée, dessins de poing, de main à plat et de prise, contacts, ordre de profondeur par pose (N.25), main éloignée, pieds avec la même méthode, validation globale et mesure sur le S25.
 
 ---
 > **HISTORIQUE.** Les sections G à M ci-dessous, et N.1 à N.18, datent d'états antérieurs du moteur. Leurs chiffres (nombre de tests, retournés, IoU, coûts) sont ceux de leur date. N.19 à N.26 décrivent les chantiers les plus récents.
@@ -983,3 +983,58 @@ Les totaux concordent à 3 px près ; les proximales dessinées sont plus courte
 4. Cette vue montre le dos de la main : la flexion des doigts s'y fait vers l'arrière du dessin. Le poing, la main à plat, la paume et la prise demandent leurs propres dessins, cohérents avec cette référence (N.30, étapes B et C). La vue trois-quarts ne sera pas déformée pour les simuler.
 5. Pivots posés à l'œil ; poignet et base du pouce estimés ; aucune source anatomique chiffrée obtenue à ce jour.
 Planches : `captures/N32_main_decoupage_1.png` (référence, pièces, pivots et zones souples) et `N32_main_decoupage_2.png` (phalanges et chevauchements, reconstruction, écart).
+
+### N.33 Découpage N.32 et tailles B, C, D REFUSÉS (Kenny, 15/12 23h30) : diagnostic, pièce continue avant-bras + poignet + main, surfaces cachées dessinées, nouveau découpage — rien d'intégré, en attente de validation artistique
+Décision de Kenny : le dessin isolé de la main est encourageant, son assemblage avec P00 n'est pas acceptable. Aucune taille intégrée ; les longueurs des os ne sont pas modifiées ; les 15 os, contrôleurs et tests sont conservés (étiquette `sauvegarde-main34-decoupage-N32`, dossier `prototypes/rig/sauvegardes/main34_decoupage_N32_8f7766d/`). Aucun fichier de `src/` n'a été touché.
+
+**1. Diagnostic des défauts du montage N.32.**
+| Défaut | Cause mesurée |
+|---|---|
+| Rupture de largeur au poignet | S06d était une main FINE et réaliste (poignet = 28 % de la longueur de la main) posée sous un avant-bras de P00 stylisé, large et athlétique (41 %). Agrandir la main ne corrige pas un rapport de proportions |
+| MA MESURE ÉTAIT FAUSSE | J'ai annoncé « 63 à 65 px au poignet » pour P00 : c'était la largeur de la couche `arm.png`, qui contient un halo NOIR de 6 à 8 px de chaque côté. Entre les deux lignes claires du contour, le poignet de P00 fait 52 à 53 px (même niveau, même vue de dos). L'écart réel avec S06d à 126 px était 52 contre 35, pas 64 contre 35 |
+| Cassures de silhouette | Deux dessins indépendants raccordés par un fondu de 12 px : marche de chaque côté, et halo sombre de P00 qui s'arrête net |
+| Luminosité | Peau médiane identique (P00 23, 22, 60 ; S06d 26, 24, 60), mais l'avant-bras de P00 a de grands reflets (9e décile de luminance 139) que S06d n'avait pas (82) : la main paraissait plus mate |
+| Résolution et netteté | S06d à 8,4 px de dessin par px du rig contre 1 pour P00 : traits fins et détails absents du reste du corps |
+| Continuité des tendons et des muscles | Aucune : les lignes de l'avant-bras de P00 s'arrêtaient au fondu, les tendons de S06d commençaient ailleurs |
+| Raccords paume / doigts, base du pouce | Corrects au repos (reconstruction exacte), mais il n'existait RIEN sous les pièces : le découpage ne contenait que les pixels visibles |
+| Contours et liserés parasites | Liseré magenta saturé de S06d ; 133 pixels de contour mal fermés aux frontières de pièces |
+| Jointures mécaniques | Jointures et tendons très sculptés dans S06d (remarque déjà faite en N.30), étoiles plus grosses que celles de P00 |
+
+**2. Nouvelle ressource S06e : pièce CONTINUE avant-bras + poignet + main** (registre ChatGPT, entrée 19 ; sources `rig_S06e_avant_bras_main_continu/` ; `assets/garcon_profil/S06e_bras_main_continu.png`, 1024 × 1536 natif). Méthode : l'avant-bras et la main de P00 agrandis 5 fois (`R21_avant_bras_main_P00_x5.png`) servent de référence de taille, de largeur, de couleur et de niveau de détail ; S06d sert de référence d'anatomie ; ChatGPT repeint l'ensemble en un seul dessin. Le cadre de l'image est celui de P00 : 5,12 px natifs par px du rig, AUCUNE mise à l'échelle, aucun os modifié.
+- Essai 1 : avant-bras conforme, mais doigts 1,7 fois plus longs que le dos de la main (main de 146 px). Écarté.
+- Essai 2 (présenté) : retouche des doigts et du pouce seuls, ramenés à la longueur de P00 ; l'avant-bras n'a pas bougé (écart 1,0 sur 255 au-dessus de la main).
+
+**3. Contrôle sur la région main + raccord SEULEMENT** (`mesures_locales.json` ; les moyennes sur le personnage entier ne sont pas utilisées).
+| Mesure | P00 | S06e essai 2 |
+|---|---|---|
+| Largeur au poignet / 20 px au-dessus | 52,0 / 53,1 | 59,6 / 52,5 |
+| Largeur à 20 / 40 / 54 / 70 / 90 px sous le poignet | 68,8 / 81,6 / 79,9 / 78,9 / 66,4 | 80,7 / 89,3 / 94,5 / 94,5 / 73,0 |
+| Longueur de la main (poignet du squelette → bout du majeur) | 126 | 121 |
+| Recouvrement des silhouettes : avant-bras / poignet / main | référence | 0,90 / 0,87 / 0,76 |
+| Peau médiane (RVB) | 23, 22, 60 | 21, 19, 62 |
+| Luminance moyenne / 9e décile | 48,4 / 106,7 | 45,6 / 85,3 |
+| Netteté à la résolution de P00 (gradient moyen) | 123,5 | 82,7 |
+Lecture : le poignet et l'avant-bras sont ceux de P00 ; la main est 10 à 18 % plus LARGE que celle de P00 (doigts écartés, pouce ouvert, alors que P00 a les doigts serrés) et 5 px plus courte ; elle est un peu plus mate et plus douce que P00 (reflets moins forts). La largeur de P00 à 60 px au-dessus du poignet n'est pas fiable (la bande violette du short est prise dans la mesure) et n'est pas citée.
+
+**4. Surfaces cachées DESSINÉES** (`S06e_dessous_sans_doigts.png`, retouche de l'essai 2) : le dos de la main sans les doigts ni le pouce, peau peinte sous les racines, bord festonné sous les quatre jointures, base du pouce refermée. Ce dessin n'est utilisé QUE sous les autres pièces (il diffère de 3 à 6 sur 255 du dessin visible, donc il ne le remplace pas).
+
+**5. Nouveau découpage** (`tools/prep_hand_continu.py`, repères `main_continue_reference.json`, résultat `main_continue_decoupage.json` ; pièces dans `sources/…/decoupage_N33/`). Une pièce continue par doigt, déformée par ses phalanges (15 zones de poids) ; rien n'est redimensionné.
+- Pièce « dos de la main + poignet + avant-bras » : UN seul dessin continu du coude vers les jointures ; le poignet n'est pas une coupure mais une zone souple dans la pièce (comme le coude). Sous les doigts et le pouce, elle porte le dessous dessiné.
+- Quatre doigts et le pouce, posés AU-DESSUS : partie libre + racine prolongée jusqu'à 20 px natifs au-dessus de la jointure, bord supérieur fondu sur 45 px ; le pouce est fondu sur 40 px vers le dos de la main et 60 px vers le poignet.
+- Quand un doigt se replie ou s'écarte, ce qui apparaît est le dessous dessiné (bord arrondi sous la jointure), plus un vide.
+- Ordre au repos, du dessous vers le dessus : dos de la main, pouce, auriculaire, annulaire, majeur, index.
+- Longueurs dessinées (px du rig) : index 30,7 / 16,3 / 17,0 (64,0) ; majeur 34,4 / 17,6 / 18,6 (70,6) ; annulaire 32,3 / 15,9 / 16,7 (64,9) ; auriculaire 26,4 / 13,0 / 14,5 (53,9) ; pouce 30,4 / 28,8 / 22,7. Squelette actuel : 64 / 72 / 64 / 48 et 34 / 24 / 20 : les totaux des doigts concordent à 1,5 px près sauf l'auriculaire (+ 6). Pivots posés à l'œil (± 1,2 px du rig) ; poignet et base du pouce estimés.
+- Zones souples : jointures 9 à 11 px du rig, IPP 8 à 10, IPD 7 à 8,5, pouce 12 / 9 / 8, poignet 25.
+
+**6. Reconstruction au repos** (région main et poignet) : écart de couleur moyen 0,0003 sur 255, maximum 1,6 ; aucun pixel au-delà de 8 ; 92 pixels de contour avec plus de 10 % d'écart d'opacité (contre 133 en N.32). Aucune fissure, aucun double contour, aucun liseré interne.
+
+**7. Défauts résiduels (rien n'est masqué).**
+1. La main est plus large et plus ouverte que celle de P00 (voir tableau) : c'est un choix de dessin (cinq doigts lisibles), à valider ou à resserrer.
+2. Reflets de l'avant-bras et de la main moins forts que sur P00 ; étoiles de la main rares.
+3. Au montage, le halo sombre de P00 disparaît sous le coude là où commence la nouvelle pièce (le haut du bras le garde) : à traiter à l'intégration (liseré et halo retracés par le moteur sur tout le bras).
+4. Pièce « dos de la main » : petite encoche à la base du pouce, sous le pouce (cachée au repos, visible si le pouce s'écarte beaucoup) ; à redessiner.
+5. Faces latérales des doigts entre deux doigts voisins : seulement ce qui est dessiné (les doigts sont séparés par du blanc, donc complets en vue de dos).
+6. Le dessous dessiné n'est pas au pixel près sur le dessin visible (3 à 6 sur 255) : sans effet au repos, à surveiller en mouvement.
+7. Vue de dos : poing, main à plat, paume et prise demanderont leurs propres dessins, cohérents avec celui-ci. Aucun test en mouvement n'a été fait.
+8. Le montage sur le personnage est une image fixe (planche 2), pas un rendu du moteur.
+Planches : `captures/N33_1_raccord.png`, `N33_2_personnage.png`, `N33_3_decoupage.png`, `N33_4_surfaces_cachees.png`.

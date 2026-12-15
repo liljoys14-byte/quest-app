@@ -1,0 +1,25 @@
+{
+ "_": "Repères de la pièce continue avant-bras + poignet + main S06e (1024x1536 px natifs). Cadre = boîte (440,545)-(640,845) de P00, donc 5,12 px natifs par px du rig, sans mise à l'échelle. Pivots posés à l'œil sur les plis DESSINÉS (± 6 px natifs, soit ± 1,2 px du rig). Poignet et CMC du pouce : ESTIMÉS.",
+ "cadre_rig": [440, 545, 640, 845],
+ "px_par_px_rig": 5.12,
+ "pivots": {
+  "wrist": [480, 770],
+  "index_mcp": [305, 1015], "index_pip": [258, 1165], "index_dip": [250, 1248], "index_tip": [252, 1335],
+  "middle_mcp": [415, 1030], "middle_pip": [395, 1205], "middle_dip": [390, 1295], "middle_tip": [385, 1390],
+  "ring_mcp": [512, 1030], "ring_pip": [500, 1195], "ring_dip": [485, 1275], "ring_tip": [478, 1360],
+  "little_mcp": [592, 1015], "little_pip": [585, 1150], "little_dip": [570, 1215], "little_tip": [545, 1285],
+  "thumb_cmc": [330, 800], "thumb_mcp": [222, 912], "thumb_ip": [158, 1045], "thumb_tip": [140, 1160]
+ },
+ "doigts": {
+  "index": ["index_mcp", "index_pip", "index_dip", "index_tip"],
+  "middle": ["middle_mcp", "middle_pip", "middle_dip", "middle_tip"],
+  "ring": ["ring_mcp", "ring_pip", "ring_dip", "ring_tip"],
+  "little": ["little_mcp", "little_pip", "little_dip", "little_tip"]
+ },
+ "pouce": ["thumb_cmc", "thumb_mcp", "thumb_ip", "thumb_tip"],
+ "courbe_commissures": [[0, 1003], [262, 1003], [345, 1100], [440, 1120], [538, 1105], [640, 1060], [1024, 1060]],
+ "ligne_pouce": [[300, 820], [268, 1003]],
+ "pouce_haut_y": 830,
+ "racine": { "au_dessus_mcp": 20, "plein_sous_mcp": 25, "lateral": 14, "fondu_pouce": 40, "fondu_pouce_haut": 60 },
+ "zone_souple_facteur": 0.55
+}
