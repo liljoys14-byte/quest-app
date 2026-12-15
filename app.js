@@ -39,7 +39,7 @@ const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-12 · démo charnière';
+const APPV='2026-12-15 · accueil bêta';
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
@@ -116,7 +116,8 @@ function eqLabel(e){return e.equip||'—'}
 /* ---------- rendu général ---------- */
 function go(s,t){if(t)tab=t;screen=s;render();window.scrollTo(0,0)}
 function render(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));clearInterval(render.tick);
- document.body.classList.toggle('acc',tab==='accueil');if(tab!=='course'&&CR.run&&!CR.run.demo){}else if(tab!=='course'&&CR.run&&CR.run.demo){gpsStop();CR.run=null;wakeOff()}if(tab==='accueil')return vAccueil();if(tab==='course')return vCourse();if(tab==='quete')return vQuete();if(tab==='ame')return vAme();
+ accueilBetaStop();
+ document.body.classList.toggle('acc',tab==='accueil');if(tab!=='course'&&CR.run&&!CR.run.demo){}else if(tab!=='course'&&CR.run&&CR.run.demo){gpsStop();CR.run=null;wakeOff()}if(tab==='accueil')return accueilBeta()?vAccueilBeta():vAccueil();if(tab==='course')return vCourse();if(tab==='quete')return vQuete();if(tab==='ame')return vAme();
  ({home:vHome,build:vBuild,plan:vPlan,run:vRun,resume:vResume,hist:vHist}[screen]||vHome)()}
 document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;if(tab==='train'&&S.active)screen='run';else if(tab==='train'&&!['build','plan','hist'].includes(screen))screen='home';render();window.scrollTo(0,0)};
 function topbar(){const{n,p}=niveau();return`<div class="top"><div class="brand">QUEST <span>·</span></div><div class="lvl" title="Niveau"><b>${n}</b><div><div>Niveau ${n}</div><div class="bar"><i style="width:${Math.round(p*100)}%"></i></div></div></div></div>`}
@@ -431,8 +432,10 @@ function vAme(){
  <iframe id="crea" class="crea" src="createur.html" title="Créateur d'âme"></iframe>
  <div id="compteBox"></div>
  <button class="btn ghost w" id="intro" style="margin-top:10px">Revoir l'intro et refaire le bilan d'éveil</button>
+ <button class="btn ghost w" id="bascAcc" style="margin-top:10px">${accueilBeta()?'Revenir à l\'ancien accueil':'Essayer le nouvel accueil (bêta)'}</button>
  <div class="small" style="margin-top:14px;text-align:center;opacity:.7">Version ${APPV}</div>`;
  $('#intro').onclick=()=>onboarding();
+ $('#bascAcc').onclick=()=>{basculerAccueil(!accueilBeta());vAme()};
  if(Quest.compte)Quest.compte.carte($('#compteBox'))}
 function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k.replace(/^(garcon|fille)_/,'');
  if(S.profil.ame)return S.profil.ame;const L=sx==='g'?['tres_mince','mince','moyen','enrobe','forte','tres_fort','obesite']:['tres_mince','mince','moyenne','enrobee','forte','tres_forte','obesite'],c=L.indexOf(nm);
@@ -554,8 +557,58 @@ function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S
  const qg=$('#qgo');if(qg)qg.onclick=()=>{S.plan={nom:q.seance.nom,items:JSON.parse(JSON.stringify(q.seance.items)),modeleId:null};save('plan');go('plan','train')};
  const tg=$('#tgo');if(tg)tg.onclick=()=>{S.plan={nom:'',items:[],modeleId:null};save('plan');ui.sel=[];ui.autre=null;go('build','train')}}
 
+/* ---------- NOUVEL ACCUEIL (BÊTA, 15/12/2026) ----------
+   Le module accueil/accueil.js dessine l'accueil validé (décor du toit urbain, interface, panneau des quêtes).
+   Il ne lit et n'écrit les données QUE par l'objet ci-dessous, qui reprend les calculs de l'ancien accueil sans les changer
+   (niveau, XP, série, quêtes du moteur, réclamation, saisies). L'ancien accueil (vAccueil) reste intact et sert de secours.
+   Bascule : réglage local de l'appareil (localStorage 'quest_accueil' = 'beta' | 'ancien', défaut 'ancien'),
+   ou adresse ?accueil=beta / ?accueil=ancien. Aucune donnée du joueur n'est touchée par la bascule. */
+const ACC_K='quest_accueil';
+function accueilBeta(){try{return localStorage.getItem(ACC_K)==='beta'&&!!Quest.accueilBeta}catch(e){return false}}
+function navSkin(){const nv=document.getElementById('tabs');if(!nv)return;const on=accueilBeta();if(!navSkin.old)navSkin.old=nv.innerHTML;
+ if(on&&!nv.classList.contains('beta')){nv.classList.add('beta');nv.innerHTML='<div>'+[['accueil','ic_accueil','Accueil'],['train','ic_haltere','Entraînement'],['course','ic_coureur','Course'],['quete','ic_parchemin','Quêtes'],['ame','ic_silhouette','Mon âme']]
+  .map(([t,ic,l])=>`<button data-t="${t}"><span class="bic${ic==='ic_haltere'?' lg':''}" style="--m:url(${new URL('accueil/assets/ui/'+ic+'.webp',location.href).href})"></span>${l}</button>`).join('')+'</div>'}
+ else if(!on&&nv.classList.contains('beta')){nv.classList.remove('beta');nv.innerHTML=navSkin.old}
+ nv.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
+async function sauvegardeAvantBeta(){ // point de restauration des données, fait une seule fois, avant la première activation
+ try{const K='sauvegarde_avant_accueil_beta';if(await store.get(K))return;const snap={date:Date.now(),version:APPV};
+  for(const k of['profil','modeles','seances','active','plan','courses','courseActive'])snap[k]=await store.get(k);
+  snap.local={};for(const k of['quest_moteur','quest_quetes_ok']){try{snap.local[k]=localStorage.getItem(k)}catch(e){}}
+  store.set(K,snap)}catch(e){console.error(e)}}
+function basculerAccueil(beta){try{localStorage.setItem(ACC_K,beta?'beta':'ancien')}catch(e){}if(beta)sauvegardeAvantBeta();navSkin();
+ toast(beta?'Nouvel accueil activé (bêta)':'Ancien accueil rétabli')}
+function accueilBetaStop(){document.body.classList.remove('acc2');try{Quest.accueilBeta&&Quest.accueilBeta.demonter()}catch(e){console.error(e)}}
+function rafraichirAccueil(){if(accueilBeta()&&document.body.classList.contains('acc2')){try{return Quest.accueilBeta.rafraichir()}catch(e){console.error(e)}}vAccueil()}
+function vAccueilBeta(){try{document.body.classList.add('acc2');Quest.accueilBeta.monter(app,ACC_API)}
+ catch(e){console.error(e);accueilBetaStop();toast('Nouvel accueil indisponible : ancien accueil affiché');vAccueil()}}
+const ZNOM=t=>String(t).replace(/\b(pectoraux|dos|epaules|quadriceps|ischios|fessiers|abdos|biceps|triceps|mollets|trapezes|obliques|avantbras)\b/g,z=>(ZL[z]||z).toLowerCase());
+const ACC_ACT={prot:'+ Noter',repas:'+ Noter',pesee:'Se peser',bilan:'Faire le bilan'};
+const ACC_API={
+ version:()=>APPV,
+ corps:()=>S.profil.corps,
+ image:()=>ameSrc(S.profil.corps,'front'),           // personnage statique du joueur (curseurs compris), en attendant le moteur AAE de face
+ niveau:()=>{const x=xpTotal(),{n,p}=niveau(x);return{n,p,xp:x,de:100*(n-1)**2,a:100*n**2}},
+ serie:()=>{const jours=new Set(S.seances.map(s=>day(s.debut)));let c=0,d=new Date();d.setHours(0,0,0,0);if(!jours.has(day(d.getTime())))d.setDate(d.getDate()-1);while(jours.has(day(d.getTime()))){c++;d.setDate(d.getDate()-1)}return c},
+ quetes:()=>{ // même liste que l'onglet « Jour » de l'ancien accueil
+  const q=S.profil.quete,qok=S.profil.qok||{},QJ=[];let G=null;try{if(Quest.quetes&&S.profil.poids)G=Quest.quetes.generer()}catch(e){console.error(e)}
+  if(q&&Date.now()<=q.fin)QJ.push({id:'eveil',nom:q.nom,txt:q.faite?'1 / 1':'0 / 1',pct:q.faite?100:0,xp:q.xp,fin:q.fin,auto:1,faite:!!q.faite});
+  const fq=x=>({...x,nom:ZNOM(x.nom),txt:`${String(x.prog).replace('.',',')} / ${String(x.cible).replace('.',',')} ${x.unite}`});
+  const aj=day(Date.now()),fait=S.seances.some(s=>day(s.debut)===aj);
+  const L=G?QJ.concat(G.Jour.map(fq)):(QJ.length?QJ:[{id:'j',nom:'1 séance aujourd\'hui',txt:fait?'1 / 1':'0 / 1',pct:fait?100:0,auto:1,faite:fait}]);
+  return{liste:L.map(x=>({...x,pris:!!qok[x.id+'@'+x.fin],action:ACC_ACT[x.id]||null})),surMesure:!!G,fin:q&&Date.now()<=q.fin?q.fin:minuit()}},
+ reclamer:x=>{const xp=Quest.quetes.reclamer(x)||0;S.profil.qok=S.profil.qok||{};S.profil.qok[x.id+'@'+x.fin]=1;S.profil.xpQ=(S.profil.xpQ||0)+xp;save('profil');return xp},
+ saisir:id=>saisie(id),
+ gains:()=>{try{if(!S.profil.poids||!Quest.moteur)return null;return Quest.moteur.gainsDuJour()}catch(e){return null}},
+ entrainer:()=>{const q=S.profil.quete;if(S.active)return go('run','train');
+  if(q&&!q.faite&&Date.now()<=q.fin&&q.seance&&q.seance.items.length){S.plan={nom:q.seance.nom,items:JSON.parse(JSON.stringify(q.seance.items)),modeleId:null};save('plan');return go('plan','train')}
+  S.plan={nom:'',items:[],modeleId:null};save('plan');ui.sel=[];ui.autre=null;go('build','train')},
+ onglet:t=>{if(t==='train')return go(S.active?'run':'home','train');go('home',t)},
+ classement:()=>{go('home','quete');setTimeout(()=>{const b=$('#classBox');if(b)b.scrollIntoView({block:'start'})},60)},
+ ancienAccueil:()=>{basculerAccueil(false);render()},
+ toast:m=>toast(m),modal:(h,b)=>modal(h,b),esc
+};
 /* ---------- SAISIES du moteur du corps : protéines (mode léger), pesée, bilan du mois ---------- */
-function saisie(id){const M=Quest.moteur;if(!M)return;const re=()=>{if(tab==='accueil')vAccueil()};
+function saisie(id){const M=Quest.moteur;if(!M)return;const re=()=>{if(tab==='accueil')rafraichirAccueil()};
  if(id==='prot'||id==='repas'){modal(`<h3>Protéines mangées</h3><p class="small">Ajoute ce que tu viens de manger. Repères : 1 œuf ≈ 6 g, 100 g de poulet ≈ 25 g, 1 yaourt grec ≈ 10 g, 1 dose de whey ≈ 24 g.</p>
   <div class="row" style="margin-top:12px;flex-wrap:wrap">${[6,10,20,25,30].map(g=>`<button class="btn ghost" data-g="${g}">+${g} g</button>`).join('')}</div>
   <div class="row" style="margin-top:10px"><input class="inp grow" id="pg" inputmode="numeric" placeholder="Autre quantité (g)"><button class="btn p" id="pok">Ajouter</button></div>`,(m,c)=>{
@@ -569,7 +622,7 @@ function saisie(id){const M=Quest.moteur;if(!M)return;const re=()=>{if(tab==='ac
   const kg=n('kg');if(!(kg>=30&&kg<=300))return toast('Poids entre 30 et 300 kg');M.pesee(kg);S.profil.poids=kg;
   if(mois){const ms={taille:n('tt'),cou:n('cou')};if(fille)ms.hanches=n('ha');if(ms.taille>40&&ms.cou>20)M.mensurations(ms)}save('profil');c();toast('Enregistré');re()})}
 hooks.on('corps:bilan',({corps,changement})=>{if(!changement||!BODIES[corps]||corps===S.profil.corps)return;const av=S.profil.corps;S.profil.corps=corps;save('profil');hooks.emit('ame:changee',{corps,auto:1});
- setTimeout(()=>modal(`<h3 class="ttl" style="font-size:28px">Ton âme a changé</h3><p class="small">${esc(BODIES[av]?BODIES[av].nom:'')} → <b>${esc(BODIES[corps].nom)}</b>. C'est le résultat estimé de tes séances, de tes repas et de tes pesées des dernières semaines.</p><img src="img/${BODIES[corps].front}" alt="" style="width:100%;max-height:50vh;object-fit:contain;margin-top:10px"><button class="btn p w" data-close style="margin-top:10px">Continuer</button>`),400);if(tab==='accueil')vAccueil()});
+ setTimeout(()=>modal(`<h3 class="ttl" style="font-size:28px">Ton âme a changé</h3><p class="small">${esc(BODIES[av]?BODIES[av].nom:'')} → <b>${esc(BODIES[corps].nom)}</b>. C'est le résultat estimé de tes séances, de tes repas et de tes pesées des dernières semaines.</p><img src="img/${BODIES[corps].front}" alt="" style="width:100%;max-height:50vh;object-fit:contain;margin-top:10px"><button class="btn p w" data-close style="margin-top:10px">Continuer</button>`),400);if(tab==='accueil')rafraichirAccueil()});
 
 /* ---------- COURSE : GPS écran allumé, vue en perspective avec le coureur en 8 directions (repris de la maquette V1) ----------
    La carte Google réelle viendra avec la clé Google Cloud (feuille de route 4.4). En attendant, le sol est une grille
@@ -672,7 +725,9 @@ async function boot(){try{await store.open();
  S.seances=S.seances.filter(s=>s&&s.items);
  if(S.profil.eq)ui.eq=S.profil.eq.slice();
  if(S.active){screen='run';tab='train';wakeOn()}
- render();labels(S.profil.corps);if(!S.profil.onboard)onboarding()}catch(err){console.error(err);const m=document.getElementById('bootmsg');if(m)m.textContent='Impossible de charger les données. Vérifie ta connexion puis recharge la page.'}}
+ try{const a=new URLSearchParams(location.search).get('accueil');if(a==='beta'||a==='ancien'){localStorage.setItem(ACC_K,a);if(a==='beta')sauvegardeAvantBeta();history.replaceState(null,'',location.pathname)}}catch(e){}
+ if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})); // attend accueil/accueil.js (chargé après app.js)
+ navSkin();render();labels(S.profil.corps);if(!S.profil.onboard)onboarding()}catch(err){console.error(err);const m=document.getElementById('bootmsg');if(m)m.textContent='Impossible de charger les données. Vérifie ta connexion puis recharge la page.'}}
 if('serviceWorker'in navigator){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>{try{r.update()}catch(e){}};up();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()})}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('.over'))location.reload()})}catch(e){}}
 boot();
 }
