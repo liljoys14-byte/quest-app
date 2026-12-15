@@ -2,7 +2,7 @@
 // Usage : node tools/bundle.mjs <sortie.html>   (après tools/webp.py)
 import fs from "fs"; import path from "path";
 const R = path.dirname(new URL(import.meta.url).pathname) + "/..";
-const order = [["anatomy", "src/anatomy.js"], ["rig", "src/rig.js"], ["skin", "src/skin.js"], ["character", "src/character.js"], ["render", "src/render.js"], ["anim", "src/anim.js"], ["view_garcon_profil", "src/view_garcon_profil.js"], ["lab", "lab.js"]];
+const order = [["anatomy", "src/anatomy.js"], ["rig", "src/rig.js"], ["skin", "src/skin.js"], ["correctives", "src/correctives.js"], ["diagnose", "src/diagnose.js"], ["character", "src/character.js"], ["render", "src/render.js"], ["anim", "src/anim.js"], ["view_garcon_profil", "src/view_garcon_profil.js"], ["lab", "lab.js"]];
 let js = "const __m={};\n";
 for (const [name, file] of order) {
   let s = fs.readFileSync(`${R}/${file}`, "utf8"); const ex = [];
@@ -12,6 +12,8 @@ for (const [name, file] of order) {
   js += `__m["${name}"]=(()=>{\n${s}\nreturn {${ex.join(",")}};})();\n`;
 }
 const tex = {}; for (const k of ["body", "arm", "ref"]) { const f = `${R}/dist/${k}.webp`; tex[k] = "data:image/webp;base64," + fs.readFileSync(f).toString("base64"); }
+// correctifs « sprite » : données + texture intégrées (window.__CORR)
+const corr = {}; for (const k of ["corr_S03a"]) { const j = `${R}/assets/garcon_profil/${k}.json`, t = `${R}/assets/garcon_profil/${k}.webp`; if (fs.existsSync(j)) corr[k] = { json: JSON.parse(fs.readFileSync(j)), tex: "data:image/webp;base64," + fs.readFileSync(t).toString("base64") }; }
 let html = fs.readFileSync(`${R}/lab.html`, "utf8");
-html = html.replace('<script type="module" src="./lab.js"></script>', `<script>window.__TEX=${JSON.stringify(tex)};</script>\n<script>\n${js}\n</script>`);
+html = html.replace('<script type="module" src="./lab.js"></script>', `<script>window.__TEX=${JSON.stringify(tex)};window.__CORR=${JSON.stringify(corr)};</script>\n<script>\n${js}\n</script>`);
 fs.writeFileSync(process.argv[2] || `${R}/dist/lab_standalone.html`, html); console.log("ok", (html.length / 1024).toFixed(0), "Ko");
