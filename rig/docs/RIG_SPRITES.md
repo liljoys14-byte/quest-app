@@ -60,6 +60,68 @@ Règles communes à S02 à S05 :
 | S04 | Jambe droite seule, même position que la jambe proche dans P00, vue du côté intérieur | hanche 532,657 | Face interne de la cuisse, du genou, du mollet, intérieur de la basket | Même longueur et même volume que la jambe proche |
 | S05 | Bras droit seul, même position que le bras proche dans P00, vue du côté intérieur | épaule 572,337 | Face interne du bras, de l'avant-bras et de la paume | Main relâchée identique en forme |
 
+## E bis. Mains et pieds : spécification à valider par Kenny AVANT toute production (15/12, après N.24)
+
+**État de départ (honnête).** La main et le pied sont chacun UN bloc figé dans le prototype (os `hand`, `talus`, `toes`). Les 15 phalanges de la main et les 14 des orteils sont spécifiées dans la matrice, aucune n'est implémentée. La chaussure est cuite dans la texture de la jambe.
+
+### 1. Le principe proposé : la main vue par la tranche
+De profil, le bras le long du corps montre le DOS de la main (P00). Mais dans presque toutes les poses utiles (pompe, poing, barre, haltère), l'avant-bras est tourné et on voit la main par sa TRANCHE, côté pouce. Dans cette vue, la flexion de chaque phalange se fait dans le plan de l'image : une seule série de dessins de doigts suffit donc pour toutes les poses, qui deviennent des ANGLES et non des dessins.
+
+| Pose demandée | Comment elle est obtenue | Dessin propre ? |
+|---|---|---|
+| Main ouverte | Vue de tranche, doigts tendus, pouce écarté | non (angles) |
+| Main à plat pour les pompes | Vue de tranche, poignet en extension 70 à 90° (amplitude publiée 70°, le reste vient de l'avant-bras), doigts tendus, appui sur la paume et les doigts | non (angles + contact au sol) |
+| Poing fermé (combat) | MCP 90°, IPP 100°, IPD 70 à 90°, pouce replié sur l'index et le majeur | non, mais un dessin de CONTRÔLE du poing pour comparer |
+| Préhension d'une barre | Les doigts se referment jusqu'au contact d'un cercle (diamètre de la barre), pouce en opposition | non (solveur de contact) |
+| Préhension d'un haltère | Idem avec le diamètre de la poignée | non |
+| Main relâchée le long du corps | Vue de dos actuelle de P00, conservée | déjà là |
+
+Le passage entre la vue de dos (repos) et la vue de tranche est un changement d'ÉTAT de l'avant-bras (pronation / supination, impossible par rotation en 2D) : paramètre `hand_l.vue`, fondu court pendant le mouvement du bras.
+
+### 2. Os et couches (rien n'est simplifié)
+- Main : paume (métacarpiens 2 à 5 fusionnés dans la paume, non séparables de profil : dit dans la matrice), pouce = métacarpien + 2 phalanges, index, majeur, annulaire, auriculaire = 3 phalanges chacun. **15 os articulés par main**, chacun avec son amplitude publiée (MCP 0 à 90°, IPP 0 à 100°, IPD 0 à 90°, pouce 50° et 80°).
+- Chaque doigt est une COUCHE avec sa texture, son maillage et ses poids (même moteur que les membres : coupes souples aux articulations). Ordre de la tranche, côté proche : pouce, index, majeur, annulaire, auriculaire, paume.
+- Contrôleurs : `ctl_grip` (fermeture 0 à 1 avec diamètre de l'objet), `ctl_fist`, `ctl_spread`, plus chaque phalange réglable seule.
+- Pied : pied nu (talus, calcanéus et médio-pied fusionnés de profil : dit dans la matrice), gros orteil = 2 phalanges, orteils 2 à 5 = 3 phalanges chacun. **14 os articulés par pied.** Chaque orteil est une couche. Côté proche (face externe) : petit orteil devant, gros orteil au fond.
+- Déroulement du pied : attaque du talon, pied à plat, décollement du talon (extension des MTP, publiée 0 à 70°), poussée des orteils. Points de contact : talon, tête des métatarsiens, bout des orteils.
+- **Chaussure séparée de l'anatomie** : elle devient un équipement (`pieds_chaussure_grise_base`, famille rigide à semelle souple) avec son maillage, pliée à la ligne des métatarsiens. Portée par défaut : le rendu actuel ne change pas. Retirée : pied nu complet.
+
+### 3. Dessins nécessaires (8, dans le projet Quest de ChatGPT, un par un, aucun lot)
+| Code | Dessin | Sert à |
+|---|---|---|
+| S06a | Main proche vue de tranche, ouverte, doigts tendus et serrés, pouce écarté | assemblage, proportions, paume |
+| S06b | Planche des 5 doigts de cette main, isolés, tendus, de profil | une couche par doigt |
+| S06c | Poing fermé vu de tranche | CONTRÔLE seulement (comparer le poing articulé) |
+| S07a | Main éloignée vue de tranche, côté paume | couches de la main éloignée |
+| S14a | Pied nu proche, face externe, à plat | pied sans chaussure |
+| S14b | Planche des 5 orteils isolés, de profil | une couche par orteil |
+| S14c | Pied nu éloigné, face interne (voûte, gros orteil devant) | pied éloigné |
+| S14d | Chaussure grise seule, vide, face externe puis face interne | équipement chaussure |
+
+### 4. Tests prévus
+Chaque phalange balayée dans son amplitude (0 retourné exigé dans l'amplitude publiée) ; poses main ouverte, à plat, poing, barre 28 mm, haltère 32 mm ; aucun doigt ne traverse l'objet ni la paume ; pompe : paume et doigts au sol, écart 0 px ; déroulement du pied sur la course et la marche, talon et orteils jamais sous le sol ; chaussure portée ou retirée : squelette et corps identiques (écart 0) ; tests d'indépendance anatomie / vêtements conservés ; mesure du coût (58 os de plus pour les deux mains et les deux pieds) sur PC puis sur le S25.
+
+### 5. Limites dites d'avance
+- Écartement des doigts et opposition complète du pouce sortent du plan : rendus par de petits décalages, pas par une vraie rotation.
+- Les doigts du fond sont presque cachés par l'index dans la vue de tranche : ils sont articulés, mais peu visibles.
+- Orteils dans la chaussure : articulés, invisibles ; ils ne servent qu'à plier la chaussure.
+- Les amplitudes des orteils 2 à 5 ne sont pas sourcées dans la matrice : à sourcer avant de les borner.
+
+### 6. Prompts prêts (envoyés seulement après validation)
+S06a — main proche, vue de tranche
+```
+Using the attached character sheet as the style and character reference, draw a single isolated LEFT HAND of this character on a plain pure white background, 1024 x 1024. Strict side view of the hand seen from the THUMB side (radial edge view): the hand is open and flat, horizontal, fingers pointing to the left, the four fingers straight and held together so that the index finger is in front and hides most of the others, the thumb lifted away above the index and clearly separated from it, the wrist cut straight at the right edge with a smooth rounded end. Anatomically correct joints: knuckles, three phalanges per finger, two for the thumb, visible but subtle creases at each joint. Very dark navy starry night skin (#0b0f24) with fine white stars, cel-shading with crisp shadows, clean black ink lines, thin glowing violet outline around the outer silhouette. Bare hand, plain skin, manga 2D style.
+```
+S06b — les cinq doigts isolés
+```
+Using the previous hand as the exact reference, draw a sheet with its five fingers ISOLATED on a plain pure white background, 1536 x 1024. Five separate horizontal fingers, each in strict side view, fully straight, pointing to the left, stacked from top to bottom with a wide white gap between them: thumb (two phalanges, with the rounded base of the thumb), index, middle, ring, little finger (three phalanges each, each with a smooth rounded end at the knuckle side). Same lengths and thickness as on the previous hand, same joint creases, same fingernail hints. Very dark navy starry night skin (#0b0f24) with fine white stars, cel-shading, clean black ink lines, thin glowing violet outline around each finger. Manga 2D style.
+```
+S14a — pied nu proche
+```
+Using the attached character sheet as the style and character reference, draw a single isolated bare LEFT FOOT of this character on a plain pure white background, 1024 x 1024. Strict side view from the OUTER side (lateral view): foot flat on an invisible ground, toes pointing to the left, the little toe in front and the other toes partly visible behind it, outer ankle bone, heel, Achilles tendon, the lower leg cut straight 120 pixels above the ankle with a smooth rounded end. Anatomically correct athletic foot with subtle tendons. Very dark navy starry night skin (#0b0f24) with fine white stars, cel-shading with crisp shadows, clean black ink lines, thin glowing violet outline around the outer silhouette. Bare foot, plain skin, manga 2D style.
+```
+Les prompts de S06c, S07a, S14b, S14c et S14d seront écrits sur le même modèle, à partir du résultat de S06a et de S14a.
+
 ## Prompts (SPRITE_GENERATION_PROMPTS) — pour GPT Image (ChatGPT), image P00 jointe
 
 À n'utiliser **qu'après validation** de ce cahier des charges par Kenny. Une image par conversation de retouche, P00 jointe à chaque fois.
