@@ -86,7 +86,7 @@ const HTML = () => `<div id="a2stage">
       <div id="a2xpb"><div id="a2xpf"></div></div>
     </div>
     <div id="a2pills">
-      <button id="a2pserie" class="a2-pill a2-press"><div><span class="a2-ic" style="--m:url(${U('ui/ic_flamme.webp')})"></span><span id="a2pst"></span></div></button>
+      <button id="a2pserie" class="a2-pill a2-press"><div><span class="a2-ic" id="a2fl" style="--m:url(${U('ui/ic_flamme.webp')})"></span><span id="a2pst"></span></div></button>
       <button id="a2pquetes" class="a2-pill a2-press" aria-label="Quêtes du jour"><div><span style="position:relative"><span class="a2-ic" style="--m:url(${U('ui/ic_cadeau.webp')})"></span><span id="a2dot"></span></span><span id="a2pqt"></span></div></button>
     </div>
     <div id="a2bottom">
@@ -174,16 +174,21 @@ function tween(key, dur, fn, done, fade) { if (S.reduced) dur = fade ? 120 : 0; 
 
 /* ================= 3. INTERFACE : vraies données du joueur ================= */
 let NV = null, QL = { liste: [], fin: 0 };
+// Premier jour (validé par Kenny le 15/12, 21 h 32) : flamme grisée tant que la série est à 0 (même icône, couleur posée par le code),
+// ligne des gains remplacée par un texte tant qu'aucune séance n'est faite, texte des quêtes qui avancent seules pendant la séance.
+const GRIS = '#8d86a0', TXT_GAINS0 = 'Tes gains apparaîtront après ta première séance', TXT_AUTO = 'Progression automatique pendant ta séance';
 const pct = x => Math.max(0, Math.min(100, Math.round(x.pct || 0)));
 const reclamable = x => !x.auto && pct(x) >= 100 && !x.pris;
 function xpShow(xp) { // XP dans le niveau en cours, comme la barre
   const de = NV.de, a = NV.a, v = Math.max(0, Math.min(a - de, xp - de));
   E('xpt').textContent = `${Math.round(v)} / ${a - de} XP`; E('xpf').style.transform = `scaleX(${Math.min(1, v / (a - de))})`;
 }
-function majHaut() { NV = api.niveau(); E('niv').textContent = 'NIVEAU ' + NV.n; xpShow(NV.xp); const n = api.serie(); E('pst').textContent = `Série ${n} j`; }
+function majHaut() { NV = api.niveau(); E('niv').textContent = 'NIVEAU ' + NV.n; xpShow(NV.xp); const n = api.serie(); E('pst').textContent = `Série ${n} j`; E('fl').style.color = n ? '' : GRIS; E('fl').style.opacity = n ? '' : .8; }
 function majGains() {
-  const el = E('gains'), g = api.gains(); L.gains = g;
-  if (!g || L.plie) { el.style.display = 'none'; return; } el.style.display = 'flex';
+  const el = E('gains'), g = api.gains(); L.gains = g; L.gains0 = !api.seances();
+  if (L.plie || (!g && !L.gains0)) { el.style.display = 'none'; return; } el.style.display = 'flex';
+  el.classList.toggle('a2-zero', L.gains0);
+  if (L.gains0) { E('gt').innerHTML = `<span class="a2-g0">${TXT_GAINS0}</span>`; return; }
   const [a, b] = g.muscle_g, t = a === b ? `+${a} g` : `+${a} à ${b} g`;
   E('gt').innerHTML = `Muscle <b>${esc(t)}</b><i> (estimé)</i>`;
 }
@@ -198,9 +203,9 @@ function renderQ() {
       : reclamable(x) ? `<button class="a2-btn a2-or a2-press" data-claim="${i}">RÉCLAMER +${x.xp} XP</button>`
       : x.auto && w >= 100 ? `<span class="a2-recu">✓ Réussie${x.xp ? ` · +${x.xp} XP` : ''}</span>`
       : x.action ? `<button class="a2-btn a2-press" data-note="${i}">${esc(x.action)}</button>${xp}`
-      : `<span class="a2-recu a2-eff">${esc(x.effet || '')}</span>${xp}`;
+      : `<span class="a2-recu a2-eff${x.id === 'seance' || x.auto ? ' a2-auto' : ''}">${esc(x.id === 'seance' || x.auto ? TXT_AUTO : x.effet || '')}</span>${xp}`;
     return `<div class="a2-q ${cl}"><div class="a2-l1"><span class="a2-nom">${esc(x.nom)}</span><span class="a2-txt">${esc(x.txt)}</span></div><div class="a2-bar"><i style="width:${w}%"></i></div><div class="a2-l3">${l3}</div></div>`; }).join('')
-    : '') + (QL.surMesure ? '' : `<div class="a2-vide">Fais ton bilan d'éveil (Mon âme › Revoir l'intro) pour recevoir des quêtes sur mesure.</div>`);
+    : '') + (QL.surMesure ? '' : `<div class="a2-vide">Fais ton bilan d'éveil pour recevoir tes quêtes sur mesure.</div><button class="a2-btn a2-press" data-bilan="1">Faire le bilan</button>`);
 }
 /* ---------- panneau des quêtes ---------- */
 let pp = 0, popen = false;
@@ -220,7 +225,8 @@ let tt = 0; function toast(m) { const t = E('toast'); if (!t) return; t.textCont
 function brancher() {
   E('plist').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.claim != null) { const x = QL.liste[+b.dataset.claim]; if (!x) return; const xp = api.reclamer(x); if (xp) { gainXP(xp, b); toast(`Quête réussie : +${xp} XP`); } else { toast('Déjà réclamée'); majHaut(); } renderQ(); }
-    else if (b.dataset.note != null) { const x = QL.liste[+b.dataset.note]; if (x) api.saisir(x.id); } });
+    else if (b.dataset.note != null) { const x = QL.liste[+b.dataset.note]; if (x) api.saisir(x.id); }
+    else if (b.dataset.bilan) { closePanel(); api.bilan(); } });
   E('pquetes').addEventListener('click', openPanel); E('pclose').addEventListener('click', closePanel); E('scrim').addEventListener('click', closePanel);
   E('pserie').addEventListener('click', () => { const n = api.serie(); toast(n ? `Série : ${n} jour${n > 1 ? 's' : ''} d'affilée avec une séance` : 'Pas encore de série : une séance aujourd\'hui la lance'); });
   E('btro').addEventListener('click', () => api.classement());
@@ -237,6 +243,7 @@ function brancher() {
 }
 function onKey(e) { if (e.key === 'Escape') closePanel(); }
 function bilanJour() {
+  if (L.gains0) return api.entrainer();
   const g = L.gains; if (!g) return;
   api.modal(`<h3>Gains estimés du jour</h3><p class="small">${esc(g.texte)}</p>
    <p class="small">Protéines notées aujourd'hui : <b>${g.prot} g</b>${g.protCible ? ` sur ${g.protCible} g visés` : ''}.</p>

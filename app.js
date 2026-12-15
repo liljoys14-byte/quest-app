@@ -589,6 +589,8 @@ const ACC_API={
  corps:()=>S.profil.corps,
  image:()=>ameSrc(S.profil.corps,'front'),           // personnage statique du joueur (curseurs compris), en attendant le moteur AAE de face
  niveau:()=>{const x=xpTotal(),{n,p}=niveau(x);return{n,p,xp:x,de:100*(n-1)**2,a:100*n**2}},
+ seances:()=>S.seances.length,
+ bilan:()=>onboarding(),
  serie:()=>{const jours=new Set(S.seances.map(s=>day(s.debut)));let c=0,d=new Date();d.setHours(0,0,0,0);if(!jours.has(day(d.getTime())))d.setDate(d.getDate()-1);while(jours.has(day(d.getTime()))){c++;d.setDate(d.getDate()-1)}return c},
  quetes:()=>{ // même liste que l'onglet « Jour » de l'ancien accueil
   const q=S.profil.quete,qok=S.profil.qok||{},QJ=[];let G=null;try{if(Quest.quetes&&S.profil.poids)G=Quest.quetes.generer()}catch(e){console.error(e)}

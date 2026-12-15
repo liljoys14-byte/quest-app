@@ -50,6 +50,10 @@ body.acc2 nav.tabs{display:none}
 #a2gains .a2-ic{width:20px;height:20px;color:#c896ff;flex:none}
 #a2gains b{font-weight:600;color:#78e65a}
 #a2gains i{font-style:normal;font-weight:500;color:#cdc8dc}
+#a2gains .a2-g0{font:600 12px/14px Montserrat;color:#fff;white-space:normal;text-wrap:balance}
+#a2gains.a2-zero s{display:none}
+#a2gains.a2-zero>span:nth-child(2){white-space:normal;overflow:visible}
+#a2gains>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #a2gains s{margin-left:auto;text-decoration:none;color:#c896ff;font-size:18px;line-height:1}
 #a2nav{left:0;right:0;bottom:0;height:56px;background:#0d0a1a;display:flex;justify-content:space-between;padding:0 12px}
 #a2nav button{position:relative;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;gap:5px;font:600 11px/1 Montserrat;color:#e1dceb}
@@ -66,7 +70,7 @@ body.acc2 nav.tabs{display:none}
 #a2pclose{position:relative;flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.13);display:grid;place-items:center}
 #a2pclose::before{content:"";position:absolute;inset:-6px}
 #a2pclose svg{width:14px;height:14px}
-#a2plist{max-height:calc(var(--a2h,780px) * .62);overflow-y:auto;overscroll-behavior:contain}
+#a2plist{max-height:calc(var(--a2h,780px) * .8);overflow-y:auto;overscroll-behavior:contain}
 #a2 .a2-q{padding-bottom:14px}
 #a2 .a2-q .a2-l1{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
 #a2 .a2-q .a2-nom{font:600 14px/19px Montserrat}
@@ -80,6 +84,8 @@ body.acc2 nav.tabs{display:none}
 #a2 .a2-q .a2-xp{font:700 13px/1 Montserrat;color:#f4c452;white-space:nowrap}
 #a2 .a2-q .a2-recu{font:500 12px/1.2 Montserrat;color:#c4bcd6}
 #a2 .a2-eff{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#a2 .a2-eff.a2-auto{font-size:11px}
+#a2 .a2-vide+.a2-btn{position:relative;height:30px;padding:0 16px;border-radius:15px;font:700 13px/30px Montserrat;background:#a855f7;margin-bottom:6px}
 #a2 .a2-q.a2-ok .a2-txt{color:#f4c452}
 #a2 .a2-q.a2-pris .a2-nom,#a2 .a2-q.a2-pris .a2-txt{color:#c4bcd6}
 #a2 .a2-q.a2-pris .a2-bar i{background:#786096}
