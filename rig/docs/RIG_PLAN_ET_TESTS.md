@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 21h40, après N.27)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 22h05, après N.28)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.24, âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -59,7 +59,7 @@ Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une sec
 
 **Feuille de route de la personnalisation (gardée, non développée maintenant).** Relief anatomique séparé de la couleur de peau ; champ d'étoiles entièrement séparé ; cheveux et visage sur des calques indépendants ; chaussures interchangeables ; chaînes secondaires ; compatibilité morphologique.
 
-**Prochaine priorité.** Mains et pieds : méthode par la tranche VALIDÉE par Kenny le 15/12 à 19h25 ; S06a dessiné et contrôlé (N.27), en attente de son avis ; S06b seulement après. Ensuite : ordre de profondeur par pose (N.25), contacts et préhension, puis validation globale et mesure sur le S25.
+**Prochaine priorité.** Mains et pieds : méthode par la tranche VALIDÉE par Kenny le 15/12 à 19h25 ; S06a essai 2 VALIDÉ à 21h34 comme ressource graphique de départ, corrigé par segment (N.27, N.28) ; S06b (cinq doigts) DESSINÉ et CONTRÔLÉ, première reconstruction de la main ouverte faite (N.28), **en attente de l'avis de Kenny ; rien n'est intégré au rig, aucune phalange n'est implémentée**. Aucune autre ressource des mains et des pieds avant sa validation de S06b ; la main ouverte doit être vérifiée avant le poing et la préhension. Ensuite : ordre de profondeur par pose (N.25), contacts et préhension, puis validation globale et mesure sur le S25.
 
 ---
 > **HISTORIQUE.** Les sections G à M ci-dessous, et N.1 à N.18, datent d'états antérieurs du moteur. Leurs chiffres (nombre de tests, retournés, IoU, coûts) sont ceux de leur date. N.19 à N.26 décrivent les chantiers les plus récents.
@@ -800,6 +800,43 @@ Pivots dans le repère de la main (poignet à l'origine, axe vers le bout des do
 **Décision attendue.** Garder l'essai 2 comme référence maîtresse en corrigeant les longueurs par segment à la préparation, ou demander un essai 3. S06b n'est pas lancé.
 
 **Planche.** `captures/N27_S06a_main_tranche_controle.png`.
+
+
+### N.28 S06a corrigé (image entière) et S06b, planche des cinq doigts — dessinés et contrôlés, NON intégrés, en attente d'avis
+Demande de Kenny du 15/12 à 21h34 : essai 2 de S06a validé comme ressource graphique de départ, à corriger segment par segment (pas d'essai 3) ; puis planche mesurée des cinq doigts ; présenter original, corrigé, gabarit, doigts, pivots, première reconstruction, écarts, dimensions estimées.
+
+**Erreur de capture reconnue.** Les fichiers 744×744 de S06a (N.27) étaient un RECADRAGE (82 %) de l'image affichée : l'avant-bras au-delà de 34 px du rig après le poignet manquait. Les mesures de N.27 restent justes (mêmes unités). L'essai 2 a été recapturé en entier (911×911, soit 73 % de la résolution native 1254) : `S06a_brut_essai2_entier.png`. Les captures de S06b sont à 88 % du natif (1345×896 pour 1536×1024). **À refaire en résolution native avant toute intégration.**
+
+**S06a corrigé** (`tools/correct_segments.py`, repères `111:111,213:187,300:282,490:453,710:710`, courbe monotone lisse) : poignet → MCP 46 → 54, proximale 40 → 36, moyenne 18 → 20, distale 22 → 16, total 126 inchangé ; échelles par segment 1,168 / 0,900 / 1,092 / 0,745 (locales 0,689 à 1,251). Original et corrigé conservés séparément (`S06a_brut_essai2_entier.png`, `S06a_corrige_entier.png`). Contrôle visuel : pas de cassure aux plis ; l'ongle et les étoiles de la phalange distale sont comprimés (visible de près). Épaisseurs mesurées après correction (px du rig) : distale 10,1, moyenne 11,6, proximale 14,7, poignet 24,8, paume au MCP 24,2. Pouce : distale environ 19, direction environ 35° sous l'axe des doigts ; la correction le long de x l'a raccourci d'environ 10 % en largeur (effet de bord de la méthode, non corrigé).
+
+**S06b** (un seul essai, même conversation ChatGPT que S06a, registre entrée 16 ; joints : S06a corrigé et gabarit `R20_gabarit_doigts.png`). Cinq doigts séparés, identité et couleur conformes. ChatGPT a ajouté à chaque doigt un bulbe à la base (articulation MCP) et a fermé la base par un contour et un liseré : ils sont retirés (liseré) ou cachés sous la paume (contour de base) à la préparation.
+
+Mesures sur le dessin, en px du rig (7,005 px de capture par px du rig), plis lus à ± 0,7 px ; le pivot MCP est posé sur le bulbe dessiné :
+
+| Doigt | Dessiné (prox. / moy. / dist.) | Référence | Échelle appliquée par segment | Épaisseurs après correction (prox. / moy. / dist.) |
+|---|---|---|---|---|
+| index | 28,0 / 20,3 / 19,7 | 31 / 18 / 14 (ESTIMÉ) | 1,108 / 0,888 / 0,711 | 11,7 / 10,3 / 9,4 |
+| majeur | 46,5 / 21,8 / 21,1 | 36 / 20 / 16 (fixé par Kenny) | 0,774 / 0,916 / 0,757 | 13,3 / 11,0 / 10,1 |
+| annulaire | 34,0 / 19,0 / 20,3 | 33 / 18 / 15 (ESTIMÉ) | 0,971 / 0,948 / 0,740 | 12,6 / 10,7 / 9,8 |
+| auriculaire | 22,8 / 15,4 / 16,6 | 22 / 13 / 10 (ESTIMÉ) | 0,963 / 0,843 / 0,604 | 9,4 / 8,3 / 7,6 |
+| pouce | ? / ? / 23,4 | 34 / 24 / 20 (ESTIMÉ) | aucune | 22,3 / 16,0 / 13,1 |
+
+Le pouce n'est PAS corrigé : son pli MCP n'est pas dessiné et sa référence est une estimation ; ses pivots MCP et CMC sont posés aux longueurs estimées. Constat : ChatGPT dessine systématiquement la phalange distale trop longue (31 à 66 %), comme sur S06a.
+
+Fichiers (`sources/.../rig_S06b_doigts/`) : `S06b_brut.png`, cinq `S06b_<doigt>_original.png` et cinq `S06b_<doigt>_corrige.png` (fond transparent, liseré retiré), `S06b_mesures.json` (pivots MCP, IPP, IPD, bout, axe, épaisseurs ; aussi dans `rig/assets/garcon_profil/`), `build_s06b.py`.
+
+**Première reconstruction de la main ouverte** (image fixe, hors rig) : auriculaire, annulaire, majeur, index, puis paume et pouce de S06a par-dessus (la paume recouvre la base des doigts, 6 px du rig au-delà du MCP, bord fondu), liseré violet recalculé autour de l'ensemble seulement (aucun liseré interne). Résultats : silhouette contre S06a corrigé IoU 0,974 ; bout du majeur à 0,0 px ; base des doigts dépassant de la paume : 0 px ; le majeur et l'annulaire dépassent derrière l'index comme attendu.
+
+**Écarts résiduels.**
+1. Les doigts de S06b sont plus FINS que le doigt de S06a : 12,0 contre 14,7 à la phalange proximale, 13,3 contre 17,3 près du MCP (19 à 23 %) ; presque égaux au bout (10,1 contre 10,3). Il en résulte une marche visible au raccord paume / doigts. Non corrigé.
+2. Phalanges distales comprimées jusqu'à 0,60 (auriculaire) : ongles et étoiles raccourcis.
+3. Proximale du majeur comprimée à 0,77.
+4. Pouce de S06b non posé dans la reconstruction : MCP non dessiné, métacarpien dessiné dans l'axe (il devra être articulé par le rig) ; sa distale (23,4) diffère de celle de S06a (environ 19).
+5. Captures sous la résolution native.
+
+**Estimé ou non sourcé** (aucune de ces valeurs n'est une référence anatomique définitive) : longueurs de l'index, de l'annulaire, de l'auriculaire (rapports au majeur 0,87 / 0,91 / 0,62 mesurés sur P00 vue de dos, main relâchée) et du pouce ; répartition 50 / 28 / 22 % des phalanges ; TOUTES les épaisseurs en tranche ; reculs des MCP vers le poignet (index 2, annulaire 3, auriculaire 7 px du rig, ordre de grandeur anatomique sans source) ; alignement des quatre doigts sur un même axe ; proportions publiées des phalanges toujours non récupérées (Buryanov et Kotiuk 2010).
+
+**Statuts.** S06a : dessiné, corrigé, VALIDÉ comme ressource de départ, non intégré. S06b : dessiné, contrôlé, EN ATTENTE de validation, non intégré. Phalanges : 0 implémentée, 0 testée dans le moteur. Les ressources ne contiennent ni gant, ni accessoire ; couleur de peau et étoiles restent cuites dans le dessin (séparation prévue à la feuille de route). Planche : `captures/N28_S06b_doigts_controle.png`.
 
 ## Décisions attendues de Kenny (une à la fois)
 1. Valider la priorité 1 (planche avant/après) et la correction proposée pour les plis (§L).

@@ -40,8 +40,9 @@ Hanche 525,660 · genou 535,975 · cheville 558,1345 · base des orteils 470,140
 | S12 | coude fléchi (correctif local) | base de travail |
 | V01, V02 | plis du short ; short rouge ample expérimental | prototype validé, pas la qualité commerciale ; textile en attente |
 | S04, S05 | jambe et bras éloignés, face interne | faits le 15/12, en attente d'avis |
-| S06a | main proche vue par la tranche | méthode validée le 15/12 19h25 ; dessin en cours de contrôle |
-| S06b, S06c, S07a, S14a à S14d | doigts isolés, poing de contrôle, main éloignée, pied nu, orteils, chaussure | spécifiés, NON produits |
+| S06a | main proche vue par la tranche | DESSINÉ (essai 2), corrigé par segment, VALIDÉ par Kenny le 15/12 21h34 comme ressource graphique de départ ; NON intégré, NON testé dans le moteur (N.27, N.28) |
+| S06b | cinq doigts isolés | DESSINÉ (un essai), mesuré, corrigé par segment, première reconstruction faite ; EN ATTENTE de validation ; NON intégré (N.28) |
+| S06c, S07a, S14a à S14d | poing de contrôle, main éloignée, pied nu, orteils, chaussure | spécifiés, NON produits (interdits avant la validation de S06b) |
 
 Attention : dans le tableau historique ci-dessous, S08, S09 et S10 désignaient d'autres ressources (tête, short, basket). Les codes du tableau ci-dessus sont ceux du dépôt et du registre ChatGPT.
 

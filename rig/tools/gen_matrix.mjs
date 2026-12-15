@@ -29,7 +29,7 @@ const ETAT = [
   [/^scap_l$/, "oui (un os pour scapula et clavicule)", "oui", BT + " : épaule S03a, S03b", "clavicule, thorax et descente du bras restants"],
   [/^humerus_l$/, "oui", "oui", BT, "étoiles non séparées à l'épaule"],
   [/^ulna_l$/, "oui (un os pour radius et ulna)", "oui", BT + " : coude S12", "pronation et supination impossibles en profil"],
-  [/^hand_l$/, "en un seul bloc", "balayage seulement", "non", "main figée relâchée ; aucune phalange implémentée"],
+  [/^hand_l$/, "en un seul bloc", "balayage seulement", "non", "main figée relâchée ; aucune phalange implémentée ; ressources de la tranche DESSINÉES mais non intégrées : S06a (validé comme départ), S06b (en attente), voir N.28"],
   [/^(femur|tibia|talus|toes)_r$/, "oui (jambe éloignée S04, maillage et poids propres)", "oui (N.24)", "non, en attente", "aucun correctif dessiné (genou, hanche) ; chaussure cuite ; étoiles séparées en fichier mais non branchées"],
   [/^(scap|humerus|ulna|hand)_r$/, "oui (bras éloigné S05, maillage et poids propres)", "oui (N.24)", "non, en attente", "aucun correctif dessiné (épaule, coude) ; main figée paume visible"],
 ];
