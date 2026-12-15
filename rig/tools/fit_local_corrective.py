@@ -12,6 +12,8 @@ laisse un « relief » de 10 px partout (faux). Ici le correctif est limité à 
     correspondance ; elle ne suit que le relief réel ;
  4. masque par sommet = région (plein jusqu'à r0, nul à r1, distance au repos) : hors de la région, P00 est gardé.
 Usage : python3 tools/fit_local_corrective.py dump.json ressource.png prefix maillage os_parent os_enfant r0 r1
+Variables : P0 (départ dx,dy,échelle,rot_parent,rot_enfant), REG (poids de l'a priori « dessiné dans la pose de référence »),
+ISOLE=1 (ne comparer que le maillage visé), SILH=1 (relief par distance aux silhouettes au lieu du flux optique ; PROF = profondeur d'atténuation), TAN_R, DELTA_MAX, DELTA_SMOOTH, DEBUG (image de contrôle).
 Sortie : <prefix>.json (uv2, delta repère sommet, mask, rapport). La texture <prefix>.png/.webp n'est pas refaite."""
 import sys, json, os, numpy as np, cv2
 from PIL import Image
@@ -24,11 +26,12 @@ from fit_sprite_corrective import prep_flow, structure, line_score
 def sst(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 
 def main(dump_p, res_p, prefix, mesh, par, chi, r0, r1):
-    r0, r1 = float(r0), float(r1); TAN = float(os.environ.get('TAN_R', '50')); DMAX = float(os.environ.get('DELTA_MAX', '12'))
+    r0, r1 = float(r0), float(r1); TAN = float(os.environ.get('TAN_R', '50')); REG = float(os.environ.get('REG', '0')); REG_R = float(os.environ.get('REG_R', os.environ.get('REG', '0'))); DMAX = float(os.environ.get('DELTA_MAX', '12'))
     A = os.path.join(os.path.dirname(__file__), '..', 'assets', 'garcon_profil') + '/'
     d = json.load(open(dump_p)); tex = {'body': load_tex(A + 'body.png'), 'arm': load_tex(A + 'arm.png')}
     S = np.asarray(Image.open(res_p).convert('RGB')).astype(np.float32) / 255; H, W = S.shape[:2]
-    R = over_white(render(d, tex, (W, H)))
+    # ISOLE=1 : seul le maillage visé est rendu et comparé (articulation proche d'une autre partie du corps, ex. coude près du torse)
+    iso = os.environ.get('ISOLE') == '1'; R = over_white(render(d, tex, (W, H), only=[mesh] if iso else None))
     m = d['meshes'][mesh]; O = np.array(m['out'], np.float32).reshape(-1, 2); rest = np.array(m['rest'], np.float32).reshape(-1, 2); ang = np.array(m['ang'], np.float32)
     J = np.array(d['bones'][chi]['H'][:2], np.float32); J0 = np.array(d['bones'][chi]['head0'], np.float32); pf, pt = d['bones'][par]['phi'], d['bones'][chi]['phi']
     tv = np.clip((ang - pf) / (pt - pf), 0, 1)                         # 0 = segment parent, 1 = segment enfant
@@ -41,7 +44,12 @@ def main(dump_p, res_p, prefix, mesh, par, chi, r0, r1):
     idx = distance_transform_edt(tm < 0, return_distances=False, return_indices=True); tm = cv2.GaussianBlur(tm[idx[0], idx[1]], (0, 0), 3)
     RO = int(r1 + 40); x0, y0 = int(max(0, J[0] - RO)), int(max(0, J[1] - RO)); x1, y1 = int(min(W, J[0] + RO)), int(min(H, J[1] + RO))
     gx, gy = np.meshgrid(np.arange(x0, x1, dtype=np.float32), np.arange(y0, y1, dtype=np.float32)); tc = tm[y0:y1, x0:x1]
-    disc = (gx - J[0]) ** 2 + (gy - J[1]) ** 2 < (r1 + 20) ** 2; Rc = R[y0:y1, x0:x1]; sR = Rc.min(2) < 0.6; stR = structure(Rc)
+    disc = (gx - J[0]) ** 2 + (gy - J[1]) ** 2 < (r1 + 20) ** 2
+    if iso:
+        fp = np.zeros((H, W), np.uint8)
+        for t in tris: cv2.fillConvexPoly(fp, np.round(O[t]).astype(np.int32), 1)
+        disc &= cv2.dilate(fp, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61)))[y0:y1, x0:x1] > 0
+    Rc = R[y0:y1, x0:x1]; sR = Rc.min(2) < 0.6; stR = structure(Rc)
     def model(p, X, T):   # rig → ressource
         a = np.radians(p[3] + T * (p[4] - p[3])); c, s = np.cos(a) * p[2], np.sin(a) * p[2]; dx, dy = X[..., 0] - J[0], X[..., 1] - J[1]
         return np.stack([J[0] + p[0] + c * dx - s * dy, J[1] + p[1] + s * dx + c * dy], -1)
@@ -49,7 +57,8 @@ def main(dump_p, res_p, prefix, mesh, par, chi, r0, r1):
         q = model(p, np.stack([gx, gy], -1), tc); return cv2.remap(S, q[..., 0].astype(np.float32), q[..., 1].astype(np.float32), cv2.INTER_LINEAR, borderValue=(1, 1, 1))
     def cost(p):
         Sb = warp(p); sS = Sb.min(2) < 0.6; iou = (sR & sS & disc).sum() / max(1, ((sR | sS) & disc).sum())
-        return -(iou + 0.3 * line_score(stR, structure(Sb), disc & sR))
+        # a priori : la ressource a été dessinée dans la pose de référence, à l'échelle du rig (évite les solutions aberrantes sur une petite région)
+        return -(iou + 0.3 * line_score(stR, structure(Sb), disc & sR)) + REG * 2 * (p[2] - 1) ** 2 + REG_R * 0.5 * (np.radians(p[3]) ** 2 + np.radians(p[4]) ** 2)
     p0 = np.array([float(x) for x in os.environ.get('P0', '28,20,0.9,6,2').split(',')])
     best = None
     for st in [p0, p0 + [0, 0, 0.08, 0, 0], p0 + [-10, -10, 0, -5, 5], p0 + [10, 10, -0.05, 5, -5]]:
@@ -62,7 +71,18 @@ def main(dump_p, res_p, prefix, mesh, par, chi, r0, r1):
     dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); dis.setFinestScale(1); dis.setPatchSize(12); dis.setGradientDescentIterations(25)
     F = cv2.GaussianBlur(dis.calc(prep_flow(Rc), prep_flow(Sb), None), (0, 0), 4)
     xi = np.clip(np.round(O[:, 0]).astype(int) - x0, 0, x1 - x0 - 1); yi = np.clip(np.round(O[:, 1]).astype(int) - y0, 0, y1 - y0 - 1)
-    delta = F[yi, xi].astype(np.float32); delta[w <= 0] = 0; raw = float(np.linalg.norm(delta[w > 0.5], axis=1).mean())
+    delta = F[yi, xi].astype(np.float32)
+    if os.environ.get('SILH') == '1':
+        # RELIEF PAR LA SILHOUETTE (plus robuste que le flux quand le rig est « en tube » et le dessin très différent) :
+        # champs de distance signée (négatif dedans) du rig et de la ressource posée ; un sommet à la profondeur p sous le contour du
+        # rig est amené à la même profondeur sous le contour dessiné : delta = −(φ_dessin − φ_rig)·∇φ_dessin, atténué en profondeur
+        # (plein au contour, nul à PROF px à l'intérieur). Le contour du maillage vient donc se poser sur le contour dessiné.
+        PROF = float(os.environ.get('PROF', '40'))
+        sdf = lambda M: (distance_transform_edt(~M) - distance_transform_edt(M)).astype(np.float32)
+        pR, pS = sdf(sR), cv2.GaussianBlur(sdf(sS), (0, 0), 2); gyS, gxS = np.gradient(pS); gn = np.maximum(np.hypot(gxS, gyS), 1e-3)
+        dep = np.clip(-pR[yi, xi], 0, None); att = 1 - sst(dep / PROF); diff = (pS - pR)[yi, xi]
+        delta = (-(diff * att)[:, None] * np.stack([gxS[yi, xi] / gn[yi, xi], gyS[yi, xi] / gn[yi, xi]], 1)).astype(np.float32)
+    delta[w <= 0] = 0; raw = float(np.linalg.norm(delta[w > 0.5], axis=1).mean())
     # loin de l'articulation, on ne garde que la composante perpendiculaire au membre (le relief), pas le glissement le long de l'os
     ax0 = np.array(d['bones'][chi]['head0'], np.float32) - np.array(d['bones'][par]['head0'], np.float32); ax0 /= np.linalg.norm(ax0)   # axe du membre au repos
     axv = np.stack([np.cos(ang) * ax0[0] - np.sin(ang) * ax0[1], np.sin(ang) * ax0[0] + np.cos(ang) * ax0[1]], 1)

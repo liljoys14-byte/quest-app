@@ -86,12 +86,12 @@
   "apres": {
    "trous_pli": 0,
    "trous_pli_px": 0,
-   "inversion_problematique": 7,
-   "chevauchement_voulu": 35,
-   "pixels_inversion_visibles": 36,
+   "inversion_problematique": 4,
+   "chevauchement_voulu": 54,
+   "pixels_inversion_visibles": 20,
    "intersection_indesirable_px": 0,
    "trous": 2,
-   "trous_px": 6492,
+   "trous_px": 6164,
    "echelle": 0.5
   }
  },

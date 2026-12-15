@@ -9,7 +9,7 @@ import { poseFrom } from "../src/anim.js";
 import { vertAngle } from "../src/correctives.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const al = (k) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(`${here}/fixtures/alpha_${k}.bin.gz`)));
-const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: { corr_S03a: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a.json`)), corr_S03b: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03b.json`)), corr_S03a_tronc: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03a_tronc.json`)), corr_S03b_tronc: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S03b_tronc.json`)), corr_S08: JSON.parse(fs.readFileSync(`${here}/../assets/garcon_profil/corr_S08.json`)) } });
+const rig = new Rig(VIEW), ch = buildCharacter(VIEW, rig, { alpha: { body: al("body"), arm: al("arm") }, correctives: Object.fromEntries(Object.entries(VIEW.correctives).filter(([, c]) => c.json).map(([k, c]) => [k, JSON.parse(fs.readFileSync(`${here}/../${c.json}`))])) });
 if (process.argv[4]) ch.setCorrectives(false);
 rig.solve(poseFrom(JSON.parse(process.argv[2] || "{}"))); ch.skinAll();
 const ms = Object.entries(ch.meshes), id = new Map(ms.map(([k, m], i) => [m, k]));

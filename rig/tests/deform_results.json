@@ -984,7 +984,7 @@
    }
   },
   "perf": {
-   "msParImage_poidsEtPeau": 0.826,
+   "msParImage_poidsEtPeau": 0.964,
    "recalculsDePoids": 0
   }
  },
@@ -1438,42 +1438,42 @@
      "flipped": 0,
      "degen": 0,
      "volume": 1.002,
-     "stretch": 2.13
+     "stretch": 2.1
     },
     {
      "angle": 70,
      "flipped": 0,
      "degen": 0,
-     "volume": 1.0018,
-     "stretch": 2.32
+     "volume": 1.0013,
+     "stretch": 2.16
     },
     {
      "angle": 80,
      "flipped": 0,
      "degen": 0,
-     "volume": 1.0014,
-     "stretch": 2.51
+     "volume": 1.0002,
+     "stretch": 2.68
     },
     {
      "angle": 90,
      "flipped": 0,
      "degen": 0,
-     "volume": 1.0008,
-     "stretch": 2.71
+     "volume": 0.9988,
+     "stretch": 3.55
     },
     {
      "angle": 100,
      "flipped": 0,
      "degen": 0,
-     "volume": 1,
-     "stretch": 2.91
+     "volume": 0.9975,
+     "stretch": 3.62
     },
     {
      "angle": 110,
      "flipped": 0,
      "degen": 0,
-     "volume": 1.0015,
-     "stretch": 3.11
+     "volume": 0.9999,
+     "stretch": 2.81
     },
     {
      "angle": 120,
@@ -1948,10 +1948,10 @@
     "maxFlipped": 0,
     "maxDegen": 5,
     "volume": [
-     0.9829,
-     1.0034
+     0.9806,
+     1.0011
     ],
-    "maxStretch": 3
+    "maxStretch": 3.67
    },
    "kick": {
     "maxFlipped": 42,
@@ -1970,7 +1970,7 @@
    }
   },
   "perf": {
-   "msParImage_poidsEtPeau": 1.618,
+   "msParImage_poidsEtPeau": 1.736,
    "recalculsDePoids": 672
   }
  }

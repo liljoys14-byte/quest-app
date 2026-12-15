@@ -21,11 +21,13 @@ export function curve(pts, x) { if (x <= pts[0][0]) return pts[0][1]; for (let i
  *                   zone retouchée…) ou { type: "rayon", k } (contact : k × le plus court des deux segments)
  *  pilote         : { type: "absolu", os } (angle de l'os) ou { type: "relatif", os: [enfant, parent] } (flexion de l'articulation)
  *  courbe         : [[angle°, influence], ...] continue (smoothstep par morceaux) ; les angles d'activation sont ses extrémités
- *  geometrie      : { type: "delta", data, repereOs } (déplacement par sommet issu d'une ressource) | { type: "contact", parent,
+ *  geometrie      : { type: "delta", data, repereOs, courbe } (déplacement par sommet issu d'une ressource ; courbe propre facultative,
+ *                   sinon celle du correctif) | { type: "contact", parent,
  *                   enfant, bout, marge } (compression sur le plan bissecteur) | null
  *  texture        : { data, tex, etoiles: { base, tex } } | null — uv2 dans la ressource ; « etoiles » = variante sans étoiles de la
  *                   ressource + champ d'étoiles de la texture de base, qui reste attaché à la peau
- *  occlusion      : { couches } couches qui reçoivent la texture (l'ordre de superposition par pose est SPÉCIFIÉ, pas encore implémenté)
+ *  occlusion      : { couches, decoupe } couches qui reçoivent la texture ; decoupe = la silhouette dessinée réduit la couverture du
+ *                   maillage dans la région ; (l'ordre de superposition par pose est SPÉCIFIÉ, pas encore implémenté)
  *  depend         : [id, ...] le correctif est ignoré si l'un de ces correctifs n'a pas pu être chargé
  *  validation     : balayage de contrôle (paramètre, bornes, poses de base) et critères vérifiés par tests/correctives_check.mjs
  *                   (retournés ajoutés, saut par degré, déplacement max, localité, influence nulle hors des angles d'activation)
@@ -47,6 +49,11 @@ export const CORRECTIVES = [
   { id: "epaule_S03b", nom: "épaule S03b (bras levé, grand dorsal)", region: { maillage: "armN", masque: { type: "os", os: ["scap_l", "humerus_l"] } }, pilote: { type: "absolu", os: "humerus_l" },
     courbe: [[110, 0], [160, 1], [185, 1]], geometrie: { type: "delta", data: "corr_S03b", repereOs: "humerus_l" }, texture: { data: "corr_S03b", tex: "corr_S03b" }, occlusion: null, depend: [],
     validation: { balayage: SW.epaule, ...V0, retournes_ajoutes_max: 60, deplacement_max_px: 60 } },   // 58 mesurés le 15/12 : idem
+  // coude : ressource S12 (retouche du rendu du rig, bras seul, épaule au repos, coude à 105°), correctif LOCAL (région de 80 à 112 px autour de l'articulation).
+  // La géométrie (relief de l'olécrane) s'efface entre 108 et 120° : au-delà, le pli et le contact avant-bras/bras retournent déjà des triangles et le relief en ajoutait.
+  { id: "coude_S12", nom: "coude S12 (biceps, olécrane, pli du coude)", region: { maillage: "armN", masque: { type: "donnees" } }, pilote: { type: "relatif", os: ["ulna_l", "humerus_l"] },
+    courbe: [[55, 0], [100, 1], [160, 1]], geometrie: { type: "delta", data: "corr_S12", repereOs: "ulna_l", courbe: [[55, 0], [95, 1], [104, 1], [115, 0]] }, texture: { data: "corr_S12", tex: "corr_S12", etoiles: { base: "stars_arm", tex: "corr_S12_ns" } },
+    occlusion: { couches: ["bras proche"], decoupe: true }, depend: [], validation: { balayage: SW.coude, ...V0 } },
   { id: "contact_genou", nom: "contact genou (mollet / ischios)", region: { cote: "*", masque: { type: "rayon", k: 0.9 } }, pilote: { type: "relatif", os: ["tibia*", "femur*"] },
     courbe: [[60, 0], [105, 1]], geometrie: { type: "contact", parent: "femur*", enfant: "tibia*", bout: "talus*", marge: 5 }, texture: null, occlusion: null, depend: [], validation: { balayage: SW.genou, ...V0, deplacement_max_px: 70, saut_max_px_par_deg: 4.5 } },   // compression voulue jusqu'à ~66 px à 150°
   { id: "contact_coude", nom: "contact coude (avant-bras / biceps)", region: { cote: "*", masque: { type: "rayon", k: 0.9 } }, pilote: { type: "relatif", os: ["ulna*", "humerus*"] },
@@ -66,7 +73,7 @@ export function buildCorrectives(rig, ch, data = {}) {
     if (mk.type === "donnees") { if (!D.mask) { console.warn(`correctif ${def.nom} : masque absent, ignoré`); continue; } mask.set(D.mask); }
     else { const ids = mk.os.map((b) => rig.idx[b]); for (let v = 0; v < m.nv; v++) { let w = 0; for (let k = 0; k < mi; k++) if (ids.includes(m.W.bi[v * mi + k])) w += m.W.bw[v * mi + k]; mask[v] = w; } }
     // au rendu, chaque COUCHE prend au plus 2 ressources actives (occlusion.couches limite aux couches concernées)
-    const sp = def.texture ? { uv: Float32Array.from(D.uv2), mask, tex: def.texture.tex, mix: 0, layers: def.occlusion?.couches || null, name: def.nom, stars: null } : null; if (sp) (m.sprites = m.sprites || []).push(sp);
+    const sp = def.texture ? { uv: Float32Array.from(D.uv2), mask, tex: def.texture.tex, mix: 0, layers: def.occlusion?.couches || null, name: def.nom, stars: null, cut: !!def.occlusion?.decoupe } : null; if (sp) (m.sprites = m.sprites || []).push(sp);
     const P = def.pilote, rel = P.type === "relatif" ? P.os.map((b) => rig.idx[b]) : null, B = rig.idx[def.geometrie?.repereOs || (rel ? P.os[0] : P.os)];
     list.push({ def, m, mask, sp, rel, B, perVertex: D.repere === "sommet", delta: def.geometrie && !D.identite ? Float32Array.from(D.delta) : null, sprite: true }); loaded.add(def.id);
   }
@@ -87,8 +94,9 @@ export function buildCorrectives(rig, ch, data = {}) {
         const th = driver(c), f = curve(def.courbe, th);
         if (c.sprite) { if (c.sp) { c.sp.mix = f; const E = def.texture.etoiles, sep = E && this.separateStars; c.sp.tex = sep ? E.tex : def.texture.tex; c.sp.stars = sep ? E.base : null; }
           this.stats[def.nom] = { angle: +th.toFixed(1), influence: +f.toFixed(2) }; if (f <= 0 || !c.delta) continue;
+          const fg = def.geometrie.courbe ? curve(def.geometrie.courbe, th) : f; if (fg <= 0) continue;   // la forme peut avoir sa propre courbe (ex. s'effacer quand le contact prend le relais)
           const { mask, delta } = c, O = m.out, co = Math.cos(rig.phi[c.B]), si = Math.sin(rig.phi[c.B]);
-          for (let v = 0; v < m.nv; v++) { const k = f * mask[v]; if (k < 1e-3) continue; let c2 = co, s2 = si;
+          for (let v = 0; v < m.nv; v++) { const k = fg * mask[v]; if (k < 1e-3) continue; let c2 = co, s2 = si;
             if (c.perVertex) { const a = vertAngle(rig, m, v); c2 = Math.cos(a); s2 = Math.sin(a); }   // delta dans le repère local du sommet (rotation moyenne de ses os) ou dans celui de l'os de référence
             const dx = delta[2 * v], dy = delta[2 * v + 1]; O[2 * v] += k * (c2 * dx - s2 * dy); O[2 * v + 1] += k * (s2 * dx + c2 * dy); }
           continue; }

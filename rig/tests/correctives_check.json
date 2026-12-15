@@ -40,6 +40,14 @@
    "actif_hors_angles": 0,
    "sommets_deplaces_max": 1005
   },
+  "coude_S12": {
+   "retournes_ajoutes": 0,
+   "deplacement_max_px": 12.5,
+   "saut_max_px_par_deg": 1.71,
+   "hors_region": 0,
+   "actif_hors_angles": 0,
+   "sommets_deplaces_max": 450
+  },
   "contact_genou": {
    "retournes_ajoutes": 0,
    "deplacement_max_px": 65.65,

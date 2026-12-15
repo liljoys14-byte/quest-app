@@ -25,9 +25,9 @@
  },
  "coude 0→150 (bras à 90°) après": {
   "pire_acceleration_px": 0.63,
-  "a_deg": 110,
+  "a_deg": 114,
   "mediane_px": 0.09,
-  "rapport_pire_mediane": 6.7
+  "rapport_pire_mediane": 6.6
  },
  "genou 0→150 (hanche 90°) après": {
   "pire_acceleration_px": 0.98,
