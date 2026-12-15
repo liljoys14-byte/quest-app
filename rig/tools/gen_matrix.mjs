@@ -33,6 +33,7 @@ const ETAT = [
   [/^(femur|tibia|talus|toes)_r$/, "oui (jambe éloignée S04, maillage et poids propres)", "oui (N.24)", "non, en attente", "aucun correctif dessiné (genou, hanche) ; chaussure cuite ; étoiles séparées en fichier mais non branchées"],
   [/^(scap|humerus|ulna|hand)_r$/, "oui (bras éloigné S05, maillage et poids propres)", "oui (N.24)", "non, en attente", "aucun correctif dessiné (épaule, coude) ; main figée paume visible"],
 ];
+// (mettre à jour ETAT à chaque chantier : la synthèse du rapport cite ces totaux)
 const etat = (b) => { const k = MAP2D[b.id]; const e = k && ETAT.find(([re]) => re.test(k)); return e ? e.slice(1) : ["non", "non", "non", "spécifié seulement"]; };
 const regions = [...new Set(BONES.map((b) => b.region))];
 let md = `# Matrice anatomique du rig (générée — ne pas modifier à la main)\n\nSource : \`rig/src/anatomy.js\` · générateur : \`rig/tools/gen_matrix.mjs\` · ${new Date().toISOString().slice(0, 10)}\n\n`;

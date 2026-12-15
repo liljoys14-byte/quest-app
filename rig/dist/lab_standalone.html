@@ -31,7 +31,8 @@ label{display:flex;align-items:center;gap:6px;margin:3px 0}label span{flex:0 0 1
 <h2>Affichage</h2>
 <label><span>Personnages (test de charge)</span><select id="nchar"><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
 <label><span>Tenue (changeable pendant l'animation)</span><select id="tenue"></select></label>
-<label><span>Mesure des tenues (course, 3 tenues, 1 et 4 personnages, 45 s)</span><button id="bench">Lancer la mesure</button></label>
+<label><span>Mesure des tenues (course, 3 tenues, 1, 2, 4 et 8 personnages, 1 min 30)</span><button id="bench">Lancer la mesure</button></label>
+<label><span>Mesure longue (course, 4 personnages, tenue en cours, 10 min)</span><button id="benchlong">Lancer la mesure longue</button></label>
 <textarea id="benchout" readonly rows="9" style="display:none;width:100%;font:11px monospace"></textarea>
 <label><span>Contraintes</span><select id="cmode"><option value="artistique">artistique (signale)</option><option value="anatomique">anatomique (corrige)</option><option value="debogage">débogage (tout signaler)</option></select></label>
 <label><span>Robustesse</span><button id="lose">Perte du contexte GPU</button> <button id="resz">Redimensionner ×30</button></label>
@@ -1424,7 +1425,7 @@ __m["view_garcon_profil"]=(()=>{
  * directionnels ou correctifs (voir docs/rig/RIG_SPRITES.md), jamais une rotation plane.
  */
 const VIEW = {
-  id: "garcon_profil_gauche", character: "ame_garcon", direction: "profil_gauche", near: "l", far: "r",
+  id: "garcon_profil_gauche", moteur: "AAE prototype 0.24 (rapport N.24)", character: "ame_garcon", direction: "profil_gauche", near: "l", far: "r",
   size: [1086, 1448], groundY: 1420, heightPx: 1403,
   // body = silhouette de RÉFÉRENCE (corps + short de P00) : sert au maillage et aux poids, jamais remplacée par une tenue.
   // bodySkin = le corps SANS équipement (S09, même toile, mêmes uv) : c'est lui qui est dessiné ; les tenues se posent dessus.
@@ -1553,13 +1554,21 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
   { const bb = $("#bench"), bo = $("#benchout"); if (bb) bb.onclick = async () => { if (S.bench) return; S.bench = true; bb.disabled = true; bo.style.display = "block"; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const st = (arr) => { const a = [...arr].sort((x, y) => x - y), n = a.length, pc = (q) => a[Math.min(n - 1, Math.floor(n * q))]; return n ? { n, med: pc(0.5), p95: pc(0.95), p99: pc(0.99), max: a[n - 1] } : null; }, f = (x) => x.toFixed(1);
       const prev = { mode: S.mode, clip: S.clip, play: S.play, n: S.n, tenue: $("#tenue").value }, tenues = [["corps seul", ""], ...VIEW.equipment.filter((e) => ch.equipLayers.some((l) => l.equip === e.id)).map((e) => [e.nom, e.id])];
-      const L = [`Quest, labo du rig : mesure des tenues · écran ${screen.width}×${screen.height} · densité ${devicePixelRatio} · canevas ${cv.width}×${cv.height}`, "tenue | personnages | i/s | entre images médiane / p95 / p99 / pire (ms) | CPU médiane / p95 (ms) | mémoire JS | mémoire GPU"];
+      const L = [`Quest, labo du rig, moteur ${VIEW.moteur} : mesure des tenues · écran ${screen.width}×${screen.height} · densité ${devicePixelRatio} · canevas ${cv.width}×${cv.height}`, "tenue | personnages | i/s | entre images médiane / p95 / p99 / pire (ms) | CPU médiane / p95 (ms) | mémoire JS | mémoire GPU"];
       Object.assign(S, { mode: "clip", clip: "run", play: true, fit: null });
-      for (const n of [1, 4]) { S.n = n; setCount(n); S.fit = null; for (const [nom, id] of tenues) { for (const e of VIEW.equipment) window.__lab.setEquip(e.id, false); if (id) window.__lab.setEquip(id, true);
+      for (const n of [1, 2, 4, 8]) { S.n = n; setCount(n); S.fit = null; for (const [nom, id] of tenues) { for (const e of VIEW.equipment) window.__lab.setEquip(e.id, false); if (id) window.__lab.setEquip(id, true);
         bo.value = L.join("\n") + `\n… ${nom}, ${n} personnage(s)`; await wait(2000); S.ftimes = []; S.cpu = []; await wait(5000); const F = st(S.ftimes), C = st(S.cpu);
         L.push(`${nom} | ${n} | ${F ? (1000 * F.n / S.ftimes.reduce((x, y) => x + y, 0)).toFixed(0) : "-"} | ${F ? `${f(F.med)} / ${f(F.p95)} / ${f(F.p99)} / ${f(F.max)}` : "-"} | ${C ? `${C.med.toFixed(2)} / ${C.p95.toFixed(2)}` : "-"} | ${performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + " Mo" : "n.d."} | ${(R.gpuBytes() / 1048576).toFixed(1)} Mo`); } }
       S.n = prev.n; setCount(prev.n); $("#nchar").value = String(prev.n); for (const e of VIEW.equipment) window.__lab.setEquip(e.id, false); if (prev.tenue) window.__lab.setEquip(prev.tenue, true); Object.assign(S, { mode: prev.mode, clip: prev.clip, play: prev.play, fit: null });
       L.push(`contexte GPU perdu ${R.stats.contextLost} fois`); bo.value = L.join("\n"); bo.focus(); bo.select(); S.bench = false; bb.disabled = false; }; }
+  // MESURE LONGUE (stabilité) : course, 4 personnages, tenue en cours, un relevé par minute pendant 10 minutes
+  { const bl = $("#benchlong"), bo = $("#benchout"); if (bl) bl.onclick = async () => { if (S.bench) return; S.bench = true; bl.disabled = true; bo.style.display = "block"; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const st = (arr) => { const a = [...arr].sort((x, y) => x - y), n = a.length, pc = (q) => a[Math.min(n - 1, Math.floor(n * q))]; return n ? { n, med: pc(0.5), p95: pc(0.95), p99: pc(0.99), max: a[n - 1] } : null; }, f = (x) => x.toFixed(1);
+      const prev = { mode: S.mode, clip: S.clip, play: S.play, n: S.n }; Object.assign(S, { mode: "clip", clip: "run", play: true, fit: null }); S.n = 4; setCount(4); S.fit = null;
+      const L = [`Quest, labo du rig, moteur ${VIEW.moteur} : mesure longue, course, 4 personnages, tenue « ${$("#tenue").selectedOptions[0]?.textContent || "corps seul"} » · écran ${screen.width}×${screen.height} · densité ${devicePixelRatio} · canevas ${cv.width}×${cv.height}`, "minute | i/s | entre images médiane / p95 / p99 / pire (ms) | CPU médiane / p95 (ms) | mémoire JS | mémoire GPU | pertes de contexte"];
+      for (let m = 1; m <= 10; m++) { bo.value = L.join("\n") + `\n… minute ${m} sur 10 (garde l'écran allumé et l'onglet au premier plan)`; S.ftimes = []; S.cpu = []; await wait(60000); const F = st(S.ftimes), C = st(S.cpu);
+        L.push(`${m} | ${F ? (1000 * F.n / S.ftimes.reduce((x, y) => x + y, 0)).toFixed(0) : "-"} | ${F ? `${f(F.med)} / ${f(F.p95)} / ${f(F.p99)} / ${f(F.max)}` : "-"} | ${C ? `${C.med.toFixed(2)} / ${C.p95.toFixed(2)}` : "-"} | ${performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + " Mo" : "n.d."} | ${(R.gpuBytes() / 1048576).toFixed(1)} Mo | ${R.stats.contextLost}`); }
+      S.n = prev.n; setCount(prev.n); $("#nchar").value = String(prev.n); Object.assign(S, { mode: prev.mode, clip: prev.clip, play: prev.play, fit: null }); bo.value = L.join("\n"); bo.focus(); bo.select(); S.bench = false; bl.disabled = false; }; }
   clipSel.onchange = () => { S.clip = clipSel.value; S.mode = "clip"; S.t = 0; S.fit = null; sync(); };
   testSel.onchange = () => { S.test = testSel.value; S.mode = "test"; S.fit = null; sync(); };
   $("#play").onclick = () => { S.play = !S.play; sync(); };

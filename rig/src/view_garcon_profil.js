@@ -7,7 +7,7 @@
  * directionnels ou correctifs (voir docs/rig/RIG_SPRITES.md), jamais une rotation plane.
  */
 export const VIEW = {
-  id: "garcon_profil_gauche", character: "ame_garcon", direction: "profil_gauche", near: "l", far: "r",
+  id: "garcon_profil_gauche", moteur: "AAE prototype 0.24 (rapport N.24)", character: "ame_garcon", direction: "profil_gauche", near: "l", far: "r",
   size: [1086, 1448], groundY: 1420, heightPx: 1403,
   // body = silhouette de RÉFÉRENCE (corps + short de P00) : sert au maillage et aux poids, jamais remplacée par une tenue.
   // bodySkin = le corps SANS équipement (S09, même toile, mêmes uv) : c'est lui qui est dessiné ; les tenues se posent dessus.

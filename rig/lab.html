@@ -31,7 +31,8 @@ label{display:flex;align-items:center;gap:6px;margin:3px 0}label span{flex:0 0 1
 <h2>Affichage</h2>
 <label><span>Personnages (test de charge)</span><select id="nchar"><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
 <label><span>Tenue (changeable pendant l'animation)</span><select id="tenue"></select></label>
-<label><span>Mesure des tenues (course, 3 tenues, 1 et 4 personnages, 45 s)</span><button id="bench">Lancer la mesure</button></label>
+<label><span>Mesure des tenues (course, 3 tenues, 1, 2, 4 et 8 personnages, 1 min 30)</span><button id="bench">Lancer la mesure</button></label>
+<label><span>Mesure longue (course, 4 personnages, tenue en cours, 10 min)</span><button id="benchlong">Lancer la mesure longue</button></label>
 <textarea id="benchout" readonly rows="9" style="display:none;width:100%;font:11px monospace"></textarea>
 <label><span>Contraintes</span><select id="cmode"><option value="artistique">artistique (signale)</option><option value="anatomique">anatomique (corrige)</option><option value="debogage">débogage (tout signaler)</option></select></label>
 <label><span>Robustesse</span><button id="lose">Perte du contexte GPU</button> <button id="resz">Redimensionner ×30</button></label>

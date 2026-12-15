@@ -1,8 +1,70 @@
 # Rig anatomique 2D — plan, tests, problèmes connus, suite (Partie 75 F et G)
 
-Version 0.1 du 15/12/2026.
+Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## G. Première réalisation : ce qui existe réellement
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 19h30, après N.24)
+Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
+
+**Version.** Moteur AAE, prototype 0.24, âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
+
+**Éléments réellement actifs.** 236 éléments SPÉCIFIÉS dans la matrice ; **46 implémentés au moins en partie** (42 os de déformation : bassin, 24 vertèbres, crâne, et par côté scapula, humérus, avant-bras, main, fémur, tibia, talus, orteils) ; **43 testés** ; **33 validés par Kenny comme bases de travail** ; **aucun validé définitivement**. Non implémentés : phalanges des mains (15 par main) et des orteils (14 par pied), mâchoire, regard, paupières, côtes, chaînes secondaires (cheveux, tissu), points d'attache. Détail par élément : `RIG_MATRICE_ANATOMIQUE.md`.
+
+**Ressources disponibles.**
+| Ressource | Rôle | Statut |
+|---|---|---|
+| P00 | pose maîtresse, immuable | référence |
+| S02 corps sans bras, bras proche, S09 corps sous le short (`body_nu`) | textures de base | bases de travail |
+| S03a, S03b (épaule 90° et 170°), S08 (genou), S12 (coude), S10 / S11 / S13 (hanche 90°, 130°, extension) | correctifs anatomiques locaux | bases de travail |
+| contacts genou, hanche, coude | correctifs de contact (calcul) | bases de travail |
+| S04 jambe éloignée, S05 bras éloigné (face interne) | membres éloignés, maillages propres | en attente d'avis |
+| short noir de base ; plis V01 ; short rouge ample (expérimental) | équipements et correctif de vêtement | prototype validé, pas la qualité commerciale |
+| calques d'étoiles (corps, genou, coude, hanche ; fichiers séparés pour S04 / S05) | étoiles séparées | partiel |
+
+**Tests exécutés sur cet état (tous relancés le 15/12 après N.24).**
+| Test | Résultat |
+|---|---|
+| `tests/unit.mjs` | 45 sur 45 |
+| `tests/correctives_check.mjs` | tous les critères respectés ; course 0 retourné (exigé) ; squat 156 → 119 ; coup de pied 95 → 42 |
+| `tests/flip_sweep.mjs` | aucune régression ; colonne lombaire 0 retourné de −40 à 50° (69 à 60°) ; cou 0 de −50 à 50° |
+| `tests/spine_check.mjs` | 8 points de la colonne vérifiés (N.23) |
+| `tools/check_standalone.cjs` | labo autonome complet (tenues, correctifs, membres éloignés) |
+| Samsung S25 | **AUCUNE mesure sur la version actuelle.** Le 60 i/s relevé plus tôt concernait une version antérieure. Les chiffres de coût cités dans ce rapport sont des chiffres PC |
+
+**Trois qualités à ne pas confondre.**
+- MATHÉMATIQUE (triangles retournés, étirement, continuité, partition des poids) : mesurée par les tests ci-dessus. Bonne dans les amplitudes normales, défauts listés ci-dessous au-delà.
+- ANATOMIQUE (le mouvement est-il juste ?) : répartition vertébrale conforme aux valeurs publiées ; technique des exercices NON validée ; amplitudes en charge NON sourcées ; clavicule, rythme scapulo-huméral complet et rythme lombo-pelvien automatique non faits.
+- GRAPHIQUE (le dessin est-il beau et fidèle ?) : jugée par Kenny et par l'audit visuel de ChatGPT, jamais par un test. Un test qui passe ne dit rien de la beauté.
+
+**Validations obtenues (toutes « base de travail du prototype », aucune définitive).** Architecture (approuvée pour la suite, audit du 15/12 19h10, aucune refonte) ; S02 ; épaule locale S03a / S03b ; genou S08 ; coude S12 ; S09 et séparation corps / short ; hanche S10, S11, S13 ; système textile, plis, second short (prototype) ; colonne (N.21) ; cervicales (N.22). En attente : membres éloignés S04 / S05 (N.24).
+
+**Défauts connus (rien n'est masqué).**
+1. Hanche 90° + genou 90° + lombaires 30° : 31 retournés au bas du ventre (chaque mouvement seul : 0).
+2. Flexion profonde de la hanche : 119 retournés cachés en squat profond ; 148 à 235 de 120 à 140°.
+3. Étirements locaux jusqu'à 9,4 fois (ventre écrasé sous la cuisse à 140°, caché) ; 5,1 à 120°.
+4. Membres éloignés : aucun correctif dessiné (genou, hanche, coude, épaule) ; 43 retournés cachés en squat ; bras 8 % plus étroit que le bras proche.
+5. Rythme lombo-pelvien automatique : non fait (la bascule du bassin compensée par les lombaires existe, pas le partage automatique d'une flexion du tronc).
+6. Clavicule : un seul os pour scapula et clavicule ; mobilité propre non faite.
+7. Coordination scapulo-humérale : rapport 2:1 simple ; au-delà de 110° d'élévation, 32 à 157 retournés à la racine du bras.
+8. Mâchoire et nuque : menton en partie dans la zone souple (s'écrase tête fléchie) ; cheveux de la nuque étirés avec la peau ; mâchoire non articulée.
+9. Coude au-delà de 120° : 7 à 26 retournés ; colonne à 60° : 69.
+10. Hanche : contours irréguliers au fessier, transitions entre dessins, adducteurs, transition 100 à 115°.
+11. Genou : ligne de contact trop droite, transition 75 à 90°.
+12. Mains et pieds : blocs figés ; chaussure cuite dans la texture.
+13. Ordre des couches fixe : un membre éloigné ne peut pas passer devant le tronc (spécification N.25).
+14. Aucun pli dessiné (abdominaux, dos, nuque) ; étoiles étirées avec la peau.
+15. Textile : plis rigides, bandes déformées, pas de gravité ni de mouvement secondaire, ceinture, traversées possibles, compatibilité morphologique non démontrée.
+16. Animations : courbes de course non sourcées ; technique du squat, de la charnière et du coup de pied non validée.
+
+**Dépendances.** Pompe validable ← main à plat ← mains articulées. Boxe et préhension ← mains + ordre de profondeur par pose (N.25). Course et marche crédibles ← pieds, orteils, déroulement. Validation globale du garçon de profil ← mains, pieds, contacts, puis mesure S25 (N.26). 22 morphologies, 8 directions, vêtements : seulement après cette validation globale.
+
+**Feuille de route de la personnalisation (gardée, non développée maintenant).** Relief anatomique séparé de la couleur de peau ; champ d'étoiles entièrement séparé ; cheveux et visage sur des calques indépendants ; chaussures interchangeables ; chaînes secondaires ; compatibilité morphologique.
+
+**Prochaine priorité.** Mains et pieds : spécification dans `RIG_SPRITES.md` §E bis, à valider par Kenny avant toute production. Ensuite : ordre de profondeur par pose (N.25), contacts et préhension, puis validation globale et mesure sur le S25.
+
+---
+> **HISTORIQUE.** Les sections G à M ci-dessous, et N.1 à N.18, datent d'états antérieurs du moteur. Leurs chiffres (nombre de tests, retournés, IoU, coûts) sont ceux de leur date. N.19 à N.26 décrivent les chantiers les plus récents.
+
+## [HISTORIQUE] G. Première réalisation : ce qui existe réellement
 
 **Prototype P0 : âme garçon, profil gauche**, dans le navigateur (WebGL2), à partir des sprites existants. Laboratoire : `rig/lab.html` (dépôt), version autonome `prototypes/rig/lab_standalone.html` (dossier du projet) et artifact privé.
 
@@ -46,7 +108,7 @@ Sur le serveur de Claude, Chromium sans carte graphique (rendu logiciel SwiftSha
 | Stabilité des contacts | 0,00 px de glissement | OK |
 | Rotations hors du plan | Impossibles par rotation. Les membres éloignés sont des copies assombries provisoires | Stratégie directionnelle et S04/S05 |
 
-## Problèmes connus (KNOWN_ISSUES)
+## [HISTORIQUE] Problèmes connus (KNOWN_ISSUES)
 1. Le corps sans bras est un redessin et non une retouche du maître : cheveux et pectoraux différents de P00. Remplacé par S02.
 2. Membres éloignés : dessinés depuis le 15/12 (S04, S05, §N.24), en attente de validation ; sans correctifs de flexion ni chaussure séparée.
 3. Main figée en position relâchée. La pompe a donc une main fausse : il faut S06 (main à plat).
@@ -57,7 +119,7 @@ Sur le serveur de Claude, Chromium sans carte graphique (rendu logiciel SwiftSha
 8. La base d'appui ne compte pas encore les mains (pompe).
 9. Aucune mesure sur téléphone.
 
-## F. Plan de développement
+## [HISTORIQUE] F. Plan de développement
 
 Priorités de la directive (§64) : P0 fondations, P1 qualité professionnelle, P2 extensions. Les doigts et les orteils sont déjà dans le modèle logique (P0) ; leurs contrôleurs viennent en P1.
 
@@ -80,7 +142,7 @@ Dépendances clés : phase 2 → S02 à S05 générés et validés ; phase 5 →
 
 Risques : dérive des sprites générés (contrôle par recalage automatique) ; performance du contour plein écran sur téléphone (repli : contour pré-calculé à demi-résolution) ; multiplicateur 22 corps (décision T-92 encore ouverte : déformation par curseurs ou jeux propres).
 
-## G. Audits ChatGPT du 15/12 : état point par point
+## [HISTORIQUE] G. Audits ChatGPT du 15/12 : état point par point
 
 Légende : **Spécifié** = écrit dans la spec ; **Implémenté** = dans le code ; **Validé** = test automatique qui passe ET, pour le visuel, avis de Kenny. Les 236 éléments de la matrice sont spécifiés ; 46 sont implémentés comme os de déformation de la vue profil ; **aucun n'est encore validé visuellement par Kenny**.
 
@@ -117,7 +179,7 @@ Décision technique : limite **contextuelle** « pied en charge » = 45° (moyen
 ### Main à plat (S06a), avancée
 La pompe ne peut pas être validée avec la main relâchée actuelle (planche du 15/12 : la main pend). La main à plat, paume au sol, doigts sur calques séparés, passe **juste après S02 et S03a**, avant S03b, S04 et S05.
 
-## H. Triangles retournés : détection, origine, régression (demande de Kenny, 15/12 10h22)
+## [HISTORIQUE] H. Triangles retournés : détection, origine, régression (demande de Kenny, 15/12 10h22)
 
 Rien n'est masqué : `src/diagnose.js` détecte chaque triangle retourné et lui attribue une origine (géométrie, rigide, flexion excessive, pivot, poids, skinning), puis range chaque défaut côté **moteur** ou côté **ressource graphique**. Le labo l'affiche en direct. `tests/flip_sweep.mjs` balaie chaque articulation, mesure le nombre de triangles retournés par angle et échoue si un compte dépasse la référence (`tests/flip_baseline.json`) de plus de 10 % + 5 triangles. Résultats bruts : `tests/flip_results.json`.
 
@@ -138,13 +200,13 @@ Origines, cumul de tous les balayages et poses : pli intérieur de zone souple (
 Défauts **ressource** identifiés séparément : membres éloignés provisoires (copies décalées : dépassent derrière la jambe et le pied) → S04/S05 ; main relâchée à la pompe → S06a.
 Défaut **outil de préparation** (moteur) : l'érosion qui retire le contour cuit efface les pointes fines des cheveux (fidélité de la tête 0,866) → à corriger (protéger les structures fines) ou cheveux sur calque séparé (S08).
 
-## I. S02 : résultat (15/12)
+## [HISTORIQUE] I. S02 : résultat (15/12)
 Généré dans ChatGPT par retouche de P00 (image P00 jointe au pixel près, récupérée au pixel près), puis `tools/composite_hidden.py` : recalage affine (échelle 0,994, décalage 2,7 px), masque du bras proche, P00 conservé hors masque.
 - IoU de la silhouette hors masque, retouche contre P00 : **0,974** (ancien corps redessiné : 0,894) ; ΔE de l'anneau 7,7 → 7,0 (avant : 13,1 → 11,8) ; 94,8 % des pixels de P00 conservés à l'identique ; 3 147 pixels de halo résiduel du bras nettoyés (comptés).
 - Bug corrigé dans l'outil : l'harmonisation des couleurs grisait le fond sous le bras retiré ; elle ne touche plus que la peau.
 - Rig, pose neutre contre P00 : IoU 0,926 → **0,931** ; sans placeholders éloignés ni ombre : **0,942** (tronc + bras 0,952 ; bassin à pieds 0,966 ; tête 0,866 à cause des cheveux). L'objectif 0,97 n'est pas atteint : les écarts restants viennent des cheveux (outil) et des membres éloignés (S04/S05), pas de S02.
 
-## J. État : spécifié / implémenté / testé / validé
+## [HISTORIQUE] J. État : spécifié / implémenté / testé / validé
 | Élément | Spécifié | Implémenté | Testé (automatique) | Validé par Kenny |
 |---|---|---|---|---|
 | Architecture 5 niveaux, moteur AAE | oui | oui | oui | **oui** (15/12) |
@@ -161,7 +223,7 @@ Généré dans ChatGPT par retouche de P00 (image P00 jointe au pixel près, ré
 | S03a, S03b, S04, S05, S06a | oui | non | non | non |
 | Mesure sur le Samsung | oui | outils prêts | non | non |
 
-## K. Priorité 1 (15/12, 10h37) : préservation graphique — avant / après
+## [HISTORIQUE] K. Priorité 1 (15/12, 10h37) : préservation graphique — avant / après
 **Cause** des 4 défauts relevés : la préparation retirait le contour cuit par une érosion uniforme de 7 px (perte des mèches), le contour régénéré était calculé au pixel entier (crénelage), le polygone du bras coupait le trait arrière du bras, et le halo et le trait du bras retiré débordaient du masque de S02 (trace au dos, trait détaché au short).
 **Correction** :
 - on ne retire plus que le halo extérieur ; le trait noir et le liseré violet de P00 restent dans la texture (épaisseur manga d'origine, mèches et futurs doigts conservés) ;
@@ -173,7 +235,7 @@ Généré dans ChatGPT par retouche de P00 (image P00 jointe au pixel près, ré
 **Reste** : léger crénelage visible au zoom sur quelques bords ; le halo rendu est un peu moins rose que celui de P00.
 Conséquence mesurée : la silhouette gardant son trait est plus large de quelques px, donc les plis ont plus de triangles retournés (référence du balayage régénérée, voir §L).
 
-## L. Priorité 2 : cause réelle des triangles retournés (mesurée, rien n'est encore modifié dans le moteur)
+## [HISTORIQUE] L. Priorité 2 : cause réelle des triangles retournés (mesurée, rien n'est encore modifié dans le moteur)
 On fait varier un seul facteur à la fois et on mesure l'angle où apparaît le premier triangle retourné (`tests/flip_cause.mjs`) :
 ```
 == genou : rayon 55 px, demi-largeur ℓmax 72 px → pli prédit à 59° (rotation relative de l'os)
@@ -220,7 +282,7 @@ On fait varier un seul facteur à la fois et on mesure l'angle où apparaît le 
 - Agrandir le rayon repousse le pli (genou ×2 : 120°), mais adoucit toute l'articulation et peut empirer la hanche (×2 : 35°, la zone déborde sur le tronc).
 **Correction proposée** : zone souple à **rayon variable du côté intérieur du pli** (compression), r_eff = max(r, k·θ·|ℓ|). Le côté extérieur garde le rayon actuel, donc la forme du genou, du coude et du deltoïde ne change pas. Cette correction garantit mathématiquement un jacobien positif, donc aucun triangle retourné par le skinning. Au-delà (flexions extrêmes), les correctifs de pose (S03a/S03b, puis genou et hanche) prennent le relais.
 
-## M. Zone souple asymétrique (15/12, 11h) : formule, garanties, limites, résultats
+## [HISTORIQUE] M. Zone souple asymétrique (15/12, 11h) : formule, garanties, limites, résultats
 
 **Formule** (`src/skin.js`, `cutFn`). Pour une coupe (pivot P, normale n vers l'enfant, rayon de repos r en px de la toile P00) et un sommet au repos p : s = (p−P)·n (px), ℓ = n×(p−P) (px, latéral), θ = rotation relative courante enfant/parent (radians, même sens que les os). Côté intérieur du pli : ℓ·θ > 0.
 - r_in = r + g(θ)·( min(rmax, max(r, K·|θ|·ℓmax)) − r ), K = 0,95 ;
@@ -668,6 +730,34 @@ Suite prévue quand le chantier rouvrira : plis par pose (plusieurs dessins ou p
 - Main et pied éloignés : mêmes blocs figés que du côté proche.
 
 **Matrice d'état.** `RIG_MATRICE_ANATOMIQUE.md` porte maintenant, pour chacun des 236 éléments : spécifié, implémenté, testé, validé visuellement, défauts connus. Aujourd'hui : 46 implémentés au moins en partie, 43 testés, 33 validés comme base de travail, aucun validé définitivement.
+
+### N.25 Ordre de profondeur dépendant de la pose — SPÉCIFIÉ seulement (audit du 15/12 19h10)
+**Problème.** L'ordre des couches est fixe : bras éloigné, jambe éloignée, tronc et tête, jambe, pied, cuisse, bras proche. Un bras éloigné qui croise devant le tronc (garde de boxe, croisement des bras), ou une jambe éloignée qui passe devant la jambe proche (coup de pied croisé), reste derrière.
+
+**Système proposé (générique, déclaratif, comme les correctifs).**
+- Chaque couche reçoit une PROFONDEUR de base (nombre) au lieu d'un rang fixe ; l'ordre de rendu est le tri de ces profondeurs, refait seulement quand une règle change d'état.
+- Règles dans la vue : `{ couche, devant | derriere: autreCouche, pilote: { type, os, signe }, seuil, hysteresis, priorite }`. Mêmes pilotes que les correctifs (angle relatif, position d'une extrémité par rapport à un os, drapeau de pose). Hystérésis pour ne jamais clignoter au seuil.
+- Découpe par SEGMENT : un membre est divisé en couches par segment (bras, avant-bras, main ; cuisse, jambe, pied), pour qu'un avant-bras passe devant le tronc pendant que le haut du bras reste derrière. Les segments d'un même maillage gardent leurs sommets communs : aucune fissure.
+- Les équipements suivent la couche à laquelle ils sont attachés (`apres`), donc un gant ou une manche change de profondeur avec son segment, sans règle propre.
+- Une animation peut imposer un ordre par clé (`ordre: {...}`), prioritaire sur les règles, pour les cas artistiques.
+- Transition : bascule franche à l'image où les contours se croisent le moins (pas de fondu, qui montrerait deux membres transparents).
+
+**Limites dites d'avance.** Deux segments qui se traversent réellement (bras enroulé autour du tronc) n'ont pas de solution par tri : il faudrait découper la couche. Le halo extérieur est commun, donc inchangé.
+
+**Tests prévus.** Garde de boxe (deux poings devant le visage), direct du bras éloigné, croisement des bras sur la poitrine, coup de pied de la jambe éloignée devant la jambe proche, squat bras devant, combinés ; critères : aucun clignotement sur un balayage aller-retour autour de chaque seuil, squelette et maillages identiques quel que soit l'ordre (écart 0), tests d'indépendance des vêtements conservés, coût du tri nul quand rien ne change.
+
+**Place dans le plan.** Après la validation de la spécification des mains (la garde de boxe et la préhension en ont besoin), avant la validation globale.
+
+### N.26 Protocole de mesure sur le Samsung S25 pour la version actuelle — PRÉPARÉ, non exécuté
+Aucun chiffre mobile n'existe pour le moteur 0.24. Le 60 i/s relevé plus tôt concernait une version antérieure (sans textile, sans tenues à maillage propre, sans colonne à 12 influences, sans membres éloignés dessinés).
+
+**Sur le téléphone, dans le labo (Chrome, écran allumé, batterie au-dessus de 50 %, pas en charge, mode économie désactivé).**
+1. Bouton « Lancer la mesure » : course, 3 tenues (corps seul, short noir, short rouge), **1, 2, 4 et 8 personnages**, environ 1 min 30. Le texte obtenu donne i/s, temps entre images (médiane, p95, p99, pire), temps CPU, mémoire JS, mémoire GPU, pertes de contexte, et la version du moteur.
+2. Bouton « Lancer la mesure longue » : course, 4 personnages, tenue en cours, **10 minutes**, un relevé par minute. On y lit la dérive (chauffe : i/s qui baissent ; fuite : mémoire qui monte ; stabilité WebGL : pertes de contexte).
+3. Noter à la main : téléphone chaud ou non à la fin, pourcentage de batterie avant et après la mesure longue.
+4. Effets graphiques : la mesure se fait avec le rendu complet par défaut (halo, ombre, étoiles, correctifs, textile). Refaire le point 1 une fois avec « correctifs » décoché pour isoler leur coût.
+
+**Lecture.** Cible à 60 i/s : p95 entre images sous 16,7 ms ; à 30 i/s : sous 33,3 ms. Le S25 n'est pas la configuration minimale : un bon résultat ne vaut pas pour un téléphone d'entrée de gamme. Les chiffres PC de ce rapport ne sont pas des chiffres mobiles.
 
 ## Décisions attendues de Kenny (une à la fois)
 1. Valider la priorité 1 (planche avant/après) et la correction proposée pour les plis (§L).

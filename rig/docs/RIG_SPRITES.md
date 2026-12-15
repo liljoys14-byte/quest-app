@@ -107,6 +107,12 @@ Chaque phalange balayée dans son amplitude (0 retourné exigé dans l'amplitude
 - Orteils dans la chaussure : articulés, invisibles ; ils ne servent qu'à plier la chaussure.
 - Les amplitudes des orteils 2 à 5 ne sont pas sourcées dans la matrice : à sourcer avant de les borner.
 
+### 7. Compléments après l'audit du 15/12 19h10
+- **Les dessins complètent le squelette, ils ne le remplacent pas.** Main ouverte, poing, main à plat, préhension : chaque pose est obtenue par les 15 articulations. Un dessin de pose (S06c pour le poing, d'autres si besoin) n'entre que comme CORRECTIF local piloté par les angles des phalanges (même schéma que le genou ou le coude : relief des jointures, plis de la paume), jamais comme image de remplacement de la main.
+- **Préhension et contacts avec des équipements interchangeables.** Un objet tenu déclare ses PRISES dans ses données : `prises: [{ id, centre, axe, diametre, mains: 1 | 2 }]` (barre droite 28 mm, haltère 32 mm, poignée, sol plat). `ctl_grip` lit la prise, pas l'objet : changer de barre ou d'haltère ne change ni le squelette ni l'animation. La main s'attache à la prise par l'IK existante, les doigts se ferment jusqu'au contact du diamètre déclaré. Les gants (équipement de main) suivent les couches des doigts et peuvent déclarer une surépaisseur.
+- **Pied et chaussure entièrement séparés.** Le pied nu est complet (peau, orteils, plante) et ne dépend d'aucune chaussure. La chaussure est un équipement à maillage propre qui déclare : épaisseur de semelle (décalage du contact au sol), ligne de pliure, rigidité de la tige. Les points de contact au sol sont ceux de l'équipement porté, sinon ceux du pied nu. Changer de chaussure ou l'enlever ne modifie ni le squelette ni les animations (test d'écart 0, comme pour les shorts).
+- **Ordre de profondeur.** Les doigts et les segments de bras utiliseront le système par pose spécifié en N.25 du rapport (doigts devant ou derrière la barre, pouce devant les doigts dans le poing).
+
 ### 6. Prompts prêts (envoyés seulement après validation)
 S06a — main proche, vue de tranche
 ```
