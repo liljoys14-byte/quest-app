@@ -1,0 +1,90 @@
+{
+ "longueur_main": 126,
+ "poignet_MCP": 54,
+ "largeur_paume_dos": 60,
+ "epaisseur_paume_tranche_estimee": 30,
+ "epaisseur_poignet_tranche_estimee": 26,
+ "doigts": {
+  "index": {
+   "MCP_dy": 0,
+   "phalanges": [
+    32,
+    18,
+    14
+   ]
+  },
+  "majeur": {
+   "phalanges": [
+    36,
+    20,
+    16
+   ]
+  },
+  "annulaire": {
+   "phalanges": [
+    32,
+    18,
+    14
+   ]
+  },
+  "auriculaire": {
+   "phalanges": [
+    24,
+    13,
+    11
+   ]
+  },
+  "pouce": {
+   "metacarpien": 34,
+   "phalanges": [
+    24,
+    20
+   ]
+  }
+ },
+ "epaisseur_doigt_base": 15,
+ "epaisseur_doigt_bout": 11,
+ "echelle_gabarit_px_par_px_rig": 5.7143,
+ "pivot_poignet_gabarit": [
+  830,
+  470
+ ],
+ "pivots_gabarit": {
+  "poignet": [
+   830,
+   470
+  ],
+  "MCP": [
+   521.4,
+   476
+  ],
+  "IPP": [
+   315.7,
+   476
+  ],
+  "IPD": [
+   201.4,
+   476
+  ],
+  "bout": [
+   110.0,
+   476
+  ],
+  "pouce_CMC": [
+   772.9,
+   538.6
+  ],
+  "pouce_MCP": [
+   601.3,
+   629.8
+  ],
+  "pouce_IP": [
+   480.2,
+   694.2
+  ],
+  "pouce_bout": [
+   379.3,
+   747.8
+  ]
+ }
+}

@@ -26,7 +26,26 @@ Hanche 525,660 · genou 535,975 · cheville 558,1345 · base des orteils 470,140
 3. Jusqu'à environ 60° d'élévation, l'épaule tient avec la zone souple. Au-delà, il faut un **sprite correctif** de l'épaule et de l'aisselle (S03a, S03b).
 4. Les membres éloignés sont pour l'instant des copies assombries des membres proches : faces internes fausses, mais acceptables comme placeholders.
 
-## Sprites manquants (MISSING_SPRITES)
+## Ressources du prototype : statuts ACTUELS (15/12/2026, 21h30) — fait autorité sur le tableau historique plus bas
+« Base de travail » = validé par Kenny comme base du prototype, pas définitivement. Aucune ressource n'est validée définitivement.
+
+| Code réellement utilisé | Ressource | Statut |
+|---|---|---|
+| P00 | pose maîtresse | référence immuable |
+| S02 | corps sans bras proche | base de travail |
+| S03a, S03b | épaule à 90° et à 170° (correctifs locaux) | bases de travail |
+| S08 | genou fléchi (correctif local) | base fonctionnelle du prototype |
+| S09 | corps sous le short | base de travail |
+| S10, S11, S13 | hanche à 90°, à 130°, en extension (correctifs locaux) | bases de travail |
+| S12 | coude fléchi (correctif local) | base de travail |
+| V01, V02 | plis du short ; short rouge ample expérimental | prototype validé, pas la qualité commerciale ; textile en attente |
+| S04, S05 | jambe et bras éloignés, face interne | faits le 15/12, en attente d'avis |
+| S06a | main proche vue par la tranche | méthode validée le 15/12 19h25 ; dessin en cours de contrôle |
+| S06b, S06c, S07a, S14a à S14d | doigts isolés, poing de contrôle, main éloignée, pied nu, orteils, chaussure | spécifiés, NON produits |
+
+Attention : dans le tableau historique ci-dessous, S08, S09 et S10 désignaient d'autres ressources (tête, short, basket). Les codes du tableau ci-dessus sont ceux du dépôt et du registre ChatGPT.
+
+## [HISTORIQUE] Sprites manquants (MISSING_SPRITES)
 
 Priorités : **E** = nécessaire au prototype (cahier des charges ci-dessous), **P1** = phase 5 (mains, pieds, personnalisation), **P2** = plus tard.
 
@@ -62,7 +81,20 @@ Règles communes à S02 à S05 :
 
 ## E bis. Mains et pieds : spécification à valider par Kenny AVANT toute production (15/12, après N.24)
 
-**État de départ (honnête).** La main et le pied sont chacun UN bloc figé dans le prototype (os `hand`, `talus`, `toes`). Les 15 phalanges de la main et les 14 des orteils sont spécifiées dans la matrice, aucune n'est implémentée. La chaussure est cuite dans la texture de la jambe.
+**État de départ (honnête).** La main et le pied sont chacun UN bloc figé dans le prototype (os `hand`, `talus`, `toes`). Les 14 phalanges de la main (plus le métacarpien mobile du pouce, soit 15 os articulés) et les 14 phalanges du pied sont spécifiées dans la matrice, aucune n'est implémentée. La chaussure est cuite dans la texture de la jambe.
+
+### 0. Vocabulaire (à ne pas mélanger)
+- **Os anatomique** : un os réel (une main en compte 27 : 8 carpiens, 5 métacarpiens, 14 phalanges ; un pied 26 : 7 tarsiens, 5 métatarsiens, 14 phalanges).
+- **Articulation** : la liaison entre deux os, avec ses degrés de liberté et ses amplitudes publiées (MCP, IPP, IPD, CMC du pouce, MTP…).
+- **Élément logique** : une entrée de la matrice (236 aujourd'hui) ; tous les os utiles y sont, y compris ceux qu'une vue ne peut pas montrer.
+- **Os de déformation** : un os du squelette qui déplace réellement des sommets dans une vue donnée (42 aujourd'hui en profil).
+- **Contrôleur** : une commande qui pilote plusieurs articulations (`ctl_grip`, `ctl_fist`, spline de colonne…). Ce n'est pas un os.
+
+**Comptage corrigé.** Une main a 14 phalanges (2 au pouce, 3 par doigt). Les **15 nouveaux os articulés par main** sont ces 14 phalanges plus le métacarpien mobile du pouce. Un pied a 14 phalanges (2 au gros orteil, 3 par orteil) : **14 nouveaux os articulés par pied**. Total pour deux mains et deux pieds : **58**.
+
+**Rien n'est retiré du squelette logique.** Les métacarpiens 2 à 5, le carpe, les métatarsiens, le calcanéus et le médio-pied restent des éléments de la matrice, avec leurs identifiants. En profil, ils sont seulement DESSINÉS d'un bloc (paume, pied) parce que leurs mouvements sortent du plan. Cette fusion est une simplification de RENDU de cette vue, pas une limite du moteur : une autre vue pourra leur donner un os de déformation sans changer ni les identifiants ni les animations.
+
+**Orientations de la main (architecture).** Une main a plusieurs REPRÉSENTATIONS graphiques : dos, tranche côté pouce, tranche côté auriculaire, paume, intermédiaires. Toutes partagent les mêmes identifiants anatomiques, les mêmes angles et les mêmes données d'animation ; seule la représentation affichée change (`hand_l.vue`), choisie d'après la pronation de l'avant-bras et la direction de la vue. Le prototype n'en produit que deux (dos, déjà dans P00 ; tranche côté pouce, S06a). La pronation, la supination, l'opposition du pouce et l'écartement des doigts ne sont PAS résolus par une rotation 2D : ils passent par un changement de représentation ou par un petit décalage, et le resteront. Les transitions entre représentations devront être testées (doigts fantômes, doubles contours, saut de silhouette).
 
 ### 1. Le principe proposé : la main vue par la tranche
 De profil, le bras le long du corps montre le DOS de la main (P00). Mais dans presque toutes les poses utiles (pompe, poing, barre, haltère), l'avant-bras est tourné et on voit la main par sa TRANCHE, côté pouce. Dans cette vue, la flexion de chaque phalange se fait dans le plan de l'image : une seule série de dessins de doigts suffit donc pour toutes les poses, qui deviennent des ANGLES et non des dessins.
@@ -79,10 +111,10 @@ De profil, le bras le long du corps montre le DOS de la main (P00). Mais dans pr
 Le passage entre la vue de dos (repos) et la vue de tranche est un changement d'ÉTAT de l'avant-bras (pronation / supination, impossible par rotation en 2D) : paramètre `hand_l.vue`, fondu court pendant le mouvement du bras.
 
 ### 2. Os et couches (rien n'est simplifié)
-- Main : paume (métacarpiens 2 à 5 fusionnés dans la paume, non séparables de profil : dit dans la matrice), pouce = métacarpien + 2 phalanges, index, majeur, annulaire, auriculaire = 3 phalanges chacun. **15 os articulés par main**, chacun avec son amplitude publiée (MCP 0 à 90°, IPP 0 à 100°, IPD 0 à 90°, pouce 50° et 80°).
+- Main : paume (métacarpiens 2 à 5 fusionnés dans la paume, non séparables de profil : dit dans la matrice), pouce = métacarpien + 2 phalanges, index, majeur, annulaire, auriculaire = 3 phalanges chacun. **15 os articulés par main (14 phalanges + métacarpien du pouce)**, chacun avec son amplitude publiée (MCP 0 à 90°, IPP 0 à 100°, IPD 0 à 90°, pouce 50° et 80°).
 - Chaque doigt est une COUCHE avec sa texture, son maillage et ses poids (même moteur que les membres : coupes souples aux articulations). Ordre de la tranche, côté proche : pouce, index, majeur, annulaire, auriculaire, paume.
 - Contrôleurs : `ctl_grip` (fermeture 0 à 1 avec diamètre de l'objet), `ctl_fist`, `ctl_spread`, plus chaque phalange réglable seule.
-- Pied : pied nu (talus, calcanéus et médio-pied fusionnés de profil : dit dans la matrice), gros orteil = 2 phalanges, orteils 2 à 5 = 3 phalanges chacun. **14 os articulés par pied.** Chaque orteil est une couche. Côté proche (face externe) : petit orteil devant, gros orteil au fond.
+- Pied : pied nu (talus, calcanéus et médio-pied fusionnés de profil : dit dans la matrice), gros orteil = 2 phalanges, orteils 2 à 5 = 3 phalanges chacun. **14 os articulés par pied (les 14 phalanges).** Chaque orteil est une couche. Côté proche (face externe) : petit orteil devant, gros orteil au fond.
 - Déroulement du pied : attaque du talon, pied à plat, décollement du talon (extension des MTP, publiée 0 à 70°), poussée des orteils. Points de contact : talon, tête des métatarsiens, bout des orteils.
 - **Chaussure séparée de l'anatomie** : elle devient un équipement (`pieds_chaussure_grise_base`, famille rigide à semelle souple) avec son maillage, pliée à la ligne des métatarsiens. Portée par défaut : le rendu actuel ne change pas. Retirée : pied nu complet.
 
@@ -99,7 +131,7 @@ Le passage entre la vue de dos (repos) et la vue de tranche est un changement d'
 | S14d | Chaussure grise seule, vide, face externe puis face interne | équipement chaussure |
 
 ### 4. Tests prévus
-Chaque phalange balayée dans son amplitude (0 retourné exigé dans l'amplitude publiée) ; poses main ouverte, à plat, poing, barre 28 mm, haltère 32 mm ; aucun doigt ne traverse l'objet ni la paume ; pompe : paume et doigts au sol, écart 0 px ; déroulement du pied sur la course et la marche, talon et orteils jamais sous le sol ; chaussure portée ou retirée : squelette et corps identiques (écart 0) ; tests d'indépendance anatomie / vêtements conservés ; mesure du coût (58 os de plus pour les deux mains et les deux pieds) sur PC puis sur le S25.
+Chaque phalange balayée dans son amplitude (0 retourné exigé dans l'amplitude publiée) ; poses main ouverte, à plat, poing, préhension sur une série de diamètres (20, 25, 28, 32, 38 et 50 mm, plus une poignée plate), pas seulement 28 et 32 mm ; doigts pilotés un par un puis ensemble ; aucun doigt ne traverse l'objet ni la paume ; pompe : paume et doigts au sol, écart 0 px ; déroulement du pied sur la course et la marche, talon et orteils jamais sous le sol ; chaussure portée ou retirée : squelette et corps identiques (écart 0) ; tests d'indépendance anatomie / vêtements conservés ; mesure du coût (58 os de plus pour les deux mains et les deux pieds) sur PC puis sur le S25.
 
 ### 5. Limites dites d'avance
 - Écartement des doigts et opposition complète du pouce sortent du plan : rendus par de petits décalages, pas par une vraie rotation.
@@ -112,6 +144,13 @@ Chaque phalange balayée dans son amplitude (0 retourné exigé dans l'amplitude
 - **Préhension et contacts avec des équipements interchangeables.** Un objet tenu déclare ses PRISES dans ses données : `prises: [{ id, centre, axe, diametre, mains: 1 | 2 }]` (barre droite 28 mm, haltère 32 mm, poignée, sol plat). `ctl_grip` lit la prise, pas l'objet : changer de barre ou d'haltère ne change ni le squelette ni l'animation. La main s'attache à la prise par l'IK existante, les doigts se ferment jusqu'au contact du diamètre déclaré. Les gants (équipement de main) suivent les couches des doigts et peuvent déclarer une surépaisseur.
 - **Pied et chaussure entièrement séparés.** Le pied nu est complet (peau, orteils, plante) et ne dépend d'aucune chaussure. La chaussure est un équipement à maillage propre qui déclare : épaisseur de semelle (décalage du contact au sol), ligne de pliure, rigidité de la tige. Les points de contact au sol sont ceux de l'équipement porté, sinon ceux du pied nu. Changer de chaussure ou l'enlever ne modifie ni le squelette ni les animations (test d'écart 0, comme pour les shorts).
 - **Ordre de profondeur.** Les doigts et les segments de bras utiliseront le système par pose spécifié en N.25 du rapport (doigts devant ou derrière la barre, pouce devant les doigts dans le poing).
+
+### 8. Compléments du 15/12 19h25 (validation de la méthode par Kenny)
+- **S06a est la référence maîtresse des proportions** de toutes les ressources de la main. S06b ne sera produit qu'après son contrôle, avec une planche de référence mesurée (longueurs et pivots attendus de chaque doigt), pour éviter les écarts d'échelle, de luminosité et de proportions rencontrés avec P01 à P27.
+- **S06c** reste un contrôle du poing articulé, éventuellement un correctif local, jamais un substitut au squelette.
+- **Amplitudes.** Les bornes des phalanges sont celles de la matrice (AAOS : MCP 0 à 90°, IPP 0 à 100°, IPD 0 à 90°, pouce MCP 50°, IP 80°, abduction 70°). Les valeurs de TEST (poing, diamètres de prise) sont des poses d'essai, pas des limites anatomiques. Non sourcé aujourd'hui : écartement des doigts, opposition du pouce, flexion des orteils 2 à 5 (à sourcer avant leur validation anatomique), répartition des longueurs entre phalange moyenne et distale (référence repérée : Buryanov et Kotiuk, 2010, International Journal of Morphology 28(3), table non récupérée).
+- **Pied et chaussure : trois choses distinctes.** (1) Le squelette de référence : ses proportions ne changent jamais avec une chaussure. (2) Les données d'animation : les mêmes courbes servent pieds nus ou chaussé. (3) Les adaptations dynamiques : l'IK et les points d'appui lisent l'épaisseur de semelle de l'équipement porté et remontent le pied d'autant ; une semelle plus épaisse ajuste donc les contacts sans nouvelle animation.
+- **Préhension** : prises déclarées par l'objet (poignées, barres, haltères, futurs équipements de combat) ; vérification du contact sur plusieurs diamètres.
 
 ### 6. Prompts prêts (envoyés seulement après validation)
 S06a — main proche, vue de tranche

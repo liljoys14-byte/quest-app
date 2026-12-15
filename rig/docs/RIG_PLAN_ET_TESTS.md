@@ -7,7 +7,7 @@ Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une sec
 
 **Version.** Moteur AAE, prototype 0.24, âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
 
-**Éléments réellement actifs.** 236 éléments SPÉCIFIÉS dans la matrice ; **46 implémentés au moins en partie** (42 os de déformation : bassin, 24 vertèbres, crâne, et par côté scapula, humérus, avant-bras, main, fémur, tibia, talus, orteils) ; **43 testés** ; **33 validés par Kenny comme bases de travail** ; **aucun validé définitivement**. Non implémentés : phalanges des mains (15 par main) et des orteils (14 par pied), mâchoire, regard, paupières, côtes, chaînes secondaires (cheveux, tissu), points d'attache. Détail par élément : `RIG_MATRICE_ANATOMIQUE.md`.
+**Éléments réellement actifs.** 236 éléments SPÉCIFIÉS dans la matrice ; **46 implémentés au moins en partie** (42 os de déformation : bassin, 24 vertèbres, crâne, et par côté scapula, humérus, avant-bras, main, fémur, tibia, talus, orteils) ; **43 testés** ; **33 validés par Kenny comme bases de travail** ; **aucun validé définitivement**. Non implémentés : les 14 phalanges de chaque main et le métacarpien mobile du pouce (15 os articulés par main), les 14 phalanges de chaque pied, mâchoire, regard, paupières, côtes, chaînes secondaires (cheveux, tissu), points d'attache. Détail par élément : `RIG_MATRICE_ANATOMIQUE.md`.
 
 **Ressources disponibles.**
 | Ressource | Rôle | Statut |
@@ -745,6 +745,16 @@ Suite prévue quand le chantier rouvrira : plis par pose (plusieurs dessins ou p
 **Limites dites d'avance.** Deux segments qui se traversent réellement (bras enroulé autour du tronc) n'ont pas de solution par tri : il faudrait découper la couche. Le halo extérieur est commun, donc inchangé.
 
 **Tests prévus.** Garde de boxe (deux poings devant le visage), direct du bras éloigné, croisement des bras sur la poitrine, coup de pied de la jambe éloignée devant la jambe proche, squat bras devant, combinés ; critères : aucun clignotement sur un balayage aller-retour autour de chaque seuil, squelette et maillages identiques quel que soit l'ordre (écart 0), tests d'indépendance des vêtements conservés, coût du tri nul quand rien ne change.
+
+**Critères ajoutés (audit du 15/12 19h25 ; spécification approuvée, RIEN n'est implémenté).**
+- Règles contradictoires DÉTECTÉES au chargement (A devant B et B devant A actives ensemble) : erreur explicite, départage par `priorite`, jamais d'ordre implicite.
+- Ordre DÉTERMINISTE : à pose égale, même ordre, quel que soit le chemin suivi ; les égalités de profondeur sont départagées par l'identifiant de la couche.
+- Aucune fissure aux frontières des segments, quel que soit l'ordre (sommets partagés, chevauchement dessiné sous la couche voisine).
+- Stabilité dans les transitions et en lecture inversée : une animation jouée à l'envers donne les mêmes ordres aux mêmes instants, hors bande d'hystérésis documentée.
+- Compatibilité avec les objets tenus et les équipements (une barre a sa profondeur : derrière les doigts, devant la paume).
+- Indépendance du squelette : l'ordre ne modifie ni les os, ni les poids, ni les positions (écart 0 exigé).
+
+**Règle sur les seuils (valable pour tous les tests).** Les anciennes références de régression sont conservées. Tout changement de seuil est justifié et daté ici, avec l'ancien résultat à côté du nouveau. Un seuil révisé n'est pas une correction : le défaut reste dans la liste des défauts connus. Seuils posés ou relâchés le 15/12 : garde « combinés colonne + membres » à 35 retournés (défaut 1 de la synthèse, 31 mesurés, non corrigé) ; écart « avec ou sans membres éloignés » toléré à 0,01 px au lieu de 0 strict (0,0001 mesuré, dû à l'hystérésis des zones souples, pas à une dépendance).
 
 **Place dans le plan.** Après la validation de la spécification des mains (la garde de boxe et la préhension en ont besoin), avant la validation globale.
 
