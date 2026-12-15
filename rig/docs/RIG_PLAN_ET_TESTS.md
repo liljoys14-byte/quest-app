@@ -156,12 +156,72 @@ Généré dans ChatGPT par retouche de P00 (image P00 jointe au pixel près, ré
 | WebGL : libération, perte de contexte | oui | oui | oui (navigateur logiciel) | non ; Samsung non mesuré |
 | Plusieurs personnages | oui | oui | oui (1/2/4/8) | non |
 | Diagnostic des triangles retournés | oui | oui | oui (balayage + référence) | non |
-| Processus hybride S02 | oui | oui | oui (métriques) | **en attente** |
+| Processus hybride S02 | oui | oui | oui (métriques) | **oui** (15/12, méthode de référence) |
+| Contour cuit conservé + anticrénelage | oui | oui | oui (IoU 0,979) | non |
 | S03a, S03b, S04, S05, S06a | oui | non | non | non |
 | Mesure sur le Samsung | oui | outils prêts | non | non |
 
+## K. Priorité 1 (15/12, 10h37) : préservation graphique — avant / après
+**Cause** des 4 défauts relevés : la préparation retirait le contour cuit par une érosion uniforme de 7 px (perte des mèches), le contour régénéré était calculé au pixel entier (crénelage), le polygone du bras coupait le trait arrière du bras, et le halo et le trait du bras retiré débordaient du masque de S02 (trace au dos, trait détaché au short).
+**Correction** :
+- on ne retire plus que le halo extérieur ; le trait noir et le liseré violet de P00 restent dans la texture (épaisseur manga d'origine, mèches et futurs doigts conservés) ;
+- le bord est anticrénelé sur 2 px (couverture estimée d'après la clarté) ; le halo est régénéré avec une distance sous-pixel ;
+- tout pixel de P00 qui est du corps alors que S02 est du fond est rattaché au bras ;
+- dans la composition, bande de 14 px reprise de la retouche là où elle est du fond (5 477 pixels, comptés dans le rapport) ;
+- fragments détachés du corps : retirés et comptés (10 px).
+**Mesures** (pose neutre contre P00, sans placeholders éloignés) : IoU 0,942 → **0,979** ; ΔE moyen 19,6 → 6,3 ; SSIM 0,84 → 0,96 ; contours internes F 0,948 → 0,966 ; étoiles retrouvées 76 %. Avec les membres éloignés provisoires : 0,944 (ils dépassent derrière la jambe : ressource S04/S05). Planche : `captures/P1_contour_avant_apres.png`.
+**Reste** : léger crénelage visible au zoom sur quelques bords ; le halo rendu est un peu moins rose que celui de P00.
+Conséquence mesurée : la silhouette gardant son trait est plus large de quelques px, donc les plis ont plus de triangles retournés (référence du balayage régénérée, voir §L).
+
+## L. Priorité 2 : cause réelle des triangles retournés (mesurée, rien n'est encore modifié dans le moteur)
+On fait varier un seul facteur à la fois et on mesure l'angle où apparaît le premier triangle retourné (`tests/flip_cause.mjs`) :
+```
+== genou : rayon 55 px, demi-largeur ℓmax 72 px → pli prédit à 59° (rotation relative de l'os)
+  base (pas 6 px)                : 70°
+  TOPOLOGIE pas 4 px             : 70°   | pas 9 px : 70°
+  RAYON ×1.5                      : 95°
+  RAYON ×2                      : 120°
+  PIVOT décalé de -10 px en x          : 60°
+  PIVOT décalé de +10 px en x          : 80°
+
+== hanche : rayon 100 px, demi-largeur ℓmax 103 px → pli prédit à 74° (rotation relative de l'os)
+  base (pas 6 px)                : 75°
+  TOPOLOGIE pas 4 px             : 75°   | pas 9 px : 75°
+  RAYON ×1.5                      : 85°
+  RAYON ×2                      : 35°
+  PIVOT décalé de -10 px en x          : 80°
+  PIVOT décalé de +10 px en x          : 65°
+
+== coude : rayon 38 px, demi-largeur ℓmax 53 px → pli prédit à 55° (rotation relative de l'os)
+  base (pas 6 px)                : 75°
+  TOPOLOGIE pas 4 px             : 80°   | pas 9 px : 70°
+  RAYON ×1.5                      : 105°
+  RAYON ×2                      : 135°
+  PIVOT décalé de -10 px en x          : 95°
+  PIVOT décalé de +10 px en x          : 65°
+
+== epaule : rayon 45 px, demi-largeur ℓmax 91 px → pli prédit à 38° (rotation relative de l'os)
+  base (pas 6 px)                : 50°
+  TOPOLOGIE pas 4 px             : 50°   | pas 9 px : 50°
+  RAYON ×1.5                      : 70°
+  RAYON ×2                      : 90°
+  PIVOT décalé de -10 px en x          : 55°
+  PIVOT décalé de +10 px en x          : 45°
+
+== TRANSFORMATIONS COMBINÉES
+  genou seul : 70° | genou avec hanche à 60° : 70° | avec hanche à 100° : 0°
+  épaule seule : 50° | épaule avec coude à 90° : 0°
+```
+**Conclusion** :
+- **Topologie** : sans effet (pas de 4, 6 ou 9 px : même angle).
+- **Pivots** : effet secondaire (±10 px → ±5 à 20°).
+- **Transformations combinées** : n'ajoutent pas de cause propre (les « 0° » signifient que la hanche à 100° ou le coude à 90° plient déjà seuls).
+- **Cause principale** = rapport entre le **rayon de la zone souple** et la **demi-largeur du membre**. En mélangeant des rotations autour du pivot, un point situé à la distance latérale ℓ se replie quand ℓ·θ·w′ ≥ 1, soit θ ≈ r / (0,75·ℓ). La théorie prédit 59° au genou, 74° à la hanche, 55° au coude et 38° à l'épaule (relatif). Les mesures donnent 70°, 75°, 75° et 50° (50° d'élévation = environ 37° gléno-huméral).
+- Agrandir le rayon repousse le pli (genou ×2 : 120°), mais adoucit toute l'articulation et peut empirer la hanche (×2 : 35°, la zone déborde sur le tronc).
+**Correction proposée** : zone souple à **rayon variable du côté intérieur du pli** (compression), r_eff = max(r, k·θ·|ℓ|). Le côté extérieur garde le rayon actuel, donc la forme du genou, du coude et du deltoïde ne change pas. Cette correction garantit mathématiquement un jacobien positif, donc aucun triangle retourné par le skinning. Au-delà (flexions extrêmes), les correctifs de pose (S03a/S03b, puis genou et hanche) prennent le relais.
+
 ## Décisions attendues de Kenny (une à la fois)
-1. **Valider S02** (méthode + résultat) avant S03a.
+1. Valider la priorité 1 (planche avant/après) et la correction proposée pour les plis (§L).
 2. 22 corps : déformation par curseurs ou jeux de sprites propres (T-92).
 
 ## Reprise (protocole §69)

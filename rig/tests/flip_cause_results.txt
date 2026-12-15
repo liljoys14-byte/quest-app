@@ -1,0 +1,36 @@
+
+== genou : rayon 55 px, demi-largeur ℓmax 72 px → pli prédit à 59° (rotation relative de l'os)
+  base (pas 6 px)                : 70°
+  TOPOLOGIE pas 4 px             : 70°   | pas 9 px : 70°
+  RAYON ×1.5                      : 95°
+  RAYON ×2                      : 120°
+  PIVOT décalé de -10 px en x          : 60°
+  PIVOT décalé de +10 px en x          : 80°
+
+== hanche : rayon 100 px, demi-largeur ℓmax 103 px → pli prédit à 74° (rotation relative de l'os)
+  base (pas 6 px)                : 75°
+  TOPOLOGIE pas 4 px             : 75°   | pas 9 px : 75°
+  RAYON ×1.5                      : 85°
+  RAYON ×2                      : 35°
+  PIVOT décalé de -10 px en x          : 80°
+  PIVOT décalé de +10 px en x          : 65°
+
+== coude : rayon 38 px, demi-largeur ℓmax 53 px → pli prédit à 55° (rotation relative de l'os)
+  base (pas 6 px)                : 75°
+  TOPOLOGIE pas 4 px             : 80°   | pas 9 px : 70°
+  RAYON ×1.5                      : 105°
+  RAYON ×2                      : 135°
+  PIVOT décalé de -10 px en x          : 95°
+  PIVOT décalé de +10 px en x          : 65°
+
+== epaule : rayon 45 px, demi-largeur ℓmax 91 px → pli prédit à 38° (rotation relative de l'os)
+  base (pas 6 px)                : 50°
+  TOPOLOGIE pas 4 px             : 50°   | pas 9 px : 50°
+  RAYON ×1.5                      : 70°
+  RAYON ×2                      : 90°
+  PIVOT décalé de -10 px en x          : 55°
+  PIVOT décalé de +10 px en x          : 45°
+
+== TRANSFORMATIONS COMBINÉES
+  genou seul : 70° | genou avec hanche à 60° : 70° | avec hanche à 100° : 0°
+  épaule seule : 50° | épaule avec coude à 90° : 0°

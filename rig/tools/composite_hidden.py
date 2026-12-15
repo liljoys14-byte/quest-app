@@ -36,10 +36,12 @@ def main(p00, gen, mask, out, rep=None):
     dark = np.clip((235.0 - Gr.min(2)) / 60.0, 0, 1)[..., None]
     Gh = (Gr * (1 - dark) + Gh * dark).astype(np.uint8)
     # 3) composition : P00 partout, zone générée seulement sous le masque (fondu 6 px)
-    # 3a) halo résiduel : le liseré lumineux du bras retiré déborde du masque. Dans une bande de 10 px
+    # 3a) halo résiduel : le liseré lumineux du bras retiré déborde du masque. Dans une bande de 14 px
     # autour du masque, là où la retouche est du FOND et où P00 n'est pas de la peau sombre (halo, liseré
     # clair), on prend la retouche. Les pixels concernés sont comptés dans le rapport (rien n'est caché).
-    band = (cv2.dilate(M, np.ones((21, 21))) - M).astype(bool) & (Gr.min(2) > 235) & (P.min(2) > 90)
+    # Le trait noir du bras retiré déborde aussi du masque : sur 14 px, tout pixel où la retouche est du
+    # FOND pur est repris de la retouche (trait + halo du bras), même s'il est sombre dans P00.
+    band = (cv2.dilate(M, np.ones((29, 29))) - M).astype(bool) & (Gr.min(2) > 235)
     M = np.maximum(M, band.astype(M.dtype))
     a = cv2.GaussianBlur(M.astype(np.float32), (0, 0), 3)[..., None]
     C = (P * (1 - a) + Gh * a).astype(np.uint8)
