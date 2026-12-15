@@ -13,9 +13,9 @@ precision highp float; in vec2 vUv; in vec2 vUv2; in vec2 vUv3; in float vMix; i
 // (sinon la peau devient translucide là où uv2 tombe hors de la silhouette dessinée)
 vec3 take(vec4 c, vec4 d, float k){ float kk=k*smoothstep(.5,.95,d.a); return mix(c.rgb,d.rgb/max(d.a,1e-3)*c.a,kk); }
 void main(){ vec4 c=texture(uTex,vUv); float k=uMix*vMix, k3=uMix3*vMix3;
-  // deux ressources : on reprend d'abord la 2e (part k3 du total), puis la 1re sur sa part relative
-  if(k3>0.001) c.rgb=take(c,texture(uTex3,vUv3),k3);
-  if(k>0.001) c.rgb=take(c,texture(uTex2,vUv2),k/max(1e-3,1.-k3));
+  // deux ressources : poids finaux k (1re) et k3 (2e), le reste pour la texture de base
+  if(k3>0.001) c.rgb=take(c,texture(uTex3,vUv3),k3/max(1e-3,1.-k));
+  if(k>0.001) c.rgb=take(c,texture(uTex2,vUv2),k);
   o=vec4(c.rgb*uTint,c.a); }`;
 const VS_QUAD = `#version 300 es
 in vec2 aPos; out vec2 vUv; void main(){ vUv=aPos*.5+.5; gl_Position=vec4(aPos,0.,1.); }`;
@@ -85,12 +85,12 @@ export class Renderer {
     const gl = this.gl; c.mb = new Map(); c.ib = new Map();
     for (const m of Object.values(c.ch.meshes)) {
       const pos = gl.createBuffer(), uv = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, uv); gl.bufferData(gl.ARRAY_BUFFER, m.uv, gl.STATIC_DRAW);
-      let uv2 = null, uv3 = null, mix = null, mix3 = null; if (m.uv3) { uv3 = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, uv3); gl.bufferData(gl.ARRAY_BUFFER, m.uv3, gl.STATIC_DRAW); mix3 = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, mix3); gl.bufferData(gl.ARRAY_BUFFER, m.mixMask3 || m.mixMask, gl.STATIC_DRAW); } if (m.uv2) { uv2 = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, uv2); gl.bufferData(gl.ARRAY_BUFFER, m.uv2, gl.STATIC_DRAW); mix = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, mix); gl.bufferData(gl.ARRAY_BUFFER, m.mixMask, gl.STATIC_DRAW); }
-      gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, m.out.byteLength, gl.DYNAMIC_DRAW); c.mb.set(m, { pos, uv, uv2, uv3, mix, mix3 });
+      const sp = (m.sprites || []).map((q) => { const u = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, u); gl.bufferData(gl.ARRAY_BUFFER, q.uv, gl.STATIC_DRAW); const k = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, k); gl.bufferData(gl.ARRAY_BUFFER, q.mask, gl.STATIC_DRAW); return { uv: u, mask: k, q }; });
+      gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, m.out.byteLength, gl.DYNAMIC_DRAW); c.mb.set(m, { pos, uv, sp });
     }
     for (const l of c.ch.layers) { const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, l.idx, gl.STATIC_DRAW); c.ib.set(l, { ib, n: l.idx.length }); }
   }
-  freeChar(c) { const gl = this.gl; if (this.lost) return; for (const b of c.mb.values()) { gl.deleteBuffer(b.pos); gl.deleteBuffer(b.uv); if (b.uv2) { gl.deleteBuffer(b.uv2); gl.deleteBuffer(b.mix); } if (b.uv3) { gl.deleteBuffer(b.uv3); gl.deleteBuffer(b.mix3); } } for (const b of c.ib.values()) gl.deleteBuffer(b.ib); c.mb.clear(); c.ib.clear(); }
+  freeChar(c) { const gl = this.gl; if (this.lost) return; for (const b of c.mb.values()) { gl.deleteBuffer(b.pos); gl.deleteBuffer(b.uv); for (const q of b.sp || []) { gl.deleteBuffer(q.uv); gl.deleteBuffer(q.mask); } } for (const b of c.ib.values()) gl.deleteBuffer(b.ib); c.mb.clear(); c.ib.clear(); }
   freeTargets() { const gl = this.gl; for (const o of [this.fbo, this.fd]) if (o) { gl.deleteFramebuffer(o.f); gl.deleteTexture(o.t); } this.fbo = this.fd = null; }
   target(w, h) {
     const gl = this.gl; if (this.fbo && this.fw === w && this.fh === h) return;
@@ -135,13 +135,11 @@ export class Renderer {
       gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, b.uv); gl.enableVertexAttribArray(aU); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 0, 0);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[l.mesh.tex]); gl.uniform1i(P.u.uTex, 0); gl.uniform1f(P.u.uTint, l.tint);
-      const on3 = b.uv3 && this.tex[l.mesh.tex3] && l.mesh.mix3 > 0;
-      if (b.uv2 && this.tex[l.mesh.tex2] && (l.mesh.mix > 0 || on3)) { gl.bindBuffer(gl.ARRAY_BUFFER, b.uv2); gl.enableVertexAttribArray(aU2); gl.vertexAttribPointer(aU2, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b.mix); gl.enableVertexAttribArray(aM); gl.vertexAttribPointer(aM, 1, gl.FLOAT, false, 0, 0);
-        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex[l.mesh.tex2]); gl.uniform1i(P.u.uTex2, 1); gl.uniform1f(P.u.uMix, l.mesh.mix);
-        if (on3) { gl.bindBuffer(gl.ARRAY_BUFFER, b.uv3); gl.enableVertexAttribArray(aU3); gl.vertexAttribPointer(aU3, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b.mix3); gl.enableVertexAttribArray(aM3); gl.vertexAttribPointer(aM3, 1, gl.FLOAT, false, 0, 0); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tex[l.mesh.tex3]); gl.uniform1i(P.u.uTex3, 2); gl.uniform1f(P.u.uMix3, l.mesh.mix3); }
-        else { if (aU3 >= 0) { gl.disableVertexAttribArray(aU3); gl.vertexAttrib2f(aU3, 0, 0); } if (aM3 >= 0) { gl.disableVertexAttribArray(aM3); gl.vertexAttrib1f(aM3, 0); } gl.uniform1f(P.u.uMix3, 0); }
-        gl.activeTexture(gl.TEXTURE0); }
-      else { if (aU2 >= 0) { gl.disableVertexAttribArray(aU2); gl.vertexAttrib2f(aU2, 0, 0); } if (aM >= 0) { gl.disableVertexAttribArray(aM); gl.vertexAttrib1f(aM, 0); } if (aU3 >= 0) { gl.disableVertexAttribArray(aU3); gl.vertexAttrib2f(aU3, 0, 0); } if (aM3 >= 0) { gl.disableVertexAttribArray(aM3); gl.vertexAttrib1f(aM3, 0); } gl.uniform1f(P.u.uMix, 0); gl.uniform1f(P.u.uMix3, 0); }
+      // correctifs « sprite » : au plus 2 ressources actives pour cette couche (les plus influentes)
+      const act = (b.sp || []).filter((q) => q.q.mix > 0 && this.tex[q.q.tex] && (!q.q.layers || q.q.layers.includes(l.name))).sort((x, y) => y.q.mix - x.q.mix);
+      const bindS = (q, aU, aK, unit, uT, uK) => { if (q) { gl.bindBuffer(gl.ARRAY_BUFFER, q.uv); gl.enableVertexAttribArray(aU); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, q.mask); gl.enableVertexAttribArray(aK); gl.vertexAttribPointer(aK, 1, gl.FLOAT, false, 0, 0); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, this.tex[q.q.tex]); gl.uniform1i(uT, unit); gl.uniform1f(uK, q.q.mix); }
+        else { if (aU >= 0) { gl.disableVertexAttribArray(aU); gl.vertexAttrib2f(aU, 0, 0); } if (aK >= 0) { gl.disableVertexAttribArray(aK); gl.vertexAttrib1f(aK, 0); } gl.uniform1f(uK, 0); } };
+      bindS(act[0], aU2, aM, 1, P.u.uTex2, P.u.uMix); bindS(act[1], aU3, aM3, 2, P.u.uTex3, P.u.uMix3); gl.activeTexture(gl.TEXTURE0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib.ib); gl.drawElements(gl.TRIANGLES, ib.n, gl.UNSIGNED_INT, 0);
     } }
     gl.disable(gl.BLEND);
