@@ -4,7 +4,7 @@
  * STATUT des clips : « prototype — technique sportive non validée » tant qu'une vérification sur
  * sources n'est pas faite (directive §46, §62). Ne pas les présenter comme des démonstrations validées.
  */
-import { neutralPose, D2R } from "./rig.js";
+import { neutralPose, D2R, cogAssist } from "./rig.js";
 
 const ease = (t) => t * t * (3 - 2 * t);
 export function setParam(pose, k, val) {
@@ -30,7 +30,7 @@ export function sampleKeys(keys, t) {
 
 const FEET = { "ik.foot_l.on": true, "ik.foot_r.on": true };
 export const CLIPS = {
-  squat: { name: "Squat au poids du corps", dur: 4.4, loop: true, status: "prototype — technique non validée",
+  squat: { name: "Squat au poids du corps", dur: 4.4, loop: true, balance: "contrôlé (alerte seulement)", status: "prototype — technique non validée",
     contacts: ["pied gauche planté (talon + avant-pied)", "pied droit planté"],
     keys: [
       { t: 0, p: { ...FEET, "root.x": 0, "root.y": 0, pelvis: 0, "spine.lumbar": 0, "spine.thoracic": 0, "spine.cervical": 0, head: 0, "arm_l.elev": 0, "arm_r.elev": 0, "ulna_l.flex": 5, "ulna_r.flex": 5 } },
@@ -47,11 +47,11 @@ export const CLIPS = {
       { t: 3.5, p: { ...FEET, gravityArms: true, "root.x": 0, "root.y": 0, pelvis: 0, "spine.lumbar": 0, "spine.cervical": 0, head: 0 } },
       { t: 4, p: { ...FEET, gravityArms: true, "root.x": 0, "root.y": 0, pelvis: 0, "spine.lumbar": 0, "spine.cervical": 0, head: 0 } },
     ] },
-  calf: { name: "Montée sur pointes (déroulé du pied)", dur: 3, loop: true, status: "prototype", contacts: ["avant-pieds plantés"],
+  calf: { name: "Montée sur pointes (déroulé du pied)", dur: 3, loop: true, status: "prototype", contacts: ["avant-pieds plantés"], balance: "statique", cog: "avant-pied",
     fn: (t, rig) => { const e = ease(Math.min(1, Math.max(0, t < 1.5 ? t / 1.2 : (3 - t) / 1.2))), pitch = 38 * e;
       const A = rig.V.J.ANK, B = rig.V.J.BALL, a = Math.atan2(A[1] - B[1], A[0] - B[0]) - pitch * D2R, L = Math.hypot(A[0] - B[0], A[1] - B[1]);
-      return { ...FEET, "ik.foot_l.pitch": pitch, "ik.foot_r.pitch": pitch, "root.y": B[1] + L * Math.sin(a) - A[1], "root.x": B[0] + L * Math.cos(a) - A[0], gravityArms: true }; } },
-  run: { name: "Course sur place (FK, cycle provisoire)", dur: 0.72, loop: true, groundAssist: true,
+      return { ...FEET, "ik.foot_l.pitch": pitch, "ik.foot_r.pitch": pitch, "root.y": B[1] + L * Math.sin(a) - A[1] + 10 * e, "root.x": B[0] + L * Math.cos(a) - A[0], gravityArms: true }; } },
+  run: { name: "Course sur place (FK, cycle provisoire)", dur: 0.72, loop: true, groundAssist: true, balance: "dynamique",
     status: "prototype — ordres de grandeur du cycle de course (Novacheck 1998) à vérifier ; la course réelle se fera de 3/4 et de dos",
     fn: (t) => { const P = {}, ph = (t / 0.72) % 1;
       // phases (jambe) : contact, mi-appui, décollement, début, milieu et fin d'oscillation
@@ -73,6 +73,8 @@ export const CLIPS = {
 export const TESTS = {
   neutre: { name: "Pose de référence (comparaison avec P00)", p: {} },
   coude: { name: "Coude 150° (bras devant à 90°)", p: { "arm_l.elev": 90, "ulna_l.flex": 150 } },
+  epaule60: { name: "Épaule 60° (élévation avant)", p: { "arm_l.elev": 60, "ulna_l.flex": 10 } },
+  epaule90: { name: "Épaule 90° (bras à l'horizontale)", p: { "arm_l.elev": 90, "ulna_l.flex": 10 } },
   epaule: { name: "Épaule 170° (bras au-dessus de la tête)", p: { "arm_l.elev": 170, "ulna_l.flex": 10 } },
   epaule_ext: { name: "Épaule en extension 55°", p: { "arm_l.elev": -55, "ulna_l.flex": 20 } },
   genou: { name: "Genou 150° (squat très profond)", p: { "ik.foot_l.on": true, "ik.foot_r.on": true, "root.x": 120, "root.y": 470, pelvis: 30, "spine.thoracic": 10, "arm_l.elev": 80, "arm_r.elev": 80 } },
@@ -96,7 +98,10 @@ function pushupTop(rig) {
 /* évaluation d'un clip au temps t → pose résolue (avec assistance au contact du sol si demandée) */
 export function evalClip(clip, t, rig) {
   const params = clip.fn ? clip.fn(t, rig) : sampleKeys(clip.keys, t);
-  const pose = poseFrom(params); rig.solve(pose);
+  const pose = poseFrom(params); pose.balance = clip.balance; if (clip.equipment) pose.equipment = clip.equipment; if (rig.modeOverride) pose.constraintMode = rig.modeOverride; rig.solve(pose);
+  // équilibre STATIQUE : le bassin est asservi pour garder le centre de masse au-dessus de l'appui ;
+  // mouvements DYNAMIQUES (course, saut, coup de pied) : aucune contrainte forcée
+  if (clip.balance === "statique") { const b = rig.supportBase(pose.equipment || []); if (b) cogAssist(rig, pose, null); }
   if (clip.groundAssist) {  // le point le plus bas des pieds touche le sol (pas de pied sous le sol)
     let low = -1e9; for (const s of ["l", "r"]) for (const [n, b] of [["HEEL", "talus"], ["BALL", "talus"], ["TOE", "toes"]]) low = Math.max(low, rig.P(`${b}_${s}`, rig.J(n, s))[1]);
     pose.root.y += rig.V.groundY - low; rig.solve(pose);

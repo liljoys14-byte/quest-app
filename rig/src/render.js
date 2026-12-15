@@ -32,56 +32,97 @@ void main(){
 }`;
 
 export class Renderer {
+  /* Cycle de vie (audit 15/12) : toutes les ressources GPU sont suivies et libérées (dispose, redimensionnement) ;
+   * la perte du contexte WebGL (fréquente sur mobile : mise en veille, onglet en arrière-plan) est gérée :
+   * pendant la perte, draw() ne fait rien ; à la restauration, programmes, textures et tampons sont recréés
+   * à partir des sources gardées en mémoire CPU (images, maillages). */
   constructor(canvas) {
-    const gl = canvas.getContext("webgl2", { antialias: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
+    this.cv = canvas; this.texSrc = {}; this.chars = []; this.lost = false; this.stats = { contextLost: 0, contextRestored: 0, fboRecreated: 0 };
+    this.opts = { outline: true, bg: [1, 1, 1], rim: [0.96, 0.76, 1.0], ink: [0.03, 0.0, 0.06], glow: [0.86, 0.5, 1.0], glowW: 13, glowA: 0.9 };
+    this._onLost = (e) => { e.preventDefault(); this.lost = true; this.stats.contextLost++; this.gpuPending = []; };
+    this._onRestored = () => { this.lost = false; this.stats.contextRestored++; this.init(); for (const [n, img] of Object.entries(this.texSrc)) this.texture(n, img); for (const c of this.chars) this.upload(c); if (this.onRestored) this.onRestored(); };
+    canvas.addEventListener("webglcontextlost", this._onLost); canvas.addEventListener("webglcontextrestored", this._onRestored);
+    this.init();
+  }
+  init() {
+    const gl = this.cv.getContext("webgl2", { antialias: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
     if (!gl) throw new Error("WebGL2 indisponible");
-    this.gl = gl; this.cv = canvas;
+    this.gl = gl; this.tex = {}; this.fbo = null; this.fd = null; this.fw = this.fh = 0;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const pr = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; };
+    const pr = (v, f) => { const p = gl.createProgram(), vs = sh(gl.VERTEX_SHADER, v), fs = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gl.deleteShader(vs); gl.deleteShader(fs); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; };
     this.pMesh = pr(VS_MESH, FS_MESH); this.pH = pr(VS_QUAD, FS_H); this.pC = pr(VS_QUAD, FS_COMP);
     this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    this.tex = {}; this.fbo = null;
-    this.opts = { outline: true, bg: [1, 1, 1], rim: [0.96, 0.76, 1.0], ink: [0.03, 0.0, 0.06], glow: [0.86, 0.5, 1.0], glowW: 13, glowA: 0.9 };
+    // temps GPU réel si l'extension existe (souvent absente sur mobile : on l'indique alors comme « non mesurable »)
+    this.tq = gl.getExtension("EXT_disjoint_timer_query_webgl2"); this.gpuPending = []; this.gpuMs = null;
   }
-  texture(name, img) {
-    const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  texture(name, img) {   // textures PARTAGÉES par nom entre tous les personnages
+    const gl = this.gl; if (this.tex[name]) gl.deleteTexture(this.tex[name]);
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    this.tex[name] = t;
+    this.tex[name] = t; this.texSrc[name] = img;
   }
-  setCharacter(ch) {
-    const gl = this.gl; this.ch = ch; this.mb = new Map();
-    for (const m of Object.values(ch.meshes)) {
+  /* Personnages : chacun a son rig, sa peau et ses tampons ; les textures sont partagées. */
+  addCharacter(ch, offset = [0, 0]) { const c = { ch, off: offset, mb: new Map(), ib: new Map() }; this.upload(c); this.chars.push(c); return c; }
+  setCharacter(ch) { for (const c of this.chars) this.freeChar(c); this.chars = []; return this.addCharacter(ch); }
+  removeCharacter(c) { this.freeChar(c); this.chars = this.chars.filter((x) => x !== c); }
+  upload(c) {
+    const gl = this.gl; c.mb = new Map(); c.ib = new Map();
+    for (const m of Object.values(c.ch.meshes)) {
       const pos = gl.createBuffer(), uv = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, uv); gl.bufferData(gl.ARRAY_BUFFER, m.uv, gl.STATIC_DRAW);
-      gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, m.out.byteLength, gl.DYNAMIC_DRAW); this.mb.set(m, { pos, uv });
+      gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, m.out.byteLength, gl.DYNAMIC_DRAW); c.mb.set(m, { pos, uv });
     }
-    for (const l of ch.layers) { l.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, l.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, l.idx, gl.STATIC_DRAW); l.n = l.idx.length; }
+    for (const l of c.ch.layers) { const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, l.idx, gl.STATIC_DRAW); c.ib.set(l, { ib, n: l.idx.length }); }
   }
+  freeChar(c) { const gl = this.gl; if (this.lost) return; for (const b of c.mb.values()) { gl.deleteBuffer(b.pos); gl.deleteBuffer(b.uv); } for (const b of c.ib.values()) gl.deleteBuffer(b.ib); c.mb.clear(); c.ib.clear(); }
+  freeTargets() { const gl = this.gl; for (const o of [this.fbo, this.fd]) if (o) { gl.deleteFramebuffer(o.f); gl.deleteTexture(o.t); } this.fbo = this.fd = null; }
   target(w, h) {
     const gl = this.gl; if (this.fbo && this.fw === w && this.fh === h) return;
+    this.freeTargets(); this.stats.fboRecreated++;   // on LIBÈRE les anciennes cibles avant d'en créer de nouvelles
     const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f }; };
     this.fbo = mk(); this.fd = mk(); this.fw = w; this.fh = h;
   }
+  /* estimation de la mémoire GPU tenue par le moteur (textures + cibles + tampons), en octets */
+  gpuBytes() {
+    let b = 0; for (const img of Object.values(this.texSrc)) b += img.width * img.height * 4 * 4 / 3;
+    b += 2 * this.fw * this.fh * 4; for (const c of this.chars) for (const m of Object.values(c.ch.meshes)) b += m.out.byteLength + m.uv.byteLength; for (const c of this.chars) for (const x of c.ib.values()) b += x.n * 4;
+    return Math.round(b);
+  }
+  dispose() {
+    this.cv.removeEventListener("webglcontextlost", this._onLost); this.cv.removeEventListener("webglcontextrestored", this._onRestored);
+    if (this.lost) return; const gl = this.gl;
+    for (const c of this.chars) this.freeChar(c); this.chars = []; for (const t of Object.values(this.tex)) gl.deleteTexture(t); this.tex = {}; this.texSrc = {};
+    this.freeTargets(); gl.deleteBuffer(this.quad); for (const P of [this.pMesh, this.pH, this.pC]) gl.deleteProgram(P.p);
+  }
+  pollGpu() {
+    const gl = this.gl; if (!this.tq) return;
+    if (gl.getParameter(this.tq.GPU_DISJOINT_EXT)) { for (const q of this.gpuPending) gl.deleteQuery(q); this.gpuPending = []; return; }
+    while (this.gpuPending.length && gl.getQueryParameter(this.gpuPending[0], gl.QUERY_RESULT_AVAILABLE)) { const q = this.gpuPending.shift(); this.gpuMs = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); }
+  }
   /* view = [x0, y0, w, h] en px monde ; shadow = [cx, cy, rx, ry, a] */
-  draw(view, shadow) {
+  draw(view, shadow, instances = [[0, 0]]) {
+    if (this.lost || this.gl.isContextLost()) return false;
+    let q = null; if (this.tq) { this.pollGpu(); if (this.gpuPending.length < 4) { q = this.gl.createQuery(); this.gl.beginQuery(this.tq.TIME_ELAPSED_EXT, q); } }
     const gl = this.gl, W = this.cv.width, H = this.cv.height, O = this.opts; this.target(W, H);
     const k = W / view[2], R = Math.min(32, Math.ceil(14 * k) + 1);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo.f); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const P = this.pMesh; gl.useProgram(P.p); gl.uniform4f(P.u.uView, view[0], view[1], view[2], view[3]);
     const aP = gl.getAttribLocation(P.p, "aPos"), aU = gl.getAttribLocation(P.p, "aUv");
-    for (const m of Object.values(this.ch.meshes)) { const b = this.mb.get(m); gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); }
-    for (const l of this.ch.layers) {
-      if (l.hidden) continue; const b = this.mb.get(l.mesh);
+    for (const c of this.chars) for (const m of Object.values(c.ch.meshes)) { const b = c.mb.get(m); gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); }
+    // instances = copies décalées (même pose) ; chars = personnages indépendants (rig et pose propres)
+    for (const c of this.chars) for (const [ox, oy] of instances) { gl.uniform4f(P.u.uView, view[0] - ox - c.off[0], view[1] - oy - c.off[1], view[2], view[3]);
+    for (const l of c.ch.layers) {
+      if (l.hidden) continue; const b = c.mb.get(l.mesh), ib = c.ib.get(l);
       gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, b.uv); gl.enableVertexAttribArray(aU); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 0, 0);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[l.mesh.tex]); gl.uniform1i(P.u.uTex, 0); gl.uniform1f(P.u.uTint, l.tint);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, l.ib); gl.drawElements(gl.TRIANGLES, l.n, gl.UNSIGNED_INT, 0);
-    }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib.ib); gl.drawElements(gl.TRIANGLES, ib.n, gl.UNSIGNED_INT, 0);
+    } }
     gl.disable(gl.BLEND);
     const quad = (p) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); const a = gl.getAttribLocation(p.p, "aPos"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fd.f); gl.useProgram(this.pH.p);
@@ -94,5 +135,7 @@ export class Renderer {
     gl.uniform4f(C.u.uView, view[0], view[1], view[2], view[3]);
     const s = shadow || [0, 0, 1, 1, 0]; gl.uniform4f(C.u.uShadow, s[0], s[1], s[2], s[3]); gl.uniform1f(C.u.uShA, s[4]);
     quad(C);
+    if (q) { gl.endQuery(this.tq.TIME_ELAPSED_EXT); this.gpuPending.push(q); }
+    return true;
   }
 }

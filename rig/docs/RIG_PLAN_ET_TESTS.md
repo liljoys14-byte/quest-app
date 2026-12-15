@@ -80,10 +80,46 @@ Dépendances clés : phase 2 → S02 à S05 générés et validés ; phase 5 →
 
 Risques : dérive des sprites générés (contrôle par recalage automatique) ; performance du contour plein écran sur téléphone (repli : contour pré-calculé à demi-résolution) ; multiplicateur 22 corps (décision T-92 encore ouverte : déformation par curseurs ou jeux propres).
 
+## G. Audits ChatGPT du 15/12 : état point par point
+
+Légende : **Spécifié** = écrit dans la spec ; **Implémenté** = dans le code ; **Validé** = test automatique qui passe ET, pour le visuel, avis de Kenny. Les 236 éléments de la matrice sont spécifiés ; 46 sont implémentés comme os de déformation de la vue profil ; **aucun n'est encore validé visuellement par Kenny**.
+
+| Point d'audit | État | Preuve |
+|---|---|---|
+| IK : distance minimale \|L1−L2\| | **Corrigé, testé** | L1 100, L2 80, cible à 1 px → erreur 19,01 (IK souple, ±0,2), statut `trop_pres` |
+| IK : cible sur la racine | **Corrigé, testé** | direction de secours = dernière direction valide de la chaîne ; jamais de NaN |
+| IK : continuité | **Corrigé, testé** | IK souple (cosinus adouci, ε = 0,0005) ; aucun changement de côté ; saut max 16,6 px au pas 0,5 → 0,76 px au pas 0,01 (continu). Prix : jambe « tendue » à 1,7° de flexion, pied à 0,22 px |
+| Compteur FPS | **Corrigé** | realDt (mesure, jamais plafonné) séparé de simDt (plafonné à 50 ms) ; moyenne, médiane, p95, p99, pire ; CPU d'envoi séparé ; GPU mesuré seulement si EXT_disjoint_timer_query_webgl2 existe, sinon affiché « non mesurable » |
+| Contraintes : 4 catégories, 3 modes | **Implémenté, testé** | stabilité (HARD, tous modes) ; anatomique (corrigé en mode `anatomique`) ; artistique (conservé et signalé) ; avertissement (≥ 90 %, 80 % en débogage). Mode par défaut : artistique (ne change pas les animations existantes) |
+| WebGL : libération et perte de contexte | **Corrigé, testé** | `target()` libère les anciennes cibles ; `dispose()` ; perte puis restauration testées (rendu suspendu puis repris) ; 30 redimensionnements : mémoire GPU estimée stable à 20,8 Mo |
+| Contacts après toutes les corrections | **Corrigé, testé** | erreurs publiées APRÈS IK, bornes et contraintes ; en mode anatomique, genou 140° : pieds à 88 px de leur cible (le contact non atteint est dit, pas caché) |
+| Appuis mains + équipements ; statique / dynamique / aérien | **Implémenté, testé** | mains dans la base d'appui (pompe), points d'équipement via `pose.equipment` ; phase calculée à chaque image |
+| Plusieurs personnages | **Implémenté, testé** | rigs, poses et peaux indépendants, textures partagées. CPU/image (SwiftShader, PC) : 1 → 1,4 ms ; 2 → 2,3 ; 4 → 3,5 ; 8 → 7,1 ms (médianes). Le temps GPU réel du Samsung reste **à mesurer** |
+| Rayons des zones souples normalisés | **Implémenté** | rayons relatifs aux segments (×`radiusScale` par morphologie et par vue) |
+| Fidélité neutre | **Partiel** | 0,891 → 0,926 (IoU) avec le corps hybride ; objectif 0,97 → dépend de S02 |
+| Qualité du maillage | **Mesuré, à traiter** | triangles retournés dans les plis (genou 140° : 398 ; épaule 170° : 150 ; squat bas : 269 sur 13 998) ; étirement max ×5,5 à l'épaule 170° → S03b nécessaire |
+| Morphologies, Samsung, main à plat | **À faire** | voir ci-dessous |
+
+### Cheville en charge (référence étudiée AVANT de toucher aux limites)
+L'alerte du squat (cheville 28,9° contre 20°) venait d'une limite **passive hors charge** (AAOS). En charge, les valeurs normales sont plus grandes :
+- test de fente en charge : 38,8 ± 5,2° à l'inclinomètre, 43,2 ± 5,8° au goniomètre ; norme citée 30 à 50° (Konor et al. 2012, IJSPT 7(3):279-287) ;
+- déplacement de dorsiflexion pendant le squat : 32,0 ± 6,4° chez les sujets à mobilité normale, 24,1 ± 4,3° chez les sujets limités (Dill et al. 2014, J Athl Train 49(6):723-732).
+
+Décision technique : limite **contextuelle** « pied en charge » = 45° (moyenne + 1 écart type), la limite passive de 20° reste pour un pied libre. L'animation du squat n'a pas été modifiée : 28-29° est une valeur normale en charge, l'alerte disparaît.
+
+### S02 : méthode à valider (avant S03a à S05)
+1. ChatGPT retouche **P00 lui-même** (P00 jointe), bras proche retiré.
+2. Recalage affine (ECC) de la retouche sur P00, calculé **hors** de la zone retouchée.
+3. Masque = polygone du bras proche dilaté ; seuls ces pixels viennent de la retouche, tout le reste est **P00 d'origine** (pixels conservés, contrôlés).
+4. Harmonisation des couleurs sur un anneau autour du masque, fondu de la jonction.
+5. Contrôles : IoU hors masque, ΔE de l'anneau, SSIM, contours internes, étoiles, part de pixels P00 conservés ; puis rendu neutre du rig contre P00 (objectif ≥ 0,97).
+
+### Main à plat (S06a), avancée
+La pompe ne peut pas être validée avec la main relâchée actuelle (planche du 15/12 : la main pend). La main à plat, paume au sol, doigts sur calques séparés, passe **juste après S02 et S03a**, avant S03b, S04 et S05.
+
 ## Décisions attendues de Kenny (une à la fois)
-1. **Lancer la production des 5 sprites du prototype (S02 à S05)** par retouche de P00 dans ChatGPT, d'après le cahier des charges de RIG_SPRITES.md.
-2. Valider l'architecture (moteur maison) et la liste des vues (5 jeux propres + 3 miroirs).
-3. 22 corps : déformation par curseurs ou jeux de sprites propres (T-92).
+1. **Valider S02** (méthode + résultat) avant S03a.
+2. 22 corps : déformation par curseurs ou jeux de sprites propres (T-92).
 
 ## Reprise (protocole §69)
 Lire ce fichier, puis RIG_AUDIT_ET_ARCHITECTURE.md. Lancer `node rig/tests/unit.mjs`, puis ouvrir `rig/lab.html` (avec un serveur local) et comparer avec la planche de captures.

@@ -1,5 +1,5 @@
 /* AAE — assemblage d'un personnage pour une vue : maillages, poids, couches et ordre de rendu. */
-import { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin } from "./skin.js";
+import { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQuality } from "./skin.js";
 import { VERT } from "./rig.js";
 
 export function alphaOf(img) {
@@ -16,7 +16,7 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   const spineBones = ["pelvis", ...VERT, "skull"].map(I), spineCuts = [];
   for (let k = 1; k < spineBones.length - 1; k++) {
     const h = rig.bones[spineBones[k]].head, nx = rig.bones[spineBones[k + 1]].head, d = [nx[0] - h[0], nx[1] - h[1]], l = Math.hypot(...d);
-    spineCuts.push(cutFn({ p: h, n: [d[0] / l, d[1] / l], r: Math.max(12, l * 0.9) }));
+    spineCuts.push(cutFn({ p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1) }));
   }
   spineCuts.push(C("neckHead"));
   const bodyW = (side) => { const hip = C("hip", side), leg = [`femur_${side}`, `tibia_${side}`, `talus_${side}`, `toes_${side}`].map(I), lc = [C("knee", side), C("ankle", side), C("ball", side)];
@@ -50,5 +50,6 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     { name: "bras proche", mesh: M.armN, idx: idx(M.armN, () => true), tint: 1 },
   ];
   const stats = { vertices: Object.values(M).reduce((a, m) => a + m.nv, 0), triangles: layers.reduce((a, l) => a + l.idx.length / 3, 0) };
-  return { meshes: M, layers, stats, skinAll() { for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); } };
+  return { meshes: M, layers, stats, skinAll() { for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); },
+    quality() { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
 }

@@ -14,7 +14,8 @@ export function cutFn(c) { return (x, y) => sstep(((x - c.p[0]) * c.n[0] + (y - 
 export function resolveCut(view, c, side) {
   const J = view.J, o = side && side !== view.near ? view.farOffset : [0, 0];
   let n = c.n; if (typeof n === "string") { const [a, b] = n.split(">"); n = [J[b][0] - J[a][0], J[b][1] - J[a][1]]; }
-  return { p: [c.p[0] + o[0], c.p[1] + o[1]], n: norm(n), r: c.r };
+  let r = c.r; if (typeof r === "object") { const [a, b] = r.ref.split(">"); r = r.k * Math.hypot(J[b][0] - J[a][0], J[b][1] - J[a][1]); }
+  return { p: [c.p[0] + o[0], c.p[1] + o[1]], n: norm(n), r: r * (view.radiusScale || 1) };
 }
 /* chaîne : bones [b0..bk], cuts [c1..ck] (cut j sépare b_{j-1} et b_j) → poids par os */
 export function chainWeights(bones, cuts, x, y, out, scale = 1) {
@@ -78,4 +79,15 @@ export function skin(rest, nv, W, T, out) {
     out[2 * v] = co * px - si * py + tx; out[2 * v + 1] = si * px + co * py + ty;
   }
   return out;
+}
+
+/* Contrôle qualité du maillage déformé (directive §30, §59) : triangles retournés, étirement, écrasement */
+export function meshQuality(m, idx) {
+  let flipped = 0, maxS = 1, minS = 1, n = 0; const R = m.rest, O = m.out;
+  const area = (P, a, b, c) => (P[2 * b] - P[2 * a]) * (P[2 * c + 1] - P[2 * a + 1]) - (P[2 * c] - P[2 * a]) * (P[2 * b + 1] - P[2 * a + 1]);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b = idx[i + 1], c = idx[i + 2], r = area(R, a, b, c), o = area(O, a, b, c); if (r === 0) continue; n++;
+    const q = o / r; if (q < 0) flipped++; else { if (q > maxS) maxS = q; if (q < minS) minS = q; }
+  }
+  return { triangles: n, flipped, maxStretch: +maxS.toFixed(3), maxSquash: +minS.toFixed(3) };
 }

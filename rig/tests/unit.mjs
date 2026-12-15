@@ -3,6 +3,7 @@ import { validateAnatomy, COUNTS } from "../src/anatomy.js";
 import { skin } from "../src/skin.js";
 import { Rig, neutralPose, D2R } from "../src/rig.js";
 import { VIEW } from "../src/view_garcon_profil.js";
+import { TESTS, poseFrom } from "../src/anim.js";
 let fail = 0; const ok = (c, m) => { console.log((c ? "OK  " : "ÉCHEC ") + m); if (!c) fail++; };
 ok(validateAnatomy().length === 0, `anatomie cohérente (${COUNTS.total} éléments, ${COUNTS.vertebrae} vertèbres, ${COUNTS.fingerPhalanges}+${COUNTS.toePhalanges} phalanges)`);
 // DQ : un seul os, rotation 30° autour de (100,50)
@@ -32,4 +33,46 @@ ok(rig.violations.some((x) => x.key === "tibia_l.flex") && z.v["tibia_l.flex"] =
 // centre de masse au repos : au-dessus de la base d'appui
 rig.solve(neutralPose()); const sb = rig.supportBase();
 ok(sb && rig.com[0] >= sb[0] && rig.com[0] <= sb[1], `centre de masse au repos dans la base d'appui (x=${rig.com[0].toFixed(0)} ∈ [${sb.map((v) => v.toFixed(0))}], hauteur ${(1420 - rig.com[1]).toFixed(0)} px = ${((1420 - rig.com[1]) / VIEW.heightPx * 100).toFixed(1)} % H)`);
+// ---------- RÉGRESSIONS de l'audit du moteur (15/12) ----------
+// IK : cible plus proche que |L1-L2| → erreur réelle reportée (L1=100, L2=80, d=1 → 19)
+{ const r = rig.twoBone([0, 0], [1, 0], 100, 80, 1, "t1");
+  ok(Math.abs(r.err - 19) < 0.2 && r.status === "trop_pres", `IK distance minimale : erreur ${r.err.toFixed(3)} (attendu 19 ± 0,2 : IK souple), statut ${r.status}`); }
+// IK : cible trop loin → erreur = d - (L1+L2)
+{ const r = rig.twoBone([0, 0], [200, 0], 100, 80, 1, "t2"); ok(Math.abs(r.err - 20) < 0.2 && r.status === "trop_loin", `IK hors de portée : erreur ${r.err.toFixed(3)} (attendu 20)`); }
+// IK : cible exactement sur la racine → pas de NaN, direction de secours = dernière direction valide
+{ rig.twoBone([0, 0], [0, 50], 100, 80, 1, "t3"); const r = rig.twoBone([0, 0], [0, 0], 100, 80, 1, "t3"), fin = [...r.mid, ...r.end].every(Number.isFinite);
+  ok(fin && Math.abs(r.err - 20) < 0.2 && r.status === "origine" && r.end[1] > 0, `IK cible à l'origine : résultat fini, erreur ${r.err.toFixed(3)}, direction de secours conservée (fin ${r.end.map((x) => x.toFixed(1))})`); }
+// IK : continuité — cible qui traverse toute la zone (de 200 px à 0, en passant par les deux bornes) :
+// le genou ne change jamais de côté, et le saut par pas tend vers 0 quand le pas diminue (continuité).
+{ const sweep = (step) => { let prev = null, jump = 0, flips = 0, side0 = null; for (let d = 200; d >= 0; d -= step) { const r = rig.twoBone([0, 0], [0, d], 100, 80, 1, "t4");
+    const sd = Math.sign(r.mid[0]); if (side0 === null && sd) side0 = sd; if (sd && sd !== side0) flips++; if (prev) jump = Math.max(jump, Math.hypot(r.mid[0] - prev[0], r.mid[1] - prev[1])); prev = r.mid; } return { jump, flips }; };
+  const A = sweep(0.5), B = sweep(0.01);
+  ok(A.flips === 0 && B.flips === 0 && B.jump < 2 && B.jump < A.jump, `IK continuité : aucun changement de côté ; saut max ${A.jump.toFixed(2)} px (pas 0,5) → ${B.jump.toFixed(2)} px (pas 0,01)`); }
+// IK souple : jambe tendue au repos, le pied reste à moins de 1 px de sa cible
+{ const p = neutralPose(); p.ctl.ik.foot_l.on = true; p.ctl.ik.foot_r.on = true; rig.solve(p); ok(rig.errs.foot_l < 1 && rig.errs.foot_r < 1, `IK souple, jambe tendue : écart du pied ${rig.errs.foot_l.toFixed(2)} / ${rig.errs.foot_r.toFixed(2)} px, genou ${p.v["tibia_l.flex"].toFixed(1)}°`); }
+// IK : la jambe entière avec un bassin qui descend trop bas (cible trop proche) → l'erreur est publiée après corrections
+{ const p = neutralPose(); p.root.y = 760; p.ctl.ik.foot_l.on = true; rig.solve(p);
+  ok(rig.contacts.foot_l && rig.errs.foot_l > 1 && Number.isFinite(rig.errs.foot_l), `contact pied vérifié après corrections (bassin au niveau du sol, bornes dures atteintes : erreur ${rig.errs.foot_l.toFixed(1)} px, IK ${rig.contacts.foot_l.ik})`); }
+// Modes de contraintes
+{ const a = neutralPose(); a.constraintMode = "anatomique"; a.v["tibia_l.flex"] = 150; rig.solve(a);
+  ok(a.v["tibia_l.flex"] === 135 && rig.report.anatomique.length === 1, `mode anatomique : genou 150° ramené à ${a.v["tibia_l.flex"]}° et signalé`);
+  const b = neutralPose(); b.constraintMode = "artistique"; b.v["tibia_l.flex"] = 150; rig.solve(b);
+  ok(b.v["tibia_l.flex"] === 150 && rig.report.artistique.length === 1, "mode artistique : dépassement conservé et signalé comme artistique");
+  const c = neutralPose(); c.constraintMode = "artistique"; c.v["tibia_l.flex"] = 200; rig.solve(c);
+  ok(c.v["tibia_l.flex"] === 165 && rig.report.stabilite.length === 1, `borne dure de stabilité appliquée dans tous les modes (genou 200° → ${c.v["tibia_l.flex"]}°)`);
+  const d = neutralPose(); d.constraintMode = "debogage"; d.v["tibia_l.flex"] = 112; rig.solve(d);
+  ok(rig.report.avertissement.some((x) => x.key === "tibia_l.flex") && d.v["tibia_l.flex"] === 112, "avertissement biomécanique près de la limite (genou 112° / 135°, seuil 80 % en débogage), sans correction"); }
+// Mode anatomique + IK : si la contrainte empêche d'atteindre l'appui, le contact le dit (pas de pied « planté » mensonger)
+{ const p = neutralPose(); p.constraintMode = "anatomique"; p.root.y = 520; p.root.x = 40; p.ctl.ik.foot_l.on = true; rig.solve(p);
+  const corr = rig.report.anatomique.length > 0; ok(!corr || rig.errs.foot_l > 0.5, `mode anatomique + IK : ${corr ? "limite corrigée, écart du pied publié " + rig.errs.foot_l.toFixed(1) + " px" : "aucune limite atteinte"}`); }
+// Cheville EN CHARGE : limite 45° (Konor 2012 / Dill 2014) au lieu de 20° (AAOS passif)
+{ const p = neutralPose(); p.v["talus_l.flex"] = 30; rig.solve(p); const free = rig.violations.some((x) => x.key === "talus_l.flex");
+  const q = neutralPose(); q.ctl.ik.foot_l.on = true; q.v["talus_l.flex"] = 30; rig.solve(q); const L = rig.limitOf("talus_l.flex", q).L;
+  ok(free && L[1] === 45, `cheville : 30° signalé pied libre (AAOS 20°), limite en charge ${L[1]}° quand le pied est planté`); }
+// Appuis : mains au sol prises dans la base d'appui ; équipements via extra ; phase aérienne
+{ const T = TESTS.pompe, p = poseFrom(T.fn ? T.fn(rig) : T.p); rig.solve(p); const sb = rig.supportBase(), hx = rig.H[rig.idx.hand_l][0];
+  ok(sb && sb[0] <= hx + 1 && Math.max(rig.errs.hand_l, rig.errs.hand_r) < 1, `pompe : erreurs des mains ${rig.errs.hand_l.toFixed(2)} / ${rig.errs.hand_r.toFixed(2)} px ; mains incluses dans la base d'appui (${sb.map((x) => x.toFixed(0))})`);
+  rig.solve(neutralPose()); const sb2 = rig.supportBase([[900, 1420]]); ok(sb2[1] === 900, "équipement (point d'appui externe) inclus dans la base d'appui");
+  const air = neutralPose(); air.root.y = -300; air.balance = "dynamique"; rig.solve(air); ok(rig.phase === "aérien", `phase d'appui : ${rig.phase} quand le corps est en l'air`);
+  const st = neutralPose(); rig.solve(st); ok(rig.phase === "statique", "phase d'appui : statique au repos"); }
 process.exit(fail ? 1 : 0);

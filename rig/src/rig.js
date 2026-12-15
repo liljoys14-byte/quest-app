@@ -32,6 +32,27 @@ function lim(id, axis) {
   return null;
 }
 
+/* BORNES DURES : sécurité du solveur et non-inversion anatomique (pas des valeurs physiologiques).
+ * Seules ces bornes corrigent la pose ; les amplitudes publiées (souples) ne font qu'avertir. */
+export const HARD = { femur: [-45, 145], tibia: [-5, 165], talus: [-65, 45], toes: [-50, 90], humerus: [-80, 185], ulna: [-5, 160], hand: [-40, 30], vert: 2.5 /* × amplitude WP du segment */ };
+function hardClamp(key, val) {
+  const [id, ax] = key.split("."); const bn = id.replace(/_(l|r)$/, "");
+  let L = HARD[bn]; if (/^(l|t|c)\d+$/.test(id)) L = [-HARD.vert * WPW[id], HARD.vert * WPW[id]];
+  if (!L || !(ax === "flex" || ax === "ext" || ax === "dev")) return val;
+  return Math.min(L[1], Math.max(L[0], val));
+}
+/* LIMITES CONTEXTUELLES (configurables). Les amplitudes AAOS sont PASSIVES, hors charge. En charge
+ * (pied planté), la dorsiflexion de cheville est nettement plus grande : test de fente en charge
+ * 38,8 ± 5,2° (inclinomètre ; Konor et al. 2012, IJSPT 7(3)), norme citée 30–50° ; déplacement de
+ * dorsiflexion au squat 32 ± 6° chez les sujets à mobilité normale (Dill et al. 2014, J Athl Train 49(6)).
+ * Limite en charge retenue : moyenne + 1 écart type ≈ 44°, arrondie à 45°. Voir RIG_PLAN_ET_TESTS.md. */
+export const LIMITS_LOADED = { "talus.flex": { max: 45, src: "Konor 2012 (fente en charge 38,8 ± 5,2°) ; Dill 2014 (squat 32 ± 6°)" } };
+/* MODES DE CONTRAINTES (audit 15/12) — 4 catégories :
+ *  stabilite     : bornes dures HARD (anti-inversion, stabilité du solveur) — appliquées dans TOUS les modes ;
+ *  anatomique    : au-delà de l'amplitude de référence — CORRIGÉ en mode "anatomique", signalé sinon ;
+ *  artistique    : dépassement volontaire conservé (mode "artistique" ou "debogage") — signalé ;
+ *  avertissement : proche de la limite (≥ 90 % de l'amplitude, ≥ 80 % en débogage) — jamais corrigé. */
+export const CONSTRAINT_MODES = ["anatomique", "artistique", "debogage"];
 export function neutralPose() {
   return {
     root: { x: 0, y: 0, rot: 0 },
@@ -129,22 +150,46 @@ export class Rig {
   apply(i, p) { const T = this.T, k = i * 4; return [T[k] * p[0] - T[k + 1] * p[1] + T[k + 2], T[k + 1] * p[0] + T[k] * p[1] + T[k + 3]]; }
   fkFrom(id, v, pose) { const stack = [this.idx[id]]; while (stack.length) { const i = stack.shift(); this.fkBone(this.bones[i], v, pose); for (const b of this.bones) if (b.parent === this.bones[i].id) stack.push(b.i); } }
 
-  /* IK analytique à deux segments ; front = +1 : l'articulation médiane passe devant (genou), -1 : derrière (coude) */
-  twoBone(rootPos, target, L1, L2, front) {
-    let d = sub(target, rootPos), dl = len(d); const reach = Math.min(Math.max(dl, Math.abs(L1 - L2) + 1e-3), L1 + L2 - 1e-3);
-    const a = Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + reach * reach - L2 * L2) / (2 * L1 * reach)))), b = ang(d);
+  /* IK analytique à deux segments ; front = +1 : l'articulation médiane passe devant (genou), -1 : derrière (coude).
+   * Cas limites traités (audit 15/12) :
+   *  - cible trop loin (d > L1+L2) : bras tendu vers la cible, erreur = d - (L1+L2), statut "trop_loin" ;
+   *  - cible trop proche (d < |L1-L2|) : chaîne repliée au minimum, erreur = |L1-L2| - d, statut "trop_pres" ;
+   *  - cible sur la racine (d ≈ 0) : direction de secours = dernière direction valide de cette chaîne
+   *    (sinon direction de repos), statut "origine" : jamais de NaN ni de saut de côté ;
+   *  - l'erreur est la distance RÉELLE entre l'extrémité obtenue et la cible. */
+  twoBone(rootPos, target, L1, L2, front, key = null) {
+    const d = sub(target, rootPos), dl = len(d), EPS = 1e-6;
+    this.lastDir = this.lastDir || {};
+    let dir;
+    if (dl > EPS) dir = [d[0] / dl, d[1] / dl];
+    else dir = (key && this.lastDir[key]) || [0, 1];   // repli : dernière direction connue, sinon vers le bas (repos)
+    if (key && dl > EPS) this.lastDir[key] = dir;
+    const lo = Math.abs(L1 - L2), hi = L1 + L2;
+    const reach = Math.min(Math.max(dl, lo + 1e-6), hi - 1e-6);
+    // IK « souple » : près de l'extension complète ou du repli complet, acos a une pente infinie (le genou
+    // ou le coude « saute »). On adoucit le cosinus près de ±1 : u' = sqrt(u² + ε²). Prix : la chaîne n'est
+    // jamais parfaitement droite (≈ 2·acos(1-ε)), et l'écart résiduel est publié dans err.
+    const c0 = Math.min(1, Math.max(-1, (L1 * L1 + reach * reach - L2 * L2) / (2 * L1 * reach))), eps = this.ikSoft ?? 0.0005;
+    const cs = Math.sign(c0 || 1) * (1 - Math.sqrt((1 - Math.abs(c0)) ** 2 + eps * eps));   // ≈ c0 loin des bornes (écart ε²/2u)
+    const a = Math.acos(Math.min(1, Math.max(-1, cs))), b = Math.atan2(dir[1], dir[0]);
     const cands = [b + a, b - a].map((t) => add(rootPos, [L1 * Math.cos(t), L1 * Math.sin(t)]));
-    const fwd = [-1, 0]; const side = (q) => Math.sign(d[0] * q[1] - d[1] * q[0]);
-    const want = side(fwd) * front; const mid = side(sub(cands[0], rootPos)) === want ? cands[0] : cands[1];
-    const end = add(rootPos, [d[0] / (dl || 1) * reach, d[1] / (dl || 1) * reach]);
-    return { mid, end, err: Math.max(0, dl - (L1 + L2)) };
+    // côté du pli : défini par rapport à l'avant (-x) ; si la cible est alignée avec l'avant, on garde le côté précédent
+    const fwd = [-1, 0], cross = (u, q) => Math.sign(u[0] * q[1] - u[1] * q[0]);
+    let want = cross(dir, fwd) * front; if (want === 0) want = (key && this.lastSide?.[key]) || front;
+    this.lastSide = this.lastSide || {}; if (key) this.lastSide[key] = want;
+    const mid = cross(dir, sub(cands[0], rootPos)) === want ? cands[0] : cands[1];
+    const rp = add(rootPos, [dir[0] * reach, dir[1] * reach]), m2 = sub(rp, mid), l2 = len(m2) || 1;
+    const end = add(mid, [m2[0] / l2 * L2, m2[1] / l2 * L2]);
+    const err = len(sub(end, target));
+    const status = dl <= EPS ? "origine" : dl > hi ? "trop_loin" : dl < lo ? "trop_pres" : "ok";
+    return { mid, end, err, status };
   }
   ikLeg(s, pose, v) {
     const f = pose.ctl.ik[`foot_${s}`]; if (!f.on) return null;
     const hip = this.H[this.idx[`femur_${s}`]], K = this.J("KNEE", s), A = this.J("ANK", s), Bp = this.J("BALL", s), Hp = this.J("HIP", s);
     const phiF = -f.pitch * D2R, ball = [f.x, f.y];
     const ank = add(ball, rot(sub(A, Bp), phiF));
-    const u1 = sub(K, Hp), u2 = sub(A, K); const r = this.twoBone(hip, ank, len(u1), len(u2), +1);
+    const u1 = sub(K, Hp), u2 = sub(A, K); const r = this.twoBone(hip, ank, len(u1), len(u2), +1, `leg_${s}`); this.ikStatus[`foot_${s}`] = r.status;
     const pP = this.phi[this.idx["pelvis"]];
     const pF = ang(sub(r.mid, hip)) - ang(u1), pT = ang(sub(r.end, r.mid)) - ang(u2);
     const w = f.w ?? 1, mix = (key, val) => { v[key] = (1 - w) * (v[key] || 0) + w * val; };   // passage progressif FK↔IK
@@ -155,7 +200,7 @@ export class Rig {
   ikArm(s, pose, v) {
     const h = pose.ctl.ik[`hand_${s}`]; if (!h.on) return null;
     const sh = this.H[this.idx[`humerus_${s}`]], E = this.J("ELB", s), W = this.J("WRI", s), S = this.J("SH", s);
-    const u1 = sub(E, S), u2 = sub(W, E); const r = this.twoBone(sh, [h.x, h.y], len(u1), len(u2), -1);
+    const u1 = sub(E, S), u2 = sub(W, E); const r = this.twoBone(sh, [h.x, h.y], len(u1), len(u2), -1, `arm_${s}`); this.ikStatus[`hand_${s}`] = r.status;
     const pS = this.phi[this.idx[`scap_${s}`]], up = v[`scapula_${s}.upward`] || 0;
     const pH = ang(sub(r.mid, sh)) - ang(u1), pU = ang(sub(r.end, r.mid)) - ang(u2);
     const w = h.w ?? 1, mix = (key, val) => { v[key] = (1 - w) * (v[key] || 0) + w * val; };
@@ -165,28 +210,61 @@ export class Rig {
   /* pose complète */
   solve(pose) {
     const v = pose.v; this.applyControllers(pose);
+    this.mode = pose.constraintMode || this.defaultMode || "artistique";
+    this.report = { stabilite: [], anatomique: [], artistique: [], avertissement: [] }; this.violations = []; this.clamped = [];
+    this.constrain(v, pose, (id) => /^(l|t|c)\d+$/.test(id) || id === "skull");
     // 3. FK du tronc (bassin, colonne, tête, omoplates)
     this.fkBone(this.bones[0], v, pose);
     for (const k of [...VERT, "skull", "scap_l", "scap_r"]) this.fkBone(this.bones[this.idx[k]], v, pose);
     // coordination : bras pendants (gravité) si demandé
     if (pose.ctl.gravityArms) for (const s of ["l", "r"]) { const tilt = -this.phi[this.idx["t3"]] / D2R; v[`humerus_${s}.flex`] = tilt - (v[`scapula_${s}.upward`] || 0) + (pose.ctl[`arm_${s}`].elev || 0); }
     // 4. IK des membres (réécrit les valeurs logiques)
-    this.errs = {};
+    this.errs = {}; this.ikStatus = {};
     for (const s of ["l", "r"]) { this.fkBone(this.bones[this.idx[`femur_${s}`]], v, pose); const e = this.ikLeg(s, pose, v); if (e !== null) this.errs[`foot_${s}`] = e; }
     for (const s of ["l", "r"]) { this.fkBone(this.bones[this.idx[`humerus_${s}`]], v, pose); const e = this.ikArm(s, pose, v); if (e !== null) this.errs[`hand_${s}`] = e; }
+    // 4b. contraintes (stabilité + anatomie selon le mode) sur les membres, après l'IK
+    this.constrain(v, pose, (id) => !/^(l|t|c)\d+$/.test(id) && id !== "skull");
     // 5. FK des membres
     for (const s of ["l", "r"]) for (const k of ["femur", "tibia", "talus", "toes", "humerus", "ulna", "hand"]) this.fkBone(this.bones[this.idx[`${k}_${s}`]], v, pose);
-    // 6. limites (signalées, jamais corrigées en silence)
-    this.violations = [];
-    for (const [key, val] of Object.entries(v)) {
-      const [id, ax] = key.split("."); let L = lim(id, ax);
-      if (id.match(/^(l|t|c)\d+$/)) L = [-WPW[id], WPW[id]];
-      if (id === "skull") L = [-25, 25];
-      if (L && L[0] !== null && L[1] !== null && (val < L[0] - 0.5 || val > L[1] + 0.5)) this.violations.push({ key, val: +val.toFixed(1), lim: L });
+    // 6. contacts vérifiés APRÈS toutes les corrections (IK, bornes, contraintes)
+    this.contacts = {}; const ik = pose.ctl.ik;
+    for (const s of ["l", "r"]) {
+      const f = ik[`foot_${s}`]; if (f.on) { const q = this.P(`talus_${s}`, this.J("BALL", s)); this.contacts[`foot_${s}`] = { target: [f.x, f.y], actual: q, err: Math.hypot(q[0] - f.x, q[1] - f.y), ik: this.ikStatus[`foot_${s}`] }; }
+      const h = ik[`hand_${s}`]; if (h.on) { const q = this.H[this.idx[`hand_${s}`]]; this.contacts[`hand_${s}`] = { target: [h.x, h.y], actual: q, err: Math.hypot(q[0] - h.x, q[1] - h.y), ik: this.ikStatus[`hand_${s}`] }; }
     }
+    for (const [k, c] of Object.entries(this.contacts)) this.errs[k] = c.err;   // l'erreur publiée est celle d'après corrections
     // 7. centre de masse
     this.com = this.centerOfMass();
+    // 8. phase d'appui : aérien (aucun appui), dynamique (déclaré par l'animation), statique sinon
+    this.phase = !this.supportBase(pose.equipment || []) ? "aérien" : pose.balance === "dynamique" ? "dynamique" : "statique";
     return this;
+  }
+  /* limite anatomique d'une valeur logique, selon le contexte (pied en charge) et les surcharges de la vue */
+  limitOf(key, pose) {
+    const [id, ax] = key.split("."); let L = lim(id, ax), src = "AAOS (passif)";
+    if (/^(l|t|c)\d+$/.test(id)) { L = [-WPW[id], WPW[id]]; src = "White & Panjabi"; }
+    if (id === "skull") L = [-25, 25];
+    const bn = id.replace(/_(l|r)$/, ""), side = id.match(/_(l|r)$/)?.[1];
+    const ld = LIMITS_LOADED[`${bn}.${ax}`];
+    if (ld && side && pose.ctl.ik[`foot_${side}`]?.on) { L = [L ? L[0] : null, ld.max]; src = "en charge : " + ld.src; }
+    const o = (this.V.limits || {})[`${bn}.${ax}`]; if (o) { L = o.range; src = o.src || "surcharge de la vue"; }
+    return L && L[0] !== null && L[1] !== null ? { L, src } : null;
+  }
+  constrain(v, pose, filter) {
+    const mode = this.mode, warnAt = mode === "debogage" ? 0.8 : 0.9;
+    for (const [key, val0] of Object.entries(v)) {
+      const id = key.split(".")[0]; if (!filter(id)) continue; let val = val0;
+      const h = hardClamp(key, val); if (h !== val) { this.report.stabilite.push({ key, from: +val.toFixed(1), to: h }); this.clamped.push({ key, from: +val.toFixed(1), to: h }); val = h; }
+      const lm = this.limitOf(key, pose);
+      if (lm) { const [lo, hi] = lm.L;
+        if (val < lo - 0.5 || val > hi + 0.5) {
+          const rec = { key, val: +val.toFixed(1), lim: lm.L, src: lm.src }; this.violations.push(rec);
+          if (mode === "anatomique") { const c = Math.min(hi, Math.max(lo, val)); this.report.anatomique.push({ ...rec, to: c }); val = c; }
+          else this.report.artistique.push(rec);
+        } else if (hi > 0 && val > hi * warnAt || lo < 0 && val < lo * warnAt) this.report.avertissement.push({ key, val: +val.toFixed(1), lim: lm.L, src: lm.src });
+      }
+      v[key] = val;
+    }
   }
   P(id, p) { return this.apply(this.idx[id], p); }
   centerOfMass() {
@@ -205,10 +283,20 @@ export class Rig {
     }
     return [x / m, y / m];
   }
-  supportBase() {   // points d'appui au sol (talon, base des orteils, pointe)
+  supportBase(extra = []) {   // appuis au sol : talons, bases des orteils, pointes, MAINS (+ équipements via extra)
     const pts = [], gy = this.V.groundY;
-    for (const s of ["l", "r"]) for (const [n, b] of [["HEEL", "talus"], ["BALL", "talus"], ["TOE", "toes"]]) { const q = this.P(`${b}_${s}`, this.J(n, s)); if (q[1] > gy - 25) pts.push(q); }
+    for (const s of ["l", "r"]) for (const [n, b] of [["HEEL", "talus"], ["BALL", "talus"], ["TOE", "toes"], ["WRI", "hand"], ["HTIP", "hand"]]) { const q = this.P(`${b}_${s}`, this.J(n, s)); if (q[1] > gy - (n === "WRI" ? 80 : 25)) pts.push(q); }
+    for (const q of extra) pts.push(q);
     return pts.length ? [Math.min(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[0]))] : null;
   }
+}
+/* Asservissement du bassin : déplace la racine pour amener la projection du centre de masse sur une cible
+ * (par défaut le milieu de la base d'appui). À n'utiliser que pour l'équilibre STATIQUE ou quasi statique. */
+export function cogAssist(rig, pose, targetX = null, iters = 4) {
+  for (let i = 0; i < iters; i++) {
+    rig.solve(pose); const sb = rig.supportBase(pose.equipment || []); if (!sb) return;
+    const tx = targetX ?? (sb[0] + sb[1]) / 2, dx = tx - rig.com[0]; if (Math.abs(dx) < 0.5) return; pose.root.x += dx * 1.1;
+  }
+  rig.solve(pose);
 }
 export { VERT, REGION, WPW };

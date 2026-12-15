@@ -19,10 +19,15 @@ export const VIEW = {
   farTint: 0.58,        // assombrissement des membres éloignés (provisoire, en attendant leurs sprites)
   // os de déformation de la vue -> correspondance avec le squelette logique
   // map : [os logique, axe, signe] ; l'angle plan = somme(signe × valeur)
-  cuts: { // plans de coupe des zones souples : point, normale (vers l'enfant), rayon (px)
-    hip: { p: [525, 660], n: "HIP>KNEE", r: 100 }, knee: { p: [535, 975], n: "KNEE>ANK", r: 55 },
-    ankle: { p: [558, 1328], n: [0, 1], r: 22 }, ball: { p: [470, 1405], n: [-1, 0], r: 18 },
-    neckHead: { p: [548, 250], n: [0.153, -0.988], r: 28 },
-    shoulder: { p: [565, 335], n: "SH>ELB", r: 45 }, elbow: { p: [563, 532], n: "ELB>WRI", r: 38 }, wrist: { p: [548, 700], n: "WRI>HTIP", r: 20 },
+  // Rayons des zones souples : FRACTION d'une longueur anatomique de référence (indépendants de la
+  // résolution ; un personnage plus massif ou une autre vue garde les mêmes proportions).
+  // Valeurs d'origine en px (1448 px de haut) : hanche 100, genou 55, cheville 22, base des orteils 18,
+  // cou 28, épaule 45, coude 38, poignet 20 (validées au squat v2 pour hanche/genou/cheville).
+  radiusScale: 1,       // multiplicateur par morphologie (à calibrer par corpulence, phase 9)
+  cuts: { // plans de coupe des zones souples : point, normale (vers l'enfant), rayon relatif
+    hip: { p: [525, 660], n: "HIP>KNEE", r: { k: 0.317, ref: "HIP>KNEE" } }, knee: { p: [535, 975], n: "KNEE>ANK", r: { k: 0.175, ref: "HIP>KNEE" } },
+    ankle: { p: [558, 1328], n: [0, 1], r: { k: 0.099, ref: "TOE>HEEL" } }, ball: { p: [470, 1405], n: [-1, 0], r: { k: 0.081, ref: "TOE>HEEL" } },
+    neckHead: { p: [548, 250], n: [0.153, -0.988], r: { k: 0.34, ref: "CT>AO" } },
+    shoulder: { p: [565, 335], n: "SH>ELB", r: { k: 0.234, ref: "SH>ELB" } }, elbow: { p: [563, 532], n: "ELB>WRI", r: { k: 0.225, ref: "ELB>WRI" } }, wrist: { p: [548, 700], n: "WRI>HTIP", r: { k: 0.16, ref: "WRI>HTIP" } },
   },
 };

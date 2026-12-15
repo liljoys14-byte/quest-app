@@ -19,7 +19,8 @@ from scipy import ndimage
 
 ROOT = '/mnt/project-files/sources/Quest_Visuels_V1/Squelette/'
 P00 = ROOT + 'garcon_profil/Squelette_P00_maitresse_essai1.png'
-BOD = ROOT + 'garcon_squat/body_on_p00.png'
+import os
+BOD = os.environ.get('RIG_BODY', ROOT + 'garcon_squat/body_on_p00.png')   # corps sans bras : composite hybride (tools/composite_hidden.py) si fourni
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'rig/assets/garcon_profil/'
 D_ERODE = 7.0   # px (mesuré : halo 3-4 px, trait noir 2 px, liseré intérieur 2 px)
 

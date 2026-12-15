@@ -10,7 +10,7 @@ const $ = (s) => document.querySelector(s);
 const TEX = window.__TEX || VIEW.textures;
 const load = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
 const BG = { blanc: [1, 1, 1], "bleu nuit": [0.043, 0.059, 0.141], noir: [0, 0, 0] };
-const S = { mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed: 1, man: {}, show: { bones: false, mesh: false, com: false, ref: false, far: true }, bg: "blanc", stats: {} };
+const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed: 1, man: {}, show: { bones: false, mesh: false, com: false, ref: false, far: true }, bg: "blanc", stats: {} };
 
 (async function main() {
   const [body, arm, ref] = await Promise.all([load(TEX.body), load(TEX.arm), load(TEX.ref)]);
@@ -18,7 +18,13 @@ const S = { mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed
   const ch = buildCharacter(VIEW, rig, { alpha: { body: alphaOf(body), arm: alphaOf(arm) } });
   S.stats.build = performance.now() - t0;
   const cv = $("#gl"), ov = $("#ov"), R = new Renderer(cv); R.texture("body", body); R.texture("arm", arm); R.setCharacter(ch);
-  window.__lab = { rig, ch, R, S, CLIPS, TESTS };
+  // personnages SUPPLÉMENTAIRES (test de charge) : rig, pose et peau indépendants, textures partagées
+  const alphas = { alpha: { body: alphaOf(body), arm: alphaOf(arm) } }, extra = [];
+  function setCount(n) {
+    while (extra.length > n - 1) R.removeCharacter(extra.pop().h);
+    while (extra.length < n - 1) { const r2 = new Rig(VIEW), c2 = buildCharacter(VIEW, r2, alphas); extra.push({ rig: r2, ch: c2, h: R.addCharacter(c2, [(extra.length + 1) * 520, 0]), phase: (extra.length + 1) * 0.37 }); }
+  }
+  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount };
   // ---------- interface ----------
   const clipSel = $("#clip"), testSel = $("#test");
   for (const [k, c] of Object.entries(CLIPS)) clipSel.add(new Option(c.name, k));
@@ -36,6 +42,13 @@ const S = { mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed
   $("#speed").oninput = (e) => { S.speed = +e.target.value; };
   for (const k of Object.keys(S.show)) $(`#s_${k}`).onchange = (e) => { S.show[k] = e.target.checked; if (k === "far") ch.layers.forEach((l) => { if (l.provisional) l.hidden = !e.target.checked; }); };
   $("#s_outline").onchange = (e) => { R.opts.outline = e.target.checked; };
+  $("#nchar").onchange = (e) => { S.n = +e.target.value; setCount(S.n); S.fit = null; S.ftimes = []; S.cpu = []; };
+  $("#cmode").onchange = (e) => { S.cmode = e.target.value; rig.modeOverride = S.cmode; S.fit = null; };
+  rig.modeOverride = S.cmode;
+  // robustesse : perte/restauration du contexte (WEBGL_lose_context), redimensionnements répétés
+  $("#lose").onclick = () => { const x = R.gl.getExtension("WEBGL_lose_context"); if (!x) { S.note = "WEBGL_lose_context indisponible"; return; } x.loseContext(); setTimeout(() => x.restoreContext(), 600); };
+  $("#resz").onclick = async () => { const b0 = R.gpuBytes(); for (let i = 0; i < 30; i++) { cv.style.width = (60 + (i % 5) * 8) + "%"; await new Promise((r) => requestAnimationFrame(r)); } cv.style.width = ""; await new Promise((r) => requestAnimationFrame(r));
+    S.note = `30 redimensionnements : cibles recréées ${R.stats.fboRecreated} fois, mémoire GPU estimée ${(b0 / 1048576).toFixed(1)} → ${(R.gpuBytes() / 1048576).toFixed(1)} Mo (anciennes cibles libérées)`; };
   $("#bg").onchange = (e) => { S.bg = e.target.value; R.opts.bg = BG[S.bg]; document.body.dataset.bg = S.bg; };
   document.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => { S.mode = b.dataset.mode; S.fit = null; sync(); });
   function sync() { document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === S.mode)); $("#play").textContent = S.play ? "Pause" : "Lecture"; }
@@ -50,23 +63,30 @@ const S = { mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed
     return neutralPose();
   }
   // ---------- boucle ----------
+  /* Temps (audit 15/12) : realDt = temps réel entre deux images (mesure de performance, jamais plafonné) ;
+   * simDt = pas de simulation (plafonné à 50 ms pour ne pas sauter une phase après une pause). */
   let last = performance.now(), frames = 0, acc = 0, fps = 0;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; frames++; acc += dt; if (acc > 0.5) { fps = frames / acc; frames = 0; acc = 0; }
+    const realDt = (now - last) / 1000; last = now; S.ftimes.push(realDt * 1000); if (S.ftimes.length > 600) S.ftimes.shift();
+    const dt = Math.min(0.05, realDt); S.simDt = dt; frames++; acc += realDt; if (acc > 0.5) { fps = frames / acc; frames = 0; acc = 0; }
     const dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.round(cv.clientWidth * dpr), chh = Math.round(cv.clientHeight * dpr);
     if (cv.width !== cw || cv.height !== chh) { cv.width = ov.width = cw; cv.height = ov.height = chh; }
     if (!S.fit) { const mode = S.mode; S.fit = mode === "clip" ? fitFor((u) => currentPose(u)) : fitFor(() => currentPose()); }
     if (S.mode === "clip" && S.play) S.t = (S.t + dt * S.speed) % CLIPS[S.clip].dur;
-    const a = performance.now(); const pose = currentPose(); if (S.mode !== "clip") rig.solve(pose); const b = performance.now(); ch.skinAll(); const c = performance.now();
+    const a = performance.now(); const pose = currentPose(); if (S.mode !== "clip") { pose.constraintMode = S.cmode; rig.solve(pose); }
+    for (const e of extra) { const cl = CLIPS[S.mode === "clip" ? S.clip : "squat"]; e.rig.modeOverride = S.cmode; evalClip(cl, (S.t + e.phase * cl.dur) % cl.dur, e.rig); }
+    const b = performance.now(); ch.skinAll(); for (const e of extra) e.ch.skinAll(); const c = performance.now();
     // caméra : boîte englobante du mouvement, au ratio du canevas
-    const f = S.viewOverride || S.fit, m = S.viewOverride ? 0 : 40, bw = f[2] - f[0] + 2 * m, bh = f[3] - f[1] + 2 * m, ar = cw / chh; let vw = bw, vh = bh; if (bw / bh > ar) vh = bw / ar; else vw = bh * ar;
+    const inst = [[0, 0]];
+    const f0 = S.viewOverride || S.fit, f = S.n > 1 && !S.viewOverride ? [f0[0], f0[1], f0[2] + (S.n - 1) * 520, f0[3]] : f0, m = S.viewOverride ? 0 : 40, bw = f[2] - f[0] + 2 * m, bh = f[3] - f[1] + 2 * m, ar = cw / chh; let vw = bw, vh = bh; if (bw / bh > ar) vh = bw / ar; else vw = bh * ar;
     const view = [(f[0] + f[2]) / 2 - vw / 2, (f[1] + f[3]) / 2 - vh / 2 - 0, vw, vh];
     // ombre au sol : sous les pieds, s'efface quand ils montent
     const fl = rig.P("talus_l", VIEW.J.BALL), fr = rig.P("talus_r", rig.J("BALL", "r")), lift = Math.max(0, VIEW.groundY - 20 - Math.max(fl[1], fr[1]));
-    R.draw(view, [(fl[0] + fr[0]) / 2 + 60, VIEW.groundY + 2, 190, 16, 0.6 * Math.max(0, 1 - lift / 200)]);
+    const okDraw = R.draw(view, [(fl[0] + fr[0]) / 2 + 60, VIEW.groundY + 2, 190, 16, 0.6 * Math.max(0, 1 - lift / 200)], inst);
     const d = performance.now();
     overlay(view, pose);
-    S.stats.solve = b - a; S.stats.skin = c - b; S.stats.draw = d - c; S.stats.fps = fps;
+    S.stats.solve = b - a; S.stats.skin = c - b; S.stats.draw = d - c; S.stats.fps = fps; S.stats.drawn = okDraw;
+    S.cpu.push(d - a); if (S.cpu.length > 600) S.cpu.shift();   // temps CPU de l'image (résolution + peau + ENVOI des commandes GPU)
     if (frames % 10 === 0) status(pose);
     requestAnimationFrame(frame);
   }
@@ -91,12 +111,20 @@ const S = { mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed
     }
   }
   function status(pose) {
-    const v = rig.violations.map((x) => `${x.key} = ${x.val}° (limite ${x.lim.join(" à ")})`), e = Object.entries(rig.errs || {}).filter(([, x]) => x > 0.5).map(([k, x]) => `${k} hors de portée (${x.toFixed(1)} px)`);
+    const v = rig.violations.map((x) => `${x.key} = ${x.val}° (limite ${x.lim.join(" à ")}, ${x.src})`), e = Object.entries(rig.errs || {}).filter(([, x]) => x > 0.5).map(([k, x]) => `contact ${k} non atteint après corrections (${x.toFixed(1)} px)`);
     const sb = rig.supportBase(), inBase = sb ? rig.com[0] >= sb[0] && rig.com[0] <= sb[1] : null;
+    const st0 = (arr) => { const a = [...arr].sort((x, y) => x - y), n = a.length; if (!n) return null; const pc = (p) => a[Math.min(n - 1, Math.floor(n * p))]; return { mean: a.reduce((x, y) => x + y, 0) / n, med: pc(0.5), p95: pc(0.95), p99: pc(0.99), max: a[n - 1], n }; };
+    const F = st0(S.ftimes), Cc = st0(S.cpu), f2 = (x) => x.toFixed(1), mem = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + " Mo" : "n.d. (navigateur)";
+    const gpu = R.tq ? (R.gpuMs != null ? R.gpuMs.toFixed(2) + " ms (mesuré)" : "en attente") : "non mesurable ici (extension absente) : seul le temps CPU d'envoi est connu";
+    const q = ch.quality();
     const st = S.stats, info = S.mode === "clip" ? CLIPS[S.clip].status : S.mode === "test" ? TESTS[S.test].name : "Manuel (FK)";
     $("#status").innerHTML = `<div>${info}</div>` +
       `<div>${fps.toFixed(0)} i/s · résolution ${st.solve.toFixed(2)} ms · peau ${st.skin.toFixed(2)} ms · rendu ${st.draw.toFixed(2)} ms · ${ch.stats.vertices} sommets · ${ch.stats.triangles} triangles · ${rig.n} os de déformation actifs / ${COUNTS.total} éléments anatomiques</div>` +
-      `<div>Centre de masse ${inBase === null ? "— (pas d'appui au sol)" : inBase ? "au-dessus de la base d'appui" : "<b>hors de la base d'appui</b>"}</div>` +
-      (v.length ? `<div class=warn>Au-delà des amplitudes de référence (AAOS, actives) : ${v.join(" ; ")}</div>` : "") + (e.length ? `<div class=warn>${e.join(" ; ")}</div>` : "");
+      `<div>${S.n} personnage(s) indépendant(s) · temps réel entre images (${F ? F.n : 0} dernières) : moyenne ${F ? f2(F.mean) : "-"} · médiane ${F ? f2(F.med) : "-"} · p95 ${F ? f2(F.p95) : "-"} · p99 ${F ? f2(F.p99) : "-"} · pire ${F ? f2(F.max) : "-"} ms</div>` +
+      `<div>CPU par image (résolution + peau + envoi GPU) : médiane ${Cc ? Cc.med.toFixed(2) : "-"} · p95 ${Cc ? Cc.p95.toFixed(2) : "-"} ms · GPU : ${gpu} · mémoire JS ${mem} · mémoire GPU estimée ${(R.gpuBytes() / 1048576).toFixed(1)} Mo · contexte perdu ${R.stats.contextLost}× / restauré ${R.stats.contextRestored}×${R.lost ? " · <b>CONTEXTE PERDU</b>" : ""}${S.note ? " · " + S.note : ""}</div>` +
+      `<div>Maillage : ${q.flipped} triangle(s) retourné(s) sur ${q.triangles} · étirement max ×${q.maxStretch} · écrasement max ×${q.maxSquash}${rig.clamped && rig.clamped.length ? " · <b>bornes dures appliquées</b> : " + rig.clamped.map((c) => c.key).join(", ") : ""}</div>` +
+      `<div>Appui : ${rig.phase || "-"} · centre de masse ${inBase === null ? "— (pas d'appui au sol)" : inBase ? "au-dessus de la base d'appui" : "<b>hors de la base d'appui</b>"} · contacts (après corrections) : ${Object.entries(rig.contacts || {}).map(([k, c]) => `${k} ${c.err.toFixed(1)} px (${c.ik})`).join(", ") || "aucun"}</div>` +
+      `<div>Contraintes (mode ${rig.mode}) : stabilité ${rig.report.stabilite.length} · anatomiques corrigées ${rig.report.anatomique.length} · dépassements artistiques ${rig.report.artistique.length} · avertissements ${rig.report.avertissement.length}${rig.report.avertissement.length ? " (" + rig.report.avertissement.map((x) => `${x.key} ${x.val}°`).join(", ") + ")" : ""}</div>` +
+      (v.length ? `<div class=warn>Au-delà des amplitudes de référence : ${v.join(" ; ")}</div>` : "") + (e.length ? `<div class=warn>${e.join(" ; ")}</div>` : "");
   }
 })().catch((e) => { document.body.insertAdjacentHTML("beforeend", `<pre class=err>${e.stack || e}</pre>`); console.error(e); });

@@ -29,6 +29,9 @@ label{display:flex;align-items:center;gap:6px;margin:3px 0}label span{flex:0 0 1
 <label><span>Vitesse</span><input id="speed" type=range min=0.1 max=2 step=0.05 value=1></label>
 <h2>Pose à risque</h2><select id="test"></select>
 <h2>Affichage</h2>
+<label><span>Personnages (test de charge)</span><select id="nchar"><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
+<label><span>Contraintes</span><select id="cmode"><option value="artistique">artistique (signale)</option><option value="anatomique">anatomique (corrige)</option><option value="debogage">débogage (tout signaler)</option></select></label>
+<label><span>Robustesse</span><button id="lose">Perte du contexte GPU</button> <button id="resz">Redimensionner ×30</button></label>
 <label><span>Fond</span><select id="bg"><option>blanc</option><option>bleu nuit</option><option>noir</option></select></label>
 <div class="chk"><label><input id="s_outline" type=checkbox checked>Contour global</label><label><input id="s_far" type=checkbox checked>Membres éloignés</label>
 <label><input id="s_bones" type=checkbox>Os</label><label><input id="s_mesh" type=checkbox>Maillage</label><label><input id="s_com" type=checkbox>Centre de masse</label><label><input id="s_ref" type=checkbox>Calque P00</label></div>
@@ -277,6 +280,27 @@ function lim(id, axis) {
   return null;
 }
 
+/* BORNES DURES : sécurité du solveur et non-inversion anatomique (pas des valeurs physiologiques).
+ * Seules ces bornes corrigent la pose ; les amplitudes publiées (souples) ne font qu'avertir. */
+const HARD = { femur: [-45, 145], tibia: [-5, 165], talus: [-65, 45], toes: [-50, 90], humerus: [-80, 185], ulna: [-5, 160], hand: [-40, 30], vert: 2.5 /* × amplitude WP du segment */ };
+function hardClamp(key, val) {
+  const [id, ax] = key.split("."); const bn = id.replace(/_(l|r)$/, "");
+  let L = HARD[bn]; if (/^(l|t|c)\d+$/.test(id)) L = [-HARD.vert * WPW[id], HARD.vert * WPW[id]];
+  if (!L || !(ax === "flex" || ax === "ext" || ax === "dev")) return val;
+  return Math.min(L[1], Math.max(L[0], val));
+}
+/* LIMITES CONTEXTUELLES (configurables). Les amplitudes AAOS sont PASSIVES, hors charge. En charge
+ * (pied planté), la dorsiflexion de cheville est nettement plus grande : test de fente en charge
+ * 38,8 ± 5,2° (inclinomètre ; Konor et al. 2012, IJSPT 7(3)), norme citée 30–50° ; déplacement de
+ * dorsiflexion au squat 32 ± 6° chez les sujets à mobilité normale (Dill et al. 2014, J Athl Train 49(6)).
+ * Limite en charge retenue : moyenne + 1 écart type ≈ 44°, arrondie à 45°. Voir RIG_PLAN_ET_TESTS.md. */
+const LIMITS_LOADED = { "talus.flex": { max: 45, src: "Konor 2012 (fente en charge 38,8 ± 5,2°) ; Dill 2014 (squat 32 ± 6°)" } };
+/* MODES DE CONTRAINTES (audit 15/12) — 4 catégories :
+ *  stabilite     : bornes dures HARD (anti-inversion, stabilité du solveur) — appliquées dans TOUS les modes ;
+ *  anatomique    : au-delà de l'amplitude de référence — CORRIGÉ en mode "anatomique", signalé sinon ;
+ *  artistique    : dépassement volontaire conservé (mode "artistique" ou "debogage") — signalé ;
+ *  avertissement : proche de la limite (≥ 90 % de l'amplitude, ≥ 80 % en débogage) — jamais corrigé. */
+const CONSTRAINT_MODES = ["anatomique", "artistique", "debogage"];
 function neutralPose() {
   return {
     root: { x: 0, y: 0, rot: 0 },
@@ -374,22 +398,46 @@ class Rig {
   apply(i, p) { const T = this.T, k = i * 4; return [T[k] * p[0] - T[k + 1] * p[1] + T[k + 2], T[k + 1] * p[0] + T[k] * p[1] + T[k + 3]]; }
   fkFrom(id, v, pose) { const stack = [this.idx[id]]; while (stack.length) { const i = stack.shift(); this.fkBone(this.bones[i], v, pose); for (const b of this.bones) if (b.parent === this.bones[i].id) stack.push(b.i); } }
 
-  /* IK analytique à deux segments ; front = +1 : l'articulation médiane passe devant (genou), -1 : derrière (coude) */
-  twoBone(rootPos, target, L1, L2, front) {
-    let d = sub(target, rootPos), dl = len(d); const reach = Math.min(Math.max(dl, Math.abs(L1 - L2) + 1e-3), L1 + L2 - 1e-3);
-    const a = Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + reach * reach - L2 * L2) / (2 * L1 * reach)))), b = ang(d);
+  /* IK analytique à deux segments ; front = +1 : l'articulation médiane passe devant (genou), -1 : derrière (coude).
+   * Cas limites traités (audit 15/12) :
+   *  - cible trop loin (d > L1+L2) : bras tendu vers la cible, erreur = d - (L1+L2), statut "trop_loin" ;
+   *  - cible trop proche (d < |L1-L2|) : chaîne repliée au minimum, erreur = |L1-L2| - d, statut "trop_pres" ;
+   *  - cible sur la racine (d ≈ 0) : direction de secours = dernière direction valide de cette chaîne
+   *    (sinon direction de repos), statut "origine" : jamais de NaN ni de saut de côté ;
+   *  - l'erreur est la distance RÉELLE entre l'extrémité obtenue et la cible. */
+  twoBone(rootPos, target, L1, L2, front, key = null) {
+    const d = sub(target, rootPos), dl = len(d), EPS = 1e-6;
+    this.lastDir = this.lastDir || {};
+    let dir;
+    if (dl > EPS) dir = [d[0] / dl, d[1] / dl];
+    else dir = (key && this.lastDir[key]) || [0, 1];   // repli : dernière direction connue, sinon vers le bas (repos)
+    if (key && dl > EPS) this.lastDir[key] = dir;
+    const lo = Math.abs(L1 - L2), hi = L1 + L2;
+    const reach = Math.min(Math.max(dl, lo + 1e-6), hi - 1e-6);
+    // IK « souple » : près de l'extension complète ou du repli complet, acos a une pente infinie (le genou
+    // ou le coude « saute »). On adoucit le cosinus près de ±1 : u' = sqrt(u² + ε²). Prix : la chaîne n'est
+    // jamais parfaitement droite (≈ 2·acos(1-ε)), et l'écart résiduel est publié dans err.
+    const c0 = Math.min(1, Math.max(-1, (L1 * L1 + reach * reach - L2 * L2) / (2 * L1 * reach))), eps = this.ikSoft ?? 0.0005;
+    const cs = Math.sign(c0 || 1) * (1 - Math.sqrt((1 - Math.abs(c0)) ** 2 + eps * eps));   // ≈ c0 loin des bornes (écart ε²/2u)
+    const a = Math.acos(Math.min(1, Math.max(-1, cs))), b = Math.atan2(dir[1], dir[0]);
     const cands = [b + a, b - a].map((t) => add(rootPos, [L1 * Math.cos(t), L1 * Math.sin(t)]));
-    const fwd = [-1, 0]; const side = (q) => Math.sign(d[0] * q[1] - d[1] * q[0]);
-    const want = side(fwd) * front; const mid = side(sub(cands[0], rootPos)) === want ? cands[0] : cands[1];
-    const end = add(rootPos, [d[0] / (dl || 1) * reach, d[1] / (dl || 1) * reach]);
-    return { mid, end, err: Math.max(0, dl - (L1 + L2)) };
+    // côté du pli : défini par rapport à l'avant (-x) ; si la cible est alignée avec l'avant, on garde le côté précédent
+    const fwd = [-1, 0], cross = (u, q) => Math.sign(u[0] * q[1] - u[1] * q[0]);
+    let want = cross(dir, fwd) * front; if (want === 0) want = (key && this.lastSide?.[key]) || front;
+    this.lastSide = this.lastSide || {}; if (key) this.lastSide[key] = want;
+    const mid = cross(dir, sub(cands[0], rootPos)) === want ? cands[0] : cands[1];
+    const rp = add(rootPos, [dir[0] * reach, dir[1] * reach]), m2 = sub(rp, mid), l2 = len(m2) || 1;
+    const end = add(mid, [m2[0] / l2 * L2, m2[1] / l2 * L2]);
+    const err = len(sub(end, target));
+    const status = dl <= EPS ? "origine" : dl > hi ? "trop_loin" : dl < lo ? "trop_pres" : "ok";
+    return { mid, end, err, status };
   }
   ikLeg(s, pose, v) {
     const f = pose.ctl.ik[`foot_${s}`]; if (!f.on) return null;
     const hip = this.H[this.idx[`femur_${s}`]], K = this.J("KNEE", s), A = this.J("ANK", s), Bp = this.J("BALL", s), Hp = this.J("HIP", s);
     const phiF = -f.pitch * D2R, ball = [f.x, f.y];
     const ank = add(ball, rot(sub(A, Bp), phiF));
-    const u1 = sub(K, Hp), u2 = sub(A, K); const r = this.twoBone(hip, ank, len(u1), len(u2), +1);
+    const u1 = sub(K, Hp), u2 = sub(A, K); const r = this.twoBone(hip, ank, len(u1), len(u2), +1, `leg_${s}`); this.ikStatus[`foot_${s}`] = r.status;
     const pP = this.phi[this.idx["pelvis"]];
     const pF = ang(sub(r.mid, hip)) - ang(u1), pT = ang(sub(r.end, r.mid)) - ang(u2);
     const w = f.w ?? 1, mix = (key, val) => { v[key] = (1 - w) * (v[key] || 0) + w * val; };   // passage progressif FK↔IK
@@ -400,7 +448,7 @@ class Rig {
   ikArm(s, pose, v) {
     const h = pose.ctl.ik[`hand_${s}`]; if (!h.on) return null;
     const sh = this.H[this.idx[`humerus_${s}`]], E = this.J("ELB", s), W = this.J("WRI", s), S = this.J("SH", s);
-    const u1 = sub(E, S), u2 = sub(W, E); const r = this.twoBone(sh, [h.x, h.y], len(u1), len(u2), -1);
+    const u1 = sub(E, S), u2 = sub(W, E); const r = this.twoBone(sh, [h.x, h.y], len(u1), len(u2), -1, `arm_${s}`); this.ikStatus[`hand_${s}`] = r.status;
     const pS = this.phi[this.idx[`scap_${s}`]], up = v[`scapula_${s}.upward`] || 0;
     const pH = ang(sub(r.mid, sh)) - ang(u1), pU = ang(sub(r.end, r.mid)) - ang(u2);
     const w = h.w ?? 1, mix = (key, val) => { v[key] = (1 - w) * (v[key] || 0) + w * val; };
@@ -410,28 +458,61 @@ class Rig {
   /* pose complète */
   solve(pose) {
     const v = pose.v; this.applyControllers(pose);
+    this.mode = pose.constraintMode || this.defaultMode || "artistique";
+    this.report = { stabilite: [], anatomique: [], artistique: [], avertissement: [] }; this.violations = []; this.clamped = [];
+    this.constrain(v, pose, (id) => /^(l|t|c)\d+$/.test(id) || id === "skull");
     // 3. FK du tronc (bassin, colonne, tête, omoplates)
     this.fkBone(this.bones[0], v, pose);
     for (const k of [...VERT, "skull", "scap_l", "scap_r"]) this.fkBone(this.bones[this.idx[k]], v, pose);
     // coordination : bras pendants (gravité) si demandé
     if (pose.ctl.gravityArms) for (const s of ["l", "r"]) { const tilt = -this.phi[this.idx["t3"]] / D2R; v[`humerus_${s}.flex`] = tilt - (v[`scapula_${s}.upward`] || 0) + (pose.ctl[`arm_${s}`].elev || 0); }
     // 4. IK des membres (réécrit les valeurs logiques)
-    this.errs = {};
+    this.errs = {}; this.ikStatus = {};
     for (const s of ["l", "r"]) { this.fkBone(this.bones[this.idx[`femur_${s}`]], v, pose); const e = this.ikLeg(s, pose, v); if (e !== null) this.errs[`foot_${s}`] = e; }
     for (const s of ["l", "r"]) { this.fkBone(this.bones[this.idx[`humerus_${s}`]], v, pose); const e = this.ikArm(s, pose, v); if (e !== null) this.errs[`hand_${s}`] = e; }
+    // 4b. contraintes (stabilité + anatomie selon le mode) sur les membres, après l'IK
+    this.constrain(v, pose, (id) => !/^(l|t|c)\d+$/.test(id) && id !== "skull");
     // 5. FK des membres
     for (const s of ["l", "r"]) for (const k of ["femur", "tibia", "talus", "toes", "humerus", "ulna", "hand"]) this.fkBone(this.bones[this.idx[`${k}_${s}`]], v, pose);
-    // 6. limites (signalées, jamais corrigées en silence)
-    this.violations = [];
-    for (const [key, val] of Object.entries(v)) {
-      const [id, ax] = key.split("."); let L = lim(id, ax);
-      if (id.match(/^(l|t|c)\d+$/)) L = [-WPW[id], WPW[id]];
-      if (id === "skull") L = [-25, 25];
-      if (L && L[0] !== null && L[1] !== null && (val < L[0] - 0.5 || val > L[1] + 0.5)) this.violations.push({ key, val: +val.toFixed(1), lim: L });
+    // 6. contacts vérifiés APRÈS toutes les corrections (IK, bornes, contraintes)
+    this.contacts = {}; const ik = pose.ctl.ik;
+    for (const s of ["l", "r"]) {
+      const f = ik[`foot_${s}`]; if (f.on) { const q = this.P(`talus_${s}`, this.J("BALL", s)); this.contacts[`foot_${s}`] = { target: [f.x, f.y], actual: q, err: Math.hypot(q[0] - f.x, q[1] - f.y), ik: this.ikStatus[`foot_${s}`] }; }
+      const h = ik[`hand_${s}`]; if (h.on) { const q = this.H[this.idx[`hand_${s}`]]; this.contacts[`hand_${s}`] = { target: [h.x, h.y], actual: q, err: Math.hypot(q[0] - h.x, q[1] - h.y), ik: this.ikStatus[`hand_${s}`] }; }
     }
+    for (const [k, c] of Object.entries(this.contacts)) this.errs[k] = c.err;   // l'erreur publiée est celle d'après corrections
     // 7. centre de masse
     this.com = this.centerOfMass();
+    // 8. phase d'appui : aérien (aucun appui), dynamique (déclaré par l'animation), statique sinon
+    this.phase = !this.supportBase(pose.equipment || []) ? "aérien" : pose.balance === "dynamique" ? "dynamique" : "statique";
     return this;
+  }
+  /* limite anatomique d'une valeur logique, selon le contexte (pied en charge) et les surcharges de la vue */
+  limitOf(key, pose) {
+    const [id, ax] = key.split("."); let L = lim(id, ax), src = "AAOS (passif)";
+    if (/^(l|t|c)\d+$/.test(id)) { L = [-WPW[id], WPW[id]]; src = "White & Panjabi"; }
+    if (id === "skull") L = [-25, 25];
+    const bn = id.replace(/_(l|r)$/, ""), side = id.match(/_(l|r)$/)?.[1];
+    const ld = LIMITS_LOADED[`${bn}.${ax}`];
+    if (ld && side && pose.ctl.ik[`foot_${side}`]?.on) { L = [L ? L[0] : null, ld.max]; src = "en charge : " + ld.src; }
+    const o = (this.V.limits || {})[`${bn}.${ax}`]; if (o) { L = o.range; src = o.src || "surcharge de la vue"; }
+    return L && L[0] !== null && L[1] !== null ? { L, src } : null;
+  }
+  constrain(v, pose, filter) {
+    const mode = this.mode, warnAt = mode === "debogage" ? 0.8 : 0.9;
+    for (const [key, val0] of Object.entries(v)) {
+      const id = key.split(".")[0]; if (!filter(id)) continue; let val = val0;
+      const h = hardClamp(key, val); if (h !== val) { this.report.stabilite.push({ key, from: +val.toFixed(1), to: h }); this.clamped.push({ key, from: +val.toFixed(1), to: h }); val = h; }
+      const lm = this.limitOf(key, pose);
+      if (lm) { const [lo, hi] = lm.L;
+        if (val < lo - 0.5 || val > hi + 0.5) {
+          const rec = { key, val: +val.toFixed(1), lim: lm.L, src: lm.src }; this.violations.push(rec);
+          if (mode === "anatomique") { const c = Math.min(hi, Math.max(lo, val)); this.report.anatomique.push({ ...rec, to: c }); val = c; }
+          else this.report.artistique.push(rec);
+        } else if (hi > 0 && val > hi * warnAt || lo < 0 && val < lo * warnAt) this.report.avertissement.push({ key, val: +val.toFixed(1), lim: lm.L, src: lm.src });
+      }
+      v[key] = val;
+    }
   }
   P(id, p) { return this.apply(this.idx[id], p); }
   centerOfMass() {
@@ -450,15 +531,25 @@ class Rig {
     }
     return [x / m, y / m];
   }
-  supportBase() {   // points d'appui au sol (talon, base des orteils, pointe)
+  supportBase(extra = []) {   // appuis au sol : talons, bases des orteils, pointes, MAINS (+ équipements via extra)
     const pts = [], gy = this.V.groundY;
-    for (const s of ["l", "r"]) for (const [n, b] of [["HEEL", "talus"], ["BALL", "talus"], ["TOE", "toes"]]) { const q = this.P(`${b}_${s}`, this.J(n, s)); if (q[1] > gy - 25) pts.push(q); }
+    for (const s of ["l", "r"]) for (const [n, b] of [["HEEL", "talus"], ["BALL", "talus"], ["TOE", "toes"], ["WRI", "hand"], ["HTIP", "hand"]]) { const q = this.P(`${b}_${s}`, this.J(n, s)); if (q[1] > gy - (n === "WRI" ? 80 : 25)) pts.push(q); }
+    for (const q of extra) pts.push(q);
     return pts.length ? [Math.min(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[0]))] : null;
   }
 }
+/* Asservissement du bassin : déplace la racine pour amener la projection du centre de masse sur une cible
+ * (par défaut le milieu de la base d'appui). À n'utiliser que pour l'équilibre STATIQUE ou quasi statique. */
+function cogAssist(rig, pose, targetX = null, iters = 4) {
+  for (let i = 0; i < iters; i++) {
+    rig.solve(pose); const sb = rig.supportBase(pose.equipment || []); if (!sb) return;
+    const tx = targetX ?? (sb[0] + sb[1]) / 2, dx = tx - rig.com[0]; if (Math.abs(dx) < 0.5) return; pose.root.x += dx * 1.1;
+  }
+  rig.solve(pose);
+}
 
 
-return {D2R,neutralPose,Rig,VERT,REGION,WPW};})();
+return {D2R,HARD,LIMITS_LOADED,CONSTRAINT_MODES,neutralPose,Rig,cogAssist,VERT,REGION,WPW};})();
 __m["skin"]=(()=>{
 /* AAE — maillages déformables, poids et skinning.
  * Maillage : grille adaptée à la silhouette (pas de 6 px par défaut), partagée entre les couches
@@ -476,7 +567,8 @@ function cutFn(c) { return (x, y) => sstep(((x - c.p[0]) * c.n[0] + (y - c.p[1])
 function resolveCut(view, c, side) {
   const J = view.J, o = side && side !== view.near ? view.farOffset : [0, 0];
   let n = c.n; if (typeof n === "string") { const [a, b] = n.split(">"); n = [J[b][0] - J[a][0], J[b][1] - J[a][1]]; }
-  return { p: [c.p[0] + o[0], c.p[1] + o[1]], n: norm(n), r: c.r };
+  let r = c.r; if (typeof r === "object") { const [a, b] = r.ref.split(">"); r = r.k * Math.hypot(J[b][0] - J[a][0], J[b][1] - J[a][1]); }
+  return { p: [c.p[0] + o[0], c.p[1] + o[1]], n: norm(n), r: r * (view.radiusScale || 1) };
 }
 /* chaîne : bones [b0..bk], cuts [c1..ck] (cut j sépare b_{j-1} et b_j) → poids par os */
 function chainWeights(bones, cuts, x, y, out, scale = 1) {
@@ -542,10 +634,21 @@ function skin(rest, nv, W, T, out) {
   return out;
 }
 
-return {cutFn,resolveCut,chainWeights,buildGrid,packWeights,skin};})();
+/* Contrôle qualité du maillage déformé (directive §30, §59) : triangles retournés, étirement, écrasement */
+function meshQuality(m, idx) {
+  let flipped = 0, maxS = 1, minS = 1, n = 0; const R = m.rest, O = m.out;
+  const area = (P, a, b, c) => (P[2 * b] - P[2 * a]) * (P[2 * c + 1] - P[2 * a + 1]) - (P[2 * c] - P[2 * a]) * (P[2 * b + 1] - P[2 * a + 1]);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b = idx[i + 1], c = idx[i + 2], r = area(R, a, b, c), o = area(O, a, b, c); if (r === 0) continue; n++;
+    const q = o / r; if (q < 0) flipped++; else { if (q > maxS) maxS = q; if (q < minS) minS = q; }
+  }
+  return { triangles: n, flipped, maxStretch: +maxS.toFixed(3), maxSquash: +minS.toFixed(3) };
+}
+
+return {cutFn,resolveCut,chainWeights,buildGrid,packWeights,skin,meshQuality};})();
 __m["character"]=(()=>{
 /* AAE — assemblage d'un personnage pour une vue : maillages, poids, couches et ordre de rendu. */
-const { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin } = __m["skin"];
+const { buildGrid, packWeights, chainWeights, cutFn, resolveCut, skin, meshQuality } = __m["skin"];
 const { VERT } = __m["rig"];
 
 function alphaOf(img) {
@@ -562,7 +665,7 @@ function buildCharacter(view, rig, imgs, step = 6) {
   const spineBones = ["pelvis", ...VERT, "skull"].map(I), spineCuts = [];
   for (let k = 1; k < spineBones.length - 1; k++) {
     const h = rig.bones[spineBones[k]].head, nx = rig.bones[spineBones[k + 1]].head, d = [nx[0] - h[0], nx[1] - h[1]], l = Math.hypot(...d);
-    spineCuts.push(cutFn({ p: h, n: [d[0] / l, d[1] / l], r: Math.max(12, l * 0.9) }));
+    spineCuts.push(cutFn({ p: h, n: [d[0] / l, d[1] / l], r: l * 0.9 * (view.radiusScale || 1) }));
   }
   spineCuts.push(C("neckHead"));
   const bodyW = (side) => { const hip = C("hip", side), leg = [`femur_${side}`, `tibia_${side}`, `talus_${side}`, `toes_${side}`].map(I), lc = [C("knee", side), C("ankle", side), C("ball", side)];
@@ -596,7 +699,8 @@ function buildCharacter(view, rig, imgs, step = 6) {
     { name: "bras proche", mesh: M.armN, idx: idx(M.armN, () => true), tint: 1 },
   ];
   const stats = { vertices: Object.values(M).reduce((a, m) => a + m.nv, 0), triangles: layers.reduce((a, l) => a + l.idx.length / 3, 0) };
-  return { meshes: M, layers, stats, skinAll() { for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); } };
+  return { meshes: M, layers, stats, skinAll() { for (const m of Object.values(M)) skin(m.rest, m.nv, m.W, rig.T, m.out); },
+    quality() { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
 }
 
 return {alphaOf,buildCharacter};})();
@@ -635,56 +739,97 @@ void main(){
 }`;
 
 class Renderer {
+  /* Cycle de vie (audit 15/12) : toutes les ressources GPU sont suivies et libérées (dispose, redimensionnement) ;
+   * la perte du contexte WebGL (fréquente sur mobile : mise en veille, onglet en arrière-plan) est gérée :
+   * pendant la perte, draw() ne fait rien ; à la restauration, programmes, textures et tampons sont recréés
+   * à partir des sources gardées en mémoire CPU (images, maillages). */
   constructor(canvas) {
-    const gl = canvas.getContext("webgl2", { antialias: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
+    this.cv = canvas; this.texSrc = {}; this.chars = []; this.lost = false; this.stats = { contextLost: 0, contextRestored: 0, fboRecreated: 0 };
+    this.opts = { outline: true, bg: [1, 1, 1], rim: [0.96, 0.76, 1.0], ink: [0.03, 0.0, 0.06], glow: [0.86, 0.5, 1.0], glowW: 13, glowA: 0.9 };
+    this._onLost = (e) => { e.preventDefault(); this.lost = true; this.stats.contextLost++; this.gpuPending = []; };
+    this._onRestored = () => { this.lost = false; this.stats.contextRestored++; this.init(); for (const [n, img] of Object.entries(this.texSrc)) this.texture(n, img); for (const c of this.chars) this.upload(c); if (this.onRestored) this.onRestored(); };
+    canvas.addEventListener("webglcontextlost", this._onLost); canvas.addEventListener("webglcontextrestored", this._onRestored);
+    this.init();
+  }
+  init() {
+    const gl = this.cv.getContext("webgl2", { antialias: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
     if (!gl) throw new Error("WebGL2 indisponible");
-    this.gl = gl; this.cv = canvas;
+    this.gl = gl; this.tex = {}; this.fbo = null; this.fd = null; this.fw = this.fh = 0;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const pr = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; };
+    const pr = (v, f) => { const p = gl.createProgram(), vs = sh(gl.VERTEX_SHADER, v), fs = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gl.deleteShader(vs); gl.deleteShader(fs); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; };
     this.pMesh = pr(VS_MESH, FS_MESH); this.pH = pr(VS_QUAD, FS_H); this.pC = pr(VS_QUAD, FS_COMP);
     this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    this.tex = {}; this.fbo = null;
-    this.opts = { outline: true, bg: [1, 1, 1], rim: [0.96, 0.76, 1.0], ink: [0.03, 0.0, 0.06], glow: [0.86, 0.5, 1.0], glowW: 13, glowA: 0.9 };
+    // temps GPU réel si l'extension existe (souvent absente sur mobile : on l'indique alors comme « non mesurable »)
+    this.tq = gl.getExtension("EXT_disjoint_timer_query_webgl2"); this.gpuPending = []; this.gpuMs = null;
   }
-  texture(name, img) {
-    const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  texture(name, img) {   // textures PARTAGÉES par nom entre tous les personnages
+    const gl = this.gl; if (this.tex[name]) gl.deleteTexture(this.tex[name]);
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    this.tex[name] = t;
+    this.tex[name] = t; this.texSrc[name] = img;
   }
-  setCharacter(ch) {
-    const gl = this.gl; this.ch = ch; this.mb = new Map();
-    for (const m of Object.values(ch.meshes)) {
+  /* Personnages : chacun a son rig, sa peau et ses tampons ; les textures sont partagées. */
+  addCharacter(ch, offset = [0, 0]) { const c = { ch, off: offset, mb: new Map(), ib: new Map() }; this.upload(c); this.chars.push(c); return c; }
+  setCharacter(ch) { for (const c of this.chars) this.freeChar(c); this.chars = []; return this.addCharacter(ch); }
+  removeCharacter(c) { this.freeChar(c); this.chars = this.chars.filter((x) => x !== c); }
+  upload(c) {
+    const gl = this.gl; c.mb = new Map(); c.ib = new Map();
+    for (const m of Object.values(c.ch.meshes)) {
       const pos = gl.createBuffer(), uv = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, uv); gl.bufferData(gl.ARRAY_BUFFER, m.uv, gl.STATIC_DRAW);
-      gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, m.out.byteLength, gl.DYNAMIC_DRAW); this.mb.set(m, { pos, uv });
+      gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, m.out.byteLength, gl.DYNAMIC_DRAW); c.mb.set(m, { pos, uv });
     }
-    for (const l of ch.layers) { l.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, l.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, l.idx, gl.STATIC_DRAW); l.n = l.idx.length; }
+    for (const l of c.ch.layers) { const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, l.idx, gl.STATIC_DRAW); c.ib.set(l, { ib, n: l.idx.length }); }
   }
+  freeChar(c) { const gl = this.gl; if (this.lost) return; for (const b of c.mb.values()) { gl.deleteBuffer(b.pos); gl.deleteBuffer(b.uv); } for (const b of c.ib.values()) gl.deleteBuffer(b.ib); c.mb.clear(); c.ib.clear(); }
+  freeTargets() { const gl = this.gl; for (const o of [this.fbo, this.fd]) if (o) { gl.deleteFramebuffer(o.f); gl.deleteTexture(o.t); } this.fbo = this.fd = null; }
   target(w, h) {
     const gl = this.gl; if (this.fbo && this.fw === w && this.fh === h) return;
+    this.freeTargets(); this.stats.fboRecreated++;   // on LIBÈRE les anciennes cibles avant d'en créer de nouvelles
     const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f }; };
     this.fbo = mk(); this.fd = mk(); this.fw = w; this.fh = h;
   }
+  /* estimation de la mémoire GPU tenue par le moteur (textures + cibles + tampons), en octets */
+  gpuBytes() {
+    let b = 0; for (const img of Object.values(this.texSrc)) b += img.width * img.height * 4 * 4 / 3;
+    b += 2 * this.fw * this.fh * 4; for (const c of this.chars) for (const m of Object.values(c.ch.meshes)) b += m.out.byteLength + m.uv.byteLength; for (const c of this.chars) for (const x of c.ib.values()) b += x.n * 4;
+    return Math.round(b);
+  }
+  dispose() {
+    this.cv.removeEventListener("webglcontextlost", this._onLost); this.cv.removeEventListener("webglcontextrestored", this._onRestored);
+    if (this.lost) return; const gl = this.gl;
+    for (const c of this.chars) this.freeChar(c); this.chars = []; for (const t of Object.values(this.tex)) gl.deleteTexture(t); this.tex = {}; this.texSrc = {};
+    this.freeTargets(); gl.deleteBuffer(this.quad); for (const P of [this.pMesh, this.pH, this.pC]) gl.deleteProgram(P.p);
+  }
+  pollGpu() {
+    const gl = this.gl; if (!this.tq) return;
+    if (gl.getParameter(this.tq.GPU_DISJOINT_EXT)) { for (const q of this.gpuPending) gl.deleteQuery(q); this.gpuPending = []; return; }
+    while (this.gpuPending.length && gl.getQueryParameter(this.gpuPending[0], gl.QUERY_RESULT_AVAILABLE)) { const q = this.gpuPending.shift(); this.gpuMs = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); }
+  }
   /* view = [x0, y0, w, h] en px monde ; shadow = [cx, cy, rx, ry, a] */
-  draw(view, shadow) {
+  draw(view, shadow, instances = [[0, 0]]) {
+    if (this.lost || this.gl.isContextLost()) return false;
+    let q = null; if (this.tq) { this.pollGpu(); if (this.gpuPending.length < 4) { q = this.gl.createQuery(); this.gl.beginQuery(this.tq.TIME_ELAPSED_EXT, q); } }
     const gl = this.gl, W = this.cv.width, H = this.cv.height, O = this.opts; this.target(W, H);
     const k = W / view[2], R = Math.min(32, Math.ceil(14 * k) + 1);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo.f); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const P = this.pMesh; gl.useProgram(P.p); gl.uniform4f(P.u.uView, view[0], view[1], view[2], view[3]);
     const aP = gl.getAttribLocation(P.p, "aPos"), aU = gl.getAttribLocation(P.p, "aUv");
-    for (const m of Object.values(this.ch.meshes)) { const b = this.mb.get(m); gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); }
-    for (const l of this.ch.layers) {
-      if (l.hidden) continue; const b = this.mb.get(l.mesh);
+    for (const c of this.chars) for (const m of Object.values(c.ch.meshes)) { const b = c.mb.get(m); gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); }
+    // instances = copies décalées (même pose) ; chars = personnages indépendants (rig et pose propres)
+    for (const c of this.chars) for (const [ox, oy] of instances) { gl.uniform4f(P.u.uView, view[0] - ox - c.off[0], view[1] - oy - c.off[1], view[2], view[3]);
+    for (const l of c.ch.layers) {
+      if (l.hidden) continue; const b = c.mb.get(l.mesh), ib = c.ib.get(l);
       gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, b.uv); gl.enableVertexAttribArray(aU); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 0, 0);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[l.mesh.tex]); gl.uniform1i(P.u.uTex, 0); gl.uniform1f(P.u.uTint, l.tint);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, l.ib); gl.drawElements(gl.TRIANGLES, l.n, gl.UNSIGNED_INT, 0);
-    }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib.ib); gl.drawElements(gl.TRIANGLES, ib.n, gl.UNSIGNED_INT, 0);
+    } }
     gl.disable(gl.BLEND);
     const quad = (p) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); const a = gl.getAttribLocation(p.p, "aPos"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fd.f); gl.useProgram(this.pH.p);
@@ -697,6 +842,8 @@ class Renderer {
     gl.uniform4f(C.u.uView, view[0], view[1], view[2], view[3]);
     const s = shadow || [0, 0, 1, 1, 0]; gl.uniform4f(C.u.uShadow, s[0], s[1], s[2], s[3]); gl.uniform1f(C.u.uShA, s[4]);
     quad(C);
+    if (q) { gl.endQuery(this.tq.TIME_ELAPSED_EXT); this.gpuPending.push(q); }
+    return true;
   }
 }
 
@@ -708,7 +855,7 @@ __m["anim"]=(()=>{
  * STATUT des clips : « prototype — technique sportive non validée » tant qu'une vérification sur
  * sources n'est pas faite (directive §46, §62). Ne pas les présenter comme des démonstrations validées.
  */
-const { neutralPose, D2R } = __m["rig"];
+const { neutralPose, D2R, cogAssist } = __m["rig"];
 
 const ease = (t) => t * t * (3 - 2 * t);
 function setParam(pose, k, val) {
@@ -734,7 +881,7 @@ function sampleKeys(keys, t) {
 
 const FEET = { "ik.foot_l.on": true, "ik.foot_r.on": true };
 const CLIPS = {
-  squat: { name: "Squat au poids du corps", dur: 4.4, loop: true, status: "prototype — technique non validée",
+  squat: { name: "Squat au poids du corps", dur: 4.4, loop: true, balance: "contrôlé (alerte seulement)", status: "prototype — technique non validée",
     contacts: ["pied gauche planté (talon + avant-pied)", "pied droit planté"],
     keys: [
       { t: 0, p: { ...FEET, "root.x": 0, "root.y": 0, pelvis: 0, "spine.lumbar": 0, "spine.thoracic": 0, "spine.cervical": 0, head: 0, "arm_l.elev": 0, "arm_r.elev": 0, "ulna_l.flex": 5, "ulna_r.flex": 5 } },
@@ -751,11 +898,11 @@ const CLIPS = {
       { t: 3.5, p: { ...FEET, gravityArms: true, "root.x": 0, "root.y": 0, pelvis: 0, "spine.lumbar": 0, "spine.cervical": 0, head: 0 } },
       { t: 4, p: { ...FEET, gravityArms: true, "root.x": 0, "root.y": 0, pelvis: 0, "spine.lumbar": 0, "spine.cervical": 0, head: 0 } },
     ] },
-  calf: { name: "Montée sur pointes (déroulé du pied)", dur: 3, loop: true, status: "prototype", contacts: ["avant-pieds plantés"],
+  calf: { name: "Montée sur pointes (déroulé du pied)", dur: 3, loop: true, status: "prototype", contacts: ["avant-pieds plantés"], balance: "statique", cog: "avant-pied",
     fn: (t, rig) => { const e = ease(Math.min(1, Math.max(0, t < 1.5 ? t / 1.2 : (3 - t) / 1.2))), pitch = 38 * e;
       const A = rig.V.J.ANK, B = rig.V.J.BALL, a = Math.atan2(A[1] - B[1], A[0] - B[0]) - pitch * D2R, L = Math.hypot(A[0] - B[0], A[1] - B[1]);
-      return { ...FEET, "ik.foot_l.pitch": pitch, "ik.foot_r.pitch": pitch, "root.y": B[1] + L * Math.sin(a) - A[1], "root.x": B[0] + L * Math.cos(a) - A[0], gravityArms: true }; } },
-  run: { name: "Course sur place (FK, cycle provisoire)", dur: 0.72, loop: true, groundAssist: true,
+      return { ...FEET, "ik.foot_l.pitch": pitch, "ik.foot_r.pitch": pitch, "root.y": B[1] + L * Math.sin(a) - A[1] + 10 * e, "root.x": B[0] + L * Math.cos(a) - A[0], gravityArms: true }; } },
+  run: { name: "Course sur place (FK, cycle provisoire)", dur: 0.72, loop: true, groundAssist: true, balance: "dynamique",
     status: "prototype — ordres de grandeur du cycle de course (Novacheck 1998) à vérifier ; la course réelle se fera de 3/4 et de dos",
     fn: (t) => { const P = {}, ph = (t / 0.72) % 1;
       // phases (jambe) : contact, mi-appui, décollement, début, milieu et fin d'oscillation
@@ -777,6 +924,8 @@ const CLIPS = {
 const TESTS = {
   neutre: { name: "Pose de référence (comparaison avec P00)", p: {} },
   coude: { name: "Coude 150° (bras devant à 90°)", p: { "arm_l.elev": 90, "ulna_l.flex": 150 } },
+  epaule60: { name: "Épaule 60° (élévation avant)", p: { "arm_l.elev": 60, "ulna_l.flex": 10 } },
+  epaule90: { name: "Épaule 90° (bras à l'horizontale)", p: { "arm_l.elev": 90, "ulna_l.flex": 10 } },
   epaule: { name: "Épaule 170° (bras au-dessus de la tête)", p: { "arm_l.elev": 170, "ulna_l.flex": 10 } },
   epaule_ext: { name: "Épaule en extension 55°", p: { "arm_l.elev": -55, "ulna_l.flex": 20 } },
   genou: { name: "Genou 150° (squat très profond)", p: { "ik.foot_l.on": true, "ik.foot_r.on": true, "root.x": 120, "root.y": 470, pelvis: 30, "spine.thoracic": 10, "arm_l.elev": 80, "arm_r.elev": 80 } },
@@ -800,7 +949,10 @@ function pushupTop(rig) {
 /* évaluation d'un clip au temps t → pose résolue (avec assistance au contact du sol si demandée) */
 function evalClip(clip, t, rig) {
   const params = clip.fn ? clip.fn(t, rig) : sampleKeys(clip.keys, t);
-  const pose = poseFrom(params); rig.solve(pose);
+  const pose = poseFrom(params); pose.balance = clip.balance; if (clip.equipment) pose.equipment = clip.equipment; if (rig.modeOverride) pose.constraintMode = rig.modeOverride; rig.solve(pose);
+  // équilibre STATIQUE : le bassin est asservi pour garder le centre de masse au-dessus de l'appui ;
+  // mouvements DYNAMIQUES (course, saut, coup de pied) : aucune contrainte forcée
+  if (clip.balance === "statique") { const b = rig.supportBase(pose.equipment || []); if (b) cogAssist(rig, pose, null); }
   if (clip.groundAssist) {  // le point le plus bas des pieds touche le sol (pas de pied sous le sol)
     let low = -1e9; for (const s of ["l", "r"]) for (const [n, b] of [["HEEL", "talus"], ["BALL", "talus"], ["TOE", "toes"]]) low = Math.max(low, rig.P(`${b}_${s}`, rig.J(n, s))[1]);
     pose.root.y += rig.V.groundY - low; rig.solve(pose);
@@ -831,11 +983,16 @@ const VIEW = {
   farTint: 0.58,        // assombrissement des membres éloignés (provisoire, en attendant leurs sprites)
   // os de déformation de la vue -> correspondance avec le squelette logique
   // map : [os logique, axe, signe] ; l'angle plan = somme(signe × valeur)
-  cuts: { // plans de coupe des zones souples : point, normale (vers l'enfant), rayon (px)
-    hip: { p: [525, 660], n: "HIP>KNEE", r: 100 }, knee: { p: [535, 975], n: "KNEE>ANK", r: 55 },
-    ankle: { p: [558, 1328], n: [0, 1], r: 22 }, ball: { p: [470, 1405], n: [-1, 0], r: 18 },
-    neckHead: { p: [548, 250], n: [0.153, -0.988], r: 28 },
-    shoulder: { p: [565, 335], n: "SH>ELB", r: 45 }, elbow: { p: [563, 532], n: "ELB>WRI", r: 38 }, wrist: { p: [548, 700], n: "WRI>HTIP", r: 20 },
+  // Rayons des zones souples : FRACTION d'une longueur anatomique de référence (indépendants de la
+  // résolution ; un personnage plus massif ou une autre vue garde les mêmes proportions).
+  // Valeurs d'origine en px (1448 px de haut) : hanche 100, genou 55, cheville 22, base des orteils 18,
+  // cou 28, épaule 45, coude 38, poignet 20 (validées au squat v2 pour hanche/genou/cheville).
+  radiusScale: 1,       // multiplicateur par morphologie (à calibrer par corpulence, phase 9)
+  cuts: { // plans de coupe des zones souples : point, normale (vers l'enfant), rayon relatif
+    hip: { p: [525, 660], n: "HIP>KNEE", r: { k: 0.317, ref: "HIP>KNEE" } }, knee: { p: [535, 975], n: "KNEE>ANK", r: { k: 0.175, ref: "HIP>KNEE" } },
+    ankle: { p: [558, 1328], n: [0, 1], r: { k: 0.099, ref: "TOE>HEEL" } }, ball: { p: [470, 1405], n: [-1, 0], r: { k: 0.081, ref: "TOE>HEEL" } },
+    neckHead: { p: [548, 250], n: [0.153, -0.988], r: { k: 0.34, ref: "CT>AO" } },
+    shoulder: { p: [565, 335], n: "SH>ELB", r: { k: 0.234, ref: "SH>ELB" } }, elbow: { p: [563, 532], n: "ELB>WRI", r: { k: 0.225, ref: "ELB>WRI" } }, wrist: { p: [548, 700], n: "WRI>HTIP", r: { k: 0.16, ref: "WRI>HTIP" } },
   },
 };
 
@@ -853,7 +1010,7 @@ const $ = (s) => document.querySelector(s);
 const TEX = window.__TEX || VIEW.textures;
 const load = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
 const BG = { blanc: [1, 1, 1], "bleu nuit": [0.043, 0.059, 0.141], noir: [0, 0, 0] };
-const S = { mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed: 1, man: {}, show: { bones: false, mesh: false, com: false, ref: false, far: true }, bg: "blanc", stats: {} };
+const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed: 1, man: {}, show: { bones: false, mesh: false, com: false, ref: false, far: true }, bg: "blanc", stats: {} };
 
 (async function main() {
   const [body, arm, ref] = await Promise.all([load(TEX.body), load(TEX.arm), load(TEX.ref)]);
@@ -861,7 +1018,13 @@ const S = { mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed
   const ch = buildCharacter(VIEW, rig, { alpha: { body: alphaOf(body), arm: alphaOf(arm) } });
   S.stats.build = performance.now() - t0;
   const cv = $("#gl"), ov = $("#ov"), R = new Renderer(cv); R.texture("body", body); R.texture("arm", arm); R.setCharacter(ch);
-  window.__lab = { rig, ch, R, S, CLIPS, TESTS };
+  // personnages SUPPLÉMENTAIRES (test de charge) : rig, pose et peau indépendants, textures partagées
+  const alphas = { alpha: { body: alphaOf(body), arm: alphaOf(arm) } }, extra = [];
+  function setCount(n) {
+    while (extra.length > n - 1) R.removeCharacter(extra.pop().h);
+    while (extra.length < n - 1) { const r2 = new Rig(VIEW), c2 = buildCharacter(VIEW, r2, alphas); extra.push({ rig: r2, ch: c2, h: R.addCharacter(c2, [(extra.length + 1) * 520, 0]), phase: (extra.length + 1) * 0.37 }); }
+  }
+  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount };
   // ---------- interface ----------
   const clipSel = $("#clip"), testSel = $("#test");
   for (const [k, c] of Object.entries(CLIPS)) clipSel.add(new Option(c.name, k));
@@ -879,6 +1042,13 @@ const S = { mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed
   $("#speed").oninput = (e) => { S.speed = +e.target.value; };
   for (const k of Object.keys(S.show)) $(`#s_${k}`).onchange = (e) => { S.show[k] = e.target.checked; if (k === "far") ch.layers.forEach((l) => { if (l.provisional) l.hidden = !e.target.checked; }); };
   $("#s_outline").onchange = (e) => { R.opts.outline = e.target.checked; };
+  $("#nchar").onchange = (e) => { S.n = +e.target.value; setCount(S.n); S.fit = null; S.ftimes = []; S.cpu = []; };
+  $("#cmode").onchange = (e) => { S.cmode = e.target.value; rig.modeOverride = S.cmode; S.fit = null; };
+  rig.modeOverride = S.cmode;
+  // robustesse : perte/restauration du contexte (WEBGL_lose_context), redimensionnements répétés
+  $("#lose").onclick = () => { const x = R.gl.getExtension("WEBGL_lose_context"); if (!x) { S.note = "WEBGL_lose_context indisponible"; return; } x.loseContext(); setTimeout(() => x.restoreContext(), 600); };
+  $("#resz").onclick = async () => { const b0 = R.gpuBytes(); for (let i = 0; i < 30; i++) { cv.style.width = (60 + (i % 5) * 8) + "%"; await new Promise((r) => requestAnimationFrame(r)); } cv.style.width = ""; await new Promise((r) => requestAnimationFrame(r));
+    S.note = `30 redimensionnements : cibles recréées ${R.stats.fboRecreated} fois, mémoire GPU estimée ${(b0 / 1048576).toFixed(1)} → ${(R.gpuBytes() / 1048576).toFixed(1)} Mo (anciennes cibles libérées)`; };
   $("#bg").onchange = (e) => { S.bg = e.target.value; R.opts.bg = BG[S.bg]; document.body.dataset.bg = S.bg; };
   document.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => { S.mode = b.dataset.mode; S.fit = null; sync(); });
   function sync() { document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === S.mode)); $("#play").textContent = S.play ? "Pause" : "Lecture"; }
@@ -893,23 +1063,30 @@ const S = { mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed
     return neutralPose();
   }
   // ---------- boucle ----------
+  /* Temps (audit 15/12) : realDt = temps réel entre deux images (mesure de performance, jamais plafonné) ;
+   * simDt = pas de simulation (plafonné à 50 ms pour ne pas sauter une phase après une pause). */
   let last = performance.now(), frames = 0, acc = 0, fps = 0;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; frames++; acc += dt; if (acc > 0.5) { fps = frames / acc; frames = 0; acc = 0; }
+    const realDt = (now - last) / 1000; last = now; S.ftimes.push(realDt * 1000); if (S.ftimes.length > 600) S.ftimes.shift();
+    const dt = Math.min(0.05, realDt); S.simDt = dt; frames++; acc += realDt; if (acc > 0.5) { fps = frames / acc; frames = 0; acc = 0; }
     const dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.round(cv.clientWidth * dpr), chh = Math.round(cv.clientHeight * dpr);
     if (cv.width !== cw || cv.height !== chh) { cv.width = ov.width = cw; cv.height = ov.height = chh; }
     if (!S.fit) { const mode = S.mode; S.fit = mode === "clip" ? fitFor((u) => currentPose(u)) : fitFor(() => currentPose()); }
     if (S.mode === "clip" && S.play) S.t = (S.t + dt * S.speed) % CLIPS[S.clip].dur;
-    const a = performance.now(); const pose = currentPose(); if (S.mode !== "clip") rig.solve(pose); const b = performance.now(); ch.skinAll(); const c = performance.now();
+    const a = performance.now(); const pose = currentPose(); if (S.mode !== "clip") { pose.constraintMode = S.cmode; rig.solve(pose); }
+    for (const e of extra) { const cl = CLIPS[S.mode === "clip" ? S.clip : "squat"]; e.rig.modeOverride = S.cmode; evalClip(cl, (S.t + e.phase * cl.dur) % cl.dur, e.rig); }
+    const b = performance.now(); ch.skinAll(); for (const e of extra) e.ch.skinAll(); const c = performance.now();
     // caméra : boîte englobante du mouvement, au ratio du canevas
-    const f = S.viewOverride || S.fit, m = S.viewOverride ? 0 : 40, bw = f[2] - f[0] + 2 * m, bh = f[3] - f[1] + 2 * m, ar = cw / chh; let vw = bw, vh = bh; if (bw / bh > ar) vh = bw / ar; else vw = bh * ar;
+    const inst = [[0, 0]];
+    const f0 = S.viewOverride || S.fit, f = S.n > 1 && !S.viewOverride ? [f0[0], f0[1], f0[2] + (S.n - 1) * 520, f0[3]] : f0, m = S.viewOverride ? 0 : 40, bw = f[2] - f[0] + 2 * m, bh = f[3] - f[1] + 2 * m, ar = cw / chh; let vw = bw, vh = bh; if (bw / bh > ar) vh = bw / ar; else vw = bh * ar;
     const view = [(f[0] + f[2]) / 2 - vw / 2, (f[1] + f[3]) / 2 - vh / 2 - 0, vw, vh];
     // ombre au sol : sous les pieds, s'efface quand ils montent
     const fl = rig.P("talus_l", VIEW.J.BALL), fr = rig.P("talus_r", rig.J("BALL", "r")), lift = Math.max(0, VIEW.groundY - 20 - Math.max(fl[1], fr[1]));
-    R.draw(view, [(fl[0] + fr[0]) / 2 + 60, VIEW.groundY + 2, 190, 16, 0.6 * Math.max(0, 1 - lift / 200)]);
+    const okDraw = R.draw(view, [(fl[0] + fr[0]) / 2 + 60, VIEW.groundY + 2, 190, 16, 0.6 * Math.max(0, 1 - lift / 200)], inst);
     const d = performance.now();
     overlay(view, pose);
-    S.stats.solve = b - a; S.stats.skin = c - b; S.stats.draw = d - c; S.stats.fps = fps;
+    S.stats.solve = b - a; S.stats.skin = c - b; S.stats.draw = d - c; S.stats.fps = fps; S.stats.drawn = okDraw;
+    S.cpu.push(d - a); if (S.cpu.length > 600) S.cpu.shift();   // temps CPU de l'image (résolution + peau + ENVOI des commandes GPU)
     if (frames % 10 === 0) status(pose);
     requestAnimationFrame(frame);
   }
@@ -934,13 +1111,21 @@ const S = { mode: "clip", clip: "squat", test: "neutre", t: 0, play: true, speed
     }
   }
   function status(pose) {
-    const v = rig.violations.map((x) => `${x.key} = ${x.val}° (limite ${x.lim.join(" à ")})`), e = Object.entries(rig.errs || {}).filter(([, x]) => x > 0.5).map(([k, x]) => `${k} hors de portée (${x.toFixed(1)} px)`);
+    const v = rig.violations.map((x) => `${x.key} = ${x.val}° (limite ${x.lim.join(" à ")}, ${x.src})`), e = Object.entries(rig.errs || {}).filter(([, x]) => x > 0.5).map(([k, x]) => `contact ${k} non atteint après corrections (${x.toFixed(1)} px)`);
     const sb = rig.supportBase(), inBase = sb ? rig.com[0] >= sb[0] && rig.com[0] <= sb[1] : null;
+    const st0 = (arr) => { const a = [...arr].sort((x, y) => x - y), n = a.length; if (!n) return null; const pc = (p) => a[Math.min(n - 1, Math.floor(n * p))]; return { mean: a.reduce((x, y) => x + y, 0) / n, med: pc(0.5), p95: pc(0.95), p99: pc(0.99), max: a[n - 1], n }; };
+    const F = st0(S.ftimes), Cc = st0(S.cpu), f2 = (x) => x.toFixed(1), mem = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + " Mo" : "n.d. (navigateur)";
+    const gpu = R.tq ? (R.gpuMs != null ? R.gpuMs.toFixed(2) + " ms (mesuré)" : "en attente") : "non mesurable ici (extension absente) : seul le temps CPU d'envoi est connu";
+    const q = ch.quality();
     const st = S.stats, info = S.mode === "clip" ? CLIPS[S.clip].status : S.mode === "test" ? TESTS[S.test].name : "Manuel (FK)";
     $("#status").innerHTML = `<div>${info}</div>` +
       `<div>${fps.toFixed(0)} i/s · résolution ${st.solve.toFixed(2)} ms · peau ${st.skin.toFixed(2)} ms · rendu ${st.draw.toFixed(2)} ms · ${ch.stats.vertices} sommets · ${ch.stats.triangles} triangles · ${rig.n} os de déformation actifs / ${COUNTS.total} éléments anatomiques</div>` +
-      `<div>Centre de masse ${inBase === null ? "— (pas d'appui au sol)" : inBase ? "au-dessus de la base d'appui" : "<b>hors de la base d'appui</b>"}</div>` +
-      (v.length ? `<div class=warn>Au-delà des amplitudes de référence (AAOS, actives) : ${v.join(" ; ")}</div>` : "") + (e.length ? `<div class=warn>${e.join(" ; ")}</div>` : "");
+      `<div>${S.n} personnage(s) indépendant(s) · temps réel entre images (${F ? F.n : 0} dernières) : moyenne ${F ? f2(F.mean) : "-"} · médiane ${F ? f2(F.med) : "-"} · p95 ${F ? f2(F.p95) : "-"} · p99 ${F ? f2(F.p99) : "-"} · pire ${F ? f2(F.max) : "-"} ms</div>` +
+      `<div>CPU par image (résolution + peau + envoi GPU) : médiane ${Cc ? Cc.med.toFixed(2) : "-"} · p95 ${Cc ? Cc.p95.toFixed(2) : "-"} ms · GPU : ${gpu} · mémoire JS ${mem} · mémoire GPU estimée ${(R.gpuBytes() / 1048576).toFixed(1)} Mo · contexte perdu ${R.stats.contextLost}× / restauré ${R.stats.contextRestored}×${R.lost ? " · <b>CONTEXTE PERDU</b>" : ""}${S.note ? " · " + S.note : ""}</div>` +
+      `<div>Maillage : ${q.flipped} triangle(s) retourné(s) sur ${q.triangles} · étirement max ×${q.maxStretch} · écrasement max ×${q.maxSquash}${rig.clamped && rig.clamped.length ? " · <b>bornes dures appliquées</b> : " + rig.clamped.map((c) => c.key).join(", ") : ""}</div>` +
+      `<div>Appui : ${rig.phase || "-"} · centre de masse ${inBase === null ? "— (pas d'appui au sol)" : inBase ? "au-dessus de la base d'appui" : "<b>hors de la base d'appui</b>"} · contacts (après corrections) : ${Object.entries(rig.contacts || {}).map(([k, c]) => `${k} ${c.err.toFixed(1)} px (${c.ik})`).join(", ") || "aucun"}</div>` +
+      `<div>Contraintes (mode ${rig.mode}) : stabilité ${rig.report.stabilite.length} · anatomiques corrigées ${rig.report.anatomique.length} · dépassements artistiques ${rig.report.artistique.length} · avertissements ${rig.report.avertissement.length}${rig.report.avertissement.length ? " (" + rig.report.avertissement.map((x) => `${x.key} ${x.val}°`).join(", ") + ")" : ""}</div>` +
+      (v.length ? `<div class=warn>Au-delà des amplitudes de référence : ${v.join(" ; ")}</div>` : "") + (e.length ? `<div class=warn>${e.join(" ; ")}</div>` : "");
   }
 })().catch((e) => { document.body.insertAdjacentHTML("beforeend", `<pre class=err>${e.stack || e}</pre>`); console.error(e); });
 
