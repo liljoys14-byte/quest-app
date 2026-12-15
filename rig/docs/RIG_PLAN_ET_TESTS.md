@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 15/12/2026, 23h45, après N.33)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 0h20, après N.34)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -59,6 +59,8 @@ Après N.29 (15/12, 22h15) : `unit.mjs` 46 sur 46 ; `hand_check.mjs` 17 sur 17 (
 **Dépendances.** Pompe validable ← main à plat ← mains articulées. Boxe et préhension ← mains + ordre de profondeur par pose (N.25). Course et marche crédibles ← pieds, orteils, déroulement. Validation globale du garçon de profil ← mains, pieds, contacts, puis mesure S25 (N.26). 22 morphologies, 8 directions, vêtements : seulement après cette validation globale.
 
 **Feuille de route de la personnalisation (gardée, non développée maintenant).** Relief anatomique séparé de la couleur de peau ; champ d'étoiles entièrement séparé ; cheveux et visage sur des calques indépendants ; chaussures interchangeables ; chaînes secondaires ; compatibilité morphologique.
+
+**État de la main au 16/12 0h20 (N.34).** Direction de N.33 validée conditionnellement par Kenny (15/12 23h59) ; corrections locales faites et BANC DE TEST INDÉPENDANT construit (`rig/banc_main/`, `dist/banc_main.html`), hors moteur. Résultat honnête : repos, écartement, pouce écarté et inclinaisons du poignet tiennent ; toute flexion hors du plan (doigts repliés, poing, prise, appui à plat, flexion du poignet) n'est PAS présentable par la seule déformation de la vue de dos et demande des dessins dédiés. Rien n'est intégré au moteur ; en attente de la décision de Kenny. Détail : §N.34.
 
 **Prochaine priorité.** Main : la qualité graphique et anatomique de la main de N.29 a été REFUSÉE par Kenny le 15/12 à 22h26 (le squelette, les contrôleurs et les tests sont conservés ; version sauvegardée). Diagnostic, méthode révisée, nouvelle référence candidate S06d (main complète en trois-quarts, comparée à P00) et stratégie de réintégration : N.30. Kenny (22h39) : main meilleure, POUCE refusé ; pouce refait seul (N.31). **Kenny, 23h14 : main trois-quarts essai 2 VALIDÉE comme référence artistique maîtresse du prototype.** Découpage N.32 et tailles REFUSÉS par Kenny à 23h30 (assemblage avec P00 inacceptable). N.33 : diagnostic, pièce CONTINUE avant-bras + poignet + main redessinée d'après P00 (S06e), surfaces cachées dessinées, nouveau découpage, montage sur le personnage : **en attente de sa validation artistique**. Aucun os modifié, rien d'intégré. Tant qu'elle n'est pas donnée : aucune pièce de main, aucune modification massive du moteur, pieds SUSPENDUS, pas de S06c. Ensuite : découpe et réintégration de la main validée, dessins de poing, de main à plat et de prise, contacts, ordre de profondeur par pose (N.25), main éloignée, pieds avec la même méthode, validation globale et mesure sur le S25.
 
@@ -1038,3 +1040,47 @@ Lecture : le poignet et l'avant-bras sont ceux de P00 ; la main est 10 à 18 % p
 7. Vue de dos : poing, main à plat, paume et prise demanderont leurs propres dessins, cohérents avec celui-ci. Aucun test en mouvement n'a été fait.
 8. Le montage sur le personnage est une image fixe (planche 2), pas un rendu du moteur.
 Planches : `captures/N33_1_raccord.png`, `N33_2_personnage.png`, `N33_3_decoupage.png`, `N33_4_surfaces_cachees.png`.
+
+### N.34 Corrections locales et validation dynamique de la main (Kenny, 15/12 23h59) : banc de test indépendant — rien d'intégré au moteur, src/ inchangé
+
+Demande : direction de N.33 validée conditionnellement, pas son intégration. Corriger localement (base du pouce, doigts rapprochés, reflets, coude, contours internes), puis banc de test indépendant avec huit poses. P00 immuable, autres parties du rig non touchées, aucun os modifié.
+
+**A. Corrections effectuées**
+1. **Surface cachée sous la base du pouce** (`tools/prep_hand_continu.py`, repère `courbe_base_pouce` dans `main_continue_reference.json`) : la base cachée du pouce suit une courbe continue avec son trait d'encre ; rien n'est peint sous le creux pouce / index ; franges et miettes (< 400 px) retirées. Reconstruction au repos : écart moyen 0,0002 / 255, max 1,59, 0 pixel au-delà de 8, 64 px d'alpha sur le contour.
+2. **Reflets des articulations adoucis** : option `ADOUCIR=0.45` du même script (compression locale des hautes lumières autour des IPP, IPD et IP du pouce, étoiles protégées). Réglage par code sur le dessin validé, pas une nouvelle génération : le dessin d'origine est conservé tel quel (`S06e_bras_main_continu.png`), la version adoucie est `main_adoucie.png` dans la sortie.
+3. **Doigts rapprochés** par les articulations, sans toucher au dessin ni aux pivots (curseur « Doigts rapprochés » du banc ; à 1,0 : index −5°, annulaire +1,5°, auriculaire +3°, pouce −9°). Largeurs mesurées sur l'alpha du banc, en px du rig, à 20 / 40 / 54 / 70 / 90 px sous le poignet : P00 68,8 / 81,6 / 79,9 / 78,9 / 66,4 ; dessin d'origine 79,9 / 88,4 / 93,8 / 93,8 / 72,2 ; doigts rapprochés **75,7 / 82,1 / 85,8 / 81,3 / 65,8**. L'excès passe de 10 à 18 % à **−1 à +10 %** (le reste est à la base du pouce). Conclusion : la largeur venait surtout de l'écartement des doigts ; la paume n'a pas besoin d'être réduite. Longueur 121,5 (P00 126), inchangée.
+4. **Peau entre pouce et index** : dans le banc, la paume suit le métacarpien du pouce avec un poids qui décroît sur 165 px natifs depuis son axe (sans cela le pouce écarté se détachait de la main : défaut trouvé au premier essai du banc, corrigé).
+5. **Contours internes** : aucune pièce ne porte de liseré violet (retiré à la préparation) ; le liseré est retracé sur l'alpha de la main ASSEMBLÉE à chaque image, donc il ne peut pas apparaître entre deux pièces. Les traits d'encre noirs dessinés aux racines restent dans les pièces (voir défauts).
+6. **Raccord et halo au coude** (montage fixe, `montage34.py` dans les sources) : sur les 75 px du haut, les bords de la pièce rejoignent ceux de l'avant-bras de P00 (écart avant correction : 10 px côté ventre, 4 px côté dos), fondu allongé (40 px), halo sombre continu comme sur les pièces de P00, ligne claire du bord retracée, liseré retracé sur la silhouette entière.
+
+**B. Banc de test** (`banc_main/banc_modele.html` + `banc_main/construire_banc.py <dossier du découpage> dist/banc_main.html` ; un seul fichier de 0,15 Mo, WebGL, sans le moteur). Un curseur par articulation (MCP, IPP, IPD et écartement des quatre doigts ; écartement, opposition, MCP, IP du pouce ; flexion et inclinaison du poignet), 14 boutons de poses avec curseur d'étape, affichages : os et articulations, zones souples, pièces en couleur, liseré, fond sombre ; mesures en direct. Principe de la vue de dos : une flexion part vers l'arrière du dessin et se lit par raccourcissement (cosinus de l'angle cumulé) ; ce qui dépasse 90° passe derrière la paume.
+
+**C. Tests réellement exécutés** (Chromium sans tête, rendu logiciel, sur PC ; 53 captures ; AUCUN test sur téléphone, AUCUN test du moteur relancé puisque src/ n'a pas changé). Par pose et par étape (25, 50, 75, 100 %) : triangles retournés hors parties repliées, compression minimale, étirement maximal, trous fermés dans l'alpha, contrôle visuel des planches.
+
+| Pose (à 100 %) | Retournés | Compression min | Étirement max | Lecture visuelle |
+|---|---|---|---|---|
+| 1. Repos (doigts rapprochés) | 0 | 0,53 | 1,19 | bon |
+| 2. Ouverte, doigts écartés | 0 | 0,36 | 2,43 | correct ; cran visible entre pouce et index au-delà de 75 % |
+| 3. Poing | 43 | 0,00 | 2,56 | NON présentable : doigts coupés net puis moignon sombre |
+| 4. Prise d'une barre | 44 | 0,00 | 1,70 | NON présentable, même cause |
+| 5. Appui à plat (poignet −78°) | 0 | 0,12 | 1,00 | NON présentable : la main s'écrase en une lame |
+| 6. Opposition du pouce | 33 | 0,01 | 1,39 | le pouce disparaît derrière la paume (exact vu de dos, mais illisible) |
+| 7a à 7d. Un doigt fléchi seul | 2 / 0 / 0 / 1 | 0,00 à 0,07 | 1,19 | correct jusqu'à 25 % ; à 50 % doigt coupé net ; à 100 % creux sombre à la jointure |
+| 8a, 8b. Poignet fléchi / étendu 50° | 0 | 0,34 | 1,00 | simple raccourcissement ; flexion et extension IDENTIQUES à l'image |
+| 8c. Poignet incliné côté pouce (22°) | 0 | 0,03 | 1,70 | bon à l'œil, peau très comprimée au pli |
+| 8d. Poignet incliné côté auriculaire (30°) | 0 | 0,06 | 2,35 | bon à l'œil, étirement fort côté pouce |
+
+Trous : aucun trou de plus de 20 px d'écran dans la main, sauf un jour de 148 px entre deux doigts à mi-flexion du majeur (boucle fermée entre doigts, pas une fissure) ; 1 px permanent à la commissure index / majeur ; 12 à 20 px près de la base du pouce en poing et en opposition à 50 %. Aucune fissure entre la paume et les racines des doigts au repos, à l'écartement et aux inclinaisons.
+
+**D. Défauts restants (non masqués)**
+1. **Limite de fond de la vue de dos** : fermeture, poing, prise, doigt replié, appui à plat et flexion / extension du poignet ne peuvent pas être obtenus en déformant ce seul dessin. Il faut des dessins dédiés (têtes de jointures arrondies doigts repliés, poing, main à plat, prise), pilotés par les mêmes phalanges. Le banc le montre, il ne le résout pas.
+2. Flexion et extension du poignet donnent la même image (le signe est perdu).
+3. Doigt replié : coupe droite à 90°, pas d'épaisseur, pas de dessus de phalange.
+4. Écartement du pouce au-delà de 75 % : cran à la commissure (le moignon caché de la base apparaît) ; étirement 2,4.
+5. Traits d'encre des racines : dessinés dans les pièces, ils restent visibles comme sur le dessin au repos ; en flexion profonde un trait de coupe sombre apparaît à la jointure (poing à 100 %).
+6. Inclinaisons du poignet : compression jusqu'à 0,03 dans le pli, étirement 2,35 à l'opposé ; pas de pli dessiné.
+7. Coude (montage fixe) : petite encoche entre l'avant-bras et la hanche (avant-bras 3 à 4 px plus étroit côté dos), ligne claire retracée un peu crénelée à la résolution du rig, légère marque au raccord. Ce n'est pas un rendu du moteur.
+8. Petit méplat au bas de la courbe de la base du pouce (y = 1003) ; netteté et reflets toujours un peu en dessous de P00 (N.33).
+9. Les amplitudes des poses sont des valeurs de TEST, pas des limites anatomiques sourcées.
+
+Planches : `captures/N34_1_repos.png`, `N34_2_ouverte_poing_prise.png`, `N34_3_appui_opposition.png`, `N34_4_doigts_independants.png`, `N34_5_poignet.png`, `N34_6_coude_personnage.png`. Mesures brutes : sources `rig_S06e_avant_bras_main_continu/banc_N34_mesures.json` ; découpage : `decoupage_N34/`.

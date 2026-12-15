@@ -31,6 +31,18 @@ def charge(path):
     return A, C, alpha, core
 
 A, C, alpha, core = charge(SRC)
+ADOUCI = float(os.environ.get("ADOUCIR", "0"))       # 0 = dessin d'origine ; 0.45 = reflets des IPP / IPD comprimés de 45 % (hors étoiles)
+if ADOUCI > 0:
+    Hh, Ww = alpha.shape; Y, X = np.mgrid[0:Hh, 0:Ww].astype(np.float32); poids = np.zeros((Hh, Ww), np.float32)
+    for k in list(R["doigts"].values()) + [R["pouce"]]:
+        for j in k[1:3]:
+            px, py = R["pivots"][j]; poids = np.maximum(poids, np.exp(-((X - px) ** 2 + (Y - py) ** 2) / (2 * 42.0 ** 2)))
+    lumC = C.mean(-1); seuil = 62.0
+    etoile = ndi.binary_dilation(lumC > 215, iterations=3)
+    gain = np.where((lumC > seuil) & ~etoile, (seuil + (lumC - seuil) * (1 - ADOUCI * poids)) / np.maximum(lumC, 1), 1.0)
+    gain = ndi.gaussian_filter(gain.astype(np.float32), 1.2)
+    C = C * gain[..., None]
+    Image.fromarray(np.dstack([C, alpha * 255]).round().clip(0, 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "main_adoucie.png"))
 _, CU, alphaU, coreU = charge(UND)
 H, W = alpha.shape
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -68,7 +80,7 @@ dcell = {k: ndi.distance_transform_edt(cell != v) for k, v in ids.items()}      
 
 # ---- pouce (au-dessus de la paume, fondu vers le dos de la main et vers le poignet) ----
 zp = mask & (cell == ids["thumb"]) & (xx < xTc) & (yy > ytop)
-a_thumb = alpha * zp * np.clip((xTc - xx) / rc["fondu_pouce"], 0, 1) * np.clip((yy - ytop) / rc["fondu_pouce_haut"], 0, 1)
+a_thumb = alpha * zp * np.where(yy <= lp[1][1], np.clip((xTc - xx) / rc["fondu_pouce"], 0, 1), 1.0) * np.clip((yy - ytop) / rc["fondu_pouce_haut"], 0, 1)
 
 # ---- doigts (au-dessus de la paume ; racine prolongée jusqu'au-dessus de la jointure, fondue) ----
 dist = {}; proj = {}; alphas = {}
@@ -87,14 +99,38 @@ alphas["thumb"] = a_thumb
 ORDRE = ["palm", "thumb", "little", "ring", "middle", "index"]             # du dessous vers le dessus, au repos
 couv = np.zeros((H, W), np.float32)
 for k in ORDRE[1:]: couv = np.maximum(couv, alphas[k])
-m = np.clip(ndi.gaussian_filter(ndi.binary_erosion(couv >= 0.999, iterations=10).astype(np.float32), 3), 0, 1)
-a_palm = alpha * (1 - m) + alphaU * m
-C_palm = C * (1 - m[..., None]) + CU * m[..., None]
-# hors de la silhouette du dessous, la paume n'a rien là où une autre pièce porte le dessin (parties libres des doigts et du pouce)
+dedans = couv >= 0.999                                              # zone entièrement couverte par une pièce du dessus, au repos
+w = np.clip(ndi.distance_transform_edt(dedans) / 10.0, 0, 1).astype(np.float32)   # 0 au bord de cette zone, 1 à 10 px à l'intérieur
+m = w
+C_palm = C * (1 - w[..., None]) + CU * w[..., None]
+# sous les autres pièces, la paume s'arrête à la silhouette du DESSOUS dessiné (bord anticrénelé), jamais à celle des doigts ou du pouce
+bordU = np.clip(ndi.gaussian_filter(ndi.binary_dilation(coreU, iterations=1).astype(np.float32), 0.8) * 2 - 0.5, 0, 1)
+# base du pouce : sous le pouce, la surface cachée suit une courbe CONTINUE du poignet jusqu'au creux pouce / index (pas de moignon ni d'encoche)
+from PIL import ImageDraw
+cb = np.array(R["courbe_base_pouce"], np.float32); tt = np.linspace(0, 1, 60)[:, None]
+bez = (1 - tt) ** 2 * cb[0] + 2 * (1 - tt) * tt * cb[1] + tt ** 2 * cb[2]
+poly = [(float(x), float(y)) for x, y in bez] + [(W + 10, float(cb[2][1])), (W + 10, float(cb[0][1]))]
+imc = Image.new("L", (W, H), 0); ImageDraw.Draw(imc).polygon(poly, fill=255)
+bande = (yy >= cb[0][1]) & (yy <= cb[2][1])
+clipT = np.where(bande, ndi.gaussian_filter(np.asarray(imc).astype(np.float32) / 255, 0.8), 1.0)
+sous_pouce = dedans & (cell == ids["thumb"])
+bordU = np.where(sous_pouce, np.minimum(bordU, clipT), bordU)
+bordU = np.where(sous_pouce & (yy > cb[2][1]), 0.0, bordU)          # sous le creux pouce / index : rien (c'est du vide au repos)
+iml = Image.new("L", (W, H), 0); ImageDraw.Draw(iml).line([(float(x), float(y)) for x, y in bez], fill=255, width=9)
+trait = ndi.gaussian_filter(np.asarray(iml).astype(np.float32) / 255, 1.0) * sous_pouce
+C_palm = C_palm * (1 - trait[..., None]) + np.array([8, 6, 14], np.float32) * trait[..., None]      # trait d'encre du bord caché
+a_palm = (alpha * (1 - w) + alphaU * w) * np.where(dedans, bordU, 1.0)
+# aucune frange : là où une autre pièce porte le dessin et où le dessous n'a rien, la paume est vide
 porte = np.zeros((H, W), bool)
-for k in ORDRE[1:]: porte |= alphas[k] > 0.5
-horsU = ~ndi.binary_dilation(coreU, iterations=3)
-a_palm = np.where(ndi.binary_dilation(porte & horsU, iterations=4) & horsU, 0, a_palm)
+for k in ORDRE[1:]: porte |= alphas[k] > 0
+a_palm = np.where(ndi.binary_dilation(porte & (bordU <= 0), iterations=2) & (bordU <= 0.02), 0, a_palm)
+labp, npz = ndi.label(a_palm > 0)                                   # miettes : composantes isolées de moins de 400 px retirées
+if npz > 1:
+    tailles = ndi.sum(a_palm > 0, labp, range(1, npz + 1))
+    a_palm = np.where(np.isin(labp, [i + 1 for i, t in enumerate(tailles) if t < 400]), 0, a_palm)
+if os.environ.get("DEBUG_PT"):
+    for (x, y) in [(225, 925), (215, 1000), (240, 960), (180, 900)]:
+        print("DEBUG_PT", x, y, "alpha", alpha[y, x], "alphaU", alphaU[y, x], "dedans", dedans[y, x], "cell", cell[y, x], ids, "w", w[y, x], "bordU", bordU[y, x], "a_thumb", alphas["thumb"][y, x], "a_palm", a_palm[y, x], "C", C[y, x], "CU", CU[y, x])
 alphas["palm"] = a_palm
 cols = {k: C for k in ORDRE}; cols["palm"] = C_palm
 
