@@ -468,7 +468,7 @@ Pantalon, short ample, armure : même mécanisme (une entrée dans `VIEW.equipme
 - Jambe éloignée : même textile, mais sur le membre provisoire.
 - Non fait : plis dessinés, maillage propre, chaînes secondaires, second short (prévu après validation de celui-ci).
 
-### N.16 Plis du short à 90° (correctif graphique de VÊTEMENT), ceinture souple, familles de tenues (Kenny, 15/12 16h34) — implémenté, testé, NON validé
+### N.16 Plis du short à 90° (correctif graphique de VÊTEMENT), ceinture souple, familles de tenues (Kenny, 15/12 16h34) — implémenté, testé, VALIDÉ comme démonstration de prototype (Kenny, 15/12 17h14)
 **Demande.** Plis dessinés uniquement dans le calque du vêtement, transition repos → flexion profonde, pas de tube rigide ; corriger le décrochement de la ceinture tronc penché à 40° ; aucun sommet du corps, pivot, longueur, trajectoire ni animation modifié ; prévoir quatre familles de tenues (compatibilité seulement).
 
 **Correctif `short_plis_V01` (domaine « vetement »).**
@@ -491,7 +491,7 @@ Pantalon, short ample, armure : même mécanisme (une entrée dans `VIEW.equipme
 - Jambe éloignée : le même dessin sert au membre provisoire.
 - Non relancés après ce changement (aucune donnée du corps n'est touchée, prouvé par le test d'écart 0) : `flip_sweep`, classeur de défauts, continuité, CPU. Non mesuré sur le Samsung S25.
 
-### N.17 Second short expérimental (famille « ample », maillage et poids propres), changement de tenue en pleine animation (Kenny, 15/12 16h34) — implémenté, testé, NON validé
+### N.17 Second short expérimental (famille « ample », maillage et poids propres), changement de tenue en pleine animation (Kenny, 15/12 16h34) — implémenté, testé, VALIDÉ comme démonstration de prototype (Kenny, 15/12 17h14), pas comme qualité commerciale
 **Demande.** Un second short plus ample, plus long, d'une autre couleur, à la silhouette distincte, avec son maillage si nécessaire ; mêmes animations, squelette et animations intouchés ; vérifier traversées, plis, contacts, occlusions, performances ; planche corps seul / short original / second short ; changement de tenue pendant une animation sans la redémarrer ; mesures sur le Samsung S25.
 
 **Ressource (expérimentale, pas de production).** `equip_short_ample.webp` : short de sport ample rouge foncé, ourlet juste au-dessus du genou, dessiné par ChatGPT dans le projet Quest (registre, entrée 12) sur le rendu du rig au repos (`R14_repos_short.png`), un seul essai. Recalage : 1 px, IoU hors short 0,981. Charte : uni, aucun logo ni motif. Identifiant `bas_short_rouge_ample_exp`.
@@ -518,6 +518,24 @@ Pantalon, short ample, armure : même mécanisme (une entrée dans `VIEW.equipme
 **Erreur trouvée et corrigée (labo en ligne).** `tools/bundle.mjs` n'intégrait pas `textile.js` : la version autonome publiée depuis §N.15 (versions 1797348487 et 1797349700) ne démarrait pas (« __m.textile is undefined »), alors que les planches, faites sur le serveur local, étaient justes. Corrigé, et la version autonome est désormais contrôlée dans un navigateur avant publication (liste des tenues lue, aucune erreur).
 
 **Protocole Samsung Galaxy S25 (à faire par Kenny, 5 minutes).** Ouvrir le labo dans Chrome sur le téléphone, écran à 120 Hz, batterie au-dessus de 50 %, pas en charge. Animation « Course ». Pour chacune des trois tenues (corps seul, short de base, second short), avec 1 puis 4 personnages : laisser tourner 60 secondes et noter les images par seconde et le temps CPU affichés. Changer de tenue 5 fois pendant la course et noter tout à-coup. À la fin, noter si le téléphone a chauffé. Résultats attendus dans ce paragraphe ; rien n'est mesuré à ce jour.
+
+### N.18 Textile mis en attente, feuille de route de la personnalisation, contrôle du labo, mesure des tenues (Kenny, 15/12 17h14)
+**Validé par Kenny (prototype seulement).** Indépendance du corps et des vêtements, maillages textiles distincts, correctifs de plis indépendants, changement de vêtement pendant une animation, conservation du squelette et des trajectoires, architecture extensible des équipements.
+
+**Développement textile EN ATTENTE.** Ne plus perfectionner le short rouge, aucune production de vêtement. Défauts restants, à reprendre dans la feuille de route de la personnalisation (rien n'est corrigé) :
+1. Plis trop rigides : un seul dessin par tenue (90° pour le short noir, repos pour le rouge), fondu entre deux états, aucun pli propre à la pose.
+2. Déformation excessive des bandes du tissu : les plis dessinés se courbent et s'étirent avec le maillage en flexion.
+3. Pas de gravité ni de mouvements secondaires : le tissu plie comme la peau (famille « flottant » et chaînes secondaires non développées).
+4. Ceinture : encoche devant en squat et en coup de pied sur le short rouge ; ceinture souple réglée sur une seule pose (lombaires 40°).
+5. Traversées : 2 à 3 % des sommets du corps sortent du tissu rouge au pli de l'aine ; le short noir évite le problème en épousant le corps (élasticité 1), ce qui n'est pas une solution définitive ; aucun masque d'occlusion.
+6. Compatibilité morphologique non démontrée : une seule morphologie (P00), un seul sexe, une seule vue ; aucune règle d'adaptation aux 22 corps.
+Suite prévue quand le chantier rouvrira : plis par pose (plusieurs dessins ou plis procéduraux), poids propres découplés de la peau pour les tenues amples, masques d'occlusion, chaînes secondaires, règles de compatibilité, manifeste des ressources. Tout cela est SPÉCIFIÉ seulement.
+
+**Règle de modularité (permanente).** Les corrections anatomiques restent indépendantes des vêtements, coiffures, couleurs, étoiles et accessoires. Les tests de non-régression de la personnalisation (tenue portée ou retirée, textile, plis, second short, changement en pleine animation, domaines) restent dans `tests/unit.mjs` et doivent passer après chaque modification anatomique. Un équipement s'ajoute par des données (`VIEW.equipment`), sans toucher au noyau anatomique.
+
+**Contrôle du labo avant publication (obligatoire).** `node tools/bundle.mjs && node tools/check_standalone.cjs` : le fichier autonome est servi seul, ouvert dans un navigateur ; échec si le labo ne démarre pas, s'il y a une erreur, une requête externe, une tenue déclarée non chargée ou absente du menu, un correctif ou une texture manquants.
+
+**Mesure des tenues (préparée, NON faite sur le S25).** Bouton « Lancer la mesure » du labo : course, corps seul / short noir / short rouge, 1 puis 4 personnages, 2 s de mise en route puis 5 s mesurées par cas (45 s en tout). Résultat en texte à copier : images par seconde, temps entre images (médiane, p95, p99, pire), temps CPU (médiane, p95), mémoire JS (si le navigateur la donne), mémoire GPU estimée, pertes de contexte. Vérifié sur PC en rendu logiciel (chiffres non représentatifs). Limites : pas de temps GPU, pas de température ni de consommation.
 
 ### N.5 Limites honnêtes
 - Épaule 120-170° : traitée par S03b (N.6) ; vers 135° on est à mi-chemin entre deux dessins (zone la moins nette).

@@ -1,0 +1,13 @@
+// CONTRÔLE OBLIGATOIRE avant publication : la version autonome du labo démarre, sans erreur, avec toutes ses ressources
+// (textures du corps, tenues déclarées, correctifs). Usage : node tools/check_standalone.cjs [fichier.html]   → code de sortie 1 si échec.
+const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const http = require('http');
+(async () => { const file = path.resolve(process.argv[2] || path.join(__dirname, '../dist/lab_standalone.html')), html = fs.readFileSync(file);
+  const srv = http.createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html); }).listen(0); const port = srv.address().port;   // un seul fichier servi : toute ressource externe manquante échoue
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 420, height: 900 } }); const errs = [], ext = [];
+  p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' || /absent/.test(m.text())) errs.push(m.text()); }); p.on('request', (q) => { if (!q.url().startsWith('data:') && !q.url().startsWith('blob:') && q.url() !== `http://localhost:${port}/`) ext.push(q.url()); });
+  await p.goto(`http://localhost:${port}/`); const up = await p.waitForFunction(() => window.__lab, null, { timeout: 60000 }).then(() => true, () => false); let r = {};
+  if (up) { await p.waitForTimeout(1500); r = await p.evaluate(async () => { const L = window.__lab, V = L.ch.equipment.map((e) => e.id), got = [...new Set(L.ch.equipLayers.map((l) => l.equip))], opts = [...document.querySelector('#tenue').options].map((o) => o.value);
+      const corr = L.ch.corr.list.filter((c) => c.missing).map((c) => c.def.id), tex = L.ch.corr.list.filter((c) => c.sp && !L.R.tex[c.sp.tex]).map((c) => c.def.id); for (const id of V) { L.setEquip(id, true); await new Promise((q) => setTimeout(q, 250)); }
+      return { tenuesDeclarees: V, tenuesChargees: got, menu: opts, correctifs: L.ch.corr.list.length, correctifsAbsents: corr, texturesAbsentes: tex, texturesTenues: V.filter((id) => !L.R.tex[L.ch.equipment.find((e) => e.id === id).tex]) }; }); }
+  await b.close(); srv.close(); const bad = !up || errs.length || ext.length || r.tenuesDeclarees.some((id) => !r.tenuesChargees.includes(id) || !r.menu.includes(id)) || r.correctifsAbsents.length || r.texturesAbsentes.length || r.texturesTenues.length;
+  console.log(JSON.stringify({ demarre: up, erreurs: errs, requetesExternes: ext, ...r })); console.log(bad ? 'ÉCHEC : ne pas publier' : 'OK : version autonome complète'); process.exit(bad ? 1 : 0); })();
