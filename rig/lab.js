@@ -22,17 +22,18 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
   const CORR = {}, CTEX = {};
   for (const [k, c] of Object.entries(VIEW.correctives || {})) { try { const src = (window.__CORR || {})[k]; if (src ? src.json : c.json) CORR[k] = src ? src.json : await (await fetch(c.json)).json(); if (src ? src.tex : c.tex) CTEX[k] = await load(src ? src.tex : c.tex); } catch (e) { console.warn("correctif " + k + " absent", e); } }
   const rig = new Rig(VIEW), t0 = performance.now();
-  const EALPHA = {}; for (const e of VIEW.equipment || []) if (e.maillagePropre && ETEX[e.tex]) EALPHA[e.tex] = alphaOf(ETEX[e.tex]);   // tenues à maillage propre : leur silhouette
+  const FTEX = {}; for (const e of Object.values(VIEW.eloignes || {})) { try { FTEX[e.tex] = await load((window.__TEX || {})[e.tex] || e.src); } catch (err) { console.warn("membre éloigné absent : " + e.tex, err); } }
+  const EALPHA = {}; for (const [k, im] of Object.entries(FTEX)) EALPHA[k] = alphaOf(im); for (const e of VIEW.equipment || []) if (e.maillagePropre && ETEX[e.tex]) EALPHA[e.tex] = alphaOf(ETEX[e.tex]);   // tenues à maillage propre : leur silhouette
   const ch = buildCharacter(VIEW, rig, { alpha: { body: alphaOf(body), arm: alphaOf(arm), ...EALPHA }, correctives: CORR });
   S.stats.build = performance.now() - t0;
-  const cv = $("#gl"), ov = $("#ov"), R = new Renderer(cv); R.texture("body", skin || body); R.texture("arm", arm); if (skin) for (const [k, im] of Object.entries(ETEX)) R.texture(k, im); else ch.equipLayers.forEach((l) => { l.hidden = true; }); for (const [k, im] of Object.entries(CTEX)) R.texture(k, im); R.setCharacter(ch);
+  const cv = $("#gl"), ov = $("#ov"), R = new Renderer(cv); R.texture("body", skin || body); R.texture("arm", arm); if (skin) for (const [k, im] of Object.entries(ETEX)) R.texture(k, im); else ch.equipLayers.forEach((l) => { l.hidden = true; }); for (const [k, im] of Object.entries(CTEX)) R.texture(k, im); for (const [k, im] of Object.entries(FTEX)) R.texture(k, im); R.setCharacter(ch);
   // personnages SUPPLÉMENTAIRES (test de charge) : rig, pose et peau indépendants, textures partagées
   const alphas = { alpha: { body: alphaOf(body), arm: alphaOf(arm), ...EALPHA }, correctives: CORR }, extra = [];
   function setCount(n) {
     while (extra.length > n - 1) R.removeCharacter(extra.pop().h);
     while (extra.length < n - 1) { const r2 = new Rig(VIEW), c2 = buildCharacter(VIEW, r2, alphas); extra.push({ rig: r2, ch: c2, h: R.addCharacter(c2, [(extra.length + 1) * 520, 0]), phase: (extra.length + 1) * 0.37 }); }
   }
-  window.__lab = { rig, ch, R, S, CLIPS, TESTS, extra, setCount, SOFT, setCorrectives: (on) => { ch.setCorrectives(on); for (const e of extra) e.ch.setCorrectives(on); }, setTextile: (on) => { ch.textile = !!on; for (const e of extra) e.ch.textile = !!on; }, setEquip: (id, on) => { ch.setEquipment(id, on); for (const e of extra) e.ch.setEquipment(id, on); }, setStars: (on) => { ch.corr.separateStars = !!on; for (const e of extra) e.ch.corr.separateStars = !!on; } };
+  window.__lab = { VIEW, rig, ch, R, S, CLIPS, TESTS, extra, setCount, SOFT, setCorrectives: (on) => { ch.setCorrectives(on); for (const e of extra) e.ch.setCorrectives(on); }, setTextile: (on) => { ch.textile = !!on; for (const e of extra) e.ch.textile = !!on; }, setEquip: (id, on) => { ch.setEquipment(id, on); for (const e of extra) e.ch.setEquipment(id, on); }, setStars: (on) => { ch.corr.separateStars = !!on; for (const e of extra) e.ch.corr.separateStars = !!on; } };
   // ---------- interface ----------
   const clipSel = $("#clip"), testSel = $("#test");
   for (const [k, c] of Object.entries(CLIPS)) clipSel.add(new Option(c.name, k));
@@ -62,7 +63,7 @@ const S = { n: 1, ftimes: [], cpu: [], sim: 0, cmode: "artistique", mode: "clip"
   testSel.onchange = () => { S.test = testSel.value; S.mode = "test"; S.fit = null; sync(); };
   $("#play").onclick = () => { S.play = !S.play; sync(); };
   $("#speed").oninput = (e) => { S.speed = +e.target.value; };
-  for (const k of Object.keys(S.show)) $(`#s_${k}`).onchange = (e) => { S.show[k] = e.target.checked; if (k === "far") ch.drawLayers.forEach((l) => { if (l.provisional) l.hidden = !e.target.checked; }); };
+  for (const k of Object.keys(S.show)) $(`#s_${k}`).onchange = (e) => { S.show[k] = e.target.checked; if (k === "far") ch.drawLayers.forEach((l) => { if (l.provisional || l.eloigne) l.hidden = !e.target.checked; }); };
   $("#s_outline").onchange = (e) => { R.opts.outline = e.target.checked; };
   $("#nchar").onchange = (e) => { S.n = +e.target.value; setCount(S.n); S.fit = null; S.ftimes = []; S.cpu = []; };
   $("#cmode").onchange = (e) => { S.cmode = e.target.value; rig.modeOverride = S.cmode; S.fit = null; };

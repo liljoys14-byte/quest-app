@@ -15,7 +15,7 @@
 export function classifyDefects(ch, opts = {}) {
   const sc = opts.scale || 0.5, holeMin = opts.holeMin || 12;
   // boîte englobante des sommets déformés (couches non provisoires)
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const L = ch.layers.filter((l) => !l.provisional || opts.withFar);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const L = ch.layers.filter((l) => !(l.provisional || l.eloigne) || opts.withFar);
   for (const l of L) { const O = l.mesh.out; for (let i = 0; i < l.idx.length; i++) { const v = l.idx[i]; const x = O[2 * v], y = O[2 * v + 1]; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; } }
   x0 -= 8; y0 -= 8; const W = Math.ceil((x1 - x0 + 16) * sc), H = Math.ceil((y1 - y0 + 16) * sc);
   const top = new Int32Array(W * H).fill(-1), cnt = new Uint8Array(W * H), segAt = new Int16Array(W * H).fill(-1), inter = new Uint8Array(W * H);

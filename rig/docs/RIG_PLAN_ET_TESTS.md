@@ -48,7 +48,7 @@ Sur le serveur de Claude, Chromium sans carte graphique (rendu logiciel SwiftSha
 
 ## Problèmes connus (KNOWN_ISSUES)
 1. Le corps sans bras est un redessin et non une retouche du maître : cheveux et pectoraux différents de P00. Remplacé par S02.
-2. Membres éloignés provisoires (copies assombries du côté proche), en attendant S04 et S05.
+2. Membres éloignés : dessinés depuis le 15/12 (S04, S05, §N.24), en attente de validation ; sans correctifs de flexion ni chaussure séparée.
 3. Main figée en position relâchée. La pompe a donc une main fausse : il faut S06 (main à plat).
 4. Épaule au-delà de 60° : en attente de S03a et S03b.
 5. Cheveux rigides : les chaînes secondaires sont spécifiées, pas encore animées.
@@ -646,6 +646,28 @@ Suite prévue quand le chantier rouvrira : plis par pose (plusieurs dessins ou p
 **Défaut trouvé par ces vérifications (non corrigé).** Hanche fléchie ET lombaires fléchies : le bas du ventre (autour de 440,640 au repos) se replie contre la cuisse, 31 retournés à 90° + 30°, alors que chaque mouvement seul en donne 0. Ils sont derrière la cuisse, donc cachés avec la jambe proche, mais ils existent. Cause probable : le contact ventre / cuisse (`contact_hanche`) ne connaît que l'angle de la hanche, pas celui des lombaires. Garde de non-régression posée à 35.
 
 **Planche.** `captures/N23_colonne_niveaux_amplitude.png` (les poses 3 et 6 sont sans appui au sol : elles servent à lire le tronc, pas l'équilibre).
+
+### N.24 Membres éloignés S04 (jambe) et S05 (bras) : ressources, maillages et poids propres — implémenté, testé, NON validé
+**Avant.** Les membres éloignés étaient des copies assombries du bras et de la jambe proches (face externe, mêmes étoiles), marquées « provisoires ».
+
+**Ressources (ChatGPT, projet Quest, registre entrée 14).** Deux dessins, un essai chacun : la jambe et le bras vus par leur FACE INTERNE (adducteurs, vaste médial, face interne du genou et du mollet, intérieur de la chaussure ; biceps, pli du coude, fléchisseurs, paume). Base envoyée : le membre proche isolé, rendu par le rig sans short (`R16`, `R17`). Préparation par `tools/prep_far_limb.py` : le DESSIN est recalé sur la silhouette du membre proche (échelle et position ; IoU jambe 0,932, bras 0,873), donc les pivots et les longueurs du squelette ne changent pas ; halo extérieur retiré, traits parasites supprimés. Étoiles séparées en fichiers (`*_stars.png`, `*_ns.png`, archivés), pas encore branchées au rendu.
+
+**Moteur (`VIEW.eloignes`, `character.js`).** Chaque membre éloigné a sa texture (`leg_far`, `arm_far`), son maillage construit sur sa propre silhouette (jambe 3 468 sommets, bras 1 457), ses poids calculés sur les os et les coupes du côté éloigné (fémur, tibia, talus, orteils droits ; scapula, humérus, ulna, main droits), et sa couche de rendu : bras éloigné, puis jambe éloignée, puis tronc et côté proche. La jambe porte un bout arrondi de 40 px au-dessus de la hanche, attaché au bassin, qui reste sous le tronc. `teinte` 0,7 = assombrissement de profondeur (réglage de rendu). Sans les ressources, les copies provisoires reviennent seules. Le short garde son calque du côté éloigné, indépendant. `ch.quality("eloignes")` mesure ces maillages à part : les références historiques du côté proche ne bougent pas.
+
+**Tests (45 unitaires, nouveau : « membres éloignés S04/S05 »).** Os du côté éloigné seulement dans les poids ; côté proche bougé : sommets éloignés déplacés de 0,0000 px ; côté éloigné bougé : corps proche 0,0000 px ; squelette et corps proche identiques avec ou sans ces ressources sur les 5 animations (écart 0,0001 px, dû à l'historique des zones souples) ; retournés des membres éloignés : repos 0, course 0, charnière 0, mollets 0, coup de pied 0, **squat 43** ; au repos, 98 % de la jambe éloignée reste dans l'emprise de la jambe proche. `correctives_check`, `flip_sweep`, `spine_check` : aucune régression.
+
+**Planche.** `captures/N24_membres_eloignes_avant_apres.png` (repos, course ×2, fente, coup de pied de la jambe éloignée, bras devant).
+
+**Défauts connus (non masqués).**
+- Aucun correctif dessiné sur les membres éloignés : genou, hanche, coude et épaule éloignés se plient avec le moteur seul (43 retournés à la hanche en squat profond, cachés derrière le corps).
+- Le bras dessiné est 8 % plus étroit que le bras proche après recalage (IoU 0,873) : la main, paume visible, n'a pas exactement la forme de la main proche.
+- Un seul dessin par membre, un seul essai ; la face interne du genou est moins détaillée que le genou proche.
+- Chaussure toujours cuite dans la texture (proche et éloignée) : la séparation chaussure / pied est à faire avec les pieds et les orteils.
+- Étoiles : fichiers séparés prêts, rendu encore sur la texture complète (pas de bascule ni de constellation personnalisable sur ces membres).
+- Ordre de superposition fixe : un bras éloigné qui passerait DEVANT le tronc (garde de boxe croisée) reste derrière ; l'ordre par pose est spécifié seulement.
+- Main et pied éloignés : mêmes blocs figés que du côté proche.
+
+**Matrice d'état.** `RIG_MATRICE_ANATOMIQUE.md` porte maintenant, pour chacun des 236 éléments : spécifié, implémenté, testé, validé visuellement, défauts connus. Aujourd'hui : 46 implémentés au moins en partie, 43 testés, 33 validés comme base de travail, aucun validé définitivement.
 
 ## Décisions attendues de Kenny (une à la fois)
 1. Valider la priorité 1 (planche avant/après) et la correction proposée pour les plis (§L).

@@ -30,7 +30,7 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   spineCuts.push(C("neckHead"));
   const TELE = !!view.colonne?.telescopique;
   const bodyW = (side) => { const hip = C("hip", side), leg = [`femur_${side}`, `tibia_${side}`, `talus_${side}`, `toes_${side}`].map(I), lc = [C("knee", side), C("ankle", side), C("ball", side)];
-    return (x, y, acc) => { const t = hip(x, y), o = acc || {}; chainWeights(spineBones, spineCuts, x, y, o, 1 - t, TELE); if (t > 1e-4) chainWeights(leg, lc, x, y, o, t); return o; }; };
+    const f = (x, y, acc) => { const t = hip(x, y), o = acc || {}; chainWeights(spineBones, spineCuts, x, y, o, 1 - t, TELE); if (t > 1e-4) chainWeights(leg, lc, x, y, o, t); return o; }; f.tronc = true; return f; };
   const armW = (side) => { const b = [`scap_${side}`, `humerus_${side}`, `ulna_${side}`, `hand_${side}`].map(I), c = [C("shoulder", side), C("elbow", side), C("wrist", side)];
     return (x, y, acc) => chainWeights(b, c, x, y, acc || {}); };
   const label = (side) => { const hip = resolveCut(view, view.cuts.hip, side), kn = resolveCut(view, view.cuts.knee, side), an = resolveCut(view, view.cuts.ankle, side);
@@ -42,7 +42,7 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     const g = buildGrid(imgs.alpha[tex], W, H, step), off = side === view.near ? [0, 0] : view.farOffset;
     const rest = new Float32Array(g.pos.length), uv = new Float32Array(g.pos.length);
     for (let i = 0; i < g.nv; i++) { rest[2 * i] = g.pos[2 * i] + off[0]; rest[2 * i + 1] = g.pos[2 * i + 1] + off[1]; uv[2 * i] = g.pos[2 * i] / W; uv[2 * i + 1] = g.pos[2 * i + 1] / H; }
-    const Wt = packWeights(g.nv, wfn, tex !== "arm" ? (view.colonne?.influences ?? 4) : 4).fill(rest), lab = label(side); const cutsAt = DYN.length;
+    const Wt = packWeights(g.nv, wfn, wfn.tronc ? (view.colonne?.influences ?? 4) : 4).fill(rest), lab = label(side); const cutsAt = DYN.length;
     for (const c of g.cells) c.lab = lab(c.cx + off[0], c.cy + off[1]);
     return { tex, side, nv: g.nv, cells: g.cells, rest, uv, W: Wt, out: new Float32Array(g.pos.length), dyn: DYN.slice(cutsAt0, cutsAt) };
   };
@@ -52,10 +52,14 @@ export function buildCharacter(view, rig, imgs, step = 6) {
   const M = { bodyN: mk("body", near, bodyW), bodyF: mk("body", far, bodyW), armN: mk("arm", near, armW), armF: mk("arm", far, armW) };
   const idx = (m, f) => { const a = []; for (const c of m.cells) if (f(c.lab)) { const [p, q, r, s] = c.ids; a.push(p, q, r, p, r, s); } return new Uint32Array(a); };
   const ft = view.farTint;
+  // MEMBRES ÉLOIGNÉS DESSINÉS (S04 jambe, S05 bras : face interne) : texture, maillage et poids PROPRES, mêmes os et mêmes
+  // coupes que le côté éloigné du squelette. Sans leur ressource, la copie assombrie du membre proche reste (provisoire).
+  const EL = view.eloignes || {}, elo = (k, fn) => (EL[k] && imgs.alpha[EL[k].tex] ? mk(EL[k].tex, far, fn) : null);
+  const legFd = elo("jambe", bodyW), armFd = elo("bras", armW); if (legFd) M.legF = legFd; if (armFd) M.armFd = armFd;
   // ORDRE DE RENDU par défaut pour le profil gauche (du fond vers l'avant) — règles dynamiques : voir RIG_ARCHITECTURE.md
   const layers = [
-    { name: "bras éloigné", mesh: M.armF, idx: idx(M.armF, () => true), tint: ft, provisional: true },
-    { name: "jambe éloignée", mesh: M.bodyF, idx: idx(M.bodyF, (l) => l !== "torso"), tint: ft, provisional: true },
+    armFd ? { name: "bras éloigné", mesh: armFd, idx: idx(armFd, () => true), tint: EL.bras.teinte ?? 1, eloigne: true, tex: EL.bras.tex } : { name: "bras éloigné", mesh: M.armF, idx: idx(M.armF, () => true), tint: ft, provisional: true },
+    legFd ? { name: "jambe éloignée", mesh: legFd, idx: idx(legFd, () => true), tint: EL.jambe.teinte ?? 1, eloigne: true, tex: EL.jambe.tex } : { name: "jambe éloignée", mesh: M.bodyF, idx: idx(M.bodyF, (l) => l !== "torso"), tint: ft, provisional: true },
     { name: "tronc et tête", mesh: M.bodyN, idx: idx(M.bodyN, (l) => l === "torso"), tint: 1 },
     { name: "jambe proche", mesh: M.bodyN, idx: idx(M.bodyN, (l) => l === "shin"), tint: 1 },
     { name: "pied proche", mesh: M.bodyN, idx: idx(M.bodyN, (l) => l === "foot"), tint: 1 },
@@ -117,7 +121,8 @@ export function buildCharacter(view, rig, imgs, step = 6) {
     setCorrectives(on) { ch.corr.on = !!on; },
     // tenue : affiche ou retire un équipement par identifiant ; un seul équipement par emplacement (slot)
     setEquipment(id, on = true) { for (const l of equipLayers) { if (l.equip === id) l.hidden = !on; else if (on && l.slot === (equipLayers.find((x) => x.equip === id) || {}).slot) l.hidden = true; } },
-    quality() { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
+    // qualité du maillage : côté proche par défaut (références historiques) ; quality("eloignes") = membres éloignés dessinés seuls
+    quality(quoi) { const q = { triangles: 0, flipped: 0, maxStretch: 1, maxSquash: 1 }; for (const l of layers) { if (l.provisional || (quoi === "eloignes") !== !!l.eloigne) continue; const r = meshQuality(l.mesh, l.idx); q.triangles += r.triangles; q.flipped += r.flipped; q.maxStretch = Math.max(q.maxStretch, r.maxStretch); q.maxSquash = Math.min(q.maxSquash, r.maxSquash); } return q; } };
   for (const em of equipMeshes) { em.verts = Uint32Array.from(em.set); delete em.set; buildTextile(rig, em); }
   ch.corr = buildCorrectives(rig, ch, imgs.correctives || {});
   return ch;

@@ -12,13 +12,37 @@ const KIND = { root: "racine / orientation", anat: "articulation anatomique", au
 const dof = (b) => Object.entries(b.dof).map(([k, r]) => `${k} ${r.min ?? ""}${r.min !== null && r.max !== null ? "–" : ""}${r.max ?? (r.min === null ? "?" : "")}${r.max !== null || r.min !== null ? "°" : ""} [${r.src}]`).join(" ; ") || "—";
 const piv = (b) => { const k = MAP2D[b.id]; if (!k) return "—"; const h = rig.bones[rig.idx[k]].head; return `${h[0].toFixed(0)},${h[1].toFixed(0)}`; };
 const st = (b) => MAP2D[b.id] ? "implémenté (prototype profil G) — non validé" : b.status;
+// ÉTAT RÉEL par élément (Kenny, 15/12 17h53) : spécifié / implémenté / testé / validé visuellement / défauts connus.
+// Règles tenues à la main ici, par os du prototype ; tout élément sans os dans le prototype est « spécifié seulement ».
+// « base de travail » = validé par Kenny comme base du prototype, PAS définitivement.
+const BT = "base de travail (Kenny, 15/12)";
+const ETAT = [
+  [/^pelvis$/, "oui", "oui", BT, "pli ventre / cuisse en flexion combinée hanche + lombaires (31 retournés cachés)"],
+  [/^l\d$/, "oui", "oui", BT, "aucun pli dessiné des abdominaux ; 69 retournés à 60° ; rythme lombo-pelvien automatique non fait"],
+  [/^t\d+$/, "oui", "oui", BT, "aucun relief dessiné du dos ; côtes et respiration non faites"],
+  [/^c\d$/, "oui", "oui", BT, "cheveux de la nuque étirés avec la peau ; aucun pli dessiné"],
+  [/^skull$/, "oui (flexion / extension)", "oui", BT, "rotation et inclinaison impossibles en profil ; menton un peu écrasé en flexion"],
+  [/^femur_l$/, "oui", "oui", BT + " : hanche S10, S11, S13", "contours irréguliers au fessier ; transitions entre dessins ; adducteurs ; 119 retournés cachés en squat profond"],
+  [/^tibia_l$/, "oui", "oui", "base fonctionnelle (Kenny, 15/12) : genou S08", "ligne de contact droite ; inversions résiduelles ; transition 75-90°"],
+  [/^talus_l$/, "oui", "balayage seulement", "non", "chaussure cuite dans la texture du pied ; pas de dessin de cheville fléchie"],
+  [/^toes_l$/, "en un seul bloc", "balayage seulement", "non", "orteils non séparés ; déroulement du pied approximatif"],
+  [/^scap_l$/, "oui (un os pour scapula et clavicule)", "oui", BT + " : épaule S03a, S03b", "clavicule, thorax et descente du bras restants"],
+  [/^humerus_l$/, "oui", "oui", BT, "étoiles non séparées à l'épaule"],
+  [/^ulna_l$/, "oui (un os pour radius et ulna)", "oui", BT + " : coude S12", "pronation et supination impossibles en profil"],
+  [/^hand_l$/, "en un seul bloc", "balayage seulement", "non", "main figée relâchée ; aucune phalange implémentée"],
+  [/^(femur|tibia|talus|toes)_r$/, "oui (jambe éloignée S04, maillage et poids propres)", "oui (N.24)", "non, en attente", "aucun correctif dessiné (genou, hanche) ; chaussure cuite ; étoiles séparées en fichier mais non branchées"],
+  [/^(scap|humerus|ulna|hand)_r$/, "oui (bras éloigné S05, maillage et poids propres)", "oui (N.24)", "non, en attente", "aucun correctif dessiné (épaule, coude) ; main figée paume visible"],
+];
+const etat = (b) => { const k = MAP2D[b.id]; const e = k && ETAT.find(([re]) => re.test(k)); return e ? e.slice(1) : ["non", "non", "non", "spécifié seulement"]; };
 const regions = [...new Set(BONES.map((b) => b.region))];
 let md = `# Matrice anatomique du rig (générée — ne pas modifier à la main)\n\nSource : \`rig/src/anatomy.js\` · générateur : \`rig/tools/gen_matrix.mjs\` · ${new Date().toISOString().slice(0, 10)}\n\n`;
 md += `**${COUNTS.total} éléments** : ${COUNTS.anat} articulations anatomiques, ${COUNTS.def} os de déformation, ${COUNTS.aux} contrôleurs auxiliaires, ${COUNTS.sec} os de chaînes secondaires (cheveux, short), ${COUNTS.sock} points d'attache, ${COUNTS.root} racines. Dont ${COUNTS.vertebrae} vertèbres présacrées, ${COUNTS.fingerPhalanges} phalanges de doigts, ${COUNTS.toePhalanges} phalanges d'orteils. **+ ${CONTROLS.length} familles de contrôleurs** (niveau 2, tableau en fin de document).\n\n`;
 md += `Côtés : anatomiques réels (_l = gauche, _r = droit), quelle que soit la caméra. Dans la vue « profil gauche », le côté proche est le GAUCHE.\n\nAmplitudes : seulement des valeurs publiées. « ? » = non sourcé (aucune valeur inventée). Sources :\n${Object.entries(SRC).map(([k, v]) => `- **${k}** : ${v}`).join("\n")}\n\nColonnes complètes (23 champs de la directive §7) dans \`RIG_MATRICE_ANATOMIQUE.csv\`. Le tableau ci-dessous en garde l'essentiel.\n\n`;
+{ const n = { impl: 0, test: 0, val: 0 }; for (const x of BONES) { const e = etat(x); if (e[0] !== "non") n.impl++; if (/^oui/.test(e[1])) n.test++; if (!/^non/.test(e[2])) n.val++; }
+  md += `**État réel au ${new Date().toISOString().slice(0, 10)}** : ${COUNTS.total} éléments spécifiés ; ${n.impl} implémentés (au moins en partie) dans le prototype de profil ; ${n.test} testés ; ${n.val} validés comme base de travail par Kenny ; aucun validé définitivement. Un élément n'est pas opérationnel parce qu'il est spécifié.\n\n`; }
 for (const r of regions) {
-  md += `## ${r[0].toUpperCase() + r.slice(1)}\n\n| Identifiant | Nom anatomique | Type | Parent | Fonction | Degrés de liberté (amplitudes) | Pivot profil G (px) | Prio / LOD | État |\n|---|---|---|---|---|---|---|---|---|\n`;
-  for (const b of BONES.filter((x) => x.region === r)) md += `| \`${b.id}\` | ${b.name} | ${KIND[b.kind]} | ${b.parent ?? "—"} | ${b.fn} | ${dof(b)} | ${piv(b)} | ${b.prio} / ${b.lod} | ${st(b)} |\n`;
+  md += `## ${r[0].toUpperCase() + r.slice(1)}\n\n| Identifiant | Nom anatomique | Type | Parent | Fonction | Degrés de liberté (amplitudes) | Pivot profil G (px) | Prio / LOD | Spécifié | Implémenté | Testé | Validé visuellement | Défauts connus |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n`;
+  for (const b of BONES.filter((x) => x.region === r)) md += `| \`${b.id}\` | ${b.name} | ${KIND[b.kind]} | ${b.parent ?? "—"} | ${b.fn} | ${dof(b)} | ${piv(b)} | ${b.prio} / ${b.lod} | oui | ${etat(b).join(" | ")} |\n`;
   md += "\n";
 }
 md += `## Contrôleurs (niveau 2)\n\n| Contrôleur | Catégorie | Rôle | Dans le prototype |\n|---|---|---|---|\n${CONTROLS.map((c) => `| \`${c.id}\` | ${c.cat} | ${c.fn} | ${c.impl} |`).join("\n")}\n`;

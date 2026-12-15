@@ -21,7 +21,7 @@ export function diagnoseFlips(rig, ch, pose, step = 6) {
   const out = { total: 0, triangles: 0, causes: {}, joints: {}, engine: 0, resource: 0, list: [] };
   const add = (cause, joint, side) => { out.causes[cause] = (out.causes[cause] || 0) + 1; if (joint) out.joints[joint] = (out.joints[joint] || 0) + 1; out[side]++; };
   for (const l of ch.layers) {
-    if (l.provisional) continue; const m = l.mesh, ids = [], q = meshQuality(m, l.idx, ids); out.triangles += q.triangles; out.total += ids.length;
+    if (l.provisional || l.eloigne) continue; const m = l.mesh, ids = [], q = meshQuality(m, l.idx, ids); out.triangles += q.triangles; out.total += ids.length;
     for (const i of ids) {
       const a = l.idx[i], b = l.idx[i + 1], c = l.idx[i + 2];
       if (Math.abs(area(m.rest, a, b, c)) < 0.05 * step * step / 2) { add("géométrie", null, "engine"); continue; }

@@ -8,6 +8,6 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { const st = document.querySelector('#stage'); st.style.cssText = 'position:fixed;left:0;top:0;width:1086px;height:1448px;z-index:9';
     const S = window.__lab.S; S.mode = 'test'; S.test = 'neutre'; S.play = false; S.viewOverride = [0, 0, 1086, 1448]; S.fit = null; });
   const variant = process.argv[4] || 'complet';   // 'sans_eloignes' : isole le moteur des placeholders éloignés et de l'ombre
-  if (variant === 'sans_eloignes') await p.evaluate(() => { const L = window.__lab; L.S.noShadow = true; L.ch.layers.forEach((l) => { if (l.provisional) l.hidden = true; }); });
+  if (variant === 'sans_eloignes') await p.evaluate(() => { const L = window.__lab; L.S.noShadow = true; L.ch.layers.forEach((l) => { if (l.provisional || l.eloigne) l.hidden = true; }); });
   await p.waitForTimeout(2500); await p.screenshot({ path: out, clip: { x: 0, y: 0, width: 1086, height: 1448 }, timeout: 120000 }); await b.close();
 })();

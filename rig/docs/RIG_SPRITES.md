@@ -35,8 +35,8 @@ Priorités : **E** = nécessaire au prototype (cahier des charges ci-dessous), *
 | S02 | `garcon_profilG_corps_sans_bras_proche.png` — **généré le 15/12, en validation** (`sources/…/garcon_profil/rig_S02/`) | tronc + jambe proche + tête, côté gauche | Zones cachées sous le bras proche (côtes, dos, flanc, short) | **E** | P00 |
 | S03a | `garcon_profilG_epaule_90.png` | bras gauche fléchi à 90° devant | Correctif deltoïde et aisselle (épaule à 90°) | **E** | P00 |
 | S03b | `garcon_profilG_epaule_170.png` | bras gauche levé à 170° | Correctif épaule au-dessus de la tête (aisselle, grand dorsal) | **E** | P00 |
-| S04 | `garcon_profilG_jambe_eloignee.png` | cuisse + jambe + basket droites, face interne | Jambe éloignée (course, fente, coup de pied) | **E** | P00 |
-| S05 | `garcon_profilG_bras_eloigne.png` | bras droit complet, face interne | Bras éloigné (course, boxe, squat) | **E** | P00 |
+| S04 | `garcon_profilG_jambe_eloignee.png` | cuisse + jambe + basket droites, face interne | Jambe éloignée (course, fente, coup de pied) | **fait 15/12, non validé (N.24)** | P00 |
+| S05 | `garcon_profilG_bras_eloigne.png` | bras droit complet, face interne | Bras éloigné (course, boxe, squat) | **fait 15/12, non validé (N.24)** | P00 |
 | S06 | mains proches : à plat (paume au sol), poing, prise de barre, main ouverte doigts écartés, chacune avec **doigts sur calques séparés** | main gauche, profil | Pompe, boxe, préhension, doigts articulés | P1 | S03 validés |
 | S07 | mains éloignées : mêmes états | main droite | idem | P1 | S06 |
 | S08 | tête sans cheveux + cheveux en 4 à 6 mèches séparées + yeux sur calque à part | tête | Personnalisation, mèches animées | P1 | — |

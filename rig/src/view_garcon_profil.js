@@ -62,6 +62,8 @@ export const VIEW = {
     SH: [565, 340], ELB: [563, 532], WRI: [548, 700], HTIP: [515, 822],
   },
   farOffset: [7, -3],   // décalage de profondeur des membres éloignés (px)
+  // membres éloignés dessinés (face interne) : ressources propres ; `teinte` = assombrissement de profondeur (réglage de rendu, pas d'anatomie)
+  eloignes: { jambe: { id: "S04", tex: "leg_far", src: "assets/garcon_profil/leg_far.webp", teinte: 0.7 }, bras: { id: "S05", tex: "arm_far", src: "assets/garcon_profil/arm_far.webp", teinte: 0.7 } },
   farTint: 0.58,        // assombrissement des membres éloignés (provisoire, en attendant leurs sprites)
   // os de déformation de la vue -> correspondance avec le squelette logique
   // map : [os logique, axe, signe] ; l'angle plan = somme(signe × valeur)
