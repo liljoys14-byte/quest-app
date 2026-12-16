@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 12h30, après N.37)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 12h10, après N.37)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -1218,7 +1218,7 @@ Planches : `captures/N36_1_comparaison.png`, `N36_2_orientations.png`, `N36_3_su
 5. *Aspect élastique.* La peau du dos glisse : l'allongement du côté tendu est réparti entre les milieux des phalanges au lieu d'étirer la seule jointure. Étirement de la TEXTURE du dos à 100 % : 1,46 (la géométrie s'allonge toujours de 2,14 sur la jointure, c'est l'arc extérieur).
 6. *Textures.* Bandes en 256 × 1024 (128 × 512 en N.36), accentuées, couleur ramenée à 60 % seulement vers S06e, assombrissement global du tube retiré (0,84 à 1 devient 0,95 à 1), lissage des rides réduit de moitié.
 
-**Contrôles réellement exécutés (PC, Chromium sans tête, 16/12 vers 12h20, 0 / 20 / 40 / 60 / 80 / 100 %).**
+**Contrôles réellement exécutés (PC, Chromium sans tête, 16/12 vers 12h05, 0 / 20 / 40 / 60 / 80 / 100 %).**
 | Indicateur | Résultat |
 |---|---|
 | Écart de longueur des phalanges | 0 % |
