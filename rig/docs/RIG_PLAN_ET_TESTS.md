@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 17h50, après N.48)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 19h40, après N.49)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -10,6 +10,8 @@ Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une sec
 **Éléments réellement actifs.** 236 éléments SPÉCIFIÉS dans la matrice ; **61 implémentés au moins en partie** (57 os de déformation : bassin, 24 vertèbres, crâne, par côté scapula, humérus, avant-bras, main, fémur, tibia, talus, orteils, et depuis N.29 les **15 os de la main PROCHE** : 14 phalanges + métacarpien mobile du pouce, dans la seule représentation « tranche côté pouce ») ; **59 testés** ; **33 validés par Kenny comme bases de travail** ; **aucun validé définitivement**. Non implémentés : la main éloignée, les 14 phalanges de chaque pied, mâchoire, regard, paupières, côtes, chaînes secondaires (cheveux, tissu), points d'attache, solveur de contact et préhension, représentations « dos articulé », « tranche côté auriculaire » dessinée et « paume » de la main.
 
 **TÂCHE OBLIGATOIRE avant toute validation définitive (Kenny, 16/12, 17h07) : transfert vers le moteur AAE.** Le raccord du coude, le fondu musculaire bras / avant-bras et le liseré continu n'existent aujourd'hui que dans le banc et dans l'ASSEMBLAGE D'ÉTUDE (`comp45.py`). Ils doivent être portés dans le moteur par une méthode GÉNÉRIQUE, réutilisable pour tous les exercices, toutes les morphologies, toutes les directions et tous les équipements. Aucun raccord manuel propre à une animation n'est accepté. État : SPÉCIFIÉ comme exigence, NON conçu, NON implémenté. Le petit trait pointillé à la saignée du coude plié est un défaut du MOTEUR (bord de la découpe du correctif S12), à traiter au même moment (matrice, défaut 15).
+
+**Poing fermé, état après N.49 (16/12, 19h40).** Dessin S06c v2 VALIDÉ par Kenny (17h57) pour le découpage. Le poing est maintenant DÉCOUPÉ (six régions), IMPLÉMENTÉ dans un banc indépendant (`dist/banc_poing.html`, moteur intouché) et TESTÉ sur PC ; NON validé. Le dessin est attaché à la surface des mêmes maillages que la main ouverte, pilotés par les mêmes 15 os : la fermeture est une flexion des articulations, pas un fondu entre deux images. Le poignet est indépendant de l'orientation du dessin (37°) : poing à poignet aligné, en extension, fléchi, incliné. Aucune génération. Limites : le pouce replié est une pièce rigide (ses phalanges ne sont pas mobiles dans le poing) ; bouts de l'index et de l'auriculaire rognés ; au-delà de 50° d'extension le dessous des doigts n'est pas dessiné ; la rotation de l'avant-bras n'est pas couverte par une seule vue. Ressource supplémentaire : NON indispensable pour le poignet aligné (lisible) ; un dessin du poing vu de la paume ou de tranche deviendra nécessaire pour la rotation de l'avant-bras et le coup porté, à décider par Kenny avant toute génération. Poing de la main éloignée : après validation de celui-ci. Détail : §N.49.
 
 **Poing fermé, état après N.48 (16/12, 17h50).** Direction artistique du poing S06c validée par Kenny (17h43), retouche « dos et pouce » demandée avant découpage. Résultat : le dos raccourci est un effet de PROJECTION (poing basculé d'environ 37°, vérifié par deux mesures indépendantes), non rallongé ; base du pouce affinée d'environ 2 px du rig ; contour parasite du montage corrigé (il venait de l'assemblage). Dessin `S06c_poing_ferme_candidat_v2.png`, DESSINÉ seulement, en attente de validation artistique. La garde de boxe est une pose de TEST anatomique, pas une animation de combat ; la main éloignée y reste ouverte : son poing est à prévoir après validation du premier, sans reproduire les problèmes de superposition des pompes. Transition main ouverte → semi-fermée → poing à construire au découpage, sans disparition des doigts. Détail : §N.48.
 
@@ -1509,3 +1511,33 @@ Limite de la mesure : les articulations intermédiaires sont les pivots posés d
 **Limites.** Une seule orientation ; main éloignée ouverte ; garde = pose de test ; aucun découpage, donc ni fermeture progressive, ni base des doigts, ni contacts avec la paume ; aucune mesure de performances.
 
 **Fichiers.** `assets/garcon_profil/S06c_poing_ferme_candidat_v2.png`, gabarit `R25_gabarit_poing_dos_aligne_S06c.png` ; planche `prototypes/rig/captures/N48_poing_ferme_corrige.png` ; sources `sources/…/rig_S06c_poing_ferme/` (`comp48.py`, `pl48.py`, retouche non retenue, prompts).
+
+### N.49 Poing fermé découpé et piloté par les 15 os (Kenny, 16/12 17h57) : banc indépendant, src/ inchangé, AUCUNE génération
+
+**Demande.** « Valider et découper » : sauvegarder N.48 ; découper et intégrer le poing dans le banc, piloté par les articulations ; poignet indépendant des 37° de la ressource ; fermeture testée à 0, 20, 40, 60, 80, 100 % ; pas de simple fondu entre deux images ; ni préhension ni pieds ; documenter avant de générer toute ressource supplémentaire.
+
+**Sauvegarde.** Étiquette locale `sauvegarde-poing-N48` ; banc N.49 copié dans `prototypes/rig/sauvegardes/banc_poing_N49/`.
+
+**Fichiers.** `tools/prep_poing.py` + `assets/garcon_profil/poing_reference.json` (poignet, axe, jointures, graines, ancre du pouce, bande du correctif) ; `banc_main/banc_poing_modele.html` + `banc_main/construire_banc_poing.py` → `dist/banc_poing.html`. Commandes : `python3 tools/prep_poing.py assets/garcon_profil/S06c_poing_ferme_candidat_v2.png <découpage du poing>` puis `python3 banc_main/construire_banc_poing.py <découpage N34 de la main ouverte> <découpage du poing> dist/banc_poing.html`. Le banc N.38 (`banc_modele.html`) n'est pas modifié.
+
+**Méthode (implémentée).**
+1. DÉCOUPAGE : partage des eaux sur les traits d'encre, six régions (dos, index, majeur, annulaire, auriculaire, pouce), recouvrement de 5 px.
+2. CALAGE : la pose du squelette qui correspond au dessin est cherchée doigt par doigt (poignet −37°, MCP, IPP, écartement). Résultat : index MCP 50° / IPP 70°, majeur 60° / 90°, annulaire 66° / 100°, auriculaire 50° / 70° ; écart résiduel le long de la main −2,8 / −0,3 / −0,5 / −32,8 px natifs (l'auriculaire dessiné descend 6 px du rig plus bas que ne le permet son os : os NON modifié).
+3. TEXTURE ATTACHÉE À LA SURFACE : dans cette pose, chaque sommet des maillages de la main ouverte reçoit sa position dans le dessin du poing. Le dessin suit ensuite les os dans toute autre pose. Chaque doigt passe du dessin ouvert au dessin fermé selon SA flexion (poids nul avant 45 % de sa flexion de référence, complet à 90 %), sur la même géométrie : aucun doigt ne disparaît ni n'apparaît.
+4. POIGNET : rotation complète en profondeur (un doigt replié revient dans l'image quand le poignet part en extension, se cache quand il s'aligne). L'intégrale le long de la main est tabulée une fois par pose (55 ms → 2,7 ms).
+5. POUCE REPLIÉ : pièce dédiée attachée à la paume, opaque, qui sort de sous la main par croissance depuis son attache quand l'opposition et la fermeture de l'index et du majeur progressent (premier essai en fondu d'opacité REJETÉ : pouce fantôme sombre). Le pouce ouvert, opposé, passe derrière la paume.
+6. BASE DES DOIGTS : la bande du dessin située sous les jointures est attachée à la paume et dessinée SOUS les doigts ; elle ne se voit que dans les interstices entre deux doigts fermés ; sa hauteur suit le sinus de l'extension du poignet (nulle poignet aligné).
+7. CONTACT DOIGTS / PAUME : pénétration calculée dans le plan de flexion, retenue des deux dernières articulations par dichotomie.
+
+**Mesures (PC, rendu logiciel ; aucune mesure sur téléphone).**
+- Reconstruction du dessin dans sa pose : recouvrement des silhouettes 95,7 % ; 2,7 % du dessin manque (bouts de l'index et de l'auriculaire), 1,7 % en trop ; 6,6 % des pixels communs diffèrent de plus de 24 / 255 (ombrage du volume).
+- Fermeture sur 201 pas : pénétration dans la paume 0 ; 293 triangles retournés au plus sur 19 338 (à 48 %, dans les parties repliées) ; étirement maximal ×2,15.
+- Dans la pose du dessin les doigts ne touchent pas la paume (marge). Serrage forcé (MCP 90°, IPP 100°, IPD 80°) : pénétration demandée 13,2 / 3,9 / 3,8 / 17,2 px natifs, ramenée à 0 (retenue 0,93 / 0,98 / 0,98 / 0,90).
+- Calcul d'une pose : 2,0 ms main ouverte, 2,7 ms poing.
+- Vérifié à l'œil : 0 à 100 %, chaque doigt fermé seul, poing index tendu, quatre doigts fermés pouce ouvert, poignet aligné, extension 60°, flexion 30°, deux inclinaisons, taille réelle.
+
+**Défauts résiduels (non masqués).** Pouce replié rigide (phalanges non mobiles dans le poing, sortie par croissance) ; bouts de l'index et de l'auriculaire rognés ; limites de régions irrégulières entre majeur et annulaire ; extension de 60° : dessous des doigts non dessiné, bord inférieur irrégulier ; poignet aligné : dos allongé, moins net ; petit fragment d'ongle près du pouce ouvert quand les quatre doigts sont fermés ; opposition seule : pouce presque caché (connu depuis N.34) ; rotation de l'avant-bras non couverte ; poing non relié au bras complet ni au personnage ; main éloignée non faite.
+
+**Ressource supplémentaire (documentée, NON générée).** Poignet aligné : la ressource actuelle suffit pour un essai. Pour la rotation de l'avant-bras et le coup porté (poing vu de tranche ou de la paume), un deuxième dessin du poing serait nécessaire : décision de Kenny.
+
+**Livré.** Banc en ligne (artifact « Quest · Banc de test du poing fermé (N.49) ») ; `captures/N49_poing_banc.png`, `N49_poing_fermeture.gif`, archive `N49_poing_2026-12-16.zip` ; sources `rig_S06c_poing_ferme/N49/`.

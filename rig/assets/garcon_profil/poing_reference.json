@@ -1,0 +1,185 @@
+{
+ "_": "Repères du poing fermé S06c (1024x1536 px natifs, même cadre que S06e : 5,12 px natifs par px du rig). Jointures repérées par leurs reflets. Graines = segments posés à l'œil au milieu de chaque région, pour le partage des eaux le long des traits d'encre.",
+ "poignet": [
+  480,
+  770
+ ],
+ "axe_main": [
+  -65,
+  260
+ ],
+ "jointures": {
+  "index": [
+   331,
+   949
+  ],
+  "middle": [
+   442,
+   980
+  ],
+  "ring": [
+   532,
+   984
+  ],
+  "little": [
+   606,
+   970
+  ]
+ },
+ "inclinaison_ressource_deg": 37,
+ "recouvrement_px": 5,
+ "graines": {
+  "palm": [
+   [
+    [
+     480,
+     300
+    ],
+    [
+     480,
+     760
+    ]
+   ],
+   [
+    [
+     400,
+     800
+    ],
+    [
+     330,
+     930
+    ]
+   ],
+   [
+    [
+     480,
+     800
+    ],
+    [
+     442,
+     960
+    ]
+   ],
+   [
+    [
+     540,
+     800
+    ],
+    [
+     532,
+     965
+    ]
+   ],
+   [
+    [
+     590,
+     820
+    ],
+    [
+     606,
+     950
+    ]
+   ],
+   [
+    [
+     330,
+     930
+    ],
+    [
+     606,
+     950
+    ]
+   ],
+   [
+    [
+     288,
+     850
+    ],
+    [
+     268,
+     925
+    ]
+   ]
+  ],
+  "index": [
+   [
+    [
+     318,
+     1030
+    ],
+    [
+     300,
+     1110
+    ]
+   ]
+  ],
+  "middle": [
+   [
+    [
+     425,
+     1045
+    ],
+    [
+     410,
+     1130
+    ]
+   ]
+  ],
+  "ring": [
+   [
+    [
+     512,
+     1045
+    ],
+    [
+     500,
+     1115
+    ]
+   ]
+  ],
+  "little": [
+   [
+    [
+     585,
+     1030
+    ],
+    [
+     570,
+     1085
+    ]
+   ]
+  ],
+  "thumb": [
+   [
+    [
+     215,
+     930
+    ],
+    [
+     185,
+     1000
+    ]
+   ],
+   [
+    [
+     200,
+     1010
+    ],
+    [
+     240,
+     1060
+    ]
+   ]
+  ]
+ },
+ "ancre_pouce": [
+  262,
+  880
+ ],
+ "correctif_base_doigts": [
+  230,
+  900,
+  420,
+  170
+ ]
+}
