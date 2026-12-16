@@ -17,6 +17,14 @@
  *    en même temps ne s'écrasent donc pas (récompense de quête, fin de séance).
  *  - Après chaque écriture, « quest_gen » (localStorage) prévient les autres onglets, qui se rechargent. Un changement du journal du
  *    corps (« quest_moteur », écrit par moteur.js depuis la mémoire de chaque onglet) les prévient de la même façon.
+ *
+ * CLÔTURE DU LOT 1B (commit suivant eaff15a)
+ *  - Toute écriture rend son résultat : { idb, secours, persiste }. « persiste » = IndexedDB OU le secours a confirmé. Quand aucun des
+ *    deux n'a confirmé, surEchec() prévient l'app : rien n'est annoncé comme enregistré.
+ *  - Secours PARTIEL : chaque clé mise à l'abri garde l'empreinte de la valeur qu'IndexedDB contenait à ce moment-là. Au retour, le
+ *    secours n'est tenu pour plus récent que si IndexedDB contient encore cette valeur ; sinon les deux versions sont gardées (conflit).
+ *  - Quarantaine : plus de plafond qui efface en silence. Elle ne se vide que sur demande explicite du joueur.
+ *  - Fichier importé : ses valeurs sont assainies avant tout usage (assainir), ses performances ne vont jamais au classement.
  */
 (function () {
 'use strict';
@@ -39,6 +47,10 @@ const estObjet = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const fini = x => typeof x === 'number' && isFinite(x);
 const copie = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
 const idUnique = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// empreinte courte d'un texte (cyrb53) : sert à comparer deux valeurs sans les garder, pas à prouver quoi que ce soit
+const hache = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
 // JSON à clés triées : deux contenus égaux donnent toujours le même texte, quel que soit l'ordre d'écriture
 function canonique(x) {
   if (x === null || typeof x !== 'object') return JSON.stringify(x === undefined ? null : x);
@@ -46,12 +58,18 @@ function canonique(x) {
   return '{' + Object.keys(x).filter(k => x[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canonique(x[k])).join(',') + '}';
 }
 const egal = (a, b) => canonique(a) === canonique(b);
+const court = v => hache(canonique(v === undefined ? null : v));
 
 /* ====================== STOCKAGE ====================== */
 let db = null; const mem = {};
 // Génération (voir l'en-tête). genConnu = null tant que l'état n'a pas été lu au démarrage : les écritures du démarrage l'adoptent.
 const GEN = 'gen', GEN_LS = 'quest_gen', MOTEUR_LS = 'quest_moteur';
-let genConnu = null, perime = false, surPerime = null, occupe = 0, perimeEnAttente = null;
+let genConnu = null, perime = false, surPerime = null, occupe = 0, perimeEnAttente = null, surEchec = null, surRefus = null;
+// Aucun magasin n'a confirmé l'écriture de ces clés : l'app doit le dire au joueur (jamais de réussite annoncée sans persistance).
+const aLAbri = new Set();   // clés que CET onglet a mises dans le secours partiel : lui seul peut les en retirer quand il réécrit la clé
+const signalerEchec = cles => { if (surEchec) { try { surEchec({ cles: cles.slice() }); } catch (e) { console.error(e); } } };
+// Écriture refusée parce que l'onglet est périmé : ce que le joueur venait de faire est confié à l'app, qui le met de côté et le lui dit.
+const signalerRefus = obj => { const o = {}; for (const k of Object.keys(obj)) if (CLES.includes(k)) o[k] = obj[k]; if (surRefus && Object.keys(o).length) { try { surRefus(o); } catch (e) { console.error(e); } } };
 const genDe = v => (Number.isInteger(v) && v >= 0 ? v : 0);
 function devenirPerime(motif) { perime = true; if (occupe > 0) { perimeEnAttente = perimeEnAttente || motif; return; } if (surPerime) { try { surPerime(motif); } catch (e) { console.error(e); } } }
 // Une opération en plusieurs étapes (fin de séance) se déclare occupée : le rechargement d'un onglet périmé attend qu'elle ait fini.
@@ -67,31 +85,49 @@ const moteurAuChargement = lsGet(MOTEUR_LS);   // ce que le moteur du corps de c
 const ouvrir = () => new Promise(res => { try { const r = indexedDB.open('quest', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv');
   r.onsuccess = () => { db = r.result; res(true); }; r.onerror = () => res(false); r.onblocked = () => res(false); } catch (e) { res(false); } });
 // SECOURS : écrit dans localStorage ce qu'IndexedDB n'a pas pris. « partiel » = IndexedDB répondait mais cette écriture a échoué.
-function secoursEcrire(obj) { const mode = db ? 'partiel' : 'complet'; let ok = true;
-  for (const k of Object.keys(obj)) ok = lsSet('quest_' + k, JSON.stringify(obj[k] === undefined ? null : obj[k])) && ok;
-  const m = lsJson(K.secours, null); if (!m || (m.mode === 'partiel' && mode === 'complet')) lsSet(K.secours, JSON.stringify({ mode, le: Date.now() }));
+// Rend true seulement si TOUT a été écrit (données et marqueur). bases (mode partiel) : pour chaque clé, l'empreinte de la valeur
+// qu'IndexedDB contenait quand l'écriture a échoué ; « ? » = inconnue. Elle sert au retour, dans charger().
+// Le marqueur est écrit D'ABORD : s'il est refusé, aucune donnée n'est posée (jamais de donnée de secours sans son marqueur).
+function secoursEcrire(obj, bases) { const mode = db ? 'partiel' : 'complet';
+  const lu = lsJson(K.secours, null), m = estObjet(lu) ? lu : {};
+  if (!m.mode || (m.mode === 'partiel' && mode === 'complet')) { m.mode = mode; m.le = Date.now(); }
+  if (mode === 'partiel') { m.bases = estObjet(m.bases) ? m.bases : {}; for (const k of Object.keys(obj)) m.bases[k] = bases && typeof bases[k] === 'string' ? bases[k] : '?'; }
+  if (!lsSet(K.secours, JSON.stringify(m))) return false;
+  let ok = true; for (const k of Object.keys(obj)) ok = lsSet('quest_' + k, JSON.stringify(obj[k] === undefined ? null : obj[k])) && ok;
   return ok; }
+// Après une écriture mise à l'abri : relit dans IndexedDB la valeur restée en place. Elle n'est retenue comme base que si personne
+// n'a écrit entre l'échec et cette lecture (même génération) ; sinon la base reste inconnue.
+function basesApres(cles, g) { if (!db) return; lirePlusieurs(cles.concat([GEN])).then(v => { if (genDe(v[GEN]) !== g) return;
+  const m = lsJson(K.secours, null); if (!estObjet(m) || m.mode !== 'partiel' || !estObjet(m.bases)) return;
+  for (const k of cles) if (m.bases[k] === '?' && lsGet('quest_' + k) != null) m.bases[k] = court(v[k]); lsSet(K.secours, JSON.stringify(m)); }).catch(() => {}); }
 const lire = k => new Promise(res => { if (db) { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(mem[k]); return; } catch (e) {} }
   try { const v = localStorage.getItem('quest_' + k); res(v ? JSON.parse(v) : mem[k]); } catch (e) { res(mem[k]); } });
 // Écrit une ou plusieurs clés EN ENTIER. Dans IndexedDB : UNE transaction (tout ou rien), qui vérifie d'abord que cet onglet est à jour.
-// Rend une promesse : true si IndexedDB a tout pris. Onglet périmé : rien n'est écrit (ni ici ni dans le secours) et l'onglet se recharge.
-function lot(obj, o) { const sansSecours = o && o.sansSecours;   // sansSecours : en cas d'échec, ne rien écrire ailleurs (copies techniques volumineuses)
-  for (const k of Object.keys(obj)) mem[k] = obj[k];
+// lotR rend { idb, secours, persiste, perime } : idb = IndexedDB a tout pris ; secours = l'écriture a été mise à l'abri en entier ;
+// persiste = l'un des deux a confirmé ; perime = refusée parce qu'un autre onglet avait écrit (rien n'est écrit, l'onglet se recharge).
+// Si rien n'a confirmé, surEchec() est appelé. lot() rend seulement « idb », comme avant.
+function lotR(obj, o) { const sansSecours = o && o.sansSecours, cles = Object.keys(obj);   // sansSecours : en cas d'échec, ne rien écrire ailleurs (copies techniques volumineuses)
+  for (const k of cles) mem[k] = obj[k];
+  const abri = () => { const r = { idb: false, secours: false, persiste: false, perime: false }; if (sansSecours) return r;
+    r.secours = secoursEcrire(obj); r.persiste = r.secours; if (r.secours && db) cles.forEach(k => aLAbri.add(k)); if (!r.persiste) signalerEchec(cles); return r; };
   if (db) { try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); let g = null, refus = false;
     const q = st.get(GEN); q.onsuccess = () => { g = genDe(q.result);
       if (!aMoi(g)) { refus = true; try { tx.abort(); } catch (e) {} return; }
-      for (const k of Object.keys(obj)) st.put(obj[k] === undefined ? null : obj[k], k); st.put(g + 1, GEN); jEcris(g + 1); };
+      for (const k of cles) st.put(obj[k] === undefined ? null : obj[k], k); st.put(g + 1, GEN); jEcris(g + 1); };
     return new Promise(res => { tx.oncomplete = () => { genEcrite(g + 1);
-      for (const k of Object.keys(obj)) if (lsGet('quest_' + k) != null && ((lsJson(K.secours, null) || {}).mode === 'partiel')) lsDel('quest_' + k);
-      if (estObjet(obj.profil) && obj.profil.onboard) lsSet(K.vu, '1'); res(true); };
-      tx.onabort = () => { if (refus) { devenirPerime('données'); return res(false); } miennes.delete(g + 1); if (!sansSecours) secoursEcrire(obj); res(false); }; }); } catch (e) {} }
-  if (!sansSecours) secoursEcrire(obj); return Promise.resolve(false);
+      for (const k of cles) if (aLAbri.delete(k)) lsDel('quest_' + k);   // sa propre copie de secours est dépassée ; celle d'un autre onglet n'est pas touchée
+      if (estObjet(obj.profil) && obj.profil.onboard) lsSet(K.vu, '1'); res({ idb: true, secours: false, persiste: true, perime: false }); };
+      tx.onabort = () => { if (refus) { signalerRefus(obj); devenirPerime('données'); return res({ idb: false, secours: false, persiste: false, perime: true }); }
+        miennes.delete(g + 1); const r = abri(); if (r.secours && g != null) basesApres(cles, g); res(r); }; }); } catch (e) {} }
+  return Promise.resolve(abri());
 }
+const lot = (obj, o) => lotR(obj, o).then(r => r.idb);
 const ecrire = (k, v, o) => lot({ [k]: v }, o);
 /* modifier(cles, fn) : UNE transaction. Lit les valeurs ENREGISTRÉES de ces clés, appelle fn(lu), qui rend { clé: nouvelle valeur } ou
  * null (ne rien écrire), puis écrit. Le résultat ne dépend pas de la mémoire de l'onglet : c'est ce qui est enregistré qui est modifié.
- * Rend { ok, lu, ecrit, perime, secours }. perime = un autre onglet avait écrit depuis le chargement de celui-ci : la modification est
- * faite quand même (elle part de l'état enregistré), puis l'onglet se recharge. secours = IndexedDB a refusé l'écriture (C17). */
+ * Rend { ok, lu, ecrit, perime, secours, persiste }. perime = un autre onglet avait écrit depuis le chargement de celui-ci : la
+ * modification est faite quand même (elle part de l'état enregistré), puis l'onglet se recharge. secours = IndexedDB a refusé
+ * l'écriture (C17). persiste = IndexedDB ou le secours a confirmé (vrai aussi quand il n'y avait rien à écrire). */
 function modifier(cles, fn) {
   const appliquer = lu => { let w = null; try { w = fn(lu); } catch (e) { console.error(e); w = null; } return estObjet(w) && Object.keys(w).length ? w : null; };
   if (db) { try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), lu = {}; let g = null, w = null, vieux = false, n = cles.length + 1;
@@ -99,11 +135,14 @@ function modifier(cles, fn) {
       if (w) { for (const k of Object.keys(w)) st.put(w[k] === undefined ? null : w[k], k); st.put(g + 1, GEN); if (!vieux) jEcris(g + 1); } };
     const qg = st.get(GEN); qg.onsuccess = () => { g = genDe(qg.result); suite(); };
     for (const k of cles) { const q = st.get(k); q.onsuccess = () => { lu[k] = q.result; suite(); }; }
-    return new Promise(res => { tx.oncomplete = () => { if (w) { for (const k of Object.keys(w)) mem[k] = w[k]; if (vieux) lsSet(GEN_LS, String(g + 1)); else genEcrite(g + 1); }
-        if (vieux) devenirPerime('données'); res({ ok: !!w, lu, ecrit: w, perime: vieux }); };
-      tx.onabort = () => { miennes.delete(g + 1); if (w) secoursEcrire(w); res({ ok: !!w, lu, ecrit: w, perime: vieux, secours: true }); }; }); } catch (e) {} }
+    return new Promise(res => { tx.oncomplete = () => { if (w) { for (const k of Object.keys(w)) { mem[k] = w[k]; if (aLAbri.delete(k)) lsDel('quest_' + k); } if (vieux) lsSet(GEN_LS, String(g + 1)); else genEcrite(g + 1); }
+        if (vieux) devenirPerime('données'); res({ ok: !!w, lu, ecrit: w, perime: vieux, persiste: true }); };
+      tx.onabort = () => { miennes.delete(g + 1); let p = true;
+        if (w) { const bases = {}; for (const k of Object.keys(w)) bases[k] = k in lu ? court(lu[k]) : '?'; p = secoursEcrire(w, bases); if (p) Object.keys(w).forEach(k => aLAbri.add(k)); }   // échec complet : l'appelant le lit dans « persiste » et le dit au joueur
+        res({ ok: !!w, lu, ecrit: w, perime: vieux, secours: true, persiste: p }); }; }); } catch (e) {} }
   const lu = {}; for (const k of cles) { try { const s = localStorage.getItem('quest_' + k); lu[k] = s ? JSON.parse(s) : copie(mem[k]); } catch (e) { lu[k] = copie(mem[k]); } }
-  const w = appliquer(lu); if (w) { for (const k of Object.keys(w)) mem[k] = w[k]; secoursEcrire(w); } return Promise.resolve({ ok: !!w, lu, ecrit: w, perime: false });
+  const w = appliquer(lu); let p = true; if (w) { for (const k of Object.keys(w)) mem[k] = w[k]; p = secoursEcrire(w); }
+  return Promise.resolve({ ok: !!w, lu, ecrit: w, perime: false, persiste: p });
 }
 // L'onglet est-il à jour ? Compare la génération enregistrée à celle que cet onglet connaît (lecture seule).
 function aJour() { if (!db || genConnu == null) return Promise.resolve(!perime); return lire(GEN).then(g => { if (!aMoi(genDe(g))) { devenirPerime('données'); return false; } return !perime; }); }
@@ -124,8 +163,8 @@ function panneDebut() { if (lsGet(K.avantPanne) != null) return; const o = {}; f
 function lsMonde() { const o = {}; for (const k of CLES_LS) { const v = lsGet(k); if (v != null) o[k] = v; } return o; }
 function lsMondeRemettre(av) { for (const k of CLES_LS) { if (typeof av[k] === 'string') lsSet(k, av[k]); else lsDel(k); } lsDel(K.avantPanne); }
 function secoursEffacer() { for (const k of CLES) lsDel('quest_' + k); lsDel(K.secours); }
-const stockage = { open: ouvrir, get: lire, set: ecrire, lot, modifier, lirePlusieurs, effacer, aJour, occuper, get idb() { return !!db; }, get perime() { return perime; },
-  surPerime(f) { surPerime = f; if (perime && !occupe) devenirPerime('données'); } };
+const stockage = { open: ouvrir, get: lire, set: ecrire, lot, lotR, modifier, lirePlusieurs, effacer, aJour, occuper, get idb() { return !!db; }, get perime() { return perime; },
+  surPerime(f) { surPerime = f; if (perime && !occupe) devenirPerime('données'); }, surEchec(f) { surEchec = f; }, surRefus(f) { surRefus = f; } };
 
 /* ====================== C1 : LECTURE TOLÉRANTE ====================== */
 // « significatif » : l'état contient-il quelque chose que le joueur regretterait de perdre ?
@@ -190,10 +229,60 @@ function normaliser(brut, maintenant) {
   return { etat: e, quarantaine: Q, change: [...change].filter(k => CLES.includes(k)) };
 }
 
-// Met une donnée de côté sans l'effacer (quarantaine). Sans IndexedDB : petite liste de secours dans localStorage.
+// Met une donnée de côté sans l'effacer (quarantaine). Sans IndexedDB : liste de secours dans localStorage.
+// AUCUN plafond : rien n'en sort tant que le joueur ne la vide pas lui-même (quarantaineVider). Rend true si la mise de côté est enregistrée.
+const quarLs = () => { const q = lsJson('quest_quarantaine', []); return Array.isArray(q) ? q : []; };
 async function mettreDeCote(cle, raison, valeur) { const x = { le: Date.now(), cle, raison, valeur: copie(valeur) };
-  if (db) { const q = await lire(K.quar); return ecrire(K.quar, (Array.isArray(q) ? q : []).concat([x]).slice(-200), { sansSecours: true }); }
-  return lsSet('quest_quarantaine', JSON.stringify(lsJson('quest_quarantaine', []).concat([x]).slice(-50))); }
+  if (db) { const q = await lire(K.quar); return ecrire(K.quar, (Array.isArray(q) ? q : []).concat([x]), { sansSecours: true }); }
+  return lsSet('quest_quarantaine', JSON.stringify(quarLs().concat([x]))); }
+// Vidage EXPLICITE, demandé par le joueur (jamais automatique). Rend le nombre d'éléments retirés, ou -1 si l'écriture a échoué.
+async function quarantaineVider() { const q = await lire(K.quar), n = (Array.isArray(q) ? q.length : 0) + quarLs().length;
+  if (db && !(await ecrire(K.quar, [], { sansSecours: true }))) return -1; lsDel('quest_quarantaine'); return n; }
+
+/* ====================== FICHIER IMPORTÉ : ASSAINISSEMENT (clôture du lot 1B) ====================== */
+/* Un fichier vient de l'extérieur : rien de ce qu'il contient n'est tenu pour sûr, même si son empreinte est juste (elle prouve qu'il
+ * n'est pas abîmé, pas qui l'a écrit). assainir() parcourt TOUT le contenu avant tout usage, sans compter sur la CSP de la page :
+ *  - nom de champ : lettres, chiffres, _ . @ : - (80 au plus) ; jamais __proto__, constructor, prototype ;
+ *  - champ numérique connu (kg, reps, xp, dates…) : nombre fini, ou texte fait de chiffres ; sinon retiré ;
+ *  - texte libre connu (nom, pseudo, ville, texte…) : gardé, sans caractères de contrôle, 300 caractères au plus ; les écrans
+ *    l'échappent à l'affichage ;
+ *  - tout autre texte : aucun caractère actif en HTML (< > & " ' ` \), aucune adresse (javascript:, http://, //…) ; sinon il est retiré ;
+ *  - image : uniquement « data:image/(png|jpeg|webp);base64,… » ;
+ *  - 12 niveaux de profondeur au plus.
+ * Ce qui est retiré n'est pas jeté : l'original est rendu dans « retire » et part en quarantaine (compté, jamais affiché). Fonction pure. */
+const TEXTES = new Set(['nom', 'pseudo', 'ville', 'texte', 'note', 'notes', 'effet', 'raison', 'motif', 'cle', 'xpDetail', 'app', 'version']);
+// Champs dont un TEXTE doit être un nombre écrit en chiffres. Seuls des noms sans ambiguïté y figurent ; un objet ou une liste rangé
+// sous l'un de ces noms est parcouru comme le reste (jamais retiré d'un bloc).
+const NOMBRES = new Set(['kg', 'reps', 'sec', 'xp', 'xpQ', 'debut', 'fin', 'rest', 'restEnd', 'restTot', 'cur', 'dist', 'duree', 'poids', 'taille', 'age', 'avant',
+  'volume', 'nbSeries', 'prot', 'kcal', 'sport', 'gras', 'maigre', 'sauveLe', 'santeOk', 'cou', 'hanches']);
+const CTRL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u2028\u2029\u202A-\u202E\u2066-\u2069]/g;
+const INERTE = /^[\p{L}\p{N} _.,:;@+\-\/()%°·#!?=*~|\[\]]*$/u, NUMERIQUE = /^-?\d{1,9}(?:[.,]\d{1,6})?$/, CLE_SURE = /^[\p{L}\p{N}_.@:\-]{1,80}$/u;
+const ADRESSE = /^\s*(?:javascript|vbscript|data|blob|file|https?|ftp|wss?)\s*:|\/\//i;   // aucune adresse dans un champ technique (ni lien actif, ni ressource extérieure)
+const IMAGE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/, INTERDITES = new Set(['__proto__', 'constructor', 'prototype']), RETIRER = {};
+function assainir(x, racine) { const retire = [], note = (cle, raison, valeur) => { retire.push({ cle, raison, valeur: copie(valeur) }); return RETIRER; };
+  const va = (v, cle, ch, prof) => {
+    if (v === null || typeof v === 'boolean') return v;
+    if (typeof v === 'number') return isFinite(v) ? v : note(ch, 'nombre invalide', String(v));
+    if (typeof v === 'string') {
+      if (NOMBRES.has(cle)) return v === '' || NUMERIQUE.test(v) ? v : note(ch, 'nombre attendu', v);
+      if (v.startsWith('data:')) return v.length <= 6e6 && IMAGE.test(v) ? v : note(ch, 'image refusée', v.slice(0, 200));
+      if (TEXTES.has(cle)) { const t = v.replace(CTRL, '').slice(0, 300); if (t !== v) note(ch, 'texte nettoyé (caractères de contrôle ou longueur)', v); return t; }
+      return v.length <= 200 && INERTE.test(v) && !ADRESSE.test(v) ? v : note(ch, 'texte inattendu dans un champ technique', v); }
+    if (prof >= 12) return note(ch, 'structure trop profonde', null);
+    if (Array.isArray(v)) { const out = []; v.forEach((e, i) => { const r = va(e, cle, ch + '[' + i + ']', prof + 1); if (r !== RETIRER) out.push(r); }); return out; }
+    if (typeof v === 'object') { const out = {}; for (const k of Object.keys(v)) { if (INTERDITES.has(k) || !CLE_SURE.test(k)) { note(ch + '.?', 'nom de champ inattendu', [String(k).slice(0, 200), v[k]]); continue; }
+        const r = va(v[k], k, ch + '.' + k, prof + 1); if (r !== RETIRER) out[k] = r; } return out; }
+    return note(ch, 'type inattendu', String(v)); };
+  const valeur = va(x, '', racine || '', 0); return { valeur: valeur === RETIRER ? null : valeur, retire }; }
+/* assainirContenu(c) : applique assainir à tout le contenu d'un fichier (les deux magasins), en place. Rend ce qui a été retiré.
+ * La quarantaine du fichier garde ses « valeur » telles quelles (elles ne sont jamais affichées) ; ses libellés sont nettoyés. */
+function assainirContenu(c) { const retire = [];
+  const q = Array.isArray(c.idb.quarantaine) ? c.idb.quarantaine : null; if (q) delete c.idb.quarantaine;
+  const a = assainir(c.idb, 'idb'); c.idb = estObjet(a.valeur) ? a.valeur : {}; retire.push(...a.retire);
+  if (q) c.idb.quarantaine = q.filter(estObjet).map(x => ({ le: fini(x.le) ? x.le : 0, cle: String(x.cle == null ? '' : x.cle).replace(CTRL, '').slice(0, 300), raison: String(x.raison == null ? '' : x.raison).replace(CTRL, '').slice(0, 300), valeur: x.valeur === undefined ? null : x.valeur }));
+  for (const k of Object.keys(c.ls)) { let v; try { v = JSON.parse(c.ls[k]); } catch (e) { continue; }
+    const b = assainir(v, 'ls.' + k); if (b.retire.length) { c.ls[k] = JSON.stringify(b.valeur); retire.push(...b.retire); } }
+  return retire; }
 
 /* ====================== C2 : INSTANTANÉ, POINTS DE RESTAURATION, FICHIER ====================== */
 // Instantané cohérent des deux magasins. Jamais de jeton : seules les clés des deux listes blanches sont lues.
@@ -228,10 +317,15 @@ async function valider(texte, o) { o = o || {}; const R = { ok: false, erreurs: 
   if (p.type !== 'quest-sauvegarde') {
     // ancien « Télécharger mes données » (v:1) : c'est un export de données personnelles, pas une sauvegarde de progression
     if (p.v === 1 && estObjet(p.profil) && Array.isArray(p.seances)) {
+      // A3 : l'ancien export reste accepté, mais chaque champ doit avoir exactement la forme attendue (sinon refus, rien n'est deviné)
+      if (p.type != null && p.type !== 'quest-export-donnees') return err('Ce fichier n\'est pas une sauvegarde Quest.');
+      const FORME = { modeles: Array.isArray, courses: Array.isArray, plan: estObjet, moteur: x => typeof x === 'string', quetesOk: x => typeof x === 'string', le: fini, compte: estObjet };
+      for (const k of Object.keys(FORME)) if (p[k] != null && !FORME[k](p[k])) return err('Ancien export illisible : « ' + k + ' » n\'a pas la forme attendue. Rien n\'a été modifié.');
       const idb = {}; for (const k of ['profil', 'seances', 'modeles', 'courses', 'plan']) if (p[k] != null) idb[k] = p[k];
       const ls = {}; if (typeof p.moteur === 'string') ls.quest_moteur = p.moteur; if (typeof p.quetesOk === 'string') ls.quest_quetes_ok = p.quetesOk;
-      p = { type: 'quest-sauvegarde', format: 1, app: '', le: fini(p.le) ? p.le : null, id: 'export1_' + (fini(p.le) ? p.le : 0), proprietaire: (p.compte && p.compte.id) || null, contenu: { idb, ls }, empreinte: null };
-      R.alertes.push('Export de données personnelles (ancien format) : pas de contrôle d\'intégrité, et ni la séance en cours ni la file du classement n\'y figurent.');
+      const pid = p.compte && typeof p.compte.id === 'string' && CLE_SURE.test(p.compte.id) ? p.compte.id : null;
+      p = { type: 'quest-sauvegarde', format: 1, app: '', le: fini(p.le) ? p.le : null, id: 'export1_' + (fini(p.le) ? p.le : 0), proprietaire: pid, contenu: { idb, ls }, empreinte: null };
+      R.alertes.push('Ancien export de données personnelles : il n\'a pas de contrôle d\'intégrité, son contenu ne peut donc pas être vérifié. Ne le restaure que s\'il vient de toi. Ni la séance en cours ni la file du classement n\'y figurent.');
     } else return err('Ce fichier n\'est pas une sauvegarde Quest.'); }
   if (!Number.isInteger(p.format) || p.format < 1) return err('Sauvegarde illisible : version de format absente.');
   if (p.format > FORMAT) return err('Sauvegarde créée par une version plus récente de Quest (format ' + p.format + '). Mets l\'app à jour avant de la restaurer.');
@@ -246,7 +340,22 @@ async function valider(texte, o) { o = o || {}; const R = { ok: false, erreurs: 
   for (const k of Object.keys(c.idb)) if (!CLES_FICHIER.includes(k)) { R.alertes.push('Donnée inconnue ignorée : ' + k + '.'); delete c.idb[k]; }
   for (const k of Object.keys(c.ls)) { if (!CLES_LS.includes(k)) { R.alertes.push('Donnée inconnue ignorée : ' + k + '.'); delete c.ls[k]; continue; }
     if (typeof c.ls[k] !== 'string') return err('Sauvegarde illisible : ' + k + ' n\'a pas la forme attendue.');
-    try { JSON.parse(c.ls[k]); } catch (e) { return err('Sauvegarde illisible : ' + k + ' est abîmé.'); } }
+    let v; try { v = JSON.parse(c.ls[k]); } catch (e) { return err('Sauvegarde illisible : ' + k + ' est abîmé.'); }
+    if (k === K.attente ? !Array.isArray(v) : !(estObjet(v) || (k === 'quest_moteur' && v === null))) return err('Sauvegarde illisible : ' + k + ' n\'a pas la forme attendue.'); }
+  // Les performances en attente du FICHIER ne sont jamais transmises au classement : leur authenticité ne peut pas être vérifiée.
+  // Elles ne sont pas perdues : ce sont des séries des séances du fichier, qui restent dans l'historique personnel.
+  // Elles ne sont pas effacées non plus : la file du fichier est mise de côté (quarantaine), d'où elle ne peut pas partir.
+  let perfs = 0, file = []; try { file = JSON.parse(c.ls[K.attente] || '[]'); perfs = file.length; } catch (e) {} delete c.ls[K.attente];
+  if (perfs) R.alertes.push(perfs + ' performance' + (perfs > 1 ? 's' : '') + ' en attente dans ce fichier : ' + (perfs > 1 ? 'elles ne seront pas transmises' : 'elle ne sera pas transmise') + ' au classement, car un fichier ne prouve pas qu\'' + (perfs > 1 ? 'elles ont été réalisées' : 'elle a été réalisée') + '. Les séances restent dans ton historique.');
+  if (typeof p.app !== 'string') p.app = ''; p.app = p.app.replace(CTRL, '').slice(0, 120);
+  if (p.proprietaire != null && !(typeof p.proprietaire === 'string' && CLE_SURE.test(p.proprietaire))) return err('Sauvegarde illisible : propriétaire invalide.');
+  if (typeof p.id !== 'string' || !CLE_SURE.test(p.id)) { if (p.format >= 2) return err('Sauvegarde illisible : identifiant invalide.'); p.id = 'export1_0'; }
+  // Assainissement de toutes les valeurs AVANT tout usage (aperçu compris). Ce qui est retiré part en quarantaine à la restauration.
+  const retire = assainirContenu(c);
+  if (retire.length) { R.alertes.push(retire.length + ' valeur' + (retire.length > 1 ? 's' : '') + ' inattendue' + (retire.length > 1 ? 's' : '') + ' dans ce fichier : ' + (retire.length > 1 ? 'elles sont neutralisées et mises' : 'elle est neutralisée et mise') + ' de côté, jamais affichée' + (retire.length > 1 ? 's' : '') + '.');
+    c.idb.quarantaine = (Array.isArray(c.idb.quarantaine) ? c.idb.quarantaine : []).concat(retire.map(x => ({ le: Date.now(), cle: 'fichier.' + x.cle, raison: 'valeur d\'un fichier importé : ' + x.raison, valeur: x.valeur }))); }
+  if (perfs) c.idb.quarantaine = (Array.isArray(c.idb.quarantaine) ? c.idb.quarantaine : []).concat([{ le: Date.now(), cle: 'fichier.quest_attente', raison: 'performances en attente d\'un fichier importé : gardées ici, jamais transmises au classement', valeur: assainir(file, 'ls.quest_attente').valeur }]);
+  R.neutralisees = retire.length;
   if (!estObjet(c.idb.profil)) return err('Sauvegarde incomplète : profil absent.');
   if (!Array.isArray(c.idb.seances)) return err('Sauvegarde incomplète : historique des séances absent.');
   if (c.idb.quarantaine != null && !Array.isArray(c.idb.quarantaine)) return err('Sauvegarde illisible : quarantaine invalide.');
@@ -260,9 +369,23 @@ async function valider(texte, o) { o = o || {}; const R = { ok: false, erreurs: 
   R.deja = !!deja; R.ok = true; R.paquet = p; R.resume = resume(c); return R; }
 
 // Point de restauration interne (sauvegarde technique). Gardé dans IndexedDB : il ne survit pas à la perte d'IndexedDB.
+// A10 : un point n'est créé que si l'état diffère du dernier point gardé. Un simple changement d'affichage, qui ne modifie aucune
+// donnée, n'empile donc jamais de copies. Rend l'identifiant du point qui contient cet état, ou null (rien à garder, ou écriture refusée).
 async function pointCreer(motif, contenu) { const c = contenu || await instantane(); if (!significatif(c.idb)) return null;
-  const L = (await lire(K.points)) || [], pt = { id: idUnique(), le: Date.now(), motif, contenu: c };
-  const liste = (Array.isArray(L) ? L : []).concat([pt]).slice(-MAX_POINTS); return (await ecrire(K.points, liste, { sansSecours: true })) ? pt.id : null; }
+  const L0 = (await lire(K.points)) || [], L = Array.isArray(L0) ? L0 : [], der = L[L.length - 1];
+  if (der && estObjet(der.contenu) && egal(der.contenu, c)) return der.id;
+  const pt = { id: idUnique(), le: Date.now(), motif, contenu: c };
+  return (await ecrire(K.points, L.concat([pt]).slice(-MAX_POINTS), { sansSecours: true })) ? pt.id : null; }
+// A10 : à appeler AVANT toute transition d'interface susceptible de modifier les données du joueur (changement de format, passage
+// d'un accueil à l'autre, migration). Le point est pris à cet instant : il est donc à jour. Les sauvegardes ne se multiplient pas :
+//  - rien n'est créé si l'état est déjà celui du dernier point ;
+//  - il n'existe jamais qu'UN point par transition (même motif) : le nouveau, plus récent, remplace le précédent.
+// À ne pas appeler pour un simple changement d'affichage (onglet, rechargement, nouvel affichage d'un écran). Rend l'identifiant, ou null.
+async function pointAvantTransition(motif) { motif = motif || 'avant un changement de Quest'; const c = await instantane(); if (!significatif(c.idb)) return null;
+  const L0 = (await lire(K.points)) || [], L = Array.isArray(L0) ? L0 : [], der = L[L.length - 1];
+  if (der && estObjet(der.contenu) && egal(der.contenu, c)) return der.id;
+  const pt = { id: idUnique(), le: Date.now(), motif, contenu: c }, reste = L.filter(p => !(p && p.motif === motif));
+  return (await ecrire(K.points, reste.concat([pt]).slice(-MAX_POINTS), { sansSecours: true })) ? pt.id : null; }
 async function pointsLister() { const L = (await lire(K.points)) || [], out = (Array.isArray(L) ? L : []).map(p => ({ id: p.id, le: p.le, motif: p.motif, resume: resume(p.contenu) }));
   const a = await lire('sauvegarde_avant_accueil_beta'); // ancien point de restauration (15/12), jamais relu avant le lot 1B
   if (estObjet(a) && significatif(a)) out.unshift({ id: 'avant_accueil', le: a.date, motif: 'avant le nouvel accueil', resume: resume(ancienPoint(a)) });
@@ -275,31 +398,55 @@ async function pointContenu(id) { if (id === 'avant_accueil') { const a = await 
 // File du classement : après une restauration, elle est RETENUE. Rien n'est renvoyé sans décision du joueur.
 function fusionAttente(a, b) { const out = []; for (const p of [].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : [])) { if (!estObjet(p) || p.exo == null) continue;
   const i = out.findIndex(x => x.exo === p.exo); if (i < 0) out.push(p); else if (p.kg * (1 + p.reps / 30) > out[i].kg * (1 + out[i].reps / 30)) out[i] = p; } return out; }
-function retenirAttente(deLaSauvegarde) { const r = fusionAttente(fusionAttente(lsJson(K.retenue, []), lsJson(K.attente, [])), deLaSauvegarde);
-  lsSet(K.retenue, JSON.stringify(r)); lsSet(K.attente, '[]'); return r.length; }
+function retenir(deLaSauvegarde) { const r = fusionAttente(fusionAttente(lsJson(K.retenue, []), lsJson(K.attente, [])), deLaSauvegarde);
+  const ok = lsSet(K.retenue, JSON.stringify(r)) && lsSet(K.attente, '[]'); return { n: r.length, ok }; }
+const retenirAttente = deLaSauvegarde => retenir(deLaSauvegarde).n;
 const attenteRetenue = () => { const r = lsJson(K.retenue, []); return Array.isArray(r) ? r : []; };
 function attenteLiberer() { const r = attenteRetenue(); lsSet(K.attente, JSON.stringify(fusionAttente(lsJson(K.attente, []), r))); lsDel(K.retenue); return r.length; }
 function attenteAbandonner() { const n = attenteRetenue().length; lsDel(K.retenue); return n; }
 
-/* appliquer(contenu, {id, motif}) : remplace l'état du joueur par un contenu DÉJÀ VALIDÉ.
+/* appliquer(contenu, {id, motif, origine}) : remplace l'état du joueur par un contenu DÉJÀ VALIDÉ.
  * 1. point de restauration de l'état actuel + copie du contenu entrant (une transaction IndexedDB) ;
  * 2. marqueur « en cours » ; 3. localStorage ; 4. IndexedDB (une transaction, qui retire aussi la copie entrante) ; 5. fin.
- * Une coupure après 2 est reprise au démarrage suivant par finirRestauration(). */
+ * CHAQUE écriture est vérifiée. Si l'une échoue avant la fin, ce qui a déjà été écrit est remis comme avant, la copie entrante et le
+ * marqueur sont retirés, et l'erreur dit « Rien n'a été modifié » seulement si c'est vrai. Une COUPURE après 2 est reprise au
+ * démarrage suivant par finirRestauration().
+ * origine = 'fichier' : le contenu vient d'un fichier importé. Ses performances ne sont jamais transmises au classement : la file du
+ * fichier n'est pas reprise, et ses séances (et les séries déjà validées de sa séance en cours) sont marquées « importe ». */
 async function appliquer(contenu, o) { o = o || {};
   if (!db) throw new Error('Le stockage principal du téléphone ne répond pas : restauration impossible pour l\'instant. Rien n\'a été modifié.');
   const avant = await instantane(), L = (await lire(K.points)) || [];
   const pts = significatif(avant.idb) ? (Array.isArray(L) ? L : []).concat([{ id: idUnique(), le: Date.now(), motif: o.motif || 'avant restauration', contenu: avant }]).slice(-MAX_POINTS) : L;
-  const entrante = { id: o.id || idUnique(), le: Date.now(), contenu: copie(contenu) };
+  const entrante = { id: o.id || idUnique(), le: Date.now(), origine: o.origine === 'fichier' ? 'fichier' : 'interne', contenu: copie(contenu) };
   const ok = await lot({ [K.points]: pts, [K.entrante]: entrante }, { sansSecours: true });
   if (!ok) throw new Error('Le téléphone a refusé l\'écriture du point de restauration. Rien n\'a été modifié.');
-  lsSet(K.enCours, JSON.stringify({ id: entrante.id, le: Date.now() }));
-  await finirRestauration(entrante); return entrante.id; }
-async function finirRestauration(entrante) { const c = entrante.contenu, ls = c.ls || {};
-  for (const k of ['quest_moteur', 'quest_quetes_ok', 'quest_fin_seances']) { if (typeof ls[k] === 'string') lsSet(k, ls[k]); else lsDel(k); }
-  let att = []; try { att = JSON.parse(ls.quest_attente || '[]'); } catch (e) {} retenirAttente(att);
+  const abandon = async () => { lsDel(K.enCours); await ecrire(K.entrante, null, { sansSecours: true }); };   // sans marqueur, une copie entrante restante est de toute façon abandonnée au démarrage
+  if (!lsSet(K.enCours, JSON.stringify({ id: entrante.id, le: Date.now() }))) { await abandon(); throw new Error('Le téléphone a refusé d\'écrire (stockage local plein ou indisponible). Rien n\'a été modifié.'); }
+  const defaire = []; // remet localStorage comme avant
+  try { await finirRestauration(entrante, defaire); }
+  catch (e) { let remis = true; for (const f of defaire) remis = f() && remis; await abandon();
+    throw new Error(remis ? 'Le téléphone a refusé l\'écriture : la restauration est annulée. Rien n\'a été modifié.' : 'Le téléphone a refusé l\'écriture et la restauration est restée incomplète. Tes données d\'avant sont dans les points de restauration (Mon âme, Sauvegarde sur ce téléphone).'); }
+  return entrante.id; }
+function marquerImport(idb, id) { if (Array.isArray(idb.seances)) for (const se of idb.seances) if (estObjet(se) && !se.importe) se.importe = id;
+  const a = idb.active; if (estObjet(a) && Array.isArray(a.items)) for (const it of a.items) if (estObjet(it) && Array.isArray(it.sets)) for (const x of it.sets) if (estObjet(x) && x.done && !x.importe) x.importe = id; }
+// defaire (facultatif) : reçoit de quoi remettre localStorage comme avant si une écriture échoue. Lève une erreur au premier échec.
+async function finirRestauration(entrante, defaire) { const c = entrante.contenu, ls = c.ls || {}, fichier = entrante.origine === 'fichier';
+  const CL = ['quest_moteur', 'quest_quetes_ok', 'quest_fin_seances'], touchees = CL.concat([K.retenue, K.attente, 'quest_quetes_en_cours']), avant = {};
+  for (const k of touchees) avant[k] = lsGet(k);
+  if (defaire) defaire.push(() => { let ok = true; for (const k of touchees) { if (lsGet(k) === avant[k]) continue;   // déjà comme avant : rien à réécrire
+    if (avant[k] == null) lsDel(k); else ok = lsSet(k, avant[k]) && ok; } return ok; });
+  for (const k of CL) { if (typeof ls[k] === 'string') { if (!lsSet(k, ls[k])) throw new Error('écriture locale refusée (' + k + ')'); } else lsDel(k); }
+  // File du classement. Fichier importé : sa file n'est PAS reprise (authenticité invérifiable). Ce qui attendait sur ce téléphone est retenu.
+  let att = []; if (!fichier) { try { att = JSON.parse(ls.quest_attente || '[]'); } catch (e) {} }
+  if (!retenir(att).ok) throw new Error('écriture locale refusée (file du classement)');
   lsDel('quest_quetes_en_cours');   // une intention de paiement de quête d'avant la restauration ne vaut plus
-  const n = normaliser(copie(c.idb || {}), Date.now()), obj = {}; for (const k of CLES) obj[k] = n.etat[k] === undefined ? null : n.etat[k];
-  const quar = (await lire(K.quar)) || []; obj[K.quar] = (Array.isArray(quar) ? quar : []).concat(Array.isArray((c.idb || {}).quarantaine) ? c.idb.quarantaine : [], n.quarantaine).slice(-200);
+  const brut = copie(c.idb || {}); if (fichier) marquerImport(brut, entrante.id);
+  const n = normaliser(brut, Date.now()), obj = {}; for (const k of CLES) obj[k] = n.etat[k] === undefined ? null : n.etat[k];
+  // Quarantaine : celle du téléphone + celle qui arrive + ce que la lecture tolérante vient d'écarter. Rien n'en sort ; seul un élément
+  // strictement identique à un autre (même date, même clé, même valeur : revenir deux fois au même point) n'est pas recopié.
+  const quar = (await lire(K.quar)) || [], vus = new Set();
+  obj[K.quar] = (Array.isArray(quar) ? quar : []).concat(Array.isArray((c.idb || {}).quarantaine) ? c.idb.quarantaine : [], n.quarantaine).filter(x => { const f = estObjet(x) && typeof x.cle === 'string' && x.cle.startsWith('fichier.');   // ce qu'un même fichier fait mettre de côté à chaque restauration ne diffère que par l'heure
+      const e = f ? canonique([x.cle, x.raison, x.valeur]) : canonique(x); if (vus.has(e)) return false; vus.add(e); return true; });
   obj[K.entrante] = null; obj[K.meta] = { ...((await lire(K.meta)) || {}), format: FORMAT, maj: Date.now() };
   const ok = await lot(obj, { sansSecours: true }); if (!ok) throw new Error('Le téléphone a refusé l\'écriture. Tes données d\'avant sont dans les points de restauration.');
   const R = lsJson(K.restaurations, []); (Array.isArray(R) ? R : []).push({ id: entrante.id, le: Date.now() }); lsSet(K.restaurations, JSON.stringify((Array.isArray(R) ? R : []).slice(-30)));
@@ -313,7 +460,9 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
   const ok = await ouvrir();
   if (!ok) { // IndexedDB ne répond pas : l'app tourne sur le secours. Si IndexedDB contenait un profil, il faut le DIRE au joueur.
     R.indisponible = lsGet(K.vu) === '1'; const brut = await lirePlusieurs(CLES), n = normaliser(brut);
-    R.etat = n.etat; if (n.quarantaine.length) { R.avis.push(avisQuarantaine(n.quarantaine)); lsSet('quest_quarantaine', JSON.stringify(lsJson('quest_quarantaine', []).concat(n.quarantaine).slice(-50))); const o = {}; for (const k of n.change) o[k] = n.etat[k] === undefined ? null : n.etat[k]; secoursEcrire(o); }
+    R.etat = n.etat; if (n.quarantaine.length) { // la donnée d'origine n'est réécrite que si sa copie a bien été mise de côté ; sinon elle reste en place, telle quelle
+      if (lsSet('quest_quarantaine', JSON.stringify(quarLs().concat(n.quarantaine)))) { R.avis.push(avisQuarantaine(n.quarantaine)); const o = {}; for (const k of n.change) o[k] = n.etat[k] === undefined ? null : n.etat[k]; secoursEcrire(o); }
+      else R.avis.push(n.quarantaine.length + ' donnée' + (n.quarantaine.length > 1 ? 's' : '') + ' illisible' + (n.quarantaine.length > 1 ? 's' : '') + ' : le téléphone n\'a plus de place pour les mettre de côté. Elles sont laissées à leur place, rien n\'est effacé.'); }
     return R; }
   // 1. restauration interrompue : on la termine avant de lire quoi que ce soit
   const marque = lsJson(K.enCours, null); let ent = await lire(K.entrante);
@@ -324,29 +473,42 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
   const lireTout = async () => { const r = await lirePlusieurs(CLES.concat([K.meta, K.quar, K.conflit, GEN])); genConnu = genDe(r[GEN]); return r; };   // l'état lu et sa génération : même transaction
   let brut = await lireTout();
   const illis = [], sec = secoursLire(illis);
-  if (illis.length) { const quar = Array.isArray(brut[K.quar]) ? brut[K.quar] : []; if (await ecrire(K.quar, quar.concat(illis).slice(-200), { sansSecours: true })) { for (const x of illis) lsDel('quest_' + x.cle.slice(8)); R.avis.push(avisQuarantaine(illis)); brut[K.quar] = quar.concat(illis); } }
-  if (Object.keys(sec).length) { const mode = (lsJson(K.secours, null) || {}).mode || 'complet', idbEtat = {}; for (const k of CLES) idbEtat[k] = brut[k];
-    if (mode === 'partiel') { // IndexedDB répondait, quelques écritures ont été rattrapées dans le secours : ce sont les plus récentes
-      if (await lot(sec, { sansSecours: true })) { secoursEffacer(); R.avis.push('Des données mises à l\'abri pendant une panne d\'écriture ont été récupérées.'); } }
+  if (illis.length) { const quar = Array.isArray(brut[K.quar]) ? brut[K.quar] : []; if (await ecrire(K.quar, quar.concat(illis), { sansSecours: true })) { for (const x of illis) lsDel('quest_' + x.cle.slice(8)); R.avis.push(avisQuarantaine(illis)); brut[K.quar] = quar.concat(illis); } }
+  if (Object.keys(sec).length) { const metaSec = lsJson(K.secours, null) || {}, mode = metaSec.mode || 'complet', idbEtat = {}; for (const k of CLES) idbEtat[k] = brut[k];
+    // Deux états différents : on garde les deux et le joueur décidera. partiel = seules quelques clés diffèrent, les autres restent celles d'IndexedDB.
+    const garderLesDeux = async (donnees, partiel) => { const anciens = brut[K.conflit], av = partiel ? null : lsJson(K.avantPanne, null), c = { le: Date.now(), donnees };
+      if (partiel) c.partiel = true;
+      if (estObjet(av)) c.ls = lsMonde();      // localStorage tel que l'a laissé la période de panne : il voyage avec les données gardées à part
+      const entier = partiel ? { ...idbEtat, ...donnees } : donnees; for (const k of Object.keys(entier)) if (entier[k] === undefined) delete entier[k];
+      const garde = anciens ? !!(await pointCreer('données de secours (second conflit)', { idb: entier, ls: c.ls || (partiel ? lsMonde() : {}) })) : await ecrire(K.conflit, c, { sansSecours: true });
+      if (garde) { secoursEffacer(); if (estObjet(av)) { lsMondeRemettre(av); R.recharger = true; } } };
+    if (mode === 'partiel') { // IndexedDB répondait, quelques écritures ont été rattrapées dans le secours.
+      // On NE PRÉSUME PAS qu'elles sont les plus récentes : une clé du secours n'est reprise que si IndexedDB contient encore la valeur
+      // qu'il avait quand l'écriture a échoué (même empreinte). Si IndexedDB a changé depuis (autre onglet, restauration), ou si
+      // cette valeur d'origine est inconnue, les deux versions sont gardées et le joueur choisit.
+      const bases = estObjet(metaSec.bases) ? metaSec.bases : {}, diff = Object.keys(sec).filter(k => !egal(sec[k], idbEtat[k]));
+      const sures = diff.filter(k => typeof bases[k] === 'string' && bases[k] !== '?' && bases[k] === court(idbEtat[k]));
+      if (!diff.length) secoursEffacer();                                   // identiques : rien à récupérer
+      else if (sures.length === diff.length) { const o = {}; for (const k of diff) o[k] = sec[k];
+        if (await lot(o, { sansSecours: true })) { secoursEffacer(); R.avis.push('Des données mises à l\'abri pendant une panne d\'écriture ont été récupérées.'); } }
+      else { const d = {}; for (const k of diff) d[k] = sec[k]; await garderLesDeux(d, true); } }
     else if (CLES.every(k => sec[k] === undefined || egal(sec[k], idbEtat[k]))) { secoursEffacer(); lsDel(K.avantPanne); }   // identiques : rien à récupérer
-    else if (!significatif(sec)) { const quar = Array.isArray(brut[K.quar]) ? brut[K.quar] : []; if (await ecrire(K.quar, quar.concat([{ le: Date.now(), cle: 'secours', raison: 'stockage de secours sans contenu significatif, mis de côté', valeur: sec }]).slice(-200), { sansSecours: true })) secoursEffacer(); }
+    else if (!significatif(sec)) { const quar = Array.isArray(brut[K.quar]) ? brut[K.quar] : []; if (await ecrire(K.quar, quar.concat([{ le: Date.now(), cle: 'secours', raison: 'stockage de secours sans contenu significatif, mis de côté', valeur: sec }]), { sansSecours: true })) secoursEffacer(); }
     else if (!significatif(idbEtat)) { // IndexedDB est vide : adoption sans conflit, en une transaction, puis vérification avant nettoyage
       if (await lot(sec, { sansSecours: true })) { const relu = await lirePlusieurs(CLES); if (Object.keys(sec).every(k => egal(relu[k], sec[k]))) { secoursEffacer(); lsDel(K.avantPanne); R.avis.push('Tes données gardées en secours ont été récupérées.'); } } }
-    else { // deux états différents : on garde les deux et le joueur décidera
-      const anciens = brut[K.conflit], av = lsJson(K.avantPanne, null), c = { le: Date.now(), donnees: sec };
-      if (estObjet(av)) c.ls = lsMonde();      // localStorage tel que l'a laissé la période de panne : il voyage avec les données gardées à part
-      const garde = anciens ? !!(await pointCreer('données de secours (second conflit)', { idb: sec, ls: c.ls || {} })) : await ecrire(K.conflit, c, { sansSecours: true });
-      if (garde) { secoursEffacer(); if (estObjet(av)) { lsMondeRemettre(av); R.recharger = true; } } }
+    else await garderLesDeux(sec, false);
     brut = await lireTout(); }
-  if (brut[K.conflit] && estObjet(brut[K.conflit].donnees)) { const a = {}, b = brut[K.conflit].donnees; for (const k of CLES) a[k] = brut[k];
-    R.conflit = { le: brut[K.conflit].le, actuel: resume({ idb: a, ls: {} }), secours: resume({ idb: b, ls: {} }) }; }
+  if (brut[K.conflit] && estObjet(brut[K.conflit].donnees)) { const a = {}, d = brut[K.conflit].donnees; for (const k of CLES) a[k] = brut[k];
+    const b = brut[K.conflit].partiel ? { ...a, ...d } : d;   // conflit partiel : les clés qui ne diffèrent pas sont celles d'aujourd'hui
+    R.conflit = { le: brut[K.conflit].le, partiel: !!brut[K.conflit].partiel, actuel: resume({ idb: a, ls: {} }), secours: resume({ idb: b, ls: {} }) }; }
   // 3. format et lecture tolérante (C1)
   const meta = estObjet(brut[K.meta]) ? brut[K.meta] : null, etatBrut = {}; for (const k of CLES) etatBrut[k] = brut[k];
   if (meta && Number.isInteger(meta.format) && meta.format > FORMAT) { R.format = meta.format; R.avis.push('Ces données viennent d\'une version plus récente de Quest. Mets l\'app à jour : en attendant, rien n\'est effacé.'); }
   const n = normaliser(etatBrut); R.etat = n.etat;
   const obj = {};
-  if (n.quarantaine.length) { R.avis.push(avisQuarantaine(n.quarantaine)); obj[K.quar] = (Array.isArray(brut[K.quar]) ? brut[K.quar] : []).concat(n.quarantaine).slice(-200); for (const k of n.change) obj[k] = n.etat[k] === undefined ? null : n.etat[k]; }
-  if (!meta) { if (significatif(etatBrut)) await pointCreer('avant le format 2 des données'); obj[K.meta] = { format: FORMAT, cree: Date.now(), maj: Date.now() }; }
+  if (n.quarantaine.length) { R.avis.push(avisQuarantaine(n.quarantaine)); obj[K.quar] = (Array.isArray(brut[K.quar]) ? brut[K.quar] : []).concat(n.quarantaine); for (const k of n.change) obj[k] = n.etat[k] === undefined ? null : n.etat[k]; }
+  // A10 : passer à un nouveau format de données est une transition qui peut modifier les données : un point à jour est pris juste avant.
+  if (!meta || (Number.isInteger(meta.format) && meta.format < FORMAT)) { if (significatif(etatBrut)) await pointAvantTransition('avant le format ' + FORMAT + ' des données'); obj[K.meta] = { ...(meta || {}), format: FORMAT, cree: (meta && meta.cree) || Date.now(), maj: Date.now() }; }
   if (Object.keys(obj).length) await lot(obj);
   if (significatif(n.etat)) lsSet(K.vu, '1');
   const reprise = lsGet('quest_avis_reprise'); if (reprise && !R.recharger) { R.avis.push(reprise); lsDel('quest_avis_reprise'); }
@@ -354,14 +516,16 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
 function avisQuarantaine(Q) { return Q.length + ' donnée' + (Q.length > 1 ? 's' : '') + ' illisible' + (Q.length > 1 ? 's ont été mises' : ' a été mise') + ' de côté sans être effacée' + (Q.length > 1 ? 's' : '') + ' (Mon âme, Sauvegarde sur ce téléphone).'; }
 // Résolution explicite d'un conflit de secours (C17). choix = 'actuel' | 'secours'. L'état écarté devient un point de restauration.
 async function conflitResoudre(choix) { const c = await lire(K.conflit); if (!c || !estObjet(c.donnees)) return false;
-  if (choix === 'secours') { const cont = await instantane(); for (const k of CLES) { if (c.donnees[k] === undefined) delete cont.idb[k]; else cont.idb[k] = c.donnees[k]; }
+  if (choix === 'secours') { const cont = await instantane(); for (const k of CLES) { if (c.donnees[k] !== undefined) cont.idb[k] = c.donnees[k]; else if (!c.partiel) delete cont.idb[k]; }   // conflit partiel : les autres clés restent celles d'aujourd'hui
     if (estObjet(c.ls)) cont.ls = c.ls;
     await appliquer(cont, { motif: 'données actuelles, avant reprise du secours', id: 'secours_' + c.le }); await ecrire(K.conflit, null, { sansSecours: true }); return true; }
-  const L = (await lire(K.points)) || []; const pts = (Array.isArray(L) ? L : []).concat([{ id: idUnique(), le: Date.now(), motif: 'données de secours écartées', contenu: { idb: c.donnees, ls: estObjet(c.ls) ? c.ls : {} } }]).slice(-MAX_POINTS);
+  let ecarte = { idb: c.donnees, ls: estObjet(c.ls) ? c.ls : {} };
+  if (c.partiel) { ecarte = await instantane(); for (const k of CLES) if (c.donnees[k] !== undefined) ecarte.idb[k] = c.donnees[k]; }   // un point de restauration doit être un état entier
+  const L = (await lire(K.points)) || []; const pts = (Array.isArray(L) ? L : []).concat([{ id: idUnique(), le: Date.now(), motif: 'données de secours écartées', contenu: ecarte }]).slice(-MAX_POINTS);
   return await lot({ [K.points]: pts, [K.conflit]: null }, { sansSecours: true }); }
 
-window.QuestDonnees = { FORMAT, CLES, CLES_LS, MAX_OCTETS, stockage, charger, normaliser, mettreDeCote, significatif, canonique, egal,
-  instantane, empreinte, fabriquer, valider, resume, appliquer, pointCreer, pointsLister, pointContenu,
+window.QuestDonnees = { FORMAT, CLES, CLES_LS, MAX_OCTETS, stockage, charger, normaliser, mettreDeCote, significatif, canonique, egal, assainir, court,
+  instantane, empreinte, fabriquer, valider, resume, appliquer, pointCreer, pointAvantTransition, pointsLister, pointContenu, quarantaineVider,
   retenirAttente, attenteRetenue, attenteLiberer, attenteAbandonner, conflitResoudre, secoursLire, panneDebut,
-  quarantaine: async () => { const q = await lire(K.quar); return Array.isArray(q) ? q : lsJson('quest_quarantaine', []); } };
+  quarantaine: async () => { const q = await lire(K.quar); return (Array.isArray(q) ? q : []).concat(quarLs()); } };
 })();

@@ -105,19 +105,26 @@ async function restaurer() {
 }
 
 /* ---------- performances : la meilleure série de chaque exercice chargé ---------- */
+// Clôture du lot 1B (correction 5) : une séance arrivée par un fichier de sauvegarde (se.importe) ou une série déjà cochée dans une
+// séance en cours importée (s.importe) reste dans l'historique personnel, mais n'est JAMAIS proposée au classement : rien ne prouve
+// qu'elle a été faite. Aucun chemin, automatique ou volontaire, ne passe ailleurs que par cette fonction pour remplir la file.
 function meilleures(se) {
   const out = {}, poids = +Q.S.profil.poids;
+  if (!se || se.importe) return [];
   if (!(poids >= 30 && poids <= 300)) return [];
   for (const it of se.items || []) {
     const e = Q.exos && Q.exos[it.ex]; if (!e || e.mode === 'temps' || !e.charge) continue;
     const zone = Object.entries(e.zones || {}).find(([, [r]]) => r === 'p'); if (!zone || !ZL[zone[0]]) continue;
-    for (const s of it.sets) { const kg = +s.kg, reps = +s.reps; if (!s.done || s.declare || !(kg > 0) || !(reps >= 1 && reps <= 30)) continue;
+    for (const s of it.sets) { const kg = +s.kg, reps = +s.reps; if (!s.done || s.declare || s.importe || !(kg > 0) || !(reps >= 1 && reps <= 30)) continue;
       const e1 = kg * (1 + reps / 30); if (!out[it.ex] || e1 > out[it.ex].e1) out[it.ex] = { exo: it.ex, zone: zone[0], kg, reps, poids_corps: poids, e1 }; }
   }
   return Object.values(out).map(({ e1, ...p }) => p);
 }
 const attente = () => { try { return JSON.parse(localStorage.getItem(AK) || '[]'); } catch (e) { return []; } };
-function mettreEnAttente(l) { const a = attente(); for (const p of l) { const i = a.findIndex(x => x.exo === p.exo); if (i < 0) a.push(p); else if (p.kg * (1 + p.reps / 30) > a[i].kg * (1 + a[i].reps / 30)) a[i] = p; } try { localStorage.setItem(AK, JSON.stringify(a)); } catch (e) {} }
+function mettreEnAttente(l) { const a = attente(); for (const p of l) { const i = a.findIndex(x => x.exo === p.exo); if (i < 0) a.push(p); else if (p.kg * (1 + p.reps / 30) > a[i].kg * (1 + a[i].reps / 30)) a[i] = p; }
+  // écriture vérifiée : si le téléphone refuse, le joueur est prévenu (la séance, elle, est déjà enregistrée)
+  const t = JSON.stringify(a); let ok = false; try { localStorage.setItem(AK, t); ok = localStorage.getItem(AK) === t; } catch (e) {}
+  if (!ok) toast('Performance non mise en file pour le classement : le stockage du téléphone est plein. Ta séance est bien enregistrée.'); return ok; }
 async function envoyerAttente() {
   if (!ON || !ses || !navigator.onLine || !Q.S.profil.santeOk) return; const a = attente(); if (!a.length) return; const garde = [], msgs = [];
   for (const p of a) {
@@ -140,12 +147,14 @@ function exporter() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'quest-mes-donnees-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 const CONFID = `<h3>Confidentialité</h3><div class="small conf">
-<p><b>Sans compte</b>, tout reste sur ton téléphone : rien n'est envoyé. Si tu demandes à voir le classement public, seule ta demande part (l'exercice et la catégorie que tu choisis), jamais ta ville, ton profil ni tes séances.</p>
+<p><b>Sans compte</b>, tes séances, ton profil, tes mesures et ta progression sont enregistrés sur ce téléphone, et Quest ne les envoie pas à son serveur. Si tu demandes à voir le classement public, ta demande part vers le serveur de Quest avec l'exercice et la catégorie que tu choisis, sans ta ville, ton profil ni tes séances.</p>
+<p>Comme tout site, Quest charge ses fichiers depuis son hébergeur (GitHub Pages) et ses polices d'écriture depuis Google Fonts : ces services reçoivent alors des informations techniques, comme ton adresse IP. Ils ne reçoivent pas tes données Quest.</p>
 <p><b>Avec un compte</b>, Quest garde sur son serveur (Supabase, hébergé dans l'Union européenne) :</p>
-<ul><li>ton e-mail et ton mot de passe chiffré, pour te connecter ;</li><li>ton pseudo, ta ville, ton sexe et ton niveau, visibles dans le classement ;</li><li>tes meilleures séries par exercice : les autres joueurs voient seulement tes répétitions et ton rapport force / poids de corps, jamais ta charge ni ton poids ;</li><li>une sauvegarde privée de tes séances, courses (avec leur trajet GPS), repas notés et mesures, que toi seul peux lire.</li></ul>
-<p>Ces données servent uniquement à faire marcher Quest : sauvegarde, classement, anti-triche. Pas de publicité, pas de revente.</p>
-<p>Le poids, les mesures, les repas et la morphologie sont des données de santé. Quest ne les enregistre sur son serveur qu'avec ton accord explicite, donné par une case à part. Tu retires cet accord en supprimant ton compte : tout est alors effacé.</p><p>Les trajets de course montrent souvent ton point de départ, par exemple ton domicile : ils restent dans ta sauvegarde privée et ne sont jamais publiés.</p>
-<p><b>Tes droits</b> : tu peux télécharger toutes tes données et supprimer ton compte à tout moment, depuis « Mon âme ». La suppression efface tout sur le serveur, immédiatement.</p>
+<ul><li>ton e-mail et ton mot de passe chiffré, pour te connecter ;</li><li>ton pseudo, ta ville, ton sexe et ton niveau, visibles dans le classement ;</li><li>tes meilleures séries par exercice : le classement montre aux autres joueurs tes répétitions et ton rapport force / poids de corps, pas ta charge ni ton poids ;</li><li>une sauvegarde privée de tes séances, courses (avec leur trajet GPS), repas notés et mesures, protégée par ton compte : le classement ne la montre pas et les autres joueurs n'y ont pas accès.</li></ul>
+<p>Ces données servent à faire marcher Quest : sauvegarde, classement, anti-triche. Aujourd'hui, Quest n'affiche pas de publicité et ne vend pas tes données. Si cela devait changer, cette page serait mise à jour avant.</p>
+<p>Le poids, les mesures, les repas et la morphologie sont des données de santé. Quest ne les enregistre sur son serveur qu'avec ton accord explicite, donné par une case à part. Tu retires cet accord en supprimant ton compte : ces données sont alors retirées du serveur avec le reste du compte.</p><p>Les trajets de course montrent souvent ton point de départ, par exemple ton domicile : ils restent dans ta sauvegarde privée et Quest ne les publie pas.</p>
+<p><b>Tes droits</b> : tu peux télécharger toutes tes données et supprimer ton compte à tout moment, depuis « Mon âme ». La suppression retire ton compte et ses données du serveur de Quest dès ta demande.</p>
+<p>Aucun système n'est infaillible : Quest limite ce qu'il collecte et protège ce qu'il garde, sans pouvoir promettre un risque nul. Un fichier de sauvegarde que tu crées contient ta progression en clair : garde-le dans un endroit sûr.</p>
 <p>Il faut avoir au moins 15 ans pour créer un compte seul ; en dessous, il faut l'accord d'un parent.</p>
 <p>Contact : ${esc(CFG.contact || 'adresse de contact à venir')}.</p></div><button class="btn p w" data-close style="margin-top:12px">Fermer</button>`;
 const modal = (html, bind) => { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="box">${html}</div>`; document.body.appendChild(m); const c = () => m.remove();
@@ -156,7 +165,7 @@ function carte(el) {
   if (!el) return; const P = Q.S.profil;
   const pied = `<div class="row" style="margin-top:10px"><button class="btn ghost grow" data-x="exp">Télécharger mes données</button><button class="btn ghost grow" data-x="conf">Confidentialité</button></div>`;
   if (!ON) el.innerHTML = `<h2>Compte</h2><div class="card"><b>Comptes bientôt ouverts</b><p class="small" style="margin-top:6px">Le serveur des comptes et du classement n'est pas encore branché. En attendant, tout reste sur ce téléphone (${Q.S.seances.length} séance${Q.S.seances.length > 1 ? 's' : ''}).</p></div>${pied}`;
-  else if (!ses) el.innerHTML = `<h2>Compte</h2><div class="card"><b>Sauvegarde et classement</b><p class="small" style="margin-top:6px">Crée un compte pour sauvegarder ta progression en ligne et entrer dans le classement de ta ville. Sans compte, tout reste sur ce téléphone.</p>
+  else if (!ses) el.innerHTML = `<h2>Compte</h2><div class="card"><b>Sauvegarde et classement</b><p class="small" style="margin-top:6px">Crée un compte pour sauvegarder ta progression en ligne et entrer dans le classement de ta ville. Sans compte, ta progression reste enregistrée sur ce téléphone.</p>
     <div class="row" style="margin-top:10px"><button class="btn p grow" data-x="ins">Créer un compte</button><button class="btn ghost grow" data-x="con">Se connecter</button></div></div>${pied}`;
   else el.innerHTML = `<h2>Compte</h2><div class="card"><div class="row"><div class="grow"><b>${esc(P.pseudo || 'Mon compte')}</b><div class="small">${esc(ses.user.email || '')}${P.ville ? ' · ' + esc(P.ville) : ''}</div></div><span class="pill2">✓ connecté</span></div>
     ${P.santeOk ? '' : `<div class="card" style="margin-top:10px;border-color:#a855f7"><b>Ton accord est nécessaire</b><p class="small" style="margin-top:6px">Pour continuer la sauvegarde en ligne et le classement, Quest a besoin de ton accord explicite sur tes données de santé.</p><button class="btn p w" data-x="san" style="margin-top:8px">Voir et accepter</button></div>`}
@@ -231,7 +240,7 @@ const UI = { zone: null, exo: null, portee: 'ville' };
  * (pas déduite de son profil) ; exercice par défaut = le premier du catalogue (pas celui qu'il pratique le plus). */
 const PUB = { sexe: null, zone: 'pectoraux', exo: null };
 async function classementPublic(el) {
-  if (!PUB.sexe) { el.innerHTML = `<h2>Classement</h2><div class="card"><b>Classement public</b><p class="small" style="margin-top:6px">Tu n'es pas connecté : rien n'est envoyé tant que tu ne demandes pas à voir le classement. La consultation porte sur tout Quest, sans ta ville ni ton profil.</p>
+  if (!PUB.sexe) { el.innerHTML = `<h2>Classement</h2><div class="card"><b>Classement public</b><p class="small" style="margin-top:6px">Tu n'es pas connecté : Quest n'interroge pas le classement tant que tu ne le demandes pas. La consultation porte sur tout Quest, sans ta ville ni ton profil.</p>
     <div class="row" style="margin-top:10px"><button class="btn ghost grow" data-pub="garcon">Voir les garçons</button><button class="btn ghost grow" data-pub="fille">Voir les filles</button></div></div>`;
     el.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => { PUB.sexe = b.dataset.pub; classementPublic(el); }); return; }
   if (!exosDe(PUB.zone).some(e => e.id === PUB.exo)) PUB.exo = (exosDe(PUB.zone)[0] || {}).id || null;

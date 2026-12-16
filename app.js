@@ -36,7 +36,9 @@ const S={profil:{corps:'garcon_A_pose'},modeles:[],seances:[],courses:[],courseA
 const hooks=(()=>{const L={},src=()=>{try{return((document.currentScript||{}).src||'').split('?')[0].split('/').pop()}catch(e){return''}};
  return{on:(e,f)=>(L[e]=L[e]||[]).push({f,src:src()}),emit:(e,d,o)=>(L[e]||[]).forEach(x=>{if(o&&o.sauf&&x.src===o.sauf)return;try{x.f(d)}catch(err){console.error(err)}})}})();
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
-const save=k=>store.set(k,S[k]);
+// Enregistre une clé de l'état. La promesse rend true seulement si IndexedDB OU le stockage de secours a confirmé l'écriture.
+// Si aucun des deux n'a confirmé, donnees.js appelle echecEcriture() (plus bas) : rien n'est annoncé comme enregistré.
+const save=k=>store.lotR({[k]:S[k]}).then(r=>r.persiste);
 /* C1 (lot 1B) : un exercice inconnu (catalogue d'une autre version) ne doit jamais bloquer l'app ni faire disparaître des données.
    exo(id) rend alors une fiche neutre marquée « inconnu » ; les données gardent leur place et leur identifiant. */
 const exo=(id,it)=>EXI[id]||{id,inconnu:true,nom:'Exercice temporairement indisponible',mode:it&&Array.isArray(it.sets)&&it.sets.some(x=>x&&x.sec!=null&&x.reps==null)?'temps':'reps',tier:1,zones:{},autre:null,eq:[],charge:false,famille:'',equip:'',diff:'',lignes:[],
@@ -45,7 +47,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-16 · lot 1B protection des données, révision 2 (branche de test, non déployée)';
+const APPV='2026-12-16 · lot 1B protection des données, clôture (branche de test, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -140,7 +142,7 @@ function vHome(){const z=semaine(),k=S.profil.corps,now=Date.now();
   <div class="kpi"><b>${nf(setsW)}</b><span>séries validées</span></div>
   <div class="kpi"><b>${nf(xpW)}</b><span>XP gagnée sur 7 jours</span></div></div></div>
  <button class="btn p w" id="new" style="margin-top:14px">Nouvelle séance</button>
- <h2>Mes modèles</h2>${S.modeles.length?S.modeles.map(m=>`<div class="card"><div class="row"><div class="grow"><h3>${esc(m.nom)}</h3><div class="small">${m.items.length} exercice${m.items.length>1?'s':''} · environ ${estimeMin(m.items)} min${nbInconnus(m.items)?` · <span class="indispo">${nbInconnus(m.items)} temporairement indisponible${nbInconnus(m.items)>1?'s':''}</span>`:''}</div></div><button class="btn p sm" data-go="${m.id}">Lancer</button></div><div class="row" style="margin-top:8px"><button class="btn sm ghost" data-ed="${m.id}">Modifier</button><button class="btn sm ghost danger" data-del="${m.id}">Supprimer</button></div></div>`).join(''):`<div class="empty">Aucun modèle pour l'instant. Compose une séance, puis enregistre-la comme modèle pour la relancer en un geste.</div>`}
+ <h2>Mes modèles</h2>${S.modeles.length?S.modeles.map(m=>`<div class="card"><div class="row"><div class="grow"><h3>${esc(m.nom)}</h3><div class="small">${m.items.length} exercice${m.items.length>1?'s':''} · environ ${estimeMin(m.items)} min${nbInconnus(m.items)?` · <span class="indispo">${nbInconnus(m.items)} temporairement indisponible${nbInconnus(m.items)>1?'s':''}</span>`:''}</div></div><button class="btn p sm" data-go="${esc(m.id)}">Lancer</button></div><div class="row" style="margin-top:8px"><button class="btn sm ghost" data-ed="${esc(m.id)}">Modifier</button><button class="btn sm ghost danger" data-del="${esc(m.id)}">Supprimer</button></div></div>`).join(''):`<div class="empty">Aucun modèle pour l'instant. Compose une séance, puis enregistre-la comme modèle pour la relancer en un geste.</div>`}
  <h2>Cette semaine</h2><div class="card"><div class="small" style="margin-bottom:8px">Séries par muscle sur 7 jours (muscle principal 1, secondaire 0,5). Repère : environ 10 séries par muscle et par semaine.</div><div class="bars">${bars.map(([m,n])=>`<div class="bar2"><span>${ZL[m]}</span><div class="tr"><i style="width:${Math.min(100,n*10)}%"></i></div><span class="v">${nf(n)}</span></div>`).join('')}</div></div>
  <div class="card"><h3>Tes stats de la semaine</h3><div class="small">Forme des 7 derniers jours (XP par stat). La partie « capacité » viendra avec tes performances mesurées.</div>${radar(statsSemaine())}</div>
  <h2>Historique</h2>${histList(S.seances.slice(-3).reverse())}${S.seances.length>3?`<button class="btn ghost w" id="allh">Voir tout l'historique (${S.seances.length})</button>`:''}`;
@@ -225,7 +227,7 @@ function vPlan(){const P=S.plan;if(!P.nom&&P.items.length)P.nom=autoNom(P.items)
  ${P.items.length?P.items.map((it,i)=>{const e=exo(it.ex,it),t=e.mode==='temps',s0=it.sets[0]||{};return`<div class="pl"><div class="hd"><div class="grow" data-i="${e.id}" style="cursor:pointer"><b>${i+1}. ${esc(e.nom)}</b><div class="small">${esc(e.muscles)}</div></div>
   <button class="mini" data-up="${i}" aria-label="Monter">↑</button><button class="mini" data-dn="${i}" aria-label="Descendre">↓</button><button class="mini" data-rm="${i}" aria-label="Retirer">✕</button></div>
   <div class="ctrl"><label>Séries</label><div><span class="step"><button data-s="${i}" data-d="-1" aria-label="Moins de séries">−</button><span>${it.sets.length}</span><button data-s="${i}" data-d="1" aria-label="Plus de séries">+</button></span></div>
-  <label>${t?'Durée':'Répétitions'}</label><div><span class="step"><button data-r="${i}" data-d="-1" aria-label="Moins">−</button><span>${t?(s0.sec||0)+' s':(s0.reps||0)}</span><button data-r="${i}" data-d="1" aria-label="Plus">+</button></span></div>
+  <label>${t?'Durée':'Répétitions'}</label><div><span class="step"><button data-r="${i}" data-d="-1" aria-label="Moins">−</button><span>${esc(t?(s0.sec||0)+' s':(s0.reps||0))}</span><button data-r="${i}" data-d="1" aria-label="Plus">+</button></span></div>
   ${!t&&e.charge?`<label>Charge</label><div><span class="step"><button data-k="${i}" data-d="-1" aria-label="Moins de charge">−</button><span>${s0.kg===''||s0.kg==null?'—':nf(s0.kg)+' kg'}</span><button data-k="${i}" data-d="1" aria-label="Plus de charge">+</button></span></div>`:''}
   ${!t?`<label>Rythme</label><div class="chips" style="padding:0;flex-wrap:wrap;gap:6px">${Object.entries(VIT).map(([kk,V])=>`<button class="chip${(it.tempo||tempoDefaut(e))===kk?' on':''}" data-tpi="${i}" data-val="${kk}" style="min-height:36px;padding:0 10px">${V.nom}</button>`).join('')}</div>`:''}
   <label>Repos</label><div class="chips" style="padding:0;flex-wrap:wrap;gap:6px">${[30,60,90,120,180].map(r=>`<button class="chip${+it.rest===r?' on':''}" data-rest="${i}" data-val="${r}" style="min-height:36px;padding:0 10px">${r<60?r+' s':String(r/60).replace('.',',')+' min'}</button>`).join('')}</div></div></div>`}).join(''):`<div class="empty" style="margin-top:12px">Ta séance est vide. Ajoute des exercices.</div>`}
@@ -248,7 +250,7 @@ function vPlan(){const P=S.plan;if(!P.nom&&P.items.length)P.nom=autoNom(P.items)
  $('#savem').onclick=()=>{if(!P.items.length)return;const nom=(P.nom||autoNom(P.items)).trim();
   if(P.modeleId){const m=S.modeles.find(x=>x.id===P.modeleId);if(m){m.nom=nom;m.items=JSON.parse(JSON.stringify(P.items))}}
   else{const m={id:uid(),nom,items:JSON.parse(JSON.stringify(P.items))};S.modeles.push(m);P.modeleId=m.id}
-  save('modeles');save('plan');toast('Modèle enregistré : '+nom);vPlan()}}
+  Promise.all([save('modeles'),save('plan')]).then(o=>{if(o.every(Boolean))toast('Modèle enregistré : '+nom)});vPlan()}}
 
 /* ---------- séance en cours ---------- */
 /* ---------- MODE GUIDÉ : l'app donne le rythme de chaque répétition ----------
@@ -423,11 +425,16 @@ function askFinish(auto){const A=S.active,dispo=A.items.filter(it=>EXI[it.ex]),n
  *          Sous le verrou, l'onglet vérifie qu'il est à jour ; périmé, il ne produit rien, se recharge et reprend la demande.
  * Phase A : l'intention, l'heure de fin et l'empreinte du journal du corps sont notées dans le registre localStorage « quest_fin_seances ».
  * Phase B : effets rangés en localStorage par les abonnés de « seance:terminee » (journal du corps, file du classement).
+ *           Chaque abonné ne compte une séance qu'UNE fois : moteur.js range sa contribution sous l'identifiant de la séance
+ *           (arbitrage A1), la file du classement ne garde que la meilleure série par exercice. Les effets peuvent donc être
+ *           redonnés sans risque. La ligne du registre ne passe à « effets » que si le journal du corps a CONFIRMÉ l'enregistrement.
  * Phase C : UNE transaction IndexedDB qui AJOUTE la séance à l'historique enregistré, retire la séance en cours et marque la quête
  *           d'éveil sur le profil enregistré (store.modifier) : un autre onglet qui écrit au même moment n'est pas écrasé.
- * Une transaction IndexedDB ne couvre pas localStorage. Après une coupure entre A et C, reprendreFin() regarde donc ce qui a
- * réellement été fait : si le journal du corps est resté tel qu'il était à la phase A, la séance lui est donnée ; sinon elle ne l'est pas.
- * La file du classement peut être rejouée sans risque (elle ne garde que la meilleure performance par exercice).
+ * Une transaction IndexedDB ne couvre pas localStorage. Après une coupure entre A et C, reprendreFin() redonne donc les effets : ce
+ * qui avait déjà été compté ne l'est pas une seconde fois. Tant que la ligne reste « debut », ils sont redonnés au démarrage suivant
+ * (reprendreEffets), y compris pour une séance déjà dans l'historique.
+ * CHAQUE écriture est vérifiée. Registre refusé : la séance n'est pas terminée, elle reste ouverte. Séance refusée par IndexedDB ET
+ * par le secours : elle n'est pas annoncée comme enregistrée, elle reste ouverte, le joueur est prévenu et peut réessayer.
  * Le barème d'XP est inchangé. */
 const REPRISE=Symbol('reprise au démarrage'),REG_K='quest_fin_seances',APRES_K='quest_apres_recharge',CONNUS_A=['id','nom','modeleId','debut','cur','items','restEnd','restTot','work','infos'],CONNUS_IT=['ex','rest','tempo','sets'];
 const regLire=()=>{try{const r=JSON.parse(localStorage.getItem(REG_K)||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
@@ -435,10 +442,6 @@ const regEcrire=r=>{for(const[k,v]of Object.entries(r))if(!v||!(Date.now()-v.fin
 const champsEnPlus=(o,connus)=>Object.fromEntries(Object.entries(o).filter(([k])=>!connus.includes(k))); // C1 : un champ inconnu (autre version) traverse la fin de séance
 const sousVerrou=(nom,fn)=>{try{if(navigator.locks&&navigator.locks.request)return navigator.locks.request(nom,fn)}catch(e){}return Promise.resolve().then(fn)}; // navigateur sans verrou : même chemin, sans exclusion entre onglets
 const adopter=(cible,src)=>{for(const k of Object.keys(cible))delete cible[k];return Object.assign(cible,src)}; // remplace le contenu sans changer l'objet
-const hache=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
-// Empreinte de ce que le journal du corps ENREGISTRÉ a reçu des séances : séries et dépense de sport, jour par jour (lecture seule).
-const journalVu=()=>{try{const m=JSON.parse(localStorage.getItem('quest_moteur')||'null'),j=m&&m.journal;if(!j||typeof j!=='object')return'vide';
- return hache(Object.keys(j).sort().map(d=>{const x=j[d]||{},z=x.series&&typeof x.series==='object'?x.series:{},k=Object.keys(z).filter(n=>z[n]).sort();return(+x.sport||k.length)?d+':'+(+x.sport||0)+':'+k.map(n=>n+'='+z[n]).join(','):''}).filter(Boolean).join('|'))}catch(e){return'illisible'}};
 let finEnCours=false;
 function finish(reprise){reprise=reprise===REPRISE;const A=S.active;if(!A||finEnCours)return Promise.resolve(false);
  const deja=S.seances.find(s=>s.id===A.id);
@@ -466,24 +469,41 @@ async function finir(A,reprise){
  det[0][1]=nb?Math.round(det[0][1]-records.length*XP.record-bonusG):0;
  const se={...champsEnPlus(A,CONNUS_A),id:A.id,nom:A.nom,modeleId:A.modeleId,debut:A.debut,fin,items:A.items.map(it=>({...champsEnPlus(it,CONNUS_IT),ex:it.ex,rest:it.rest,sets:it.sets})),xp:Math.round(xp),xpDetail:det,xpMuscles:Object.fromEntries(Object.entries(xpM).map(([k,v])=>[k,Math.round(v)])),records,nbSeries:nb,volume:Math.round(vol)};
  // quête d'éveil : même règle et même montant qu'avant, mais appliquée ici, pour être enregistrée avec la séance dans la même transaction
- const q=S.profil.quete,eveil=!!(q&&!q.faite&&fin<=q.fin&&se.nbSeries>=1);if(eveil){q.faite=true;se.xp+=q.xp;se.xpDetail.push(['Quête : '+q.nom,q.xp])}
- // Phase A
- const premiere=!ligne;if(premiere){reg[A.id]={fin,e:'debut',j:journalVu()};regEcrire(reg)}
+ const q=S.profil.quete,eveil=!!(q&&!q.faite&&fin<=q.fin&&se.nbSeries>=1);if(eveil){se.xp+=q.xp;se.xpDetail.push(['Quête : '+q.nom,q.xp])}
+ // Phase A, vérifiée : la ligne doit être relue telle qu'elle a été écrite. Sinon rien n'est commencé.
+ const premiere=!ligne;
+ if(premiere){reg[A.id]={fin,e:'debut'};const relu=regEcrire(reg)&&regLire()[A.id];if(!relu||relu.fin!==fin){echecFin(A,'Le téléphone a refusé d\'écrire (stockage local plein ou indisponible).');return false}}
+ if(eveil)q.faite=true;
  S.seances.push(se);S.active=null;wakeOff();
- // Phase B. Première fois : tous les abonnés. Reprise après une coupure pendant cette phase : le journal du corps ne reçoit la séance
- // que s'il est resté tel qu'il était à la phase A ; la file du classement est rejouée (sans risque). Reprise après la phase B : rien.
- const aRejouer=!premiere&&ligne.e==='debut'&&typeof ligne.j==='string',journalFait=aRejouer&&journalVu()!==ligne.j;
- if(premiere||aRejouer){hooks.emit('seance:terminee',se,journalFait?{sauf:'moteur.js'}:null);const r=regLire();r[se.id]={fin,e:'effets'};regEcrire(r)}
+ // Phase B. Première fois, ou reprise d'une ligne restée à « debut » : les effets sont donnés à tous les abonnés. Une séance déjà
+ // comptée par le journal du corps (même identifiant) ne l'est pas une seconde fois. Reprise d'une ligne « effets » : rien.
+ const aDonner=premiere||ligne.e==='debut';let effets=true;
+ if(aDonner){hooks.emit('seance:terminee',se);effets=journalConfirme(se.id);if(effets){const r=regLire();r[se.id]={fin,e:'effets'};regEcrire(r)}}
  if(!se.corps){try{if(Quest.moteur&&S.profil.poids)se.corps=Quest.moteur.gainsDuJour()}catch(e){console.error(e)}} // texte du résumé, relu sans rien écrire
  // Phase C : la séance est AJOUTÉE à ce qui est enregistré ; rien n'est réécrit depuis la mémoire de cet onglet.
  const r=await store.modifier(['seances','active','profil'],lu=>{const H=Array.isArray(lu.seances)?lu.seances:[];if(H.some(s=>s&&s.id===se.id))return null; // déjà enregistrée
-  const p=lu.profil&&typeof lu.profil==='object'&&!Array.isArray(lu.profil)?lu.profil:S.profil;if(eveil&&p.quete&&typeof p.quete==='object')p.quete.faite=true;
+  const p=JSON.parse(JSON.stringify(lu.profil&&typeof lu.profil==='object'&&!Array.isArray(lu.profil)?lu.profil:S.profil));if(eveil&&p.quete&&typeof p.quete==='object')p.quete.faite=true; // copie : « lu » reste ce qui est enregistré (base du secours si l'écriture échoue)
   return{seances:H.concat([se]),active:lu.active&&lu.active.id!==se.id?lu.active:null,profil:p}});
+ if(r.ok&&!r.persiste){ // ni IndexedDB ni le secours n'ont pris la séance : elle n'est PAS annoncée comme enregistrée, elle reste ouverte
+  S.seances=S.seances.filter(s=>s!==se);S.active=A;if(eveil)q.faite=false;wakeOn();
+  echecFin(A,'Le téléphone a refusé d\'enregistrer la séance (stockage plein ou indisponible).');return false}
  const E=r.ecrit||r.lu;if(Array.isArray(E.seances))S.seances=E.seances;if(E.profil&&typeof E.profil==='object')adopter(S.profil,E.profil);S.active=r.ecrit?r.ecrit.active:null;
  ui.last=se.id;go('resume','train');
  if(r.perime)try{sessionStorage.setItem(APRES_K,JSON.stringify({resume:se.id}))}catch(e){} // l'onglet va se recharger : le résumé sera réaffiché
- if(!premiere)toast(ligne.e==='debut'&&!aRejouer?'Séance enregistrée après une interruption. Le journal du corps peut ne pas la compter.':'Séance enregistrée après une interruption.');
+ if(!effets)toast('Séance enregistrée. Le journal du corps n\'a pas pu être mis à jour : Quest réessaiera au prochain démarrage.');
+ else if(!premiere)toast('Séance enregistrée après une interruption.');
  return r.ok&&!r.secours}
+// Le journal du corps a-t-il ENREGISTRÉ la contribution de cette séance ? (sans moteur actif, il n'y a rien à confirmer)
+const journalConfirme=id=>{try{const M=Quest.moteur;return!(M&&M.actif&&M.actif())||!!M.seanceComptee(id)}catch(e){console.error(e);return false}};
+// La séance n'a pas pu être terminée : on le dit, sans rien annoncer d'autre. Elle reste en cours, avec toutes ses séries.
+function echecFin(A,cause){if(screen!=='run'){screen='run';tab='train'}render();
+ if(document.getElementById('finko'))return;
+ modal(`<h3>Séance non enregistrée</h3><p class="small" style="margin-top:6px">${esc(cause)} Ta séance n'est <b>pas terminée</b> : elle reste ouverte, avec toutes tes séries.</p><p class="small" style="margin-top:6px">Garde Quest ouvert, libère de la place sur le téléphone, puis réessaie.</p>
+ <div class="row" style="margin-top:16px"><button class="btn ghost grow" data-close>Fermer</button><button class="btn p grow" id="finre">Réessayer</button></div>`,(m,c)=>{m.id='finko';m.querySelector('#finre').onclick=()=>{c();finish()}})}
+// Au démarrage : redonne les effets d'une séance DÉJÀ dans l'historique dont la ligne de registre est restée à « debut » (le journal du
+// corps n'avait pas confirmé). Sans risque de double compte : chaque abonné ne compte une séance qu'une fois.
+function reprendreEffets(){const reg=regLire();for(const[id,l]of Object.entries(reg)){if(!l||l.e!=='debut')continue;const se=S.seances.find(s=>String(s.id)===id);if(!se)continue;
+  hooks.emit('seance:terminee',se);if(journalConfirme(se.id)){const r=regLire();r[id]={fin:l.fin,e:'effets'};regEcrire(r)}}}
 // Au démarrage : termine une fin de séance interrompue, ou retire une séance « en cours » qui est déjà dans l'historique.
 function reprendreFin(){const A=S.active;if(!A)return false;
  if(S.seances.some(s=>s.id===A.id)){S.active=null;save('active');wakeOff();if(screen==='run')go('home','train');return true}
@@ -494,14 +514,50 @@ function apresRecharge(){let ap=null;try{ap=JSON.parse(sessionStorage.getItem(AP
  const id=ap.fin||ap.resume;if(ap.fin&&S.active&&S.active.id===ap.fin)return void finish();
  if(id&&S.seances.some(s=>s.id===id)){if(ap.fin)toast('Séance déjà terminée dans un autre onglet.');ui.last=id;go('resume','train')}}
 /* ONGLET PÉRIMÉ (lot 1B). donnees.js prévient quand un autre onglet a modifié les données ou le journal du corps : cet onglet ne doit
- * plus rien écrire depuis sa mémoire. Visible, il se recharge (au plus 4 fois par minute, puis il le demande) ; caché, il attend d'être regardé. */
-let rechargePrevue=null;
-function rechargerPerime(){if(rechargePrevue||document.visibilityState==='hidden')return;
+ * plus rien écrire depuis sa mémoire. Visible, il se recharge (au plus 4 fois par minute, puis il le demande) ; caché, il attend d'être regardé.
+ * CLÔTURE (A11) : le rechargement ne coupe jamais une action en cours et ne perd jamais une action en silence.
+ *  - Il attend la fin d'une série guidée, d'un minuteur (.over), d'une fenêtre ouverte (.modal), d'une saisie au clavier, et de tout
+ *    module qui l'a retenu par Quest.onglet.retenir() (prévu pour les interruptions du lot 1C ; relacher() le libère).
+ *  - 'onglet:perime' est émis une fois, avant tout rechargement, pour qu'un module puisse mettre son état à l'abri.
+ *  - Une écriture refusée parce que l'onglet était périmé est gardée (REFUS_K) : après le rechargement, apresRefus() la compare aux
+ *    données enregistrées, la met de côté si elle en diffère et le dit au joueur. Si elle n'a pas pu être gardée, l'onglet ne se
+ *    recharge pas seul : il l'explique et attend. */
+const REFUS_K='quest_action_refusee',NOMS_CLES={profil:'ton profil',active:'ta séance en cours',seances:'ton historique de séances',modeles:'tes modèles de séance',plan:'ton brouillon de séance',courses:'tes courses',courseActive:'ta course en cours'};
+let rechargePrevue=null,rechargeAttente=null,retenu=0,perimeEmis=false,refusNonGarde=null;
+const actionEnCours=()=>{if(retenu>0)return true;if(document.querySelector('.over,.modal:not(#perime)'))return true;
+ const a=document.activeElement;return!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!a.disabled)};
+function fenetrePerime(texte){if(document.getElementById('perime'))return;
+ modal(`<h3>Quest est ouvert ailleurs</h3><p class="small" style="margin-top:6px">${texte}</p><button class="btn p w" id="prl" style="margin-top:16px">Recharger</button>`,m=>{m.id='perime';m.querySelector('#prl').onclick=()=>{try{sessionStorage.removeItem('quest_recharges')}catch(e){}location.reload()}})}
+function rechargerPerime(motif){if(!perimeEmis){perimeEmis=true;hooks.emit('onglet:perime',{motif:motif||'données'})}
+ if(rechargePrevue||document.visibilityState==='hidden')return;
+ if(refusNonGarde){fenetrePerime(`Tes données viennent de changer dans un autre onglet ou une autre fenêtre de Quest. Ta dernière action ici (${esc(refusNonGarde)}) n'a pas été enregistrée et le téléphone n'a pas pu la garder de côté : elle est encore à l'écran derrière cette fenêtre. Note ce dont tu as besoin, puis recharge.`);return}
+ if(actionEnCours()){if(!rechargeAttente){toast('Données modifiées dans un autre onglet : mise à jour à la fin de cette action.');rechargeAttente=setInterval(()=>{if(!actionEnCours()){clearInterval(rechargeAttente);rechargeAttente=null;rechargerPerime()}},600)}return}
  let h=[];try{h=JSON.parse(sessionStorage.getItem('quest_recharges')||'[]').filter(t=>Date.now()-t<60000)}catch(e){}
- if(h.length>=4){if(!document.getElementById('perime'))modal(`<h3>Quest est ouvert ailleurs</h3><p class="small" style="margin-top:6px">Tes données viennent de changer dans un autre onglet ou une autre fenêtre de Quest. Rien n'est perdu. Ferme les autres, puis recharge celle-ci.</p><button class="btn p w" id="prl" style="margin-top:16px">Recharger</button>`,m=>{m.id='perime';m.querySelector('#prl').onclick=()=>{try{sessionStorage.removeItem('quest_recharges')}catch(e){}location.reload()}});return}
+ if(h.length>=4){fenetrePerime(`Tes données viennent de changer dans un autre onglet ou une autre fenêtre de Quest. Rien n'est perdu. Ferme les autres, puis recharge celle-ci.`);return}
  h.push(Date.now());try{sessionStorage.setItem('quest_recharges',JSON.stringify(h))}catch(e){}
  toast('Données modifiées dans un autre onglet : mise à jour…');rechargePrevue=setTimeout(()=>location.reload(),350)}
 store.surPerime(rechargerPerime);
+Quest.onglet={retenir(){retenu++},relacher(){retenu=Math.max(0,retenu-1)},get perime(){return store.perime},get retenu(){return actionEnCours()}};
+// Écriture refusée (onglet périmé) : gardée pour le prochain démarrage de cet onglet. Les refus successifs s'ajoutent, la dernière valeur de chaque clé l'emporte.
+store.surRefus(obj=>{let g={le:Date.now(),cles:{}};try{const v=JSON.parse(sessionStorage.getItem(REFUS_K)||'null');if(v&&v.cles)g=v}catch(e){}
+ Object.assign(g.cles,obj);g.le=Date.now();
+ try{sessionStorage.setItem(REFUS_K,JSON.stringify(g));if(sessionStorage.getItem(REFUS_K)==null)throw 0}catch(e){refusNonGarde=Object.keys(g.cles).map(k=>NOMS_CLES[k]||k).join(', ')}});
+// Au démarrage qui suit : ce qui avait été refusé et qui diffère des données enregistrées est mis de côté et annoncé.
+async function apresRefus(){let g=null;try{g=JSON.parse(sessionStorage.getItem(REFUS_K)||'null')}catch(e){}if(!g||!g.cles)return;
+ const diff=Object.keys(g.cles).filter(k=>D.CLES.includes(k)&&!D.egal(g.cles[k],S[k]));
+ if(!diff.length){try{sessionStorage.removeItem(REFUS_K)}catch(e){}return}
+ let garde=true;for(const k of diff)if(!(await D.mettreDeCote('refus:'+k,'modification faite dans un onglet périmé, non enregistrée',g.cles[k])))garde=false;
+ if(garde)try{sessionStorage.removeItem(REFUS_K)}catch(e){}
+ const quoi=diff.map(k=>NOMS_CLES[k]||k).join(', ');
+ modal(`<h3>Une action n'a pas été enregistrée</h3><p class="small" style="margin-top:6px">Quest était ouvert dans un autre onglet ou une autre fenêtre, qui avait déjà modifié tes données. Ce que tu as fait ici juste avant la mise à jour (${esc(quoi)}) n'a donc pas été enregistré : les données de l'autre fenêtre ont été gardées.</p><p class="small" style="margin-top:8px">${garde?'Une copie de ce que cet onglet voulait enregistrer est mise de côté sur ce téléphone (Mon âme, « Sauvegarde », éléments mis de côté). Elle fait partie du fichier de sauvegarde.':'Le téléphone n\'a pas pu mettre de copie de côté. Elle reste gardée tant que cet onglet est ouvert.'} Vérifie ta séance et refais l'action si besoin.</p><button class="btn p w" data-close style="margin-top:16px">J'ai compris</button>`,m=>{m.id='refus'})}
+/* ÉCRITURE NON CONFIRMÉE (clôture, corrections 1 et 2). donnees.js appelle ceci quand ni IndexedDB ni le stockage de secours n'ont
+ * confirmé une écriture : le joueur est prévenu, rien n'est annoncé comme enregistré, et il peut réessayer. La fin de séance et les
+ * quêtes ont leur propre fenêtre (elles savent quoi défaire). */
+let echecCles=new Set();
+function echecEcriture(e){(e&&e.cles||[]).forEach(k=>{if(D.CLES.includes(k))echecCles.add(k)});if(!echecCles.size||document.getElementById('ecrit'))return;
+ modal(`<h3>Enregistrement impossible</h3><p class="small" style="margin-top:6px">Le téléphone n'a pas pu enregistrer ta dernière action : son stockage est plein ou indisponible. Elle est encore à l'écran, mais elle sera perdue si tu fermes Quest maintenant.</p><p class="small" style="margin-top:8px">Libère de la place sur le téléphone, puis réessaie.</p><div class="row" style="margin-top:16px"><button class="btn ghost grow" data-close>Plus tard</button><button class="btn p grow" id="ecre">Réessayer</button></div>`,(m,c)=>{m.id='ecrit';
+  m.querySelector('#ecre').onclick=async()=>{const cles=[...echecCles];echecCles=new Set();c();const r=await store.lotR(Object.fromEntries(cles.map(k=>[k,S[k]])));if(r.persiste)toast('Enregistré.')}})}
+store.surEchec(echecEcriture);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(store.perime)rechargerPerime();else store.aJour()}); // au retour sur l'onglet : vérifie qu'il est à jour
 function vResume(){const s=S.seances.find(x=>x.id===ui.last)||S.seances[S.seances.length-1];if(!s)return go('home');const k=S.profil.corps;
  const zm=Object.entries(s.xpMuscles||{}).filter(([m])=>ORDER.includes(m)),mx=Math.max(1,...zm.map(([,v])=>v));
@@ -517,7 +573,7 @@ function vResume(){const s=S.seances.find(x=>x.id===ui.last)||S.seances[S.seance
  ${s.modeleId?'':`<button class="btn w" id="savem" style="margin-top:12px">Enregistrer comme modèle</button>`}<button class="btn p w" id="home" style="margin-top:10px">Retour à l'accueil</button>`;
  labels(k).then(()=>{if(screen!=='resume')return;$('#sf').innerHTML=ameSVG(k,'front',L('front'));$('#sb').innerHTML=ameSVG(k,'back',L('back'))});
  $('#home').onclick=()=>go('home');
- $('#savem')&&($('#savem').onclick=()=>{const m={id:uid(),nom:s.nom,items:s.items.map(it=>({ex:it.ex,rest:it.rest,sets:it.sets.filter(x=>x.done).map(x=>exo(it.ex,it).mode==='temps'?{sec:x.sec}:{reps:x.reps,kg:x.kg})})).filter(it=>it.sets.length)};S.modeles.push(m);s.modeleId=m.id;store.lot({modeles:S.modeles,seances:S.seances});toast('Modèle enregistré');vResume()})}
+ $('#savem')&&($('#savem').onclick=()=>{const m={id:uid(),nom:s.nom,items:s.items.map(it=>({ex:it.ex,rest:it.rest,sets:it.sets.filter(x=>x.done).map(x=>exo(it.ex,it).mode==='temps'?{sec:x.sec}:{reps:x.reps,kg:x.kg})})).filter(it=>it.sets.length)};S.modeles.push(m);s.modeleId=m.id;store.lotR({modeles:S.modeles,seances:S.seances}).then(r=>{if(r.persiste)toast('Modèle enregistré')});vResume()})}
 
 /* ---------- autres onglets ---------- */
 function vAme(){
@@ -537,9 +593,9 @@ function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k
  return{s:sx,cran:c>=0?c:2,morph:c>=0?null:nm,h:0,v:{}}}
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{},f=$('#crea');if(!f||e.source!==f.contentWindow)return;
  if(d.type==='quest-ready')f.contentWindow.postMessage({type:'quest-init',ame:ameInit()},location.origin);
- if(d.type==='quest-ame'&&BODIES[d.corps]){S.profil.corps=d.corps;S.profil.ame=d.ame;S.profil.ameImg=null;save('profil');composeAme(d.corps,d.vues).then(()=>{if(tab==='ame'){}}).catch(e=>console.error(e));labels(d.corps);hooks.emit('ame:changee',{corps:d.corps,ame:d.ame});toast('Âme enregistrée : '+BODIES[d.corps].nom)}});
+ if(d.type==='quest-ame'&&BODIES[d.corps]){S.profil.corps=d.corps;S.profil.ame=d.ame;S.profil.ameImg=null;save('profil').then(ok=>{if(ok)toast('Âme enregistrée : '+BODIES[d.corps].nom)});composeAme(d.corps,d.vues).then(()=>{if(tab==='ame'){}}).catch(e=>console.error(e));labels(d.corps);hooks.emit('ame:changee',{corps:d.corps,ame:d.ame})}});
 function vQuete(){let G=null;try{if(Quest.quetes&&S.profil.poids)G=Quest.quetes.generer()}catch(e){}
- const bloc=(t,L)=>`<h2>${t}</h2>`+(L&&L.length?L.map(x=>`<div class="card"><div class="row"><b class="grow">${esc(x.nom)}</b><b style="color:${x.pct>=100?'#7dffb0':'var(--v2)'}">${x.pct}%</b></div><div class="qbar2"><i style="width:${x.pct}%"></i></div><div class="small" style="margin-top:4px">${esc(x.effet||'')} · +${x.xp} XP</div></div>`).join(''):'<div class="empty">Rien pour l\'instant.</div>');
+ const bloc=(t,L)=>`<h2>${t}</h2>`+(L&&L.length?L.map(x=>`<div class="card"><div class="row"><b class="grow">${esc(x.nom)}</b><b style="color:${x.pct>=100?'#7dffb0':'var(--v2)'}">${x.pct}%</b></div><div class="qbar2"><i style="width:${x.pct}%"></i></div><div class="small" style="margin-top:4px">${esc(x.effet||'')} · +${esc(x.xp)} XP</div></div>`).join(''):'<div class="empty">Rien pour l\'instant.</div>');
  app.innerHTML=topbar()+`<h1>Quêtes</h1><div class="sub">Calculées sur tes séances, tes repas notés et ton corps. Réclame l'XP depuis l'accueil.</div>`+(G?bloc('Aujourd\'hui',G.Jour)+bloc('Cette semaine',G.Semaine)+bloc('Ce mois',G.Mois):`<div class="card" style="margin-top:12px">Fais ton bilan d'éveil (Mon âme › Revoir l'intro) pour recevoir des quêtes sur mesure.</div>`)+`<div id="classBox"></div>`;
  if(Quest.compte)Quest.compte.classement($('#classBox'))}
 
@@ -566,7 +622,11 @@ function onboarding(){const ob=document.createElement('div');ob.id='ob';document
  const fin=()=>{tab='accueil';screen='home';document.body.classList.remove('obon');render();labels(S.profil.corps);ob.classList.add('out');setTimeout(()=>ob.remove(),950)};
  function reflet(){bg.className='';bg.innerHTML=`<div class="rfbg" style="background-image:url(intro/reflet.jpg)"></div><div class="htw"></div><div class="vign"></div>`;
   fg.innerHTML=`<div class="rf" id="rf" style="position:absolute;inset:0"><div class="rfr"></div><div class="rfr" style="animation-delay:1.3s"></div><div class="rfdot"></div>
-  <div class="rft"><p class="t1">C'est toi.</p><p class="t2">TOUCHE TON REFLET</p></div></div>`;
+  <div class="rft"><p class="t1">C'est toi.</p><p class="t2">TOUCHE TON REFLET</p></div>
+  ${Quest.sauvegarde&&Quest.sauvegarde.restaurerFichier&&store.idb?`<button id="obsv" style="position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + var(--safeb));background:none;border:0;padding:10px 14px;color:#f4f1fa;opacity:.62;font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px">J'ai déjà une sauvegarde</button>`:''}</div>`;
+  // A7 : accès discret à la restauration d'un fichier AVANT le premier bilan (premier lancement seulement : cet écran n'existe pas ensuite).
+  // Même contrôle, même aperçu et même confirmation que dans Mon âme ; annuler ramène ici sans rien changer.
+  const sv=fg.querySelector('#obsv');if(sv)sv.onclick=e=>{e.stopPropagation();Quest.sauvegarde.restaurerFichier()};
   fg.querySelector('#rf').onclick=()=>{unlockAudio();naissance()}}
  function naissance(){bg.innerHTML=`<video class="vid" id="vd" src="intro/naissance.mp4" poster="intro/reflet.jpg" autoplay muted playsinline preload="auto"></video><div class="htw"></div>`;
   fg.innerHTML=`<div class="bsh" id="bsh"></div><div class="bbox" id="bbox"><p class="kick">TON ÂME</p><h1 class="ttl glow">A PRIS FORME</h1><p class="sub2">Elle vient de toi. Elle te ressemble.</p>
@@ -628,7 +688,7 @@ function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S
   :{Jour:QJ.length?QJ:[{id:'j',nom:'1 séance aujourd\'hui',txt:jours.has(day(Date.now()))?'1 / 1':'0 / 1',pct:jours.has(day(Date.now()))?100:0,auto:1}],Semaine:[{id:'s',nom:'Séances cette semaine',txt:Math.min(ns,obj)+' / '+obj,pct:Math.min(100,ns/obj*100),auto:1}],Mois:[]};
  const ACT={prot:'+ Noter',repas:'+ Noter',pesee:'Se peser',bilan:'Faire le bilan'};ui.qcur=Lq[qtab]||[];
  const rows=ui.qcur.map((x,i)=>{const k=x.id+'@'+x.fin,pris=qok[k],w=x.pct;return`<div class="hq"><div class="hql"><span class="${w>=100?'done':''}">${esc(x.nom)}</span><b class="${w>=100?'ok':''}">${esc(x.txt)}</b></div><div class="hqb"><i style="width:${Math.round(w)}%"></i></div>
-  ${!x.auto&&w>=100&&!pris?`<button class="qbtn ok" data-qc="${i}">RÉCLAMER +${x.xp} XP</button>`:pris?`<small class="qxp">+${x.xp} XP reçus</small>`:ACT[x.id]?`<button class="qbtn" data-qa="${i}">${ACT[x.id]}</button>`:x.effet?`<small class="qxp">${esc(x.effet)} · +${x.xp} XP</small>`:''}</div>`}).join('')||`<div class="hq"><span class="hqn">Fais ton bilan d'éveil pour recevoir tes quêtes.</span></div>`;
+  ${!x.auto&&w>=100&&!pris?`<button class="qbtn ok" data-qc="${i}">RÉCLAMER +${esc(x.xp)} XP</button>`:pris?`<small class="qxp">+${esc(x.xp)} XP reçus</small>`:ACT[x.id]?`<button class="qbtn" data-qa="${i}">${ACT[x.id]}</button>`:x.effet?`<small class="qxp">${esc(x.effet)} · +${esc(x.xp)} XP</small>`:''}</div>`}).join('')||`<div class="hq"><span class="hqn">Fais ton bilan d'éveil pour recevoir tes quêtes.</span></div>`;
  const fin={Jour:q&&Date.now()<=q.fin?q.fin:minuit(),Semaine:lundi()+7*864e5,Mois:new Date(new Date().getFullYear(),new Date().getMonth()+1,1).getTime()}[qtab];
  const IC=(id,svg,lbl)=>`<button class="hic" data-hub="${id}"><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></i>${lbl}</button>`;
  app.innerHTML=`<div class="home2"><div class="hbg2 hbg" style="background-image:url(intro/ciel.jpg)"></div><div class="htw"></div><div class="haura2 c"></div><div class="hring2 c"></div>
@@ -639,7 +699,7 @@ function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S
  <div class="hqr">${G?'Quêtes calculées sur tes séances et ton corps (estimations).':'Fais ton bilan d\'éveil pour des quêtes sur mesure.'}</div></div>
  <div class="hnav l">${IC('train',ICO.train,'Séance')}${IC('course',ICO.course,'Courir')}${IC('hist',ICO.hist,'Historique')}</div>
  <div class="hnav r">${IC('quete',ICO.quete,'Quêtes')}${IC('ame',ICO.ame,'Mon âme')}${IC('mus',ICO.mus,'Muscles')}</div>
- <div class="hbot"></div><div class="hcta c">${q&&!q.faite&&Date.now()<=q.fin&&q.seance&&q.seance.items.length?`<button class="cut cta hshine" id="qgo"><small>QUÊTE D'ÉVEIL · ${q.seance.items.length} EXERCICES · +${q.xp} XP</small><b>LANCER LA SÉANCE ›</b></button>`:`<button class="cut cta hshine" id="tgo"><small>ENTRAÎNEMENT</small><b>NOUVELLE SÉANCE ›</b></button>`}</div></div>`;
+ <div class="hbot"></div><div class="hcta c">${q&&!q.faite&&Date.now()<=q.fin&&q.seance&&q.seance.items.length?`<button class="cut cta hshine" id="qgo"><small>QUÊTE D'ÉVEIL · ${q.seance.items.length} EXERCICES · +${esc(q.xp)} XP</small><b>LANCER LA SÉANCE ›</b></button>`:`<button class="cut cta hshine" id="tgo"><small>ENTRAÎNEMENT</small><b>NOUVELLE SÉANCE ›</b></button>`}</div></div>`;
  app.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{const h=b.dataset.hub;
   if(h==='train')go(S.active?'run':'home','train');else if(h==='hist')go('hist','train');
   else if(h==='mus'){if(S.active)go('run','train');else{S.plan=S.plan&&S.plan.items?S.plan:{nom:'',items:[],modeleId:null};ui.sel=ui.sel||[];go('build','train')}}
@@ -671,7 +731,11 @@ async function sauvegardeAvantBeta(){ // point de restauration des données, fai
   for(const k of['profil','modeles','seances','active','plan','courses','courseActive'])snap[k]=await store.get(k);
   snap.local={};for(const k of['quest_moteur','quest_quetes_ok']){try{snap.local[k]=localStorage.getItem(k)}catch(e){}}
   store.set(K,snap)}catch(e){console.error(e)}}
-function basculerAccueil(beta){try{localStorage.setItem(ACC_K,beta?'beta':'ancien')}catch(e){}if(beta)sauvegardeAvantBeta();navSkin();
+// A10 : passer d'un accueil à l'autre est une transition d'interface ; un point de restauration À JOUR est pris à ce moment (un seul
+// point de ce motif existe : il est remplacé, jamais empilé ; rien n'est créé si les données n'ont pas changé depuis le dernier point).
+// Afficher l'accueil, changer d'onglet ou recharger la page n'en crée jamais.
+const pointAccueil=()=>D.pointAvantTransition('avant un changement d\'accueil').catch(e=>{console.error(e);return null});
+function basculerAccueil(beta){try{localStorage.setItem(ACC_K,beta?'beta':'ancien')}catch(e){}pointAccueil();if(beta)sauvegardeAvantBeta();navSkin();
  toast(beta?'Nouvel accueil rétabli':'Ancien accueil (secours) activé')}
 function accueilBetaStop(){document.body.classList.remove('acc2');try{Quest.accueilBeta&&Quest.accueilBeta.demonter()}catch(e){console.error(e)}}
 function rafraichirAccueil(){if(accueilBeta()&&document.body.classList.contains('acc2')){try{return Quest.accueilBeta.rafraichir()}catch(e){console.error(e)}}vAccueil()}
@@ -698,8 +762,13 @@ const qecFin=k=>{const r=qecLire();if(k in r){delete r[k];qecEcrire(r)}};
 // Paie la quête SUR LE PROFIL ENREGISTRÉ, dans une transaction : le marqueur et l'XP sont ajoutés à ce qui est enregistré, sauf si la
 // quête y est déjà. La mémoire de l'onglet reprend ensuite le profil enregistré. Un autre onglet qui paie une autre quête au même
 // moment n'est donc pas écrasé, et la même quête n'est payée qu'une fois.
-function qPayer(k,xp,P){return store.modifier(['profil'],lu=>{const p=lu.profil&&typeof lu.profil==='object'&&!Array.isArray(lu.profil)?lu.profil:JSON.parse(JSON.stringify({...P,qok:{...P.qok,[k]:undefined},xpQ:Math.max(0,(+P.xpQ||0)-xp)}));
+function qPayer(k,xp,P){return store.modifier(['profil'],lu=>{const p=lu.profil&&typeof lu.profil==='object'&&!Array.isArray(lu.profil)?JSON.parse(JSON.stringify(lu.profil)):JSON.parse(JSON.stringify({...P,qok:{...P.qok,[k]:undefined},xpQ:Math.max(0,(+P.xpQ||0)-xp)}));
    if(!p.qok||typeof p.qok!=='object'||Array.isArray(p.qok))p.qok={};if(p.qok[k])return null;p.qok[k]=1;p.xpQ=(Number.isFinite(p.xpQ)?p.xpQ:0)+xp;return{profil:p}}).then(r=>{
+  if(r.ok&&!r.persiste){ // ni IndexedDB ni le secours n'ont pris la récompense : elle n'est pas comptée, et on le dit
+   const enr=r.lu.profil;if(enr&&typeof enr==='object')adopter(P,enr);else{if(P.qok)delete P.qok[k];P.xpQ=Math.max(0,(+P.xpQ||0)-xp)}
+   try{rafraichirAccueil()}catch(e){console.error(e)} // l'intention reste notée : la récompense sera payée au prochain démarrage (reprendreQuetes)
+   if(!document.getElementById('qko'))modal(`<h3>Récompense non enregistrée</h3><p class="small" style="margin-top:6px">Le téléphone a refusé d'écrire (stockage plein ou indisponible). Les ${esc(xp)} XP de cette quête ne sont <b>pas comptés</b> pour l'instant.</p><p class="small" style="margin-top:6px">Rien n'est perdu : Quest les ajoutera au prochain démarrage, dès que le téléphone acceptera d'écrire.</p><button class="btn p w" data-close style="margin-top:16px">Fermer</button>`,m=>{m.id='qko'});
+   return r}
   const enr=r.ecrit?r.ecrit.profil:r.lu.profil;if(enr&&typeof enr==='object')adopter(P,enr);
   if(!r.ok){toast('Quête déjà réclamée')}
   if(!r.ok||r.perime)try{rafraichirAccueil()}catch(e){console.error(e)}
@@ -711,7 +780,10 @@ function reclamerQuete(x){if(!x||x.id==null||!(x.pct>=100))return 0; // quête n
  if(qMiroir()[k]){ // garde-fou marqué, profil en mémoire non marqué : autre onglet, ou profil plus ancien restauré. Rien n'est payé.
   store.get('profil').then(enr=>{if(enr&&enr.qok&&enr.qok[k]&&!P.qok[k]){P.qok[k]=1;if(Number.isFinite(enr.xpQ))P.xpQ=enr.xpQ;try{rafraichirAccueil()}catch(e){console.error(e)}}}); // rattrape un autre onglet
   return 0}
- const E=qecLire();E[k]={xp:+x.xp||0,le:Date.now()};qecEcrire(E); // intention notée AVANT le garde-fou du moteur
+ // Intention notée AVANT le garde-fou du moteur, et VÉRIFIÉE (relue). Si elle n'a pas pu être écrite, rien n'est marqué ni payé :
+ // la quête reste réclamable. Sans elle, une coupure laisserait le garde-fou marqué et l'XP perdue.
+ const E=qecLire();E[k]={xp:+x.xp||0,le:Date.now()};
+ if(!qecEcrire(E)||!qecLire()[k]){if(!document.getElementById('qko'))modal(`<h3>Récompense non enregistrée</h3><p class="small" style="margin-top:6px">Le téléphone a refusé d'écrire (stockage local plein ou indisponible). La quête n'est <b>pas</b> réclamée et aucune XP n'est comptée.</p><p class="small" style="margin-top:6px">Rien n'est perdu : libère de la place, puis réclame-la de nouveau.</p><button class="btn p w" data-close style="margin-top:16px">Fermer</button>`,m=>{m.id='qko'});return 0}
  let xp=0;try{xp=(reclamerMoteur||Quest.quetes.reclamer)(x)||0}catch(e){console.error(e)}
  if(!xp){qecFin(k);return 0}
  P.qok[k]=1;P.xpQ=(+P.xpQ||0)+xp;qPayer(k,xp,P);
@@ -720,7 +792,7 @@ function reclamerQuete(x){if(!x||x.id==null||!(x.pct>=100))return 0; // quête n
 function reprendreQuetes(){const E=qecLire(),P=S.profil,M=qMiroir();if(!P.qok||typeof P.qok!=='object')P.qok={};
  for(const[k,e]of Object.entries(E)){
   if(P.qok[k]||!M[k]||!e||!(e.xp>0)){qecFin(k);continue} // profil déjà enregistré, ou rien n'avait été marqué : rien à réparer
-  P.qok[k]=1;P.xpQ=(+P.xpQ||0)+e.xp;qPayer(k,e.xp,P).then(r=>{if(r.ok)toast('Récompense de quête récupérée après une interruption : +'+e.xp+' XP')})}}
+  P.qok[k]=1;P.xpQ=(+P.xpQ||0)+e.xp;qPayer(k,e.xp,P).then(r=>{if(r.ok&&r.persiste)toast('Récompense de quête récupérée après une interruption : +'+e.xp+' XP')})}}
 const ACC_API={
  version:()=>APPV,
  corps:()=>S.profil.corps,
@@ -756,7 +828,7 @@ function saisie(id){const M=Quest.moteur;if(!M)return;const re=()=>{if(tab==='ac
   m.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>add(b.dataset.g));m.querySelector('#pok').onclick=()=>add(m.querySelector('#pg').value)});return}
  const mois=id==='bilan',fille=S.profil.sexe==='fille';
  modal(`<h3>${mois?'Bilan du corps':'Pesée'}</h3><p class="small">${mois?'Mesure au mètre ruban, le matin, à jeun. Tour de taille au nombril, cou sous la pomme d\'Adam'+(fille?', hanches au plus large':'')+'.':'Le matin, à jeun, après être allé aux toilettes : c\'est la pesée la plus fiable.'}</p>
-  <div class="bln2"><span>Poids (kg)</span><input class="inp" id="kg" inputmode="decimal" value="${S.profil.poids||''}"></div>
+  <div class="bln2"><span>Poids (kg)</span><input class="inp" id="kg" inputmode="decimal" value="${esc(S.profil.poids||'')}"></div>
   ${mois?`<div class="bln2"><span>Tour de taille (cm)</span><input class="inp" id="tt" inputmode="decimal"></div><div class="bln2"><span>Cou (cm)</span><input class="inp" id="cou" inputmode="decimal"></div>${fille?'<div class="bln2"><span>Hanches (cm)</span><input class="inp" id="ha" inputmode="decimal"></div>':''}`:''}
   <button class="btn p w" id="mok" style="margin-top:12px">Enregistrer</button>`,(m,c)=>m.querySelector('#mok').onclick=()=>{const n=k=>{const e=m.querySelector('#'+k);return e?parseFloat(String(e.value).replace(',','.')):NaN};
   const kg=n('kg');if(!(kg>=30&&kg<=300))return toast('Poids entre 30 et 300 kg');M.pesee(kg);S.profil.poids=kg;
@@ -796,7 +868,7 @@ function vCourse(){if(S.courseActive&&!CR.run){CR.run=S.courseActive}
  <div class="crs-hero"><div class="crs-sp" style="background-position:0 0"></div></div>
  <button class="btn p w" id="cgo" style="margin-top:14px">▶ Démarrer une course</button>
  <button class="btn ghost w" id="cdemo" style="margin-top:10px">Voir une course simulée (démo, non enregistrée)</button>
- <h2>Mes courses</h2>${L.length?L.map(c=>`<button class="hist" data-c="${c.id}"><div class="grow"><b>${km(c.dist)} km · ${fmtT(c.duree)}</b><div class="small">${new Date(c.debut).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} · ${allure(c.duree,c.dist)} /km</div></div><span class="xp">+${c.xp} XP</span></button>`).join(''):'<div class="empty">Aucune course pour l\'instant.</div>'}
+ <h2>Mes courses</h2>${L.length?L.map(c=>`<button class="hist" data-c="${esc(c.id)}"><div class="grow"><b>${km(c.dist)} km · ${fmtT(c.duree)}</b><div class="small">${new Date(c.debut).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} · ${allure(c.duree,c.dist)} /km</div></div><span class="xp">+${esc(c.xp)} XP</span></button>`).join(''):'<div class="empty">Aucune course pour l\'instant.</div>'}
  <div class="note">La vraie carte Google (rues, parcs) arrivera avec la clé Google Cloud. Ton trajet, ta distance et ton allure sont déjà réels.</div>`;
  $('#cgo').onclick=()=>{unlockAudio();CR.run=newRun(false);S.courseActive=CR.run;save('courseActive');wakeOn();vCourseRun()};
  $('#cdemo').onclick=()=>{CR.run=newRun(true);wakeOn();vCourseRun()};
@@ -867,13 +939,15 @@ async function boot(){try{const C=await D.charger();
  if(Quest.quetes&&Quest.quetes.reclamer&&!reclamerMoteur){reclamerMoteur=Quest.quetes.reclamer;Quest.quetes.reclamer=reclamerQuete} // C3 : un seul point d'entrée gardé
  for(const k of D.CLES){const v=C.etat[k];if(v!=null)S[k]=v} // C1 : état déjà passé par la lecture tolérante (rien n'est jeté, voir donnees.js)
  Quest.donnees={charge:C,recharger:()=>location.reload()};
- if(!BODIES[S.profil.corps]){if(S.profil.corps&&S.profil.corps!=='garcon_A_pose')await D.mettreDeCote('profil.corps','corps inconnu de cette version',S.profil.corps);S.profil.corps='garcon_A_pose'}
+ if(!BODIES[S.profil.corps]){if(S.profil.corps&&S.profil.corps!=='garcon_A_pose'&&!(await D.mettreDeCote('profil.corps','corps inconnu de cette version',S.profil.corps)))C.avis.push('Le corps de ton âme est inconnu de cette version et n\'a pas pu être mis de côté : il est laissé tel quel dans tes données.');S.profil.corps='garcon_A_pose'}
  if(S.profil.eq)ui.eq=S.profil.eq.slice();
  if(S.active){screen='run';tab='train';wakeOn()}
- try{const a=new URLSearchParams(location.search).get('accueil');if(a==='beta'||a==='ancien'){localStorage.setItem(ACC_K,a);if(a==='beta')sauvegardeAvantBeta();history.replaceState(null,'',location.pathname)}}catch(e){}
+ try{const a=new URLSearchParams(location.search).get('accueil');if(a==='beta'||a==='ancien'){localStorage.setItem(ACC_K,a);await pointAccueil();if(a==='beta')sauvegardeAvantBeta();history.replaceState(null,'',location.pathname)}}catch(e){}
  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})); // attend accueil/accueil.js (chargé après app.js)
  navSkin();render();labels(S.profil.corps);
  if(!reprendreFin())apresRecharge(); // C4 : fin de séance interrompue ; sinon suite d'un rechargement d'onglet périmé
+ reprendreEffets(); // C4 : effets d'une séance enregistrée que le journal du corps n'avait pas confirmés
+ apresRefus(); // A11 : une modification refusée parce que l'onglet était périmé n'est jamais perdue en silence
  reprendreQuetes(); // C3 : paiement de quête interrompu
  C.avis.forEach((m,i)=>setTimeout(()=>toast(m),500+i*2400));
  const suite=()=>{if(!S.profil.onboard)onboarding()};

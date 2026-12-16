@@ -8,6 +8,9 @@
  *   Quest.moteur.repas({prot, kcal})  -> ajoute au jour courant (kcal facultatif : mode léger = protéines seules)
  *   Quest.moteur.gainsDuJour()      -> { muscle_g:[min,max], gras_g:[min,max], seriesEfficaces, prot, bilanKcal|null, texte }
  *   Quest.moteur.bilanSemaine()     -> force le bilan (normalement automatique le lundi)
+ *   Quest.moteur.seanceComptee(id)  -> true si la contribution de cette séance au journal du corps est ENREGISTRÉE (lot 1B, A1) ;
+ *                                      pour une course : seanceComptee('course:' + id). Quest.moteur.actif() -> le moteur est initialisé.
+ *   Chaque contribution d'une séance ou d'une course est liée à son identifiant (M.contrib) et n'est comptée qu'une fois.
  *   Quest.quetes.generer()          -> { Jour:[q], Semaine:[q], Mois:[q] } ; q = {id, nom, prog, cible, unite, pct, xp, effet, fin}
  *   Quest.quetes.reclamer(q)        -> XP gagnée (une seule fois par quête et par période), émet 'quete:reussie'
  * PRÉREQUIS dans app.js : window.Quest.exos = EXI (zones et mode de chaque exercice).
@@ -40,8 +43,32 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const r1 = x => Math.round(x * 10) / 10;
 const KEY = 'quest_moteur';
 let M = null;
-const sauver = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) {} };
-const charger = () => { try { M = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { M = null; } };
+let trace = null;   // lot 1B (A1) : le texte exact que cet onglet a lu ou écrit en dernier sous KEY
+const sauver = () => { try { const t = JSON.stringify(M); localStorage.setItem(KEY, t); trace = t; return true; } catch (e) { return false; } };
+const charger = () => { try { trace = localStorage.getItem(KEY); M = JSON.parse(trace || 'null'); } catch (e) { M = null; } };
+/* ---------- lot 1B (arbitrage A1) : une contribution au journal du corps = un identifiant de séance ----------
+ * M.contrib range, sous l'identifiant de chaque séance (ou « course:<identifiant> »), ce que cette séance a apporté au journal :
+ * { j: jour, s: séries efficaces par zone, k: kcal, le: date }. Cette marque est écrite DANS LE MÊME enregistrement que le journal :
+ * les deux sont donc enregistrés ensemble, ou pas du tout. Une séance déjà marquée n'est jamais ajoutée une seconde fois, quel que soit
+ * le nombre de fois où « seance:terminee » est émis (reprise après coupure, second onglet, nouvel essai).
+ * Si l'enregistrement a été modifié par quelqu'un d'autre depuis la dernière lecture ou écriture de cet onglet (autre onglet,
+ * restauration), la contribution part de cet état ENREGISTRÉ, pas de la copie en mémoire. Sinon rien ne change par rapport à avant.
+ * Aucune formule n'est modifiée : les séries efficaces et la dépense sont calculées exactement comme avant. */
+const objet = t => { try { const m = JSON.parse(t || 'null'); return m && typeof m === 'object' && !Array.isArray(m) ? m : null; } catch (e) { return null; } };
+const enregistre = () => { try { return objet(localStorage.getItem(KEY)); } catch (e) { return null; } };
+const CONTRIB_JOURS = 120;   // durée de garde des marques (le registre de fin de séance de l'app est purgé à 60 jours)
+function contribuer(cle, t, ajouter) { // rend 'ajoutee' | 'deja' | 'echec'
+  let brut = null; try { brut = localStorage.getItem(KEY); } catch (e) {}
+  if (brut != null && brut !== trace) { const frais = objet(brut); if (frais) { M = frais; trace = brut; } }
+  avancer();
+  if (!M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) M.contrib = {};
+  if (cle != null && M.contrib[cle]) return 'deja';
+  const avant = JSON.stringify(M), d = journalDu(jour(t)), marque = ajouter(d);
+  if (cle != null) { M.contrib[cle] = { j: jour(t), ...marque, le: Date.now() };
+    for (const [k, v] of Object.entries(M.contrib)) if (!v || !(Date.now() - v.le < CONTRIB_JOURS * J)) delete M.contrib[k]; }
+  if (sauver()) return 'ajoutee';
+  M = JSON.parse(avant); return 'echec';   // rien n'a été enregistré : la mémoire ne garde pas une contribution que le téléphone n'a pas prise
+}
 
 /* ---------- formules ---------- */
 function navy(sexe, t, taille, cou, hanches) {
@@ -196,20 +223,24 @@ function cibleProt() { const kg = M.gras + M.maigre, h = M.taille / 100, ref = M
 H.on('bilan:termine', ({ profil }) => { init(profil); H.emit('corps:maj', etat()); });
 H.on('seance:terminee', se => {
   if (!M) { const p = Q.profil; if (p && p.poids) init(p); else return; }
-  avancer();
-  const d = journalDu(jour(se.debut)), z = seriesEfficaces(se);
-  for (const [k, v] of Object.entries(z)) d.series[k] = (d.series[k] || 0) + v;
-  d.sport += kcalSeance(se, M.gras + M.maigre);
-  sauver();
+  contribuer(se.id == null ? null : String(se.id), se.debut, d => {
+    const z = seriesEfficaces(se), k = kcalSeance(se, M.gras + M.maigre);
+    for (const [zk, v] of Object.entries(z)) d.series[zk] = (d.series[zk] || 0) + v;
+    d.sport += k;
+    return { s: z, k };
+  });
   se.corps = gainsDuJour(); // pour l'écran Résumé
   H.emit('corps:maj', etat());
 });
 H.on('course:terminee', c => {
-  if (!M) return; avancer();
-  const d = journalDu(jour(c.debut || Date.now())), km = (+c.dist || 0) / 1000;
-  d.sport += km * (M.gras + M.maigre) * 1.0;                           // ~1 kcal/kg/km (approximation)
-  d.series.cardio = (d.series.cardio || 0) + Math.round((+c.duree || 0) / 600); // 10 min = 1 « série » de cardio, pour la forme Endurance (CAL)
-  sauver(); H.emit('corps:maj', etat());
+  if (!M) return;
+  contribuer(c.id == null ? null : 'course:' + c.id, c.debut || Date.now(), d => {
+    const km = (+c.dist || 0) / 1000, k = km * (M.gras + M.maigre) * 1.0, n = Math.round((+c.duree || 0) / 600);
+    d.sport += k;                                                        // ~1 kcal/kg/km (approximation)
+    d.series.cardio = (d.series.cardio || 0) + n;                        // 10 min = 1 « série » de cardio, pour la forme Endurance (CAL)
+    return { s: { cardio: n }, k };
+  });
+  H.emit('corps:maj', etat());
 });
 H.on('serie:validee', () => { /* rien de lourd ici : le calcul se fait à la fin de la séance */ });
 H.on('ame:changee', ({ corps }) => { if (M && corps) { /* le joueur peut corriger son corps à la main : on garde son choix jusqu'au prochain changement de cran */ } });
@@ -219,6 +250,9 @@ Q.moteur = {
   pesee(kg) { if (!M) return; avancer(); M.pesees.push({ t: Date.now(), kg: +kg, modele: M.gras + M.maigre }); if (M.pesees.length > 400) M.pesees.shift(); sauver(); },
   mensurations(ms) { if (!M) return; M.mensurations.push({ t: Date.now(), ...ms }); sauver(); },
   repas({ prot = 0, kcal = null } = {}) { if (!M) return; const d = journalDu(jour(Date.now())); d.prot += +prot || 0; if (kcal != null) d.kcal = (d.kcal || 0) + (+kcal || 0); sauver(); },
+  // lot 1B (A1) : la contribution de cette séance est-elle ENREGISTRÉE ? (lu dans le stockage, pas dans la mémoire de l'onglet)
+  seanceComptee(id) { const m = enregistre(); return !!(m && m.contrib && typeof m.contrib === 'object' && id != null && m.contrib[String(id)]); },
+  actif: () => !!M,
   cibleProt: () => M ? Math.round(cibleProt()) : null, _brut: () => M, _reset: () => { M = null; localStorage.removeItem(KEY); }
 };
 

@@ -2,6 +2,9 @@
  * Carte dans Mon âme : créer un fichier de sauvegarde, restaurer un fichier (aperçu puis confirmation), points de restauration,
  * file du classement retenue après une restauration, données mises de côté, et choix explicite en cas de conflit de stockage.
  * Toute la logique (validation, empreinte, application, reprise) est dans donnees.js. Chargé après compte.js.
+ * Clôture du lot 1B : restauration d'un fichier déclarée comme telle (origine 'fichier' : ses performances restent dans l'historique
+ * et ne vont jamais au classement), « Réussi » seulement si donnees.js l'a confirmé, vidage de la quarantaine sur demande explicite,
+ * conflit partiel expliqué, et entrée restaurerFichier() pour le lien discret du premier lancement (A7).
  *
  * QUATRE OBJETS À NE PAS CONFONDRE
  *  1. point de restauration : copie technique interne, dans IndexedDB, faite avant chaque opération risquée ;
@@ -15,6 +18,7 @@ const Q = window.Quest, D = window.QuestDonnees; if (!Q || !D) return;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); };
 const modal = (html, bind) => { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="box">${html}</div>`; document.body.appendChild(m); const c = () => m.remove();
+  if (document.body.classList.contains('obon')) m.style.zIndex = 95;   // A7 : au premier lancement, la fenêtre passe devant l'écran d'introduction
   m.querySelectorAll('[data-close]').forEach(b => b.onclick = c); bind && bind(m, c); return c; };
 const quand = t => t ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'date inconnue';
 const pl = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
@@ -49,10 +53,11 @@ async function apercu(v, apres) { const ici = await actuel();
   modal(`<h3>Restaurer cette sauvegarde ?</h3><p class="small" style="margin-top:6px">Sauvegarde du ${esc(quand(v.paquet.le))}${v.paquet.app ? ' · version ' + esc(v.paquet.app) : ''}.</p>
    ${tableau(v.resume, ici, 'Dans le fichier', 'Sur ce téléphone')}
    ${v.alertes.length ? `<div class="card" id="svalertes" style="margin-top:10px;border-color:#a855f7">${v.alertes.map(a => `<p class="small">${esc(a)}</p>`).join('')}</div>` : ''}
-   <p class="small" style="margin-top:10px">Les données de ce téléphone seront remplacées par celles du fichier. Elles sont d'abord gardées dans un point de restauration. Les performances en attente du classement ne seront pas envoyées sans ton accord.</p>
+   <p class="small" style="margin-top:10px">Les données de ce téléphone seront remplacées par celles du fichier. Elles sont d'abord gardées dans un point de restauration.</p>
+   <p class="small" id="svperf" style="margin-top:6px">Les séances du fichier rejoignent ton historique personnel. Elles ne sont pas transmises au classement : Quest ne peut pas vérifier qu'un fichier n'a pas été modifié. Seules les séances faites ensuite sur ce téléphone pourront y entrer.</p>
    <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Annuler</button><button class="btn p grow" id="svok">Restaurer</button></div>`, (m, c) => { m.id = 'svmodal';
     const b = m.querySelector('#svok'); b.onclick = async () => { if (b.disabled) return; b.disabled = true; b.textContent = '…';   // un seul passage, même si on touche deux fois
-      try { await D.appliquer(v.paquet.contenu, { id: v.paquet.id, motif: 'avant restauration d\'un fichier' }); c(); toast('Sauvegarde restaurée'); setTimeout(() => location.reload(), 600); }
+      try { await D.appliquer(v.paquet.contenu, { id: v.paquet.id, motif: 'avant restauration d\'un fichier', origine: 'fichier' }); c(); toast('Sauvegarde restaurée'); setTimeout(() => location.reload(), 600); }
       catch (e) { c(); refus([e.message || 'Restauration impossible.']); apres && apres(); } }; });
 }
 
@@ -81,7 +86,7 @@ async function carte(el) {
     <div class="row" style="margin-top:10px"><button class="btn ghost grow" data-sv="lib">Envoyer au classement</button><button class="btn ghost grow danger" data-sv="abn">Ne pas envoyer</button></div></div>` : ''}
    ${pts.length ? `<div class="card" id="svpts"><b>Points de restauration</b><p class="small" style="margin-top:6px">Copies faites automatiquement avant une restauration ou un changement important. Elles restent sur ce téléphone (${pl(pts.length, 'copie')}, 3 au plus).</p>
     ${pts.map(p => `<div class="row" style="margin-top:8px"><div class="grow small"><b>${esc(quand(p.le))}</b><br>${esc(p.motif || '')} · ${pl(p.resume.seances, 'séance')} · ${p.resume.xp} XP</div><button class="btn sm ghost" data-pt="${esc(p.id)}" ${idb ? '' : 'disabled'}>Revenir</button></div>`).join('')}</div>` : ''}
-   ${quar.length ? `<div class="card" id="svquar"><div class="row"><div class="grow"><b>${pl(quar.length, 'donnée')} mise${quar.length > 1 ? 's' : ''} de côté</b><div class="small">Illisibles pour cette version de Quest. Elles ne sont pas effacées et partent dans le fichier de sauvegarde.</div></div><button class="btn sm ghost" data-sv="quar">Voir</button></div></div>` : ''}`;
+   ${quar.length ? `<div class="card" id="svquar"><div class="row"><div class="grow"><b>${pl(quar.length, 'donnée')} mise${quar.length > 1 ? 's' : ''} de côté</b><div class="small">Illisibles ou écartées. Elles ne sont jamais effacées automatiquement et partent dans le fichier de sauvegarde.</div></div><button class="btn sm ghost" data-sv="quar">Voir</button></div></div>` : ''}`;
   const occupe = async (b, f) => { b.disabled = true; const t = b.textContent; b.textContent = '…'; try { await f(); } catch (e) { toast(e.message || 'Erreur'); } b.disabled = false; b.textContent = t; };
   const file = el.querySelector('#svfile'); file.onchange = () => { const f = file.files && file.files[0]; file.value = ''; ouvrirFichier(f, re); };
   el.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => ({
@@ -89,14 +94,22 @@ async function carte(el) {
     lib: () => { const n = D.attenteLiberer(); toast(pl(n, 'performance') + ' remise' + (n > 1 ? 's' : '') + ' dans la file du classement'); try { Q.compte && Q.compte._envoyer && Q.compte._envoyer().catch(() => {}); } catch (e) {} re(); },
     abn: () => modal(`<h3>Ne pas envoyer ces performances ?</h3><p class="small" style="margin-top:6px">Elles sont retirées de la file d'attente. Tes séances ne changent pas.</p><div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Annuler</button><button class="btn p grow" id="ok">Ne pas envoyer</button></div>`,
       (m, c) => m.querySelector('#ok').onclick = () => { D.attenteAbandonner(); c(); re(); }),
-    quar: () => modal(`<h3>Données mises de côté</h3>${quar.slice(-30).reverse().map(x => `<p class="small" style="margin-top:8px"><b>${esc(quand(x.le))}</b> · ${esc(x.cle)}<br>${esc(x.raison)}</p>`).join('')}<button class="btn p w" data-close style="margin-top:14px">Fermer</button>`, m => { m.id = 'svmodal'; })
+    quar: () => modal(`<h3>${pl(quar.length, 'donnée')} mise${quar.length > 1 ? 's' : ''} de côté</h3><p class="small" style="margin-top:6px">Quest ne les efface jamais seul. Elles restent sur ce téléphone et dans chaque fichier de sauvegarde, jusqu'à ce que tu les retires toi-même.</p>
+      <div style="max-height:46vh;overflow:auto">${quar.slice().reverse().map(x => `<p class="small svq" style="margin-top:8px"><b>${esc(quand(x.le))}</b> · ${esc(x.cle)}<br>${esc(x.raison)}</p>`).join('')}</div>
+      <div class="row" style="margin-top:14px"><button class="btn ghost grow danger" id="svqv">Retirer du téléphone</button><button class="btn p grow" data-close>Fermer</button></div>`, (m, c) => { m.id = 'svmodal';
+        m.querySelector('#svqv').onclick = () => { c(); modal(`<h3>Retirer ${pl(quar.length, 'donnée')} mise${quar.length > 1 ? 's' : ''} de côté ?</h3><p class="small" style="margin-top:6px">Elles seront effacées de ce téléphone pour de bon. Si tu veux les garder, crée d'abord un fichier de sauvegarde : il les contient.</p>
+          <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Annuler</button><button class="btn p grow" id="svqok">Retirer</button></div>`, (m2, c2) => { m2.id = 'svmodal';
+            const b2 = m2.querySelector('#svqok'); b2.onclick = async () => { if (b2.disabled) return; b2.disabled = true; const n = await D.quarantaineVider(); c2();
+              toast(n < 0 ? 'Le téléphone n\'a pas pu retirer ces données : rien n\'a changé.' : pl(n, 'donnée') + ' retirée' + (n > 1 ? 's' : '') + ' du téléphone'); re(); }; }); }; })
   }[b.dataset.sv] || (() => {}))());
   el.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => revenir(b.dataset.pt, re));
 }
 
 /* ---------- C17 : conflit entre les données actuelles et le stockage de secours ---------- */
 function conflit(c) {
-  modal(`<h3>Deux versions de tes données</h3><p class="small" style="margin-top:6px">Pendant que le stockage du téléphone ne répondait pas, Quest a gardé des données à part (${esc(quand(c.le))}). Elles sont différentes de celles d'aujourd'hui. Rien n'est effacé : la version que tu ne choisis pas reste dans les points de restauration.</p>
+  modal(`<h3>Deux versions de tes données</h3><p class="small" id="svcftxt" style="margin-top:6px">${c.partiel
+    ? `Une écriture n'avait pas pu être enregistrée normalement et Quest l'avait gardée à part. Depuis, tes données ont aussi changé ailleurs (autre onglet ou restauration) : Quest ne peut pas savoir laquelle des deux versions est la plus récente (conflit relevé le ${esc(quand(c.le))}).`
+    : `Pendant que le stockage du téléphone ne répondait pas, Quest a gardé des données à part (${esc(quand(c.le))}). Elles sont différentes de celles d'aujourd'hui.`} Rien n'est effacé : la version que tu ne choisis pas reste dans les points de restauration.</p>
    ${tableau(c.actuel, c.secours, 'Actuelles', 'Gardées à part')}
    <div style="display:grid;gap:10px;margin-top:16px"><button class="btn p" id="cfa">Garder les données actuelles</button><button class="btn" id="cfs">Reprendre les données gardées à part</button><button class="btn ghost" data-close>Décider plus tard</button></div>`, (m, c2) => { m.id = 'svconflit';
     const faire = (b, choix) => async () => { if (b.disabled) return; m.querySelectorAll('button').forEach(x => x.disabled = true);
@@ -105,5 +118,10 @@ function conflit(c) {
     m.querySelector('#cfa').onclick = faire(m.querySelector('#cfa'), 'actuel'); m.querySelector('#cfs').onclick = faire(m.querySelector('#cfs'), 'secours'); });
 }
 
-Q.sauvegarde = { carte, conflit, creer, _ouvrirTexte: async (txt) => D.valider(txt, { compte: compteId() }) };
+// A7 : restaurer un fichier sans passer par Mon âme (lien discret du premier lancement). Même contrôle, même aperçu, même confirmation.
+function restaurerFichier(apres) { if (!D.stockage.idb) { toast('Le stockage du téléphone ne répond pas : la restauration reviendra avec lui.'); return false; }
+  const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json'; f.style.display = 'none'; f.id = 'svfile0'; document.body.appendChild(f);
+  f.onchange = () => { const x = f.files && f.files[0]; f.remove(); ouvrirFichier(x, apres); }; f.click(); return true; }
+
+Q.sauvegarde = { carte, conflit, creer, restaurerFichier, _ouvrirTexte: async (txt) => D.valider(txt, { compte: compteId() }) };
 })();
