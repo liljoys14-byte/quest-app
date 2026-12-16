@@ -1,0 +1,247 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quest : banc de test des deux mains à plat (N.43)</title>
+<style>
+body{margin:0;font:14px/1.35 system-ui,sans-serif;background:#16141d;color:#e8e6f0;display:flex;flex-wrap:wrap}
+#vue{position:relative;flex:1 1 560px;min-width:320px;max-width:1000px}
+#vue canvas{width:100%;display:block}#ov{position:absolute;left:0;top:0;pointer-events:none}
+#cmd{flex:1 1 320px;max-width:460px;padding:10px 14px;box-sizing:border-box;max-height:100vh;overflow:auto}
+h1{font-size:16px;margin:4px 0 8px}h2{font-size:13px;margin:12px 0 4px;color:#c9a8ff}
+.r{display:flex;align-items:center;gap:8px;margin:2px 0}.r label{flex:0 0 132px;font-size:12px}.r input[type=range]{flex:1}.r span{flex:0 0 38px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+button{background:#2a2540;color:#eee;border:1px solid #5b4a8a;border-radius:6px;padding:5px 8px;margin:2px;font-size:12px;cursor:pointer}button.on{background:#6a3fd0}
+#mes{font-size:12px;white-space:pre-wrap;background:#201c2e;padding:8px;border-radius:6px;margin-top:8px}
+small{color:#a9a4bd}
+</style></head><body>
+<div id="vue"><canvas id="gl" width="1000" height="900"></canvas><canvas id="ov" width="1000" height="900"></canvas></div>
+<div id="cmd">
+<h1>Banc de test des deux mains à plat (N.43)</h1>
+<small>Outil indépendant du moteur principal. Les deux avant-bras et les deux mains en appui de pompe, vus de côté. Chaque main a ses propres os, ses propres appuis et son propre bras (épaule, coude, poignet). La main éloignée est placée derrière la main proche avec le même décalage que les épaules du personnage : elle est donc presque entièrement cachée. Les boutons de diagnostic permettent de la voir seule ou de l'écarter, sans changer le rendu normal.</small>
+<h2>Pompe</h2>
+<div class="r"><label>Descente (0 = haut)</label><input type="range" id="pompe" min="0" max="100" value="0"><span id="pompev">0 %</span></div>
+<div id="anim"></div>
+<h2>Main pilotée par les poses et les curseurs</h2><div id="cible"></div>
+<h2>Poses</h2><div id="poses"></div>
+<h2>Affichage</h2><div id="aff"></div>
+<h2>Diagnostic (ne fait pas partie du rendu normal)</h2><div id="diag"></div>
+<div class="r"><label>Écart en profondeur</label><input type="range" id="ecart" min="1" max="10" step="0.5" value="1"><span id="ecartv">×1</span></div>
+<div id="curseurs"></div>
+<div id="mes"></div>
+</div>
+<script>
+const D=/*DATA*/;
+const RAD=Math.PI/180, S=x=>x<=-1?0:x>=1?1:0.5+0.5*Math.sin(x*Math.PI/2), SE=Math.sin(D.elevation_deg*RAD);
+const DOIGTS=["index","middle","ring","little"], NOMS={index:"Index",middle:"Majeur",ring:"Annulaire",little:"Auriculaire",thumb:"Pouce"};
+const COTES=["eloignee","proche"], NOMC={proche:"Main proche",eloignee:"Main éloignée"};
+// ---------- pose : mêmes articulations que les bancs précédents (14 phalanges + métacarpien du pouce par main), mêmes noms ----------
+const DEF={};
+for(const k of DOIGTS) for(const a of ["mcp","pip","dip","abd"]) DEF[k+"."+a]=0;
+for(const a of ["abd","mcp","ip"]) DEF["thumb."+a]=0;
+DEF["wrist.tilt"]=0;                                   // inclinaison ajoutée à celle que donne le bras (0 = suit le bras)
+const LIM={mcp:[-35,25],pip:[-10,60],dip:[-10,50],abd:[-15,15],"thumb.abd":[-20,25],"thumb.mcp":[-20,30],"thumb.ip":[-20,40],"wrist.tilt":[-20,30]};
+const POSES={
+ "1. Appui (repos du dessin)":{},
+ "2. Doigts écartés":{"index.abd":10,"ring.abd":-6,"little.abd":-13,"thumb.abd":16},
+ "3. Doigts resserrés":{"index.abd":-6,"ring.abd":4,"little.abd":9,"thumb.abd":-12},
+ "4a. Index levé seul":{"index.mcp":-28},
+ "4b. Majeur levé seul":{"middle.mcp":-28},
+ "4c. Annulaire levé seul":{"ring.mcp":-28},
+ "4d. Auriculaire levé seul":{"little.mcp":-28},
+ "4e. Pouce écarté seul":{"thumb.abd":22},
+ "5. Doigts en griffe (jointures levées)":{...Object.fromEntries(DOIGTS.flatMap(k=>[[k+".mcp",-16],[k+".pip",30],[k+".dip",12]]))},
+ "6. Appui forcé (refusé par le sol)":{"index.mcp":20,"middle.mcp":20,"ring.mcp":20,"little.mcp":20}
+};
+let AFF={os:false,zones:false,pieces:false,contacts:true,lisere:true,sombre:false,sol:true,bras:false,proche:true,eloignee:true,ombre:true}, POMPE=0, ECART=1, CIBLE="deux";
+// ---------- cinématique : seules les ÉPAULES viennent du solveur du laboratoire (moteur inchangé). Coudes, avant-bras et poignets sont résolus ici, bras par bras. ----------
+const CINE=D.cinematique;
+const L2=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+function cine(t){let i=0;while(i<CINE.length-2&&CINE[i+1].t<t)i++;const a=CINE[i],b=CINE[i+1],k=Math.min(1,Math.max(0,(t-a.t)/(b.t-a.t)));const o={};for(const c of COTES)o[c]={s:L2(a[c].s,b[c].s,k),e_labo:L2(a[c].e,b[c].e,k)};return o}
+const OS=D.os;
+// bras à deux os : épaule donnée, poignet ancré ; le coude part vers les pieds (comme dans le moteur, qui plie le coude dans le plan du profil)
+function resoutBras(s){const d=Math.hypot(s[0],s[1]),La=OS.bras_px,Lf=OS.avant_bras_px,dd=Math.min(d,La+Lf-1e-3),a=Math.acos(Math.max(-1,Math.min(1,(Lf*Lf+dd*dd-La*La)/(2*Lf*dd)))),b=Math.atan2(s[1],s[0]);
+ const c1=[Lf*Math.cos(b+a),Lf*Math.sin(b+a)],c2=[Lf*Math.cos(b-a),Lf*Math.sin(b-a)],e=c1[0]>c2[0]?c1:c2;
+ const cd=Math.acos(Math.max(-1,Math.min(1,((s[0]-e[0])*(-e[0])+(s[1]-e[1])*(-e[1]))/(La*Lf))))/RAD;
+ return {s,e,tilt:Math.atan2(e[0],-e[1])/RAD,coude_deg:cd,manque:Math.max(0,d-La-Lf),epaule_deg:Math.atan2(e[0]-s[0],e[1]-s[1])/RAD}}
+// ---------- une main : géométrie, pose, contacts, maillages propres ----------
+function creeMain(cote,Dm){
+ const H={cote,D:Dm,pose:{...DEF},KC:{},M:{},CH:{},CT:{},CVS:{},bras:null,dec:[0,0]};
+ const sg=cote=="eloignee"?-1:1;                         // écarter vers le pouce : s'éloigne de l'observateur pour la main proche, s'en rapproche pour la main éloignée
+ const PV=Dm.pivots, Z=Dm.zones, ordre=Dm.ordre_profondeur;
+ // profondeur de chaque pièce (plus grand = plus près de l'observateur), d'après l'ordre du dessin
+ const PROF={};{let z=0;for(let i=ordre.length-1;i>=0;i--){PROF[ordre[i]]=z;z-=10}PROF.palm=Math.min(...DOIGTS.map(k=>PROF[k]))-10;if(ordre[0]=="thumb")PROF.thumb=PROF.palm-40}
+ H.PROF=PROF;H.zbase=cote=="eloignee"?-300:0;H.rendu=Object.keys(PROF).sort((a,b)=>PROF[a]-PROF[b]);
+ const tiltBras=()=>H.bras?H.bras.tilt:0;
+ function valeur(k){let v=H.pose[k];const [d,a]=k.split(".");if(H.KC[d]!==undefined&&H.KC[d]<1&&(a=="mcp"||a=="pip"||a=="dip")&&v>0)v*=H.KC[d];if(k=="wrist.tilt")v+=tiltBras();return v}
+ H.valeur=valeur;
+ const ang=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]), dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+ function chaine(noms,pouce){
+  const p=noms.map(n=>PV[n]), L=[0,1,2].map(i=>dist(p[i],p[i+1])), a=[0,1,2].map(i=>ang(p[i],p[i+1]));
+  const u=[0,L[0],L[0]+L[1],L[0]+L[1]+L[2]], r=[0,1,2].map(i=>Z[noms[i]]), U0=-170, U1=u[3]+80, du=2, n=Math.round((U1-U0)/du)+1;
+  const da=(x,y)=>{let d=y-x;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
+  const rest=uu=>a[0]+da(a[0],a[1])*S((uu-u[1])/r[1])+da(a[1],a[2])*S((uu-u[2])/r[2]);
+  const c={noms,p,L,a,u,r,U0,du,n,rest,pouce,cx:new Float32Array(n),cy:new Float32Array(n)};
+  const i0=Math.round(-U0/du); c.cx[i0]=p[0][0];c.cy[i0]=p[0][1];
+  for(let i=i0+1;i<n;i++){const t=rest(U0+(i-0.5)*du);c.cx[i]=c.cx[i-1]+du*Math.cos(t);c.cy[i]=c.cy[i-1]+du*Math.sin(t)}
+  for(let i=i0-1;i>=0;i--){const t=rest(U0+(i+0.5)*du);c.cx[i]=c.cx[i+1]-du*Math.cos(t);c.cy[i]=c.cy[i+1]-du*Math.sin(t)}
+  return c}
+ const CH=H.CH;for(const k of DOIGTS)CH[k]=chaine(Dm.chaines[k],false);CH.thumb=chaine(Dm.chaines.thumb,true);
+ function coord(c,x,y){let b=1e18,bi=0;for(let i=0;i<c.n;i+=2){const d=(x-c.cx[i])**2+(y-c.cy[i])**2;if(d<b){b=d;bi=i}}
+  for(let i=Math.max(0,bi-2);i<=Math.min(c.n-1,bi+2);i++){const d=(x-c.cx[i])**2+(y-c.cy[i])**2;if(d<b){b=d;bi=i}}
+  let uu=c.U0+bi*c.du;const t=c.rest(uu),dx=x-c.cx[bi],dy=y-c.cy[bi];uu+=dx*Math.cos(t)+dy*Math.sin(t);
+  return [uu,-dx*Math.sin(t)+dy*Math.cos(t)]}
+ // la flexion (appuyer) et l'extension (lever) tournent dans le plan du dessin ; l'écartement tourne dans le plan du sol (raccourci, décalage vertical, profondeur)
+ function courbe(c,nom){
+  const cx=new Float32Array(c.n),cy=new Float32Array(c.n),ph=new Float32Array(c.n),zc=new Float32Array(c.n);
+  let f,abd;
+  if(c.pouce){abd=valeur("thumb.abd")*RAD;f=[0,valeur("thumb.mcp")*RAD,valeur("thumb.ip")*RAD]}
+  else{f=[valeur(nom+".mcp")*RAD,valeur(nom+".pip")*RAD,valeur(nom+".dip")*RAD];abd=valeur(nom+".abd")*RAD}
+  const T=uu=>{const s0=S(uu/c.r[0]),s1=S((uu-c.u[1])/c.r[1]),s2=S((uu-c.u[2])/c.r[2]);return [abd*s0, c.rest(uu)-(f[0]*s0+f[1]*s1+f[2]*s2)]};
+  cx[0]=c.cx[0];cy[0]=c.cy[0];
+  for(let i=0;i<c.n;i++){const uu=c.U0+i*c.du,[t,p]=T(uu);ph[i]=p;
+   if(i){const [tm,pm]=T(uu-c.du/2),k=Math.cos(tm);cx[i]=cx[i-1]+c.du*k*Math.cos(pm);cy[i]=cy[i-1]+c.du*k*Math.sin(pm)-sg*c.du*Math.sin(tm)*SE;zc[i]=zc[i-1]+sg*c.du*Math.sin(tm)}}
+  return {cx,cy,ph,zc}}
+ function surCourbe(c,cv,uu,l){const fi=Math.min(c.n-1.001,Math.max(0,(uu-c.U0)/c.du)),i=Math.floor(fi),t=fi-i;
+  const x=cv.cx[i]+(cv.cx[i+1]-cv.cx[i])*t,y=cv.cy[i]+(cv.cy[i+1]-cv.cy[i])*t,p=cv.ph[i]+(cv.ph[i+1]-cv.ph[i])*t,z=cv.zc[i]+(cv.zc[i+1]-cv.zc[i])*t;
+  return [x-l*Math.sin(p),y+l*Math.cos(p),z]}
+ // poignet : la main est posée, l'avant-bras tourne autour du poignet
+ const LP=Dm.ligne_poignet, RW=Z.wrist, FP=Dm.pliage_poignet??0.5;
+ const W0=[LP[0][0]+(LP[1][0]-LP[0][0])*FP,LP[0][1]+(LP[1][1]-LP[0][1])*FP];H.W0=W0;H.LP=LP;H.RW=RW;       // W0 = articulation du poignet (ancrage du bras)
+ // N.43 : la peau se plie autour d'un centre situé derrière le talon de la paume (plus d'encoche ni de triangle retourné), et l'avant-bras rigide reste exactement sur son os (rotation autour de W0)
+ const FC=Dm.centre_pli??FP, CP=[LP[0][0]+(LP[1][0]-LP[0][0])*FC,LP[0][1]+(LP[1][1]-LP[0][1])*FC];H.CP=CP;
+ function plie(x,y,w,a){const t=a*w,dx=x-CP[0],dy=y-CP[1],c=Math.cos(t),s=Math.sin(t),ca=Math.cos(a),sa=Math.sin(a),jx=W0[0]-CP[0],jy=W0[1]-CP[1],f=w*w*(3-2*w);
+  return [CP[0]+dx*c-dy*s+f*(jx-(jx*ca-jy*sa)),CP[1]+dx*s+dy*c+f*(jy-(jx*sa+jy*ca))]}
+ const LPd=(()=>{const dx=LP[1][0]-LP[0][0],dy=LP[1][1]-LP[0][1],L=Math.hypot(dx,dy);return [dy/L,-dx/L]})();
+ const RWM=Dm.zone_poignet_main??RW;                     // zone souple plus courte du côté de la main : le talon de la paume et ses appuis ne bougent pas
+ function poidsAvantBras(x,y){const d=(x-LP[0][0])*LPd[0]+(y-LP[0][1])*LPd[1];return S(d/(d<0?RWM:RW))}
+ function poignet(x,y){const a=valeur("wrist.tilt")*RAD;if(!a)return [x,y];const w=poidsAvantBras(x,y);if(w<=0)return [x,y];
+  return plie(x,y,w,a)}
+ const PAS=10;
+ function maille(nom){const [x0,y0,w,h]=Dm.boites[nom],nx=Math.ceil(w/PAS),ny=Math.ceil(h/PAS),V=[],UV=[],I=[];
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=Math.min(i*PAS,w),y=Math.min(j*PAS,h);V.push(x0+x,y0+y);UV.push(x/w,y/h)}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;I.push(a,b,c,b,d,c)}
+  const m={nom,rest:new Float32Array(V),uv:new Float32Array(UV),idx:new Uint16Array(I),pos:new Float32Array(V.length),dz:new Float32Array(V.length/2)};
+  m.wp=new Float32Array(V.length/2);for(let i=0;i<V.length;i+=2)m.wp[i/2]=poidsAvantBras(V[i],V[i+1]);
+  if(CH[nom]){m.ul=new Float32Array(V.length);for(let i=0;i<V.length;i+=2){const [uu,l]=coord(CH[nom],V[i],V[i+1]);m.ul[i]=uu;m.ul[i+1]=l}}
+  return m}
+ H.maille=maille;
+ // contacts : chaque point d'appui a pour sol sa hauteur au repos (le sol est vu de biais : un point plus éloigné est plus haut à l'écran)
+ const CT=H.CT;
+ function surRepos(c,uu,l){const i=Math.round((uu-c.U0)/c.du),p=c.rest(uu);return [c.cx[i]-l*Math.sin(p),c.cy[i]+l*Math.cos(p)]}
+ {const dg={pulpe_index:"index",pulpe_majeur:"middle",pulpe_annulaire:"ring",pulpe_auriculaire:"little",pulpe_pouce:"thumb"};
+  for(const n in Dm.contacts){const p=Dm.contacts[n],k=dg[n]||null;CT[n]={nom:n,doigt:k,p,ul:k?coord(CH[k],p[0],p[1]):null}}
+  for(const k of DOIGTS){const c=CH[k];for(const [i,s] of [[1,"ipp"],[2,"ipd"]]){const hw=Z[c.noms[i]]/1.1,q=surRepos(c,c.u[i],-hw*0.92);CT["dessous_"+s+"_"+k]={nom:"dessous_"+s+"_"+k,doigt:k,p:q,ul:[c.u[i],-hw*0.92],aux:true}}}}
+ function pointContact(ct,cvs){if(ct.doigt){const q=surCourbe(CH[ct.doigt],cvs[ct.doigt],ct.ul[0],ct.ul[1]);return [q[0],q[1],q[2]]}const q=poignet(ct.p[0],ct.p[1]);return [q[0],q[1],0]}
+ H.etatContacts=function(cvs){const o={};for(const n in CT){const ct=CT[n],q=pointContact(ct,cvs),sol=ct.p[1]-q[2]*SE;
+   const dy=q[1]-sol,dx=q[0]-ct.p[0];o[n]={glissement:+dx.toFixed(2),penetration:+Math.max(0,dy).toFixed(2),decollement:+Math.max(0,-dy).toFixed(2),aux:!!ct.aux,doigt:ct.doigt,xy:[q[0],q[1]]}}return o};
+ function penetrationDoigt(k,cv){let m=0;for(const n in CT){const ct=CT[n];if(ct.doigt!=k)continue;const q=surCourbe(CH[k],cv,ct.ul[0],ct.ul[1]);m=Math.max(m,q[1]-(ct.p[1]-q[2]*SE))}return m}
+ // anti-pénétration : si un doigt passe sous le sol, sa flexion est retenue (dichotomie) jusqu'à ce qu'il se pose
+ function contactResout(k){H.KC[k]=1;let cv=courbe(CH[k],k);if(penetrationDoigt(k,cv)<=0.5)return cv;let lo=0,hi=1;
+  for(let i=0;i<12;i++){const md=(lo+hi)/2;H.KC[k]=md;cv=courbe(CH[k],k);if(penetrationDoigt(k,cv)>0.5)hi=md;else lo=md}
+  H.KC[k]=lo;return courbe(CH[k],k)}
+ H.deforme=function(){const cvs={},TA=valeur("wrist.tilt")*RAD;for(const k of DOIGTS)cvs[k]=contactResout(k);cvs.thumb=courbe(CH.thumb,"thumb");let zmin=1e9,zmax=-1e9;
+  for(const nom of Dm.ordre){const m=H.M[nom],c=CH[nom],cv=cvs[nom],pf=PROF[nom]+H.zbase;
+   for(let i=0;i<m.rest.length;i+=2){let x=m.rest[i],y=m.rest[i+1],z=0;
+    if(c){const q=surCourbe(c,cv,m.ul[i],m.ul[i+1]);x=q[0];y=q[1];z=q[2]}
+    const w=m.wp[i/2];if(TA&&w>0){const q=plie(x,y,w,TA);x=q[0];y=q[1]}
+    m.pos[i]=x;m.pos[i+1]=y;const dz=pf-0.2*z;m.dz[i/2]=dz;if(dz<zmin)zmin=dz;if(dz>zmax)zmax=dz}}
+  H.CVS=cvs;H.zmin=zmin;H.zmax=zmax;return cvs};
+ H.joint=function(nom){for(const k in CH){const c=CH[k],i=c.noms.indexOf(nom);if(i>=0){const q=surCourbe(c,H.CVS[k],c.u[i],0);return poignet(q[0],q[1])}}return poignet(PV[nom][0],PV[nom][1])};
+ H.coude=function(){const a=(valeur("wrist.tilt")-90)*RAD,L=OS.avant_bras_px;return [W0[0]+L*Math.cos(a),W0[1]+L*Math.sin(a)]};
+ H.mesure=function(){let ret=0,cmin=9,emax=0,tri=0;
+  for(const nom of Dm.ordre){const m=H.M[nom];for(let i=0;i<m.idx.length;i+=3){const a=m.idx[i],b=m.idx[i+1],c=m.idx[i+2];
+    const ar=p=>(p[b*2]-p[a*2])*(p[c*2+1]-p[a*2+1])-(p[c*2]-p[a*2])*(p[b*2+1]-p[a*2+1]);const A0=ar(m.rest),A1=ar(m.pos);tri++;
+    if(A1*A0<=0)ret++;const k=Math.abs(A1/A0);if(k<cmin)cmin=k;if(k>emax)emax=k}}
+  const et=H.etatContacts(H.CVS),pr=Object.values(et).filter(c=>!c.aux),tilt=valeur("wrist.tilt"),b=H.bras;
+  return {retournes:ret,triangles:tri,compression_min:+cmin.toFixed(3),etirement_max:+emax.toFixed(3),contacts:et,retenue:{...H.KC},inclinaison_avant_bras:+tilt.toFixed(2),extension_poignet:+(90-tilt).toFixed(2),
+   profondeur:[+H.zmin.toFixed(1),+H.zmax.toFixed(1)],
+   bras:b?{epaule:[+(W0[0]+H.dec[0]+b.s[0]).toFixed(1),+(W0[1]+H.dec[1]+b.s[1]).toFixed(1)],coude:[+(W0[0]+H.dec[0]+b.e[0]).toFixed(1),+(W0[1]+H.dec[1]+b.e[1]).toFixed(1)],poignet:[+(W0[0]+H.dec[0]).toFixed(1),+(W0[1]+H.dec[1]).toFixed(1)],coude_deg:+b.coude_deg.toFixed(1),bras_deg:+b.epaule_deg.toFixed(1),manque_px:+b.manque.toFixed(2),ecart_coude_labo_px:+Math.hypot(b.e[0]-b.e_labo[0],b.e[1]-b.e_labo[1]).toFixed(2)}:null,
+   appuis:{poses:pr.filter(c=>c.penetration<=1&&c.decollement<=1.5).length,leves:pr.filter(c=>c.decollement>1.5).length,penetrations:pr.filter(c=>c.penetration>1).length,glissement_max:Math.max(...pr.map(c=>Math.abs(c.glissement))),penetration_max:Math.max(...pr.map(c=>c.penetration)),decollement_max:Math.max(...pr.map(c=>c.decollement)),total:pr.length}}};
+ return H}
+const MAINS={};for(const c of COTES)MAINS[c]=creeMain(c,D.mains[c]);
+const DEC0=D.decalage_eloignee;                          // décalage de la main éloignée à l'écran : celui des épaules du personnage dans le moteur (px natifs)
+function majBras(){const k=cine(POMPE);for(const c of COTES){const H=MAINS[c];H.bras=resoutBras(k[c].s);H.bras.e_labo=k[c].e_labo}MAINS.eloignee.dec=[DEC0[0]*ECART,DEC0[1]*ECART];MAINS.proche.dec=[0,0]}
+function deforme(){majBras();for(const c of COTES)MAINS[c].deforme()}
+// ---------- rendu ----------
+const cv=document.getElementById("gl"),gl=cv.getContext("webgl",{premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:true});
+const VUE={x0:-190,y0:-120,w:1840,h:1656};
+function prog(vs,fs){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(sh);gl.attachShader(p,sh)}gl.linkProgram(p);return p}
+const P1=prog(`attribute vec2 a;attribute vec2 uv;attribute float dz;uniform vec4 vue;uniform vec2 dec;varying vec2 v;void main(){v=uv;vec2 p=(a+dec-vue.xy)/vue.zw;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,-dz/3000.,1);}`,
+`precision mediump float;varying vec2 v;uniform sampler2D s;uniform vec4 teinte;uniform float passe;uniform float ombre;void main(){vec4 c=texture2D(s,v);c.rgb*=ombre;if(passe<1.5&&c.a<.6)discard;if(passe>1.5&&(c.a>=.6||c.a<.01))discard;c.rgb=mix(c.rgb,teinte.rgb*c.a,teinte.a);gl_FragColor=c;}`);
+const P2=prog(`attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}`,
+`precision mediump float;varying vec2 v;uniform sampler2D s;uniform vec2 px;uniform float r;uniform vec3 fond;uniform float lis;uniform float nu;void main(){vec4 c=texture2D(s,v);if(nu>.5){gl_FragColor=c;return;}float m=0.;for(int i=0;i<16;i++){float an=6.2832*float(i)/16.;m=max(m,texture2D(s,v+vec2(cos(an),sin(an))*px*r).a);m=max(m,texture2D(s,v+vec2(cos(an),sin(an))*px*r*.5).a);}
+ vec3 rim=vec3(.74,.50,1.);vec3 o=mix(fond,rim,m*lis*.95);o=c.rgb+o*(1.-c.a);gl_FragColor=vec4(o,1);}`);
+const B={};function buf(d,t=gl.ARRAY_BUFFER,u=gl.DYNAMIC_DRAW){const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,u);return b}
+let fbo,ftex;
+function initGL(){fbo=gl.createFramebuffer();ftex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,ftex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cv.width,cv.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,ftex,0);const rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,cv.width,cv.height);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ B.q=buf(new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.ARRAY_BUFFER,gl.STATIC_DRAW)}
+const TEINTES={palm:[.5,.5,.6],thumb:[.75,.3,.95],index:[1,.3,.3],middle:[1,.65,.15],ring:[.3,.8,.3],little:[.3,.5,1]};
+function dessine(H,m,passe){gl.useProgram(P1);gl.uniform4f(gl.getUniformLocation(P1,"vue"),VUE.x0,VUE.y0,VUE.w,VUE.h);gl.uniform1f(gl.getUniformLocation(P1,"passe"),passe);gl.uniform2f(gl.getUniformLocation(P1,"dec"),H.dec[0],H.dec[1]);gl.uniform1f(gl.getUniformLocation(P1,"ombre"),H.cote=="eloignee"&&AFF.ombre?0.78:1);
+ const t=TEINTES[m.nom];gl.uniform4f(gl.getUniformLocation(P1,"teinte"),t[0],t[1],t[2],AFF.pieces?0.5:0);
+ gl.bindTexture(gl.TEXTURE_2D,m.tex);
+ gl.bindBuffer(gl.ARRAY_BUFFER,m.bp);gl.bufferData(gl.ARRAY_BUFFER,m.pos,gl.DYNAMIC_DRAW);let l=gl.getAttribLocation(P1,"a");gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,m.bu);l=gl.getAttribLocation(P1,"uv");gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,m.bd);gl.bufferData(gl.ARRAY_BUFFER,m.dz,gl.DYNAMIC_DRAW);l=gl.getAttribLocation(P1,"dz");gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,1,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.bi);gl.drawElements(gl.TRIANGLES,m.idx.length,gl.UNSIGNED_SHORT,0)}
+let NU=false;
+function rendu(){deforme();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ // occlusion : un seul tampon de profondeur pour les deux mains ; cœurs opaques, puis franges du plus éloigné au plus proche
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT);
+ const tout=[];for(const c of COTES)if(AFF[c])for(const n of MAINS[c].rendu)tout.push([MAINS[c],MAINS[c].M[n]]);
+ for(const [H,m] of tout)dessine(H,m,1);gl.depthMask(false);for(const [H,m] of tout)dessine(H,m,2);gl.depthMask(true);gl.disable(gl.DEPTH_TEST);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.BLEND);gl.useProgram(P2);gl.bindTexture(gl.TEXTURE_2D,ftex);
+ gl.uniform2f(gl.getUniformLocation(P2,"px"),1/cv.width,1/cv.height);gl.uniform1f(gl.getUniformLocation(P2,"r"),2.2);gl.uniform1f(gl.getUniformLocation(P2,"lis"),AFF.lisere?1:0);gl.uniform1f(gl.getUniformLocation(P2,"nu"),NU?1:0);
+ const f=AFF.sombre?[.09,.085,.11]:[.96,.96,.97];gl.uniform3f(gl.getUniformLocation(P2,"fond"),f[0],f[1],f[2]);
+ gl.bindBuffer(gl.ARRAY_BUFFER,B.q);const l=gl.getAttribLocation(P2,"a");gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ mesure();surcouche()}
+// ---------- surcouche : os, zones souples, contacts, bras ----------
+const ov=document.getElementById("ov"),g2=ov.getContext("2d");
+const COUL={proche:{os:"#00ffc8",bras:"rgba(255,120,220,.95)",sol:"rgba(120,120,140,.7)"},eloignee:{os:"#ffd23c",bras:"rgba(90,170,255,.95)",sol:"rgba(90,120,200,.7)"}};
+function surcouche(){g2.clearRect(0,0,ov.width,ov.height);const e=ov.width/VUE.w;
+ for(const c of COTES){if(!AFF[c])continue;const H=MAINS[c],Dm=H.D,CH=H.CH,Z=Dm.zones,W0=H.W0,K=COUL[c];
+  const ecran=p=>[(p[0]+H.dec[0]-VUE.x0)/VUE.w*ov.width,(p[1]+H.dec[1]-VUE.y0)/VUE.h*ov.height];
+  if(AFF.sol){g2.strokeStyle=K.sol;g2.lineWidth=1.5;g2.setLineDash(c=="proche"?[6,5]:[2,4]);const p=ecran(Dm.contacts.talon_hypothenar);g2.beginPath();g2.moveTo(0,p[1]);g2.lineTo(ov.width,p[1]);g2.stroke();g2.setLineDash([]);g2.fillStyle=K.sol;g2.font="11px system-ui";g2.fillText("sol sous le talon de la "+NOMC[c].toLowerCase(),c=="proche"?8:ov.width-250,p[1]-4)}
+  if(AFF.zones){for(const k in CH){const ch=CH[k];ch.noms.slice(0,3).forEach(n=>{const p=ecran(H.joint(n));g2.beginPath();g2.arc(p[0],p[1],Z[n]*e,0,7);g2.fillStyle="rgba(255,210,0,.18)";g2.fill();g2.strokeStyle="rgba(255,210,0,.9)";g2.lineWidth=1.5;g2.stroke()})}
+   const w=ecran(W0);g2.beginPath();g2.arc(w[0],w[1],H.RW*e,0,7);g2.fillStyle="rgba(255,210,0,.14)";g2.fill();g2.strokeStyle="rgba(255,210,0,.9)";g2.stroke();const a=ecran(H.LP[0]),b=ecran(H.LP[1]);g2.beginPath();g2.moveTo(a[0],a[1]);g2.lineTo(b[0],b[1]);g2.setLineDash([5,4]);g2.stroke();g2.setLineDash([])}
+  if(AFF.os){const w=ecran(W0),co=ecran(H.coude());g2.beginPath();g2.moveTo(co[0],co[1]);g2.lineTo(w[0],w[1]);g2.strokeStyle=K.os;g2.lineWidth=4;g2.stroke();
+   for(const k in CH){const pts=CH[k].noms.map(n=>ecran(H.joint(n)));g2.beginPath();g2.moveTo(w[0],w[1]);g2.lineTo(pts[0][0],pts[0][1]);g2.strokeStyle="rgba(120,220,255,.6)";g2.lineWidth=2;g2.stroke();
+    g2.beginPath();pts.forEach((p,i)=>i?g2.lineTo(p[0],p[1]):g2.moveTo(p[0],p[1]));g2.strokeStyle=K.os;g2.lineWidth=3;g2.stroke();
+    pts.slice(0,3).forEach(p=>{g2.beginPath();g2.arc(p[0],p[1],5,0,7);g2.fillStyle=c=="proche"?"#ff2a2a":"#ff8a1e";g2.fill();g2.strokeStyle="#fff";g2.lineWidth=1.5;g2.stroke()})}
+   for(const p of [w,co]){g2.beginPath();g2.arc(p[0],p[1],7,0,7);g2.fillStyle=c=="proche"?"#ff2a2a":"#ff8a1e";g2.fill();g2.strokeStyle="#fff";g2.stroke()}}
+  if(AFF.bras&&H.bras){const b=H.bras,w=ecran(W0),E=ecran([W0[0]+b.e[0],W0[1]+b.e[1]]),Sh=ecran([W0[0]+b.s[0],W0[1]+b.s[1]]);g2.beginPath();g2.moveTo(w[0],w[1]);g2.lineTo(E[0],E[1]);g2.lineTo(Sh[0],Sh[1]);g2.strokeStyle=K.bras;g2.lineWidth=3;g2.stroke();
+   for(const p of [w,E,Sh]){g2.beginPath();g2.arc(p[0],p[1],6,0,7);g2.fillStyle=K.bras;g2.fill();g2.strokeStyle="#fff";g2.lineWidth=1.5;g2.stroke()}
+   g2.fillStyle=K.bras;g2.font="12px system-ui";const dx=c=="proche"?10:-150;g2.fillText("coude "+(c=="proche"?"proche":"éloigné")+" "+b.coude_deg.toFixed(0)+"°",E[0]+dx,E[1]+(c=="proche"?14:-8));g2.fillText("épaule "+(c=="proche"?"proche":"éloignée"),Sh[0]+dx,Sh[1]+(c=="proche"?14:-8))}
+  if(AFF.contacts){const et=window.__mes[c].contacts;for(const n in et){const k=et[n];if(k.aux)continue;const p=ecran(k.xy),col=k.penetration>1?"#ff3030":k.decollement>1.5?"#ffa020":Math.abs(k.glissement)>1.5?"#ffe040":"#30e070";g2.beginPath();if(c=="proche")g2.rect(p[0]-5,p[1]-5,10,10);else g2.arc(p[0],p[1],5.5,0,7);g2.fillStyle=col;g2.fill();g2.strokeStyle="#111";g2.lineWidth=1.5;g2.stroke()}}}}
+// ---------- mesures ----------
+function mesure(){const o={};for(const c of COTES)o[c]=MAINS[c].mesure();const p=o.proche,q=o.eloignee;
+ o.profondeurs_disjointes=q.profondeur[1]<p.profondeur[0];o.ecart_profondeur=+(p.profondeur[0]-q.profondeur[1]).toFixed(1);o.decalage_eloignee=[...MAINS.eloignee.dec];
+ window.__mes=o;const L=c=>{const m=o[c],b=m.bras;return `${NOMC[c]} : poignet en extension de ${m.extension_poignet.toFixed(1)}°, coude ${b.coude_deg.toFixed(0)}°\n  appuis posés ${m.appuis.poses} sur ${m.appuis.total}, levés ${m.appuis.leves}, sous le sol ${m.appuis.penetrations} ; glissement ${m.appuis.glissement_max.toFixed(1)} px\n  retenue par le sol : ${DOIGTS.filter(k=>MAINS[c].KC[k]<1).map(k=>NOMS[k]+" "+Math.round(MAINS[c].KC[k]*100)+" %").join(", ")||"aucune"} ; triangles retournés ${m.retournes} sur ${m.triangles}${b.manque_px>0.5?"\n  bras trop court de "+b.manque_px.toFixed(1)+" px natifs (tendu au maximum)":""}`};
+ document.getElementById("mes").textContent=L("proche")+"\n"+L("eloignee")+`\nProfondeurs des deux mains disjointes : ${o.profondeurs_disjointes?"oui":"NON"}`}
+// ---------- interface ----------
+const cibles=()=>CIBLE=="deux"?COTES:[CIBLE];
+function maj(){const H=MAINS[cibles()[cibles().length-1]];for(const k in H.pose){const e=document.getElementById("c_"+k);if(e){e.value=H.pose[k];e.nextSibling.textContent=(+H.pose[k]).toFixed(0)}}document.getElementById("pompe").value=POMPE*100;document.getElementById("pompev").textContent=Math.round(POMPE*100)+" %";document.getElementById("ecartv").textContent="×"+ECART;rendu()}
+function ui(){const bouton=(z,t,on,f)=>{const b=document.createElement("button");b.textContent=t;if(on)b.classList.add("on");b.onclick=()=>f(b);z.appendChild(b);return b};
+ const cz0=document.getElementById("cible");for(const [k,t] of [["deux","Les deux mains"],["proche","Main proche"],["eloignee","Main éloignée"]])bouton(cz0,t,k==CIBLE,b=>{CIBLE=k;[...cz0.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");maj()});
+ const pz=document.getElementById("poses");for(const n in POSES)bouton(pz,n,false,b=>{for(const c of cibles())MAINS[c].pose={...DEF,...POSES[n]};[...pz.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");maj()});
+ document.getElementById("pompe").oninput=e=>{POMPE=e.target.value/100;maj()};document.getElementById("ecart").oninput=e=>{ECART=+e.target.value;maj()};
+ const af=document.getElementById("aff");for(const [k,t] of [["os","Os et articulations"],["zones","Zones souples"],["pieces","Pièces en couleur"],["contacts","Points d'appui"],["sol","Repères du sol"],["bras","Bras : épaule, coude, poignet"],["ombre","Main éloignée assombrie"],["lisere","Liseré"],["sombre","Fond sombre"]])bouton(af,t,AFF[k],b=>{AFF[k]=!AFF[k];b.classList.toggle("on");rendu()});
+ const dg=document.getElementById("diag");for(const [k,t] of [["proche","Afficher la main proche"],["eloignee","Afficher la main éloignée"]])bouton(dg,t,AFF[k],b=>{AFF[k]=!AFF[k];b.classList.toggle("on");rendu()});
+ const cz=document.getElementById("curseurs");const grp=(t,ks)=>{const h=document.createElement("h2");h.textContent=t;cz.appendChild(h);for(const [k,lab] of ks){const lim=LIM[k]||LIM[k.split(".")[1]],d=document.createElement("div");d.className="r";d.innerHTML=`<label>${lab}</label><input type="range" id="c_${k}" min="${lim[0]}" max="${lim[1]}" step="1" value="0"><span></span>`;cz.appendChild(d);d.querySelector("input").oninput=e=>{for(const c of cibles())MAINS[c].pose[k]=+e.target.value;maj()}}};
+ grp("Poignet",[["wrist.tilt","Avant-bras : écart ajouté (°)"]]);
+ for(const k of DOIGTS)grp(NOMS[k],[[k+".mcp","Jointure : lever (−) / appuyer (+)"],[k+".pip","1re phalange (IPP)"],[k+".dip","2e phalange (IPD)"],[k+".abd","Écartement (+ vers le pouce)"]]);
+ grp("Pouce",[["thumb.abd","Écartement"],["thumb.mcp","Flexion MCP"],["thumb.ip","Flexion IP"]]);
+ const an=document.getElementById("anim");let tm=null;const ba=bouton(an,"Animation : descente et remontée",false,b=>{if(tm){clearInterval(tm);tm=null;b.classList.remove("on");return}b.classList.add("on");let t=0;tm=setInterval(()=>{t+=0.011;POMPE=0.5-0.5*Math.cos(t*Math.PI);maj()},33)});
+ for(const [n,v] of [["Haute",0],["Intermédiaire",0.5],["Basse",1]])bouton(an,n,false,()=>{POMPE=v;maj()})}
+async function demarre(){initGL();gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+ for(const c of COTES){const H=MAINS[c];for(const nom of H.D.ordre){const im=new Image();im.src=H.D.tex[nom];await im.decode();const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const m=H.maille(nom);m.tex=t;m.bp=buf(m.pos);m.bu=buf(m.uv,gl.ARRAY_BUFFER,gl.STATIC_DRAW);m.bd=buf(m.dz);m.bi=buf(m.idx,gl.ELEMENT_ARRAY_BUFFER,gl.STATIC_DRAW);H.M[nom]=m}}
+ ui();maj();window.__pret=true}
+function lire(alphaSeul){const w=cv.width,h=cv.height,px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const s=((h-1-y)*w+x)*4,o=(y*w+x)*4,a=px[s+3];if(alphaSeul){im.data[o]=im.data[o+1]=im.data[o+2]=a;im.data[o+3]=255}else{const k=a?255/a:0;im.data[o]=px[s]*k;im.data[o+1]=px[s+1]*k;im.data[o+2]=px[s+2]*k;im.data[o+3]=a}}
+ g.putImageData(im,0,0);return c.toDataURL("image/png")}
+window.__mains={fboURL:()=>lire(false),alphaURL:()=>lire(true),vue(o){Object.assign(VUE,o);rendu()},taille(w,h){cv.width=ov.width=w;cv.height=ov.height=h;initGL();rendu()},
+ chrono(n=300){const t=performance.now();for(let i=0;i<n;i++)deforme();return (performance.now()-t)/n},
+ POSES,DEF,set(p,pompe,ecart){for(const c of COTES)MAINS[c].pose={...DEF,...((p&&(p[c]||(p.proche||p.eloignee?{}:p)))||{})};if(pompe!==undefined)POMPE=pompe;if(ecart!==undefined)ECART=ecart;maj()},aff(o){Object.assign(AFF,o);rendu()},mes:()=>window.__mes,VUE,CINE,MAINS};
+demarre();
+</script></body></html>

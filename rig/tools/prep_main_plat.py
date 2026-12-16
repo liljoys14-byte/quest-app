@@ -53,7 +53,7 @@ _, ic = ndi.distance_transform_edt(~(core & (cell > 0)), return_indices=True); c
 cell = np.where(core, cellf, 0)      # frange anticrénelée : rattachée à la cellule la plus proche
 
 # ---- pièces des doigts : partie libre (cellule) + racine fondue + partie cachée prolongée ----
-alphas = {}; cols = {}; hw = {}; cache = {}
+alphas = {}; cols = {}; hw = {}; cache = {}; miroirs = {}
 for i, k in enumerate(ORD):
     U, Lt, D = coord[k]; own = (cell == i + 1) & core & (D < 70)
     u_deb = rc["pouce_debut"] * long_[k][0] if k == "thumb" else 0.0
@@ -70,15 +70,34 @@ for i, k in enumerate(ORD):
     cachee = bande & plus_proche & ~own
     _, ix = ndi.distance_transform_edt(~ndi.binary_erosion(own, iterations=8), return_indices=True)       # loin du trait d'encre : la partie cachée prend la couleur de la peau, pas celle du contour
     Ck = C.copy(); Ck[cachee] = C[ix[0][cachee], ix[1][cachee]]
-    a = alpha * ((cellf == i + 1) & (D < 74)) * ramp; a = np.where(cachee, 1.0, a)
-    alphas[k] = a.astype(np.float32); cols[k] = Ck; cache[k] = int(cachee.sum())
+    # N.43 : la partie cachée reprend le dessin du côté VISIBLE du même doigt, en miroir autour de son axe (ombre et trait compris) ; à défaut, la couleur de peau la plus proche
+    pts = [P[j] for j in CH[k]]; cum = np.cumsum([0] + long_[k]); yc, xc = np.where(cachee); Uc, Lc = U[yc, xc], Lt[yc, xc]
+    sg = np.clip(np.searchsorted(cum, Uc, side="right") - 1, 0, 2); mx = np.zeros(len(Uc)); my = np.zeros(len(Uc))
+    for s_ in range(3):
+        e = (pts[s_ + 1] - pts[s_]) / long_[k][s_]; q = sg == s_; t = Uc[q] - cum[s_]
+        mx[q] = pts[s_][0] + t * e[0] + Lc[q] * e[1]; my[q] = pts[s_][1] + t * e[1] - Lc[q] * e[0]
+    mxi = np.clip(mx.round().astype(int), 0, W - 1); myi = np.clip(my.round().astype(int), 0, H - 1); ok = own[myi, mxi] & (lum[myi, mxi] < 105)      # pas de reflet ni d'étoile recopiés
+    Ck[yc[ok], xc[ok]] = C[myi[ok], mxi[ok]]; miroir = int(ok.sum())
+    lim = min(74.0, 1.25 * float(np.median(demi[10:max(int(utot), 20)])) + 4.0)      # N.43 : la cellule ne déborde pas sur les doigts voisins (filets parasites)
+    a = alpha * ((cellf == i + 1) & (D < lim)) * ramp; a = np.where(cachee, np.clip((U - u_deb - rc["plein"]) / 40.0, 0, 1), a)      # la partie cachée apparaît progressivement après la racine
+    alphas[k] = a.astype(np.float32); cols[k] = Ck; cache[k] = int(cachee.sum()); miroirs[k] = miroir
 
 # ---- paume + poignet + avant-bras : tout le dessin, sans les parties libres des doigts ----
 libre = np.zeros((H, W), np.float32)
 for i, k in enumerate(ORD):
     U = coord[k][0]; u_deb = rc["pouce_debut"] * long_[k][0] if k == "thumb" else 0.0
-    libre = np.maximum(libre, ((cellf == i + 1) & (coord[k][2] < 74)) * np.clip((U - u_deb - rc["plein"]) / 40.0, 0, 1))
-alphas["palm"] = alpha * (1 - libre); cols["palm"] = C
+    # N.43 : la paume se prolonge sous la racine de chaque doigt et s'arrête par un bord NET et arrondi (plus de voile flou quand un doigt se lève)
+    Lt_ = coord[k][1]; dm = np.maximum(hw[k][np.clip(U.astype(int), 0, len(hw[k]) - 1)], 12.0)
+    libre = np.maximum(libre, ((cellf == i + 1) & (coord[k][2] < 74)) * np.clip((U - u_deb - rc["plein"] - rc.get("moignon", 26) + 0.55 * Lt_ * Lt_ / dm) / 3.0, 0, 1))
+ap = alpha * (1 - libre); Cp = C.copy()
+# N.43 : surfaces cachées de la paume. La racine d'un doigt recouverte par un doigt plus proche est prolongée (couleur de la paume visible la plus proche, loin du trait) : pas de trou quand le doigt qui la cachait se lève. Prolongée par code, NON dessinée.
+_, ipn = ndi.distance_transform_edt(~ndi.binary_erosion(ap > 0.9, iterations=6), return_indices=True); cache_paume = 0
+for i, k in enumerate(ORD):
+    U, Lt_, _d = coord[k]; u_deb = rc["pouce_debut"] * long_[k][0] if k == "thumb" else 0.0
+    dm = np.maximum(hw[k][np.clip(U.astype(int), 0, len(hw[k]) - 1)], 12.0)
+    band = (np.abs(Lt_) <= dm * 0.97) & (U > u_deb - 80) & (U < u_deb + rc["plein"] + rc.get("moignon", 26) - 0.55 * Lt_ * Lt_ / dm) & core & (ap < 0.9) & (alpha > 0.9)
+    Cp[band] = C[ipn[0][band], ipn[1][band]]; ap[band] = 1.0; cache_paume += int(band.sum())
+alphas["palm"] = ap; cols["palm"] = Cp
 ORDRE = ["palm"] + ORD
 
 def save_piece(name):
@@ -110,11 +129,11 @@ for k, js in CH.items():
     L = long_[k]; lw = [float(hw[k][int(min(sum(L[:i]), len(hw[k]) - 1))]) * 2 for i in range(3)]
     if lw[0] < 20: lw[0] = lw[1] * 1.15
     os_ = OS.get(k, {}).get("longueurs_px_rig")
-    mes[k] = {"longueurs_dessinees_px_rig": [round(v / ech, 1) for v in L], "longueurs_os_px_rig": os_, "rapport_dessin_sur_os": [round(v / ech / o, 2) for v, o in zip(L, os_)] if os_ else None, "largeurs_px_rig": [round(v / ech, 1) for v in lw], "pixels_caches_prolonges": cache[k]}
+    mes[k] = {"longueurs_dessinees_px_rig": [round(v / ech, 1) for v in L], "longueurs_os_px_rig": os_, "rapport_dessin_sur_os": [round(v / ech / o, 2) for v, o in zip(L, os_)] if os_ else None, "largeurs_px_rig": [round(v / ech, 1) for v in lw], "pixels_caches_prolonges": cache[k], "pixels_caches_en_miroir": miroirs[k]}
     for i, j in enumerate(js[:-1]): zones[j] = {"centre": [float(P[j][0]), float(P[j][1])], "rayon_px": round(max(lw[i], 30) * R["zone_souple_facteur"], 1)}
 zones["wrist"] = {"centre": [float(P["wrist"][0]), float(P["wrist"][1])], "rayon_px": float(R["zone_poignet_px"])}
 res = {"source": os.path.basename(SRC), "taille": [W, H], "px_par_px_rig": ech, "elevation_deg": R["elevation_deg"], "ordre_repos_dessous_vers_dessus": ORDRE, "boites": boxes,
-       "pivots_px": {k: [float(v[0]), float(v[1])] for k, v in P.items()}, "chaines": CH, "zones_souples": zones, "ligne_poignet": R["ligne_poignet"], "pliage_poignet": R.get("pliage_poignet", 0.5), "contacts": R["contacts"],
-       "mesures": mes, "ecart_reconstruction": ecart, "note": "PRÉPARATION POUR LE BANC : rien n'est branché dans le moteur. Parties cachées prolongées par code, non dessinées."}
+       "cote": R.get("cote", "proche"), "ordre_profondeur": ORD, "pivots_px": {k: [float(v[0]), float(v[1])] for k, v in P.items()}, "chaines": CH, "zones_souples": zones, "ligne_poignet": R["ligne_poignet"], "pliage_poignet": R.get("pliage_poignet", 0.5), "centre_pli": R.get("centre_pli", R.get("pliage_poignet", 0.5)), "zone_poignet_main_px": R.get("zone_poignet_main_px", R["zone_poignet_px"]), "contacts": R["contacts"],
+       "mesures": mes, "ecart_reconstruction": ecart, "pixels_caches_paume": cache_paume, "note": "PRÉPARATION POUR LE BANC : rien n'est branché dans le moteur. Parties cachées prolongées par code, non dessinées."}
 json.dump(res, open(os.path.join(OUT, "main_plat_decoupage.json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)
 print(json.dumps({"ecart": ecart, "mesures": mes}, ensure_ascii=False))
