@@ -8,8 +8,11 @@ from scipy import ndimage as ndi
 src, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
 REF = json.load(open(os.path.join(os.path.dirname(__file__), "../assets/garcon_profil/poing_reference.json"), encoding="utf8"))
 a = np.array(Image.open(src).convert("RGB")).astype(float); H, W = a.shape[:2]
-sil = ndi.binary_fill_holes(a.min(2) < 236); al = ndi.gaussian_filter(sil.astype(float), 1.0)
-gris = a.mean(2); cout = np.clip(255 - gris * 3.2, 0, 255)            # traits d'encre = coût élevé
+gris = a.mean(2)
+# N.50 : le liseré violet peint dans le dessin (halo clair à l'extérieur du trait d'encre) est retiré de la silhouette : le banc trace déjà le sien, sinon double contour
+clair, _ = ndi.label(gris > 150); bord = np.unique(np.concatenate([clair[0], clair[-1], clair[:, 0], clair[:, -1]])); fond = np.isin(clair, bord[bord > 0])
+sil = ndi.binary_fill_holes(~fond); sil = ndi.binary_opening(sil, iterations=2); al = ndi.gaussian_filter(sil.astype(float), 1.0)
+cout = np.clip(255 - gris * 3.2, 0, 255)            # traits d'encre = coût élevé
 cout = ndi.gaussian_filter(cout, 1.5).astype(np.uint8)
 mk = np.zeros((H, W), np.int16); noms = ["palm", "index", "middle", "ring", "little", "thumb"]
 for i, n in enumerate(noms):

@@ -15,11 +15,11 @@ reg = {}
 for k in ("index", "middle", "ring", "little"):
     r = P["regions"][k]; reg[k] = {"bas": r["bas_le_long_de_la_main"], "lateral": r["lateral_moyen"]}
 tb = P["regions"]["thumb"]["boite"]; reg["thumb_boite"] = [tb[0] - 8, tb[1] - 8, tb[2] + 16, tb[3] + 16]
-poing = {"boite": BOITE, "inclinaison": REF["inclinaison_ressource_deg"], "regions": reg, "bande": [0.42, 0.72], "cote_pouce": [20, 50], "ancre_pouce": REF["ancre_pouce"],
-         "base_doigts": REF["correctif_base_doigts"],
+poing = {"boite": BOITE, "inclinaison": REF["inclinaison_ressource_deg"], "regions": reg, "bande": [0.42, 0.72], "cote_pouce": [20, 50], 
+         "base_doigts": REF["correctif_base_doigts"], "pouce_articulations": REF["pouce_articulations"], "pouce_rayons": REF["pouce_rayons_px"], "pouce_profondeurs": REF["pouce_profondeurs_px"],
          "tex": {k: webp(Image.open(os.path.join(pg, f"poing_{k}.png")).crop((BOITE[0], BOITE[1], BOITE[0] + BOITE[2], BOITE[1] + BOITE[3]))) for k in ("palm", "index", "middle", "ring", "little", "thumb")}}
 tout = Image.new("RGBA", (BOITE[2], BOITE[3]), (0, 0, 0, 0))
-for k in ("palm", "index", "middle", "ring", "little", "thumb"):
+for k in ("palm", "index", "middle", "ring", "little"):               # sans le pouce : il a son propre maillage articulé
     tout.alpha_composite(Image.open(os.path.join(pg, f"poing_{k}.png")).convert("RGBA").crop((BOITE[0], BOITE[1], BOITE[0] + BOITE[2], BOITE[1] + BOITE[3])))
 poing["tex"]["tout"] = webp(tout)                               # dessin entier : sert au correctif de la base des doigts
 data = {"ordre": D["ordre_repos_dessous_vers_dessus"], "boites": D["boites"], "pivots": D["pivots_px"], "zones": {k: v["rayon_px"] for k, v in D["zones_souples"].items()},

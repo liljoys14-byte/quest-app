@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quest : banc de test du poing fermé (N.49)</title>
+<title>Quest : banc de test du poing fermé (N.50)</title>
 <style>
 body{margin:0;font:14px/1.35 system-ui,sans-serif;background:#16141d;color:#e8e6f0;display:flex;flex-wrap:wrap}
 #vue{position:relative;flex:1 1 560px;min-width:320px;max-width:1000px}
@@ -13,7 +13,7 @@ small{color:#a9a4bd}
 </style></head><body>
 <div id="vue"><canvas id="gl" width="1000" height="900"></canvas><canvas id="ov" width="1000" height="900"></canvas></div>
 <div id="cmd">
-<h1>Banc de test du poing fermé (N.49)</h1>
+<h1>Banc de test du poing fermé (N.50)</h1>
 <small>Outil indépendant du moteur principal. Vue du dos de la main : mêmes 15 os et mêmes contrôleurs que le banc N.38. Le dessin du poing (S06c) est posé sur les phalanges proximales et sur les jointures ; il suit les articulations, doigt par doigt, et le poignet reste libre.</small>
 <h2>Poses</h2><div id="poses"></div>
 <div class="r"><label>Étape de la pose</label><input type="range" id="etape" min="0" max="100" value="100"><span id="etapev">100 %</span></div>
@@ -134,23 +134,23 @@ function penetration(k){const c=CH[k],f=[valeur(k+".mcp")*RAD,valeur(k+".pip")*R
  return pen}
 function contacts(){for(const k of DOIGTS){KC[k]=1;const p0=penetration(k);let kk=1;if(AFF.contact&&p0>0){let a=0.4,b=1;for(let i=0;i<12;i++){kk=(a+b)/2;KC[k]=kk;if(penetration(k)>0)b=kk;else a=kk}kk=a;KC[k]=kk}
   CONTACT[k]={penetration_demandee:+Math.max(0,p0).toFixed(1),retenue:+kk.toFixed(3),penetration:+Math.max(0,penetration(k)).toFixed(2),touche:p0>-6}}}
-function poids(){for(const k of DOIGTS){const c=valeur(k+".mcp")/REFP[k+".mcp"];W[k]=AFF.poing?S(((c-0.45)/0.45)*2-1):0}
- const o=valeur("thumb.opp")/REFP["thumb.opp"];WT=AFF.poing?S(((o-0.5)/0.45)*2-1)*Math.min(W.index,W.middle):0;
+function poids(){for(const k of DOIGTS){const c=valeur(k+".mcp")/REFP[k+".mcp"];W[k]=AFF.poing?S(((c-0.12)/0.88)*2-1):0}
+ WT=AFF.poing?S(((fermPouce()-0.2)/0.75)*2-1):0;
  for(const k of DOIGTS){const m=M[k];if(!m.vis)continue;const w=W[k];for(let i=0;i<m.w2.length;i++)m.w2[i]=w*m.vis[i]}
  const m=M.palm;if(m.pk)for(let i=0;i<m.w2.length;i++){const a=m.pk[i*3],t=m.pk[i*3+1];m.w2[i]=m.pk[i*3+2]*(W[DOIGTS[a]]*(1-t)+W[DOIGTS[Math.min(3,a+1)]]*t)}}
 function deforme(){contacts();const cvs=deformeBrut();poids();
- if(MP){for(let i=0;i<MP.rest.length;i+=2){const g=0.3+0.7*WT,q=poignet(MP.anc[0]+(MP.rest[i]-MP.anc[0])*g,MP.anc[1]+(MP.rest[i+1]-MP.anc[1])*g,Z_POUCE);MP.pos[i]=q[0];MP.pos[i+1]=q[1];MP.th[i/2]=0;MP.dz[i/2]=q[2]+BIAIS}}
+ pouceArt();
  if(MB){ // la bande sous les jointures est la face avant des premières phalanges : sa hauteur apparente suit le sinus de l'extension du poignet (nulle quand le poignet est aligné)
   const um=dist(W0,PV.middle_mcp),f=Math.min(1.3,Math.max(0,Math.sin(-valeur("wrist.flex")*RAD)/Math.sin(PG.inclinaison*RAD))),ca=Math.cos(HA),sa=Math.sin(HA);
   for(let i=0;i<MB.rest.length;i+=2){let x=MB.rest[i],y=MB.rest[i+1];const uu=(x-W0[0])*ca+(y-W0[1])*sa;if(uu>um){const d=(uu-um)*(f-1);x+=d*ca;y+=d*sa}const q=poignet(x,y,Z_BASE);MB.pos[i]=q[0];MB.pos[i+1]=q[1];MB.th[i/2]=0;MB.dz[i/2]=q[2]-200}}
  return cvs}
-let MP=null;const Z_POUCE=26;
+const Z_POUCE=26,Z_DERRIERE=-70;
 // ---------- rendu ----------
 const cv=document.getElementById("gl"),gl=cv.getContext("webgl",{premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:true});
 const VUE={x0:-170,y0:440,w:1364,h:1228}; // région native affichée
 function prog(vs,fs){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(sh);gl.attachShader(p,sh)}gl.linkProgram(p);return p}
 const P1=prog(`attribute vec2 a;attribute vec2 uv;attribute vec2 uv2;attribute float w2;attribute float th;attribute float dz;uniform vec4 vue;varying vec2 v;varying vec2 v2;varying float ww;varying float t;void main(){v=uv;v2=uv2;ww=w2;t=th;vec2 p=(a-vue.xy)/vue.zw;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,-dz/3000.,1);}`,
-`precision mediump float;varying vec2 v;varying vec2 v2;varying float ww;varying float t;uniform sampler2D s;uniform sampler2D s2;uniform float deux;uniform float op;uniform float cote;uniform vec4 teinte;uniform float vol;void main(){vec4 c=texture2D(s,v);if(vol>.5){if(cos(t)<0.)discard;c.rgb*=.58+.42*max(cos(t),0.);}if(deux>.5){vec4 d=texture2D(s2,v2);if(v2.x<0.||v2.x>1.||v2.y<0.||v2.y>1.)d=vec4(0.);c=mix(c,d,clamp(ww,0.,1.));}c*=op;if(vol>.5){if(vol<1.5&&c.a<.6)discard;if(vol>1.5&&(c.a>=.6||c.a<.01))discard;}else{if(cote<.5&&t>1.5708)discard;if(cote>.5&&cote<1.5&&t<=1.5708)discard;}c.rgb=mix(c.rgb,teinte.rgb*c.a,teinte.a);gl_FragColor=c;}`);
+`precision mediump float;varying vec2 v;varying vec2 v2;varying float ww;varying float t;uniform sampler2D s;uniform sampler2D s2;uniform float deux;uniform float op;uniform float cote;uniform vec4 teinte;uniform float vol;void main(){vec4 c=texture2D(s,v);if(v.x<0.||v.x>1.||v.y<0.||v.y>1.)c=vec4(0.);if(vol>.5){if(cos(t)<0.)discard;c.rgb*=.58+.42*max(cos(t),0.);}if(deux>.5){vec4 d=texture2D(s2,v2);if(v2.x<0.||v2.x>1.||v2.y<0.||v2.y>1.)d=vec4(0.);float k=clamp(ww,0.,1.);c=mix(c,d,k);if(k>.001&&k<.999){float al=smoothstep(.35,.65,c.a);c.rgb=c.rgb/max(c.a,.001)*al;c.a=al;}}c*=op;if(vol>.5){if(vol<1.5&&c.a<.6)discard;if(vol>1.5&&(c.a>=.6||c.a<.01))discard;}else{if(cote<.5&&t>1.5708)discard;if(cote>.5&&cote<1.5&&t<=1.5708)discard;}c.rgb=mix(c.rgb,teinte.rgb*c.a,teinte.a);gl_FragColor=c;}`);
 const P2=prog(`attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}`,
 `precision mediump float;varying vec2 v;uniform sampler2D s;uniform vec2 px;uniform float r;uniform vec3 fond;uniform float lis;uniform float encre;void main(){vec4 c=texture2D(s,v);float m=0.;float mn=1.;for(int i=0;i<8;i++){float an=6.2832*float(i)/8.;mn=min(mn,texture2D(s,v+vec2(cos(an),sin(an))*px*1.3).a);}c.rgb*=1.-encre*.85*c.a*(1.-mn);for(int i=0;i<16;i++){float an=6.2832*float(i)/16.;m=max(m,texture2D(s,v+vec2(cos(an),sin(an))*px*r).a);m=max(m,texture2D(s,v+vec2(cos(an),sin(an))*px*r*.5).a);}
  vec3 rim=vec3(.74,.50,1.);vec3 o=mix(fond,rim,m*lis*.95);o=c.rgb+o*(1.-c.a);gl_FragColor=vec4(o,1);}`);
@@ -162,7 +162,7 @@ function initGL(){fbo=gl.createFramebuffer();ftex=gl.createTexture();gl.bindText
  B.q=buf(new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.ARRAY_BUFFER,gl.STATIC_DRAW)}
 const TEINTES={palm:[.5,.5,.6],thumb:[.75,.3,.95],index:[1,.3,.3],middle:[1,.65,.15],ring:[.3,.8,.3],little:[.3,.5,1]};
 function dessine(m,cote){gl.useProgram(P1);gl.uniform4f(gl.getUniformLocation(P1,"vue"),VUE.x0,VUE.y0,VUE.w,VUE.h);gl.uniform1f(gl.getUniformLocation(P1,"cote"),cote);gl.uniform1f(gl.getUniformLocation(P1,"vol"),AFF.volume&&!m.barre?(FR?2:1):0);
- const t=TEINTES[m.nom];gl.uniform4f(gl.getUniformLocation(P1,"teinte"),t[0],t[1],t[2],AFF.pieces?0.5:0);
+ const t=TEINTES[m.nom];if(ROUGE)gl.uniform4f(gl.getUniformLocation(P1,"teinte"),1,0,0,1);else gl.uniform4f(gl.getUniformLocation(P1,"teinte"),t[0],t[1],t[2],AFF.pieces?0.5:0);
  gl.uniform1f(gl.getUniformLocation(P1,"op"),m.op===undefined?1:m.op);gl.uniform1i(gl.getUniformLocation(P1,"s"),0);gl.uniform1i(gl.getUniformLocation(P1,"s2"),1);const d2=!!(m.t2&&AFF.poing);gl.uniform1f(gl.getUniformLocation(P1,"deux"),d2?1:0);
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,d2?m.t2:TEX.palm);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,m.tex||TEX[m.nom]);
  {const l2=gl.getAttribLocation(P1,"uv2"),l3=gl.getAttribLocation(P1,"w2");if(d2){gl.bindBuffer(gl.ARRAY_BUFFER,m.bu2);gl.enableVertexAttribArray(l2);gl.vertexAttribPointer(l2,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.bw2);gl.bufferData(gl.ARRAY_BUFFER,m.w2,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(l3);gl.vertexAttribPointer(l3,1,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(l2);gl.disableVertexAttribArray(l3);gl.vertexAttrib2f(l2,0,0);gl.vertexAttrib1f(l3,0)}}
@@ -171,15 +171,18 @@ function dessine(m,cote){gl.useProgram(P1);gl.uniform4f(gl.getUniformLocation(P1
  gl.bindBuffer(gl.ARRAY_BUFFER,m.bt);gl.bufferData(gl.ARRAY_BUFFER,m.th,gl.DYNAMIC_DRAW);l=gl.getAttribLocation(P1,"th");gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,1,gl.FLOAT,false,0,0);
  gl.bindBuffer(gl.ARRAY_BUFFER,m.bd);gl.bufferData(gl.ARRAY_BUFFER,m.dz,gl.DYNAMIC_DRAW);l=gl.getAttribLocation(P1,"dz");gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,1,gl.FLOAT,false,0,0);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.bi);gl.drawElements(gl.TRIANGLES,m.idx.length,gl.UNSIGNED_SHORT,0)}
-let CVS={},FR=false;
+let CVS={},FR=false,ROUGE=false;
+function piece(nom){return nom=='thumb'&&MT&&AFF.poing?MT:M[nom]}
+function mesureFlip(){for(const nom of D.ordre){const m=piece(nom);m.flip=[];for(let i=0;i<m.idx.length;i+=3){const a=m.idx[i],b=m.idx[i+1],c=m.idx[i+2];const ar=(p)=>(p[b*2]-p[a*2])*(p[c*2+1]-p[a*2+1])-(p[c*2]-p[a*2])*(p[b*2+1]-p[a*2+1]);if(Math.max(m.th[a],m.th[b],m.th[c])>1.5708)continue;if(ar(m.rest)*ar(m.pos)<=0||(AFF.retournes===2&&nom==='index'))m.flip.push(a,b,c)}}}
 function rendu(){CVS=deforme();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  const oppo=valeur("thumb.opp")>45;
  if(AFF.volume){ // occlusion dynamique : tampon de profondeur, chaque fragment porte la profondeur de sa phalange
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT);
   if(pose.barre>0.5&&!AFF.isole)barre();
-  M.thumb.op=1;const tb=[],tout=[M.palm,M.thumb,M.little,M.ring,M.middle,M.index];if(MP&&WT>0.01){MP.op=1;tout.push(MP)}
+  const tb=[],tout=[M.palm,(MT&&AFF.poing)?MT:M.thumb,M.little,M.ring,M.middle,M.index];
   const fond=MB&&AFF.correctif&&AFF.poing&&Math.min(W.index,W.middle,W.ring,W.little)>0.6&&valeur("wrist.flex")<-4;if(fond){gl.depthMask(false);dessine(MB,2);gl.depthMask(true)}
   for(const m of tout)dessine(m,2);for(const n of tb)tubeDessine(TB_[n],1);
+  if(AFF.retournes){mesureFlip();gl.depthMask(false);for(const nom of D.ordre){const m=piece(nom);if(!m.flip||!m.flip.length)continue;const sv=m.bi,n=m.idx;m.bi=buf(new Uint16Array(m.flip),gl.ELEMENT_ARRAY_BUFFER);m.idx=m.flip;ROUGE=true;dessine(m,2);ROUGE=false;gl.deleteBuffer(m.bi);m.bi=sv;m.idx=n}gl.depthMask(true)}
   FR=true;gl.depthMask(false);for(const m of tout)dessine(m,2);for(const n of tb)tubeDessine(TB_[n],2);gl.depthMask(true);FR=false;
   gl.disable(gl.DEPTH_TEST);
  }else{
@@ -214,21 +217,22 @@ function surcouche(){g2.clearRect(0,0,ov.width,ov.height);if(!AFF.os&&!AFF.zones
   if(AFF.os){g2.beginPath();const w=ecran(joint("wrist"));g2.moveTo(w[0],w[1]);g2.lineTo(pts[0][0],pts[0][1]);g2.strokeStyle="rgba(120,220,255,.6)";g2.lineWidth=2;g2.stroke();
    g2.beginPath();pts.forEach((p,i)=>i?g2.lineTo(p[0],p[1]):g2.moveTo(p[0],p[1]));g2.strokeStyle="#00ffc8";g2.lineWidth=3;g2.stroke();
    pts.slice(0,3).forEach(p=>{g2.beginPath();g2.arc(p[0],p[1],5,0,7);g2.fillStyle="#ff2a2a";g2.fill();g2.strokeStyle="#fff";g2.lineWidth=1.5;g2.stroke()})}}
+ if(AFF.os&&TH.C&&AFF.poing){const pts=TH.C.J.map((j,k)=>{const q=poignet(j[0],j[1],TH.z*TH.ZB[k]);return ecran([q[0],q[1]])});g2.beginPath();pts.forEach((p,i)=>i?g2.lineTo(p[0],p[1]):g2.moveTo(p[0],p[1]));g2.strokeStyle="#ff9df5";g2.lineWidth=3;g2.stroke();pts.slice(0,3).forEach(p=>{g2.beginPath();g2.arc(p[0],p[1],5,0,7);g2.fillStyle="#ff2a2a";g2.fill();g2.strokeStyle="#fff";g2.lineWidth=1.5;g2.stroke()})}
  if(AFF.os){const w=ecran(joint("wrist"));g2.beginPath();g2.arc(w[0],w[1],7,0,7);g2.fillStyle="#ff2a2a";g2.fill();g2.strokeStyle="#fff";g2.stroke()}}
 // mesures géométriques de la pose courante
-function mesure(){let ret=0,cmin=9,emax=0,tri=0;
- for(const nom of D.ordre){const m=M[nom];for(let i=0;i<m.idx.length;i+=3){const a=m.idx[i],b=m.idx[i+1],c=m.idx[i+2];
+function mesure(){let ret=0,cmin=9,emax=0,tri=0;const parPiece={};
+ for(const nom of D.ordre){const m=piece(nom);m.flip=[];parPiece[nom]=0;for(let i=0;i<m.idx.length;i+=3){const a=m.idx[i],b=m.idx[i+1],c=m.idx[i+2];
    const ar=(p,q)=>(p[b*2]-p[a*2])*(q[c*2+1]-q[a*2+1])-(p[c*2]-p[a*2])*(q[b*2+1]-q[a*2+1]);const A0=ar(m.rest,m.rest),A1=ar(m.pos,m.pos);
    const pli=Math.max(m.th[a],m.th[b],m.th[c])>1.5708; if(pli)continue; tri++;
-   if(A1*A0<=0)ret++;const k=Math.abs(A1/A0);if(k<cmin)cmin=k;if(k>emax)emax=k}}
+   if(A1*A0<=0){ret++;parPiece[nom]++;m.flip.push(a,b,c)}const k=Math.abs(A1/A0);if(k<cmin)cmin=k;if(k>emax)emax=k}}
  const la={};for(const k of DOIGTS){const c=CH[k],cv=CVS[k],o=surCourbe(c,cv,0,0);let d=0;for(let u=0;u<=c.u[3];u+=4){const q=surCourbe(c,cv,u,0);if(q[2]<1.5708)d=Math.max(d,Math.hypot(q[0]-o[0],q[1]-o[1]))}la[k]=+(d/c.u[3]).toFixed(2)}
  const ind=null;
- window.__mes={poids:{...W,pouce:+WT.toFixed(3)},contact:JSON.parse(JSON.stringify(CONTACT)),reference:REFP,calage:CALAGE,indicateurs:ind,retournes:ret,compression_min:+cmin.toFixed(3),etirement_max:+emax.toFixed(3),triangles:tri,longueur_apparente:la};
+ window.__mes={poids:{...W,pouce:+WT.toFixed(3)},contact:JSON.parse(JSON.stringify(CONTACT)),reference:REFP,calage:CALAGE,indicateurs:ind,retournes:ret,retournes_par_piece:parPiece,compression_min:+cmin.toFixed(3),etirement_max:+emax.toFixed(3),triangles:tri,longueur_apparente:la};
  document.getElementById("mes").textContent=`Triangles visibles : ${tri}\nRetournés (hors parties repliées) : ${ret}\nSurface la plus comprimée : ${(cmin*100).toFixed(0)} % de sa taille\nSurface la plus étirée : ${(emax*100).toFixed(0)} %\nLongueur apparente des doigts (1 = repos) : ${DOIGTS.map(k=>la[k]).join(" / ")}\n\nPoing dessiné, part par doigt : ${DOIGTS.map(k=>Math.round(W[k]*100)+" %").join(" / ")} ; pouce ${Math.round(WT*100)} %\nContact avec la paume : ${DOIGTS.map(k=>CONTACT[k].touche?(CONTACT[k].retenue<1?"retenu "+Math.round(CONTACT[k].retenue*100)+" %":"touche"):"libre").join(" / ")}`+(ind?`\n\nMajeur en volume complet (N.36)\nLongueur des phalanges : écart max ${ind.longueurs_ecart_max_pct} %\nFaces inversées (espace local) : ${ind.faces_inversees} sur ${ind.faces}\nDos étiré au plus : ×${ind.dos_etirement_max} ; paume comprimée au plus : ×${ind.paume_compression_min}\nAuto-intersections : ${ind.auto_intersections}\nContact avec la paume : ${ind.contact.actif?"oui, plis retenus à "+Math.round(ind.contact.k*100)+" %":"non"} ; pénétration ${ind.contact.penetration} px\nVolume : ${(ind.volume_rapport*100).toFixed(0)} % du repos\nFaces : côtés ${ind.faces_graphiques.lateral}, paume ${ind.faces_graphiques.palmar}`:"")}
 // ---------- interface ----------
 function maj(){for(const k in pose){const e=document.getElementById("c_"+k);if(e){e.value=pose[k];e.nextSibling.textContent=(+pose[k]).toFixed(k=="serre"?1:0)}}rendu()}
-function cibleDe(p){if(p==="POING")return {...REFP,"wrist.flex":0};if(typeof p!=="object")return p;const o={};if(p.POING){Object.assign(o,REFP);delete o["wrist.flex"];if(p.SAUF){for(const k in o)if(k.startsWith(p.SAUF+"."))delete o[k]}}if(p.DOIGT){for(const k in REFP)if(k.startsWith(p.DOIGT+"."))o[k]=REFP[k]}for(const k in p)if(k.includes(".")||k=="serre")o[k]=p[k];return o}
-function applique(){const t=document.getElementById("etape").value/100;document.getElementById("etapev").textContent=Math.round(t*100)+" %";for(const k in DEF){const c=cible[k]??DEF[k];pose[k]=DEF[k]+(c-DEF[k])*t}if(cible.barre)pose.barre=t>0.02?1:0;maj()}
+function cibleDe(p){if(p==="POING")return {...REFP,"wrist.flex":0,nat:1};if(typeof p!=="object")return p;const o={};if(p.POING||p.DOIGT)o.nat=1;if(p.POING){Object.assign(o,REFP);delete o["wrist.flex"];if(p.SAUF){for(const k in o)if(k.startsWith(p.SAUF+"."))delete o[k]}}if(p.DOIGT){for(const k in REFP)if(k.startsWith(p.DOIGT+"."))o[k]=REFP[k]}for(const k in p)if(k.includes(".")||k=="serre")o[k]=p[k];return o}
+function applique(){const t=document.getElementById("etape").value/100;document.getElementById("etapev").textContent=Math.round(t*100)+" %";for(const k in DEF){const c=cible[k]??DEF[k];let tt=t;if(cible.nat){if(k.startsWith("thumb."))tt=S(((t-0.3)/0.7)*2-1);else if(k.endsWith(".pip")||k.endsWith(".dip"))tt=1-Math.pow(1-t,1.5);else if(k.endsWith(".mcp"))tt=Math.pow(t,1.25)}pose[k]=DEF[k]+(c-DEF[k])*tt}if(cible.barre)pose.barre=t>0.02?1:0;maj()}
 function ui(){const pz=document.getElementById("poses");for(const n in POSES){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{cible=cibleDe(POSES[n]);document.getElementById("etape").value=100;[...pz.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");applique()};pz.appendChild(b)}
  document.getElementById("etape").oninput=applique;
  const af=document.getElementById("aff");for(const [k,t] of [["os","Os et articulations"],["zones","Zones souples"],["pieces","Pièces en couleur"],["lisere","Liseré"],["sombre","Fond sombre"],["poing","Poing dessiné (S06c)"],["contact","Contact avec la paume"]]){const b=document.createElement("button");b.textContent=t;if(AFF[k])b.classList.add("on");b.onclick=()=>{AFF[k]=!AFF[k];b.classList.toggle("on");rendu()};af.appendChild(b)}
@@ -272,11 +276,38 @@ function cuit(){const [bx,by,bw,bh]=PG.boite;
    m.bu2=buf(m.uv2,gl.ARRAY_BUFFER,gl.STATIC_DRAW);m.bw2=buf(m.w2)}})}
 function inversePoignet(X,Y,z){ // point de repos (plan de la main) dont l'image, dans la pose du dessin, est (X,Y)
  let x=X,y=Y;for(let it=0;it<25;it++){const q=avecPose({"wrist.flex":-PG.inclinaison},()=>poignet(x,y,z));x+=X-q[0];y+=Y-q[1]}return [x,y]}
-async function pouceInit(){const [x0,y0,w,h]=PG.regions.thumb_boite,[bx,by,bw,bh]=PG.boite,nx=Math.ceil(w/14),ny=Math.ceil(h/14),V=[],UV=[],I=[];
- for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const X=x0+w*i/nx,Y=y0+h*j/ny,r=inversePoignet(X,Y,Z_POUCE);V.push(r[0],r[1]);UV.push((X-bx)/bw,(Y-by)/bh)}
+// ---------- N.50 : pouce entièrement articulé (métacarpien + deux phalanges), un seul maillage pour la main ouverte et pour le poing ----------
+// Chaîne A = os du pouce de la main ouverte (pivots du squelette). Chaîne B = les mêmes trois os tels qu'ils apparaissent dans le dessin du poing.
+// La chaîne courante C va de A à B par rotation de chaque os autour de son articulation (plus la flexion propre de la MCP et de l'IP) ; le maillage suit ses trois os.
+// Les deux dessins (pouce ouvert, pouce replié) sont attachés au MÊME maillage : aucun objet n'apparaît ni ne disparaît.
+let MT=null;const TH={};
+function fermPouce(){return Math.min(1.15,Math.max(0,valeur("thumb.opp")/REFP["thumb.opp"]))}
+function chaineDe(J){const a=[],L=[];for(let k=0;k<3;k++){a.push(ang(J[k],J[k+1]));L.push(dist(J[k],J[k+1]))}return {J,a,L}}
+function chainePouce(){const A=TH.A,Bc=TH.B,s=fermPouce(),sc=Math.min(1,s),abd=valeur("thumb.abd")*RAD,d1=(valeur("thumb.mcp")-REFP["thumb.mcp"]*sc)*RAD,d2=(valeur("thumb.ip")-REFP["thumb.ip"]*sc)*RAD;
+ const ex=[abd,abd-d1,abd-d1-d2],J=[[A.J[0][0]+(Bc.J[0][0]-A.J[0][0])*sc,A.J[0][1]+(Bc.J[0][1]-A.J[0][1])*sc]],a=[],L=[];
+ for(let k=0;k<3;k++){let da=Bc.a[k]-A.a[k];while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;a.push(A.a[k]+da*s+ex[k]);L.push(A.L[k]+(Bc.L[k]-A.L[k])*sc);J.push([J[k][0]+L[k]*Math.cos(a[k]),J[k][1]+L[k]*Math.sin(a[k])])}
+ return {J,a,L,s}}
+function peauPouce(C,i){const m=MT;let x=0,y=0;for(let k=0;k<3;k++){const w=m.w[i*3+k];if(!w)continue;const al=m.loc[i*6+k*2]*C.L[k]/TH.B.L[k],la=m.loc[i*6+k*2+1],c=Math.cos(C.a[k]),sn=Math.sin(C.a[k]);x+=w*(C.J[k][0]+al*c-la*sn);y+=w*(C.J[k][1]+al*sn+la*c)}return [x,y]}
+function pouceArtInit(){const [x0,y0,w,h]=PG.regions.thumb_boite,[bx,by,bw,bh]=PG.boite,mg=26,X0=x0-mg,Y0=y0-mg,Wd=w+2*mg,Hd=h+2*mg,nx=Math.ceil(Wd/12),ny=Math.ceil(Hd/12),V=[],UV2=[],I=[];
+ TH.A=chaineDe(["thumb_cmc","thumb_mcp","thumb_ip","thumb_tip"].map(n=>PV[n]));const ZB=PG.pouce_profondeurs;TH.ZB=ZB;TH.B=chaineDe(PG.pouce_articulations.map((p,k)=>inversePoignet(p[0],p[1],ZB[k])));
+ const Bc=TH.B,u=[0,Bc.L[0],Bc.L[0]+Bc.L[1]],R=PG.pouce_rayons;
+ const XY=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const X=X0+Wd*i/nx,Y=Y0+Hd*j/ny,r=inversePoignet(X,Y,ZB[1]);V.push(r[0],r[1]);XY.push(X,Y);UV2.push((X-bx)/bw,(Y-by)/bh)}
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;I.push(a,b,c,b,d,c)}
- MP={nom:"thumb",tex:T2.thumb,rest:new Float32Array(V),uv:new Float32Array(UV),idx:new Uint16Array(I),pos:new Float32Array(V.length),th:new Float32Array(V.length/2),dz:new Float32Array(V.length/2)};
- MP.anc=inversePoignet(PG.ancre_pouce[0],PG.ancre_pouce[1],Z_POUCE);MP.bp=buf(MP.pos);MP.bu=buf(MP.uv,gl.ARRAY_BUFFER,gl.STATIC_DRAW);MP.bt=buf(MP.th);MP.bd=buf(MP.dz);MP.bi=buf(MP.idx,gl.ELEMENT_ARRAY_BUFFER,gl.STATIC_DRAW)}
+ const n=V.length/2;MT={nom:"thumb",tex:TEX.thumb,t2:T2.thumb,rest:new Float32Array(V),uv:new Float32Array(n*2),uv2:new Float32Array(UV2),w2:new Float32Array(n),idx:new Uint16Array(I),pos:new Float32Array(n*2),th:new Float32Array(n),dz:new Float32Array(n),w:new Float32Array(n*3),loc:new Float32Array(n*6),zv:new Float32Array(n)};
+ const cl=(v)=>Math.min(1,Math.max(0,v)),bis=[1,2].map(k=>{const a=(Bc.a[k-1]+Bc.a[k])/2;return [Math.cos(a),Math.sin(a)]});
+ for(let passe=0;passe<4;passe++)for(let i=0;i<n;i++){if(passe){const r=inversePoignet(XY[i*2],XY[i*2+1],MT.zv[i]);MT.rest[i*2]=r[0];MT.rest[i*2+1]=r[1]}const px=MT.rest[i*2],py=MT.rest[i*2+1];
+  for(let k=0;k<3;k++){const dx=px-Bc.J[k][0],dy=py-Bc.J[k][1],c=Math.cos(Bc.a[k]),sn=Math.sin(Bc.a[k]);MT.loc[i*6+k*2]=dx*c+dy*sn;MT.loc[i*6+k*2+1]=-dx*sn+dy*c}
+  // poids continus : distance signée à la bissectrice de chaque articulation (pas de saut du côté intérieur du pli)
+  const g1=S(((px-Bc.J[1][0])*bis[0][0]+(py-Bc.J[1][1])*bis[0][1])/R[1]),g2=Math.min(g1,S(((px-Bc.J[2][0])*bis[1][0]+(py-Bc.J[2][1])*bis[1][1])/R[2]));MT.w[i*3]=1-g1;MT.w[i*3+1]=g1-g2;MT.w[i*3+2]=g2;
+  // profondeur propre du point, interpolée le long des trois os (le pouce replié passe sous le plan de la main, il n'est pas posé à plat sur le dos)
+  if(passe<3){let z=0;for(let k=0;k<3;k++)z+=MT.w[i*3+k]*(ZB[k]+(ZB[k+1]-ZB[k])*cl(MT.loc[i*6+k*2]/Bc.L[k]));MT.zv[i]=z}}
+ // coordonnées dans le dessin du pouce ouvert : même point de peau, posé sur la chaîne A
+ const [tx,ty,tw,tH]=D.boites.thumb;for(let i=0;i<n;i++){const q=peauPouce(TH.A,i);MT.uv[i*2]=(q[0]-tx)/tw;MT.uv[i*2+1]=(q[1]-ty)/tH}
+ MT.bp=buf(MT.pos);MT.bu=buf(MT.uv,gl.ARRAY_BUFFER,gl.STATIC_DRAW);MT.bu2=buf(MT.uv2,gl.ARRAY_BUFFER,gl.STATIC_DRAW);MT.bw2=buf(MT.w2);MT.bt=buf(MT.th);MT.bd=buf(MT.dz);MT.bi=buf(MT.idx,gl.ELEMENT_ARRAY_BUFFER,gl.STATIC_DRAW)}
+function pouceArt(){if(!MT)return;const C=chainePouce();TH.C=C;const sc=Math.min(1,C.s),zc=sc;TH.z=sc;
+ // règle d'occlusion : quand l'index et le majeur sont fermés et que le poignet est en extension, le pouce replié repose DEVANT leurs phalanges (comme dans le dessin) ; poignet aligné, il repasse sous la main
+ const devant=S(Math.min(W.index,W.middle)*2-1)*Math.min(1,Math.max(0,Math.sin(-valeur("wrist.flex")*RAD)/Math.sin(PG.inclinaison*RAD)))*sc*130;
+ for(let i=0;i<MT.w2.length;i++){const p=peauPouce(C,i),q=poignet(p[0],p[1],zc*MT.zv[i]);MT.pos[i*2]=q[0];MT.pos[i*2+1]=q[1];MT.th[i]=0;MT.dz[i]=q[2]+BIAIS+2+devant*(MT.w[i*3+1]+MT.w[i*3+2]);MT.w2[i]=WT}}
 let MB=null; // N.49 : correctif de la base des doigts. Le dessin du poing, sur la bande située sous les jointures, est attaché à la paume et dessiné SOUS les doigts : il ne se voit que dans les interstices entre deux doigts fermés
 function baseInit(){const [x0,y0,w,h]=PG.base_doigts,[bx,by,bw,bh]=PG.boite,nx=Math.ceil(w/14),ny=Math.ceil(h/14),V=[],UV=[],I=[];
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const X=x0+w*i/nx,Y=y0+h*j/ny,r=inversePoignet(X,Y,Z_BASE);V.push(r[0],r[1]);UV.push((X-bx)/bw,(Y-by)/bh)}
@@ -286,7 +317,7 @@ function baseInit(){const [x0,y0,w,h]=PG.base_doigts,[bx,by,bw,bh]=PG.boite,nx=M
 const T2={},Z_BASE=-30;
 async function poingInit(){for(const nom in PG.tex){const im=new Image();im.src=PG.tex[nom];await im.decode();const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);T2[nom]=t}
- cale();cuit();for(const nom of ["palm",...DOIGTS])M[nom].t2=T2[nom];await pouceInit();baseInit()}
+ cale();cuit();for(const nom of ["palm",...DOIGTS])M[nom].t2=T2[nom];pouceArtInit();baseInit()}
 
 const IMS={};
 async function demarre(){initGL();gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
@@ -300,6 +331,9 @@ function alphaURL(){const w=cv.width,h=cv.height,px=new Uint8Array(w*h*4);gl.bin
  const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=px[((h-1-y)*w+x)*4+3],o=(y*w+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=a;im.data[o+3]=255}g.putImageData(im,0,0);return c.toDataURL("image/png")}
 function fboURL(){const w=cv.width,h=cv.height,px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h);for(let y=0;y<h;y++)im.data.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);g.putImageData(im,0,0);return c.toDataURL("image/png")}
-window.__poing=window.__banc={REFP,CALAGE,cibleDe,joint,taille(w,h){cv.width=ov.width=w;cv.height=ov.height=h;initGL();rendu()},fboURL,vue(o){Object.assign(VUE,o);rendu()},chrono(n=200){const t=performance.now();for(let i=0;i<n;i++)deforme();return (performance.now()-t)/n},alphaURL,POSES,DEF,set(p,t=1){cible=cibleDe(p);document.getElementById("etape").value=t*100;applique()},aff(o){Object.assign(AFF,o);rendu()},mes:()=>window.__mes,pose:()=>pose};
+function squelette(){const o={};for(const k of DOIGTS){const c=CH[k],cv=CVS[k],L=[];for(let uu=0;uu<=c.u[3];uu+=6){const ii=Math.round((uu-c.U0)/c.du),p=poignet(cv.cx[ii],cv.cy[ii],cv.zc[ii]);L.push([+p[0].toFixed(1),+p[1].toFixed(1),+p[2].toFixed(1),+(demiLargeur(c,uu)).toFixed(1)])}o[k]={ligne:L,art:[0,c.u[1],c.u[2],c.u[3]].map(u=>Math.round(u/6))}}
+ if(TH.C)o.thumb={ligne:TH.C.J.map((j,k)=>{const q=poignet(j[0],j[1],TH.z*TH.ZB[k]);return [+q[0].toFixed(1),+q[1].toFixed(1),+q[2].toFixed(1),45]}),art:[0,1,2,3]};
+ const pm=[W0,...DOIGTS.map(k=>PV[k+"_mcp"])].map(p=>{const q=poignet(p[0],p[1],0);return [+q[0].toFixed(1),+q[1].toFixed(1),+q[2].toFixed(1)]});o.paume=pm;o.axe=[Math.cos(HA),Math.sin(HA)];o.ep_main=EP_MAIN;o.ep=EP;return o}
+window.__poing=window.__banc={squelette,REFP,CALAGE,cibleDe,joint,taille(w,h){cv.width=ov.width=w;cv.height=ov.height=h;initGL();rendu()},fboURL,vue(o){Object.assign(VUE,o);rendu()},chrono(n=200){const t=performance.now();for(let i=0;i<n;i++)deforme();return (performance.now()-t)/n},alphaURL,POSES,DEF,set(p,t=1){cible=cibleDe(p);document.getElementById("etape").value=t*100;applique()},aff(o){Object.assign(AFF,o);rendu()},mes:()=>window.__mes,pose:()=>pose};
 demarre();
 </script></body></html>
