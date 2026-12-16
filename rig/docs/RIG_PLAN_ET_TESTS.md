@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 12h30, après N.38)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 13h00, après N.39)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -1256,3 +1256,33 @@ Paramètres par doigt : position des articulations, rayons des zones, largeur ; 
 **Ressource suivante identifiée (non produite).** Pièce : dos de la main autour de la jointure MCP du majeur, doigt plié (tête du métacarpien saillante, peau tendue, creux de part et d'autre, départ de la phalange proximale en raccourci). Orientation : vue de dos, celle de S06e, même cadrage. Zones à dessiner : de 60 px natifs en amont de la MCP à 40 px en aval, sur la largeur du doigt plus les deux commissures voisines. Usage : correctif de la pièce de la paume piloté par la flexion de la MCP (même méthode : rendu du banc + carte, retouche, report). Elle servira aussi au poing.
 
 **Défauts restants.** Motif du dôme un peu « lentille » sur l'IPD (pièce de l'IPP réutilisée) ; empreinte digitale de la planche S06m à juger ; bout du doigt un peu sombre au repos ; racine en fondu visible en mode isolé. Planches : `captures/N38_1_dans_la_main.png`, `N38_2_quatre_vues.png`, `N38_3_jointure.png`, `N38_4_taille_reelle.png`, `N38_majeur_animation_lente.gif`.
+
+### N.39 N.38 validé comme preuve de faisabilité (Kenny, 16/12 12h39) : main à plat candidate, performances décomposées, niveaux de détail spécifiés — banc seulement, src/ inchangé
+**Décision de Kenny.** N.38 VALIDÉ « comme preuve de faisabilité intermédiaire de la méthode anatomique 2,5D ». Priorité : main à plat pour les pompes. Pas de génération pour la base du majeur : à traiter avec le poing. N.38 sauvegardé (étiquette locale `sauvegarde-banc-main-N38` sur 8770511 ; `prototypes/rig/sauvegardes/banc_main_N38_8770511/`). Ordre ensuite : 1 poing fermé et base des doigts, 2 préhension des équipements, 3 généralisation aux autres doigts, 4 validation de la main complète, 5 intégration progressive au moteur, 6 tests mobiles, 7 pieds et orteils.
+
+**Défauts résiduels du majeur (documentés, non corrigés).** Jointures encore un peu mécaniques (motif de dôme de la pièce S06n, réutilisé tel quel sur l'IPD) ; plis cutanés trop marqués (bandes S06m et pièce S06n) ; base du doigt peu dynamique (la tête du métacarpien appartient au dessin fixe de la paume, racine en bord sombre, encoche plate à 100 %) : à traiter avec le poing fermé pour mutualiser le correctif (ressource S06p spécifiée en N.38) ; gain graphique limité dans la main complète vue de dos ; aucune amélioration perceptible à taille réelle depuis N.36 ; performances mobiles non mesurées.
+
+**Main à plat S06f (DESSINÉE, présentée, NON validée, NON découpée, rien d'intégré).** ChatGPT, projet Quest, registre entrée 22, S06e joint. Avant-bras vertical + main à plat en UN dessin continu ; vue de côté du personnage tourné vers la gauche, élévation d'environ 15° pour garder lisibles le dos de la main et les cinq doigts ; auriculaire au premier plan, pouce du côté éloigné. Essai 1 écarté (jointures en anneaux, ombre au sol), essai 2 = retouche locale (silhouette conservée, IoU 0,975) : `assets/garcon_profil/S06f_main_a_plat_candidate.png` (1024 × 1536 natif). Planche `captures/N39_main_a_plat_candidate.png`.
+Contrôles faits : couleur de peau médiane 21, 19, 67 contre 23, 20, 65 pour S06e ; avant-bras de 374 px en haut à 220 px au poignet (S06e : 405 à 268, mais vu de dos et non de côté, donc non comparable directement) ; longueur du poignet au bout du majeur environ 720 px. Proportions jugées à l'œil seulement : les longueurs d'os ne pourront être contrôlées qu'au découpage (repères MCP, IPP, IPD de chaque doigt).
+Réserves dites à Kenny : à petite taille la silhouette (membre vertical + extrémité à plat) peut se lire comme un pied ; le pouce est presque caché ; l'auriculaire paraît presque aussi long que ses voisins ; l'élévation de 15° est un écart assumé au profil strict de P00.
+Prévu si validée (NON fait) : mêmes identifiants, mêmes longueurs d'os et mêmes contrôleurs ; le dessin est une représentation de pose pilotée par les 15 os (doigts déplaçables un à un par leurs zones souples) ; contacts paume / doigts / sol calculés sur le squelette (plan du sol), jamais sur le dessin.
+
+**Performances : les mesures sont-elles comparables ?** Oui pour ce qu'elles mesurent, non comme coût total. 0,70 (N.34), 0,80 (N.35) et 1,43 ms (N.38) sont toutes le temps moyen de la même fonction `deforme()` du banc, sur le même PC, en JavaScript ; d'une session à l'autre la même configuration varie d'environ ±0,05 ms. Elles couvrent la résolution du squelette, la déformation des surfaces et les contacts. Elles NE couvrent PAS l'occlusion, les correctifs graphiques ni le rendu, qui sont faits par la carte graphique. Décomposition mesurée le 16/12 vers 12h45 (PC, majeur à 60 %, moyenne de 300 à 400 passes) :
+| Poste | N.34 | N.35 | N.38 |
+|---|---|---|---|
+| Résolution du squelette de la main (6 chaînes) | 0,22 | 0,22 | 0,22 |
+| Déformation des surfaces à plat ou en demi-cylindre | ≈ 0,47 | ≈ 0,55 | ≈ 0,57 |
+| Surface du majeur en volume complet (anneaux, glissement de la peau, coordonnées) | 0 | 0 | 0,50 |
+| Contacts (test du majeur contre la paume ; 11 passes de plus quand il se déclenche) | 0 | 0 | 0,05 |
+| Total `deforme()` (5 séries) | 0,67 à 0,71 | 0,77 à 0,78 | 1,31 à 1,41 |
+| Occlusion (tampon de profondeur), correctifs graphiques (textures), rendu | carte graphique : NON mesurés | idem | idem |
+Le rendu du banc de test passe par un moteur de rendu logiciel (165 à 190 ms par image en volume) : chiffre NON représentatif d'un téléphone, à ne pas utiliser. Les indicateurs du banc (78 ms) ne tournent pas en jeu. Projection prudente : quatre doigts longs en volume complet coûteraient environ 2 ms de plus sur ce PC, avant toute optimisation. Aucune mesure sur téléphone.
+
+**Niveaux de détail (SPÉCIFIÉS, non construits).** Principe : le squelette, les angles, les longueurs et les contacts sont calculés de la même façon à tous les niveaux ; seul l'habillage change. Les contacts se résolvent sur les os avant le choix du niveau, donc leur résultat ne dépend jamais du niveau.
+| Niveau | Quand | Ce qui est affiché |
+|---|---|---|
+| A, complet | main grande à l'écran (gros plan, démonstration, plus d'environ 3 px d'écran par px du rig) | volume complet, faces dessinées, correctif de jointure, glissement de la peau |
+| B, courant | taille normale du personnage | volume avec moitié moins d'anneaux et 12 points par tour, faces dessinées, SANS correctif de jointure ni glissement (imperceptibles à cette taille d'après N.37 et N.38) |
+| C, lointain | personnage petit ou main peu visible | dessin de pose (main à plat, poing, prise) déformé par les os, profondeur par phalange, sans tube |
+Le seuil entre niveaux sera fixé par des comparaisons d'images à taille réelle, pas à l'œil.
+**Optimisations simples identifiées (non faites).** Ne recalculer une main que si ses angles ont changé ; ne recalculer les coordonnées de texture du dos que si une articulation a bougé ; supprimer les recherches répétées dans la boucle des anneaux (`findIndex`, appels doubles à `axe()`) ; réutiliser les tableaux au lieu d'en créer à chaque image dans `courbe()` ; résoudre le contact seulement quand la somme des flexions dépasse le seuil où il peut se produire.
