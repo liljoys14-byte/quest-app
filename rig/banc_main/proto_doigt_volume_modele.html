@@ -1,0 +1,109 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quest · Prototype N.51 : doigt en volume fermé et jonction avec la paume</title>
+<style>body{margin:0;background:#14121c;color:#e8e6f0;font:14px system-ui,sans-serif}#w{display:flex;flex-wrap:wrap;gap:12px;padding:12px}canvas{background:#17151f;border-radius:8px;max-width:100%}
+#p{min-width:260px;max-width:340px}label{display:block;margin:6px 0 0}input[type=range]{width:100%}small{color:#a9a4bd}button{margin:4px 4px 0 0;padding:6px 10px;border-radius:6px;border:1px solid #5a4e86;background:#2a2440;color:#fff}</style></head><body>
+<div id="w"><canvas id="cv" width="560" height="680"></canvas><div id="p"><b>Prototype N.51 (un doigt, une paume)</b><br><small>Volume FERMÉ par phalange, piloté par les mêmes os et les mêmes angles que le banc. Habillage : dessin S06e sur la face dorsale, teinte de peau sur les faces cachées. Rendu 2D : aplat, encre, liseré. Ce n'est pas le moteur du jeu.</small><div id="c"></div><div id="b"></div><pre id="m" style="font-size:12px;white-space:pre-wrap"></pre></div></div>
+<script>
+"use strict";
+const D=/*DATA*/;
+const RAD=Math.PI/180,S=x=>x<=-1?0:x>=1?1:0.5+0.5*Math.sin(x*Math.PI/2);
+const cv=document.getElementById("cv"),gl=cv.getContext("webgl",{premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false});
+const POSE={mcp:0,pip:0,dip:0,abd:0,"wrist.flex":0,"wrist.dev":0,vue:0};
+const LIM={mcp:[-20,90],pip:[0,100],dip:[0,80],abd:[-20,20],"wrist.flex":[-80,80],"wrist.dev":[-25,35],vue:[-90,90]};
+const NOM={mcp:"Index : MCP",pip:"Index : IPP",dip:"Index : IPD",abd:"Index : écartement","wrist.flex":"Poignet : flexion (+) / extension (−)","wrist.dev":"Poignet : inclinaison",vue:"Caméra de diagnostic : 0 = dos, 90 = profil"};
+let VUE={x0:-60,y0:500,w:900,h:1094},AFF={encre:true,lisere:true,sombre:true,os:false};
+// ---------- squelette (mêmes pivots, mêmes zones que le banc) ----------
+const PV=D.pivots,W0=PV.wrist,HA=Math.atan2(PV.middle_mcp[1]-W0[1],PV.middle_mcp[0]-W0[0]),RW=D.zones.wrist;
+const J=["index_mcp","index_pip","index_dip","index_tip"].map(n=>PV[n]);
+const LB=[0,1,2].map(i=>Math.hypot(J[i+1][0]-J[i][0],J[i+1][1]-J[i][1])),AB=[0,1,2].map(i=>Math.atan2(J[i+1][1]-J[i][1],J[i+1][0]-J[i][0]));
+const UJ=[0,LB[0],LB[0]+LB[1],LB[0]+LB[1]+LB[2]],ZJ=["index_mcp","index_pip","index_dip"].map(n=>D.zones[n]*0.75);
+const PR=D.profil;                                  // u0, du, hw[], cen[] : demi-largeur et centre du doigt dessiné, le long de l'os
+const restAng=u=>AB[0]+(AB[1]-AB[0])*S((u-UJ[1])/ZJ[1])+(AB[2]-AB[1])*S((u-UJ[2])/ZJ[2]);
+// ligne centrale au repos (dans le plan de l'image) : sert aux coordonnées de texture
+const NU=PR.hw.length,RX=new Float32Array(NU),RY=new Float32Array(NU);
+{const i0=Math.round(-PR.u0/PR.du);RX[i0]=J[0][0];RY[i0]=J[0][1];for(let i=i0+1;i<NU;i++){const t=restAng(PR.u0+(i-0.5)*PR.du);RX[i]=RX[i-1]+PR.du*Math.cos(t);RY[i]=RY[i-1]+PR.du*Math.sin(t)}for(let i=i0-1;i>=0;i--){const t=restAng(PR.u0+(i+0.5)*PR.du);RX[i]=RX[i+1]-PR.du*Math.cos(t);RY[i]=RY[i+1]-PR.du*Math.sin(t)}}
+const EP=0.85,NS=20;                                // épaisseur / largeur d'un doigt ; nombre de côtés du tube
+// ---------- géométrie ----------
+// doigt : tube FERMÉ balayé le long des trois os (section elliptique, rayon = demi-largeur dessinée) ; face dorsale = dessin, face palmaire = teinte de peau
+function doigt(){const P=[],U=[],C=[],N=[];const f=[POSE.mcp*RAD,POSE.pip*RAD,POSE.dip*RAD],abd=POSE.abd*RAD;
+ let cx=0,cy=0,cz=0;const i0=Math.round(-PR.u0/PR.du),cen=new Float32Array(NU*3),TH=new Float32Array(NU),PH=new Float32Array(NU);
+ const T=u=>[f[0]*S(u/ZJ[0])+f[1]*S((u-UJ[1])/ZJ[1])+f[2]*S((u-UJ[2])/ZJ[2]),restAng(u)+abd*S(u/ZJ[0])];
+ cen[i0*3]=J[0][0];cen[i0*3+1]=J[0][1];cen[i0*3+2]=0;
+ for(let i=i0+1;i<NU;i++){const [t,p]=T(PR.u0+(i-0.5)*PR.du);cen[i*3]=cen[i*3-3]+PR.du*Math.cos(t)*Math.cos(p);cen[i*3+1]=cen[i*3-2]+PR.du*Math.cos(t)*Math.sin(p);cen[i*3+2]=cen[i*3-1]-PR.du*Math.sin(t)}
+ for(let i=i0-1;i>=0;i--){const [t,p]=T(PR.u0+(i+0.5)*PR.du);cen[i*3]=cen[i*3+3]-PR.du*Math.cos(t)*Math.cos(p);cen[i*3+1]=cen[i*3+4]-PR.du*Math.cos(t)*Math.sin(p);cen[i*3+2]=cen[i*3+5]+PR.du*Math.sin(t)}
+ for(let i=0;i<NU;i++){const u=PR.u0+i*PR.du,[t,p]=T(u),R=PR.hw[i],lat=[-Math.sin(p),Math.cos(p),0],dor=[Math.sin(t)*Math.cos(p),Math.sin(t)*Math.sin(p),Math.cos(t)],pr=restAng(u);
+  for(let s=0;s<=NS;s++){const a=2*Math.PI*s/NS,ca=Math.cos(a),sa=Math.sin(a);
+   const e=EP*(sa>0?0.25+0.75*S((u-ZJ[0]*0.35)/(ZJ[0]*0.5)):1);P.push(cen[i*3]+R*(ca*lat[0]+e*sa*dor[0]),cen[i*3+1]+R*(ca*lat[1]+e*sa*dor[1]),cen[i*3+2]+R*(ca*lat[2]+e*sa*dor[2]));
+   N.push(ca*lat[0]+sa*dor[0],ca*lat[1]+sa*dor[1],ca*lat[2]+sa*dor[2]);
+   const l=PR.cen[i]+R*ca,x=RX[i]-l*Math.sin(pr),y=RY[i]+l*Math.cos(pr);U.push((x-D.boites.index[0])/D.boites.index[2],(y-D.boites.index[1])/D.boites.index[3]);C.push(S(-sa*4))}}   // C : 0 = face dorsale (dessin), 1 = face palmaire (peau)
+ return {P,U,C,N,cen}}
+let IDX_D=null;function idxDoigt(){if(IDX_D)return IDX_D;const I=[];for(let i=0;i<NU-1;i++)for(let s=0;s<NS;s++){const a=i*(NS+1)+s,b=a+1,c=a+NS+1,d=c+1;I.push(a,b,c,b,d,c)}return IDX_D=new Uint16Array(I)}
+// paume et avant-bras : silhouette dessinée GONFLÉE en volume fermé (dessus = dessin, dessous = teinte de peau), épaisseur nulle au bord
+const PM=D.paume;let PALM=null;
+function paumeInit(){const P=[],U=[],C=[],I=[],nx=PM.nx,ny=PM.ny,[x0,y0,w,h]=D.boites.palm,n1=(nx+1)*(ny+1);
+ for(const cote of [0,1])for(let k=0;k<n1;k++){const t=PM.ep[k];P.push(PM.x[k],PM.y[k],cote?-t:t);U.push((PM.x[k]-x0)/w,(PM.y[k]-y0)/h);C.push(cote)}
+ for(const cote of [0,1])for(const q of PM.cel){const j=Math.floor(q/nx),i=q-j*nx,a=cote*n1+j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;I.push(a,b,c,b,d,c)}
+ PALM={rest:new Float32Array(P),U:new Float32Array(U),C:new Float32Array(C),I:new Uint16Array(I)}}
+// poignet : vraie rotation dans l'espace autour de l'axe du poignet, répartie sur sa zone souple
+let TPK="",TPT=null;const TPD=4;
+function tabPoignet(){const k=POSE["wrist.flex"]+"_"+POSE["wrist.dev"];if(k===TPK)return;TPK=k;const fl=POSE["wrist.flex"]*RAD,dv=POSE["wrist.dev"]*RAD,n=Math.ceil((1400+RW)/TPD)+2;TPT=new Float32Array(n*3);let cu=-RW,cl=0,cz=0;
+ for(let i=1;i<n;i++){const um=-RW+(i-0.5)*TPD,sm=S(um/RW),a=fl*sm,d=dv*sm;cu+=TPD*Math.cos(a)*Math.cos(d);cl+=TPD*Math.cos(a)*Math.sin(d);cz-=TPD*Math.sin(a);TPT[i*3]=cu;TPT[i*3+1]=cl;TPT[i*3+2]=cz}TPT[0]=-RW}
+function poignet(x,y,z){const dx=x-W0[0],dy=y-W0[1],ca=Math.cos(HA),sa=Math.sin(HA),u=dx*ca+dy*sa,l=-dx*sa+dy*ca,fl=POSE["wrist.flex"]*RAD,dv=POSE["wrist.dev"]*RAD;
+ if(u<=-RW||(!fl&&!dv))return [x,y,z];tabPoignet();
+ const f=Math.min((u+RW)/TPD,TPT.length/3-1.001),i=Math.floor(f),t=f-i,cu=TPT[i*3]+(TPT[i*3+3]-TPT[i*3])*t,cl=TPT[i*3+1]+(TPT[i*3+4]-TPT[i*3+1])*t,cz=TPT[i*3+2]+(TPT[i*3+5]-TPT[i*3+2])*t;
+ const s=S(u/RW),a=fl*s,d=dv*s,ou=z*Math.sin(a),oz=z*Math.cos(a);                     // l'épaisseur tourne avec la main
+ const U2=cu+ou*Math.cos(d)-l*Math.sin(d),L2=cl+ou*Math.sin(d)+l*Math.cos(d);
+ return [W0[0]+U2*ca-L2*sa,W0[1]+U2*sa+L2*ca,cz+oz]}
+// ---------- rendu ----------
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
+function prog(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);return p}
+const P1=prog(`attribute vec3 a;attribute vec2 uv;attribute float c;attribute vec3 n;uniform vec4 vue;uniform float rot;uniform vec2 pivot;uniform vec2 axe;varying vec2 v;varying float k;varying float lum;varying float prof;
+void main(){v=uv;k=c;vec2 d=a.xy-pivot;float u=dot(d,axe),l=-d.x*axe.y+d.y*axe.x;float cr=cos(rot),sr=sin(rot);float l2=l*cr+a.z*sr,z2=-l*sr+a.z*cr;vec2 q=pivot+u*axe+l2*vec2(-axe.y,axe.x);
+ float nl=-n.x*axe.y+n.y*axe.x,nz=-nl*sr+n.z*cr;lum=nz;prof=z2;vec2 p=(q-vue.xy)/vue.zw;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,-z2/3000.,1.);}`,
+`precision mediump float;varying vec2 v;varying float k;varying float lum;varying float prof;uniform sampler2D s;uniform sampler2D f;uniform float mode;uniform float volume;
+void main(){vec4 t=texture2D(s,v),b=texture2D(f,v);if(v.x<0.||v.x>1.||v.y<0.||v.y>1.){t=vec4(0.);}
+ vec4 c;if(volume>.5){vec4 peau=vec4(b.rgb/max(b.a,.001),1.);float kk=clamp(k,0.,1.);vec4 dessin=t.a>.5?vec4(t.rgb/t.a,1.):peau;c=mix(dessin,vec4(peau.rgb*.74,1.),kk);c.rgb*=.80+.20*smoothstep(-.1,.5,lum);}
+ else{vec3 pe=b.rgb/max(b.a,.001);c=vec4(t.a>.5?t.rgb/t.a:pe,1.);if(k>.5){c.rgb=pe*.74;}}
+ if(mode>.5){gl_FragColor=vec4(fract(prof/256.+.5),floor(prof/256.+128.5)/255.,1.,1.);}else gl_FragColor=c;}`);
+const P2=prog(`attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}`,
+`precision mediump float;varying vec2 v;uniform sampler2D s;uniform sampler2D z;uniform vec2 px;uniform vec3 fond;uniform float lis;uniform float encre;
+float pr(vec2 q){vec4 d=texture2D(z,q);return d.b<.5?-9999.:(d.g*255.-128.)*256.+(d.r-.5)*256.;}
+void main(){vec4 c=texture2D(s,v);float mn=1.,m=0.,dz=0.,p0=pr(v);for(int i=0;i<8;i++){float an=6.2832*float(i)/8.;vec2 o=vec2(cos(an),sin(an))*px;mn=min(mn,texture2D(s,v+o*1.4).a);float q=pr(v+o*1.4);if(q>-9000.)dz=max(dz,q-p0);}
+ for(int i=0;i<16;i++){float an=6.2832*float(i)/16.;m=max(m,texture2D(s,v+vec2(cos(an),sin(an))*px*2.4).a);}
+ float bord=c.a*(1.-mn),pli=c.a*smoothstep(14.,30.,dz);c.rgb*=1.-encre*.9*max(bord,pli);
+ vec3 o=fond;o=mix(o,vec3(.62,.38,.95),lis*m*(1.-c.a)*.9);o=mix(o,c.rgb,c.a);gl_FragColor=vec4(o,1.);}`);
+function tex(src){const t=gl.createTexture(),im=new Image();return new Promise(r=>{im.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);r(t)};im.src=src})}
+function cible(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cv.width,cv.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ const f=gl.createFramebuffer(),r=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.bindRenderbuffer(gl.RENDERBUFFER,r);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,cv.width,cv.height);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,r);return {t,f}}
+let T={},FB,FZ,QB;
+function attr(p,n,d,k){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d instanceof Float32Array?d:new Float32Array(d),gl.DYNAMIC_DRAW);const l=gl.getAttribLocation(p,n);if(l<0)return b;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,0,0);return b}
+let STAT={};
+function dessine(mode){gl.useProgram(P1);gl.uniform4f(gl.getUniformLocation(P1,"vue"),VUE.x0,VUE.y0,VUE.w,VUE.h);gl.uniform1f(gl.getUniformLocation(P1,"rot"),POSE.vue*RAD);gl.uniform2f(gl.getUniformLocation(P1,"pivot"),W0[0],W0[1]);gl.uniform2f(gl.getUniformLocation(P1,"axe"),Math.cos(HA),Math.sin(HA));gl.uniform1f(gl.getUniformLocation(P1,"mode"),mode);gl.uniform1i(gl.getUniformLocation(P1,"s"),0);gl.uniform1i(gl.getUniformLocation(P1,"f"),1);
+ const bufs=[];
+ // paume
+ {const n=PALM.rest.length/3,pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let i=0;i<n;i++){const q=poignet(PALM.rest[i*3],PALM.rest[i*3+1],PALM.rest[i*3+2]);pos[i*3]=q[0];pos[i*3+1]=q[1];pos[i*3+2]=q[2];nor[i*3+2]=PALM.C[i]?-1:1}
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,T.palmF);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.palm);gl.uniform1f(gl.getUniformLocation(P1,"volume"),0);
+  bufs.push(attr(P1,"a",pos,3),attr(P1,"uv",PALM.U,2),attr(P1,"c",PALM.C,1),attr(P1,"n",nor,3));const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,PALM.I,gl.STATIC_DRAW);gl.drawElements(gl.TRIANGLES,PALM.I.length,gl.UNSIGNED_SHORT,0);bufs.push(ib)}
+ // doigt
+ {const g=doigt(),n=g.P.length/3,pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let i=0;i<n;i++){const q=poignet(g.P[i*3],g.P[i*3+1],g.P[i*3+2]),q2=poignet(g.P[i*3]+g.N[i*3],g.P[i*3+1]+g.N[i*3+1],g.P[i*3+2]+g.N[i*3+2]);pos[i*3]=q[0];pos[i*3+1]=q[1];pos[i*3+2]=q[2];nor[i*3]=q2[0]-q[0];nor[i*3+1]=q2[1]-q[1];nor[i*3+2]=q2[2]-q[2]}
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,T.indexF);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.index);gl.uniform1f(gl.getUniformLocation(P1,"volume"),1);
+  bufs.push(attr(P1,"a",pos,3),attr(P1,"uv",g.U,2),attr(P1,"c",g.C,1),attr(P1,"n",nor,3));const I=idxDoigt(),ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);gl.drawElements(gl.TRIANGLES,I.length,gl.UNSIGNED_SHORT,0);bufs.push(ib);
+  // longueur de l'os dans l'espace (contrôle)
+  let L=0;const i0=Math.round(-PR.u0/PR.du),i1=Math.round((UJ[3]-PR.u0)/PR.du);for(let i=i0+1;i<=i1;i++)L+=Math.hypot(g.cen[i*3]-g.cen[i*3-3],g.cen[i*3+1]-g.cen[i*3-2],g.cen[i*3+2]-g.cen[i*3-1]);STAT.longueur_os=+L.toFixed(1);STAT.sommets=n+PALM.rest.length/3}
+ bufs.forEach(b=>gl.deleteBuffer(b))}
+function rendu(){gl.viewport(0,0,cv.width,cv.height);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);
+ for(const [fb,mode] of [[FB,0],[FZ,1]]){gl.bindFramebuffer(gl.FRAMEBUFFER,fb.f);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);dessine(mode)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.useProgram(P2);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,FZ.t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FB.t);gl.uniform1i(gl.getUniformLocation(P2,"s"),0);gl.uniform1i(gl.getUniformLocation(P2,"z"),1);
+ gl.uniform2f(gl.getUniformLocation(P2,"px"),1/cv.width,1/cv.height);gl.uniform1f(gl.getUniformLocation(P2,"lis"),AFF.lisere?1:0);gl.uniform1f(gl.getUniformLocation(P2,"encre"),AFF.encre?1:0);const f=AFF.sombre?[.09,.085,.11]:[.96,.96,.97];gl.uniform3f(gl.getUniformLocation(P2,"fond"),f[0],f[1],f[2]);
+ for(let i=0;i<8;i++)gl.disableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,QB);const l=gl.getAttribLocation(P2,"a");gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ document.getElementById("m").textContent="Longueur de l'os de l'index dans l'espace : "+STAT.longueur_os+" px natifs (repos : "+UJ[3].toFixed(1)+")\nSommets : "+STAT.sommets}
+function lire(fb){const w=cv.width,h=cv.height,px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);return px}
+function url(alpha){const w=cv.width,h=cv.height;if(!alpha)return cv.toDataURL("image/png");const px=lire(FB.f),c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=px[((h-1-y)*w+x)*4+3],o=(y*w+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=a;im.data[o+3]=255}g.putImageData(im,0,0);return c.toDataURL("image/png")}
+function init(){FB=cible();FZ=cible();gl.bindTexture(gl.TEXTURE_2D,FZ.t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);QB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,QB);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW)}
+(async()=>{T.palm=await tex(D.tex.palm);T.palmF=await tex(D.tex.palm_flou);T.index=await tex(D.tex.index);T.indexF=await tex(D.tex.index_flou);paumeInit();init();
+ const c=document.getElementById("c");for(const k in POSE){const l=document.createElement("label");l.textContent=NOM[k]+" ";const sp=document.createElement("span");sp.textContent="0";const r=document.createElement("input");r.type="range";r.min=LIM[k][0];r.max=LIM[k][1];r.value=0;r.id="r_"+k;r.oninput=()=>{POSE[k]=+r.value;sp.textContent=r.value;rendu()};l.appendChild(sp);c.appendChild(l);c.appendChild(r)}
+ const bz=document.getElementById("b");for(const [n,p] of [["Repos",{}],["Doigt fermé",{mcp:80,pip:100,dip:70}],["Fermé, poignet −37°",{mcp:80,pip:100,dip:70,"wrist.flex":-37}],["Fermé, poignet +30°",{mcp:80,pip:100,dip:70,"wrist.flex":30}],["Fermé, vu de profil",{mcp:80,pip:100,dip:70,vue:90}]]){const b=document.createElement("button");b.textContent=n;b.onclick=()=>window.__proto.set(p);bz.appendChild(b)}
+ window.__proto={set(p){for(const k in POSE)POSE[k]=p[k]||0;for(const k in POSE){const e=document.getElementById("r_"+k);if(e){e.value=POSE[k];e.previousSibling.lastChild.textContent=Math.round(POSE[k])}}rendu()},url,stat:()=>STAT,taille(w,h){cv.width=w;cv.height=h;init();rendu()},vue(o){Object.assign(VUE,o);rendu()},aff(o){Object.assign(AFF,o);rendu()},
+  chrono(n=200){const t=performance.now();for(let i=0;i<n;i++){const g=doigt();for(let j=0;j<g.P.length;j+=3)poignet(g.P[j],g.P[j+1],g.P[j+2]);for(let j=0;j<PALM.rest.length;j+=3)poignet(PALM.rest[j],PALM.rest[j+1],PALM.rest[j+2])}return (performance.now()-t)/n}};
+ rendu();window.__pret=true})();
+</script></body></html>

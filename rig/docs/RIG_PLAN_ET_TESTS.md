@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 20h05, après N.50)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 21h05, après N.51)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -10,6 +10,8 @@ Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une sec
 **Éléments réellement actifs.** 236 éléments SPÉCIFIÉS dans la matrice ; **61 implémentés au moins en partie** (57 os de déformation : bassin, 24 vertèbres, crâne, par côté scapula, humérus, avant-bras, main, fémur, tibia, talus, orteils, et depuis N.29 les **15 os de la main PROCHE** : 14 phalanges + métacarpien mobile du pouce, dans la seule représentation « tranche côté pouce ») ; **59 testés** ; **33 validés par Kenny comme bases de travail** ; **aucun validé définitivement**. Non implémentés : la main éloignée, les 14 phalanges de chaque pied, mâchoire, regard, paupières, côtes, chaînes secondaires (cheveux, tissu), points d'attache, solveur de contact et préhension, représentations « dos articulé », « tranche côté auriculaire » dessinée et « paume » de la main.
 
 **TÂCHE OBLIGATOIRE avant toute validation définitive (Kenny, 16/12, 17h07) : transfert vers le moteur AAE.** Le raccord du coude, le fondu musculaire bras / avant-bras et le liseré continu n'existent aujourd'hui que dans le banc et dans l'ASSEMBLAGE D'ÉTUDE (`comp45.py`). Ils doivent être portés dans le moteur par une méthode GÉNÉRIQUE, réutilisable pour tous les exercices, toutes les morphologies, toutes les directions et tous les équipements. Aucun raccord manuel propre à une animation n'est accepté. État : SPÉCIFIÉ comme exigence, NON conçu, NON implémenté. Le petit trait pointillé à la saignée du coude plié est un défaut du MOTEUR (bord de la découpe du correctif S12), à traiter au même moment (matrice, défaut 15).
+
+**Main, état après N.51 (16/12, 21h05) : N.50 REFUSÉ, diagnostic architectural.** Kenny a refusé N.50 (20h51) après essais sur son téléphone (trous, fragments, fissures) et demandé d'arrêter les corrections locales. Fait, sans aucune génération et sans toucher au moteur : nouveaux contrôles (trous, fragments détachés, rupture de silhouette, variation de surface) appliqués à 171 poses du banc N.50 : 91 poses ont des trous (jusqu'à 532 px sur une image de 400 × 486), 17 des fragments ; ses observations sont REPRODUITES. Cause : limitation STRUCTURELLE (la main est un assemblage de faces dorsales plates pliées, sans surface fermée). Les mesures 293 et 529 ne sont pas comparables. Comparaison A / B / C / D faite ; RECOMMANDATION : D (volumes fermés déduits des dessins, pilotés par les 15 os, dessins conservés comme habillage et correctifs). Prototype minimal sur l'index et sa jonction avec la paume (`dist/proto_doigt_volume.html`) : 104 poses, 0 trou, 0 fragment, os constant ; IMPLÉMENTÉ et TESTÉ sur PC, NON validé, limites listées. EN ATTENTE de la décision de Kenny sur la stratégie ; aucune production graphique avant. Détail : §N.51.
 
 **Poing fermé, état après N.50 (16/12, 20h05).** ANIMATION N.49 REFUSÉE par Kenny (19h47) : dessin du poing satisfaisant, transition non. N.50 (banc indépendant, moteur intouché, aucune génération, IMPLÉMENTÉ et TESTÉ sur PC, NON validé) : cause de chacun des sept défauts identifiée ; pouce ENTIÈREMENT articulé (un seul maillage sur son métacarpien et ses deux phalanges, plus aucune pièce qui apparaît ou disparaît) ; passage entre les deux dessins étalé sur toute la flexion, silhouette nette ; liseré peint retiré du découpage ; bouts des doigts complétés (0,5 % du dessin manque, contre 2,7 %) ; triangles retournés localisés : dans les marges transparentes des pièces, 15 pixels visibles au plus sur 93 000. RESTE : en vue dorsale les doigts raccourcissent encore à l'image entre 30 et 70 % et les reflets des jointures se fondent, parce qu'aucun des deux dessins ne montre la main à mi-course. PROPOSITION soumise à Kenny : UN dessin de main semi-fermée (S06h, environ 55 %), correctif piloté par les angles, non généré. Détail : §N.50.
 
@@ -1574,3 +1576,73 @@ Same character, same left hand, same camera, same framing and same forearm as th
 ```
 
 **Livré.** Artifact « Quest · Banc de test du poing fermé (N.50) » ; `captures/N50_1_diagnostic_avant_apres.png`, `N50_2_os_contacts_mesures.png`, `N50_poing_lent.gif`, `N50_poing_vitesse_normale.gif`, archive `N50_poing_2026-12-16.zip` ; sources `rig_S06c_poing_ferme/N50/`.
+
+### N.51 Diagnostic architectural de la main (Kenny, 16/12 20h51 : N.50 refusé) : contrôles, causes, comparaison A / B / C / D, prototype minimal — moteur inchangé, AUCUNE génération
+
+**Demande.** Kenny refuse N.50 : sur son téléphone, fragments sous les doigts en extension, trous entre les doigts et à la base du pouce poignet aligné, silhouette déchirée en flexion, fissures en inclinaison, trou à la racine de l'annulaire fermé seul, volumes instables. Il demande un diagnostic de l'architecture, un audit des mesures, une comparaison de quatre architectures, un prototype minimal de la meilleure sur UN doigt, et le dossier complet pour un audit indépendant. La main semi-fermée S06h n'est PAS générée.
+
+**1. Nouveaux contrôles (ce que mes mesures ne voyaient pas).** `controles.py` lit le masque alpha de chaque pose : TROUS (zones vides entièrement entourées par la main), FRAGMENTS (morceaux séparés de la main, 4 px au moins), rugosité et entailles de la silhouette, surface relative à la première pose de la série. `audit.cjs` produit 171 poses du banc N.50 (cadre 400 × 486 px, soit 2,25 px natifs par px).
+
+| Série du banc N.50 | Poses | Avec trous | Plus grand trou | Avec fragments |
+|---|---|---|---|---|
+| Fermeture du poing (extension 37°) | 21 | 13 | 166 px | 6 |
+| Poing, poignet de −60 à +30° | 19 | 15 | 516 px | 4 |
+| Poing, inclinaisons | 10 | 10 | 105 px | 1 (221 px) |
+| Index / majeur / annulaire / auriculaire fermé seul | 44 | 18 | 244 px (annulaire) | 0 |
+| Les mêmes, poignet aligné | 44 | 1 à 4 par doigt | 180 px | 0 |
+| Pouce seul | 11 | 5 | 112 px | 0 |
+| Poing avec index tendu | 11 | 9 | 532 px | 0 |
+| Fermeture, poignet aligné | 11 | 9 | 494 px | 0 |
+| TOTAL | 171 | 91 | 532 px | 17 |
+
+Les défauts vus par Kenny sont donc reproduits sur PC. Rugosité et entailles sont peu utiles telles quelles (les espaces normaux entre doigts ouverts les gonflent) : à affiner. La surface varie de 0,80 à 1,18 selon les séries.
+
+**2. Audit des mesures 293 et 529.** NON comparables : N.49 balayait les angles linéairement, N.50 avec la chorégraphie « naturelle » (phalanges en avance). À balayage identique : 293 (N.49) contre 283 (N.50). Au pire pas de N.50, les triangles retournés couvrent 0 px VISIBLE, 335 px texturés mais OCCULTÉS par une autre pièce, le reste dans les marges TRANSPARENTES. Conclusion : ce compteur ne mesurait pas ce que Kenny voit ; « 0 pénétration » et « peu de pixels retournés » ne disent rien des trous. Les quatre contrôles ci-dessus deviennent obligatoires, sur les transitions.
+
+**3. Diagnostic par rubrique.**
+- Géométrie des phalanges : chaque doigt est une feuille plate (sa face dorsale dessinée) pliée dans l'espace. Aucune épaisseur : pliée à 90°, la feuille se voit par la tranche, donc le doigt « se rétracte » au lieu de montrer son dessus puis son bout.
+- Continuité des surfaces : les pièces (paume, quatre doigts, pouce) sont des feuilles indépendantes qui ne se recouvrent que sur 10 à 20 px dessinés. Dès qu'une articulation tourne hors du plan, le recouvrement s'ouvre : fissure.
+- Surfaces cachées : ni face palmaire, ni flancs, ni bouts, ni palmure n'existent. Tout ce qui devrait apparaître quand la main tourne est du vide.
+- Poids de déformation : corrects pour une feuille ; ils ne peuvent pas créer de matière.
+- Projections : le dessin du poing n'est juste que pour SA projection (poignet en extension de 37°). Attaché aux feuilles, il est étiré ou comprimé ailleurs.
+- Profondeur : elle est donnée par pièce ou par os, pas par une surface ; l'ordre d'affichage est donc réglé par des règles (« pouce devant l'index si… »), une par cas.
+- Occlusions : même cause ; chaque nouvelle pose demande une nouvelle règle.
+- Masques alpha : le seuil net de N.50 supprime les fantômes, mais il découpe aussi les marges, ce qui élargit les fissures.
+- Correctifs de pose : la bande dessinée sous les doigts est une image plate, coupée quand le poignet est aligné ou fléchi (d'où les trous entre les jointures), et mise à l'échelle en extension (d'où les fragments sous les doigts).
+- Reconstruction des contours : le liseré et l'encre sont peints dans les dessins ; ils ne suivent pas la silhouette réelle après déformation.
+- Contacts doigts / paume : ils sont justes (0 pénétration), mais portent sur des os, pas sur des surfaces.
+
+**Cause exacte des trous et des fragments.** Trous entre les doigts et à la base du pouce : aucune surface ne relie les racines des doigts côté paume ; le seul bouche-trou (bande dessinée) est désactivé hors de l'extension. Trou à la racine d'un doigt fermé seul : la feuille du doigt part vers l'arrière et rien ne ferme la jointure (correctif fait pour le seul majeur en N.38). Fragments sous les doigts en extension : la bande dessinée, étirée, dépasse des doigts. Depuis N.29, chaque trou a été rebouché par une pièce valable pour une pose : c'est la méthode de représentation qui est insuffisante, pas un réglage.
+
+**4. Comparaison des architectures** (A : système actuel + correctifs ; B : 2,5D amélioré, surfaces complètes et volumes par phalange ; C : géométrie 3D simplifiée de la main, rendu manga ; D : volumes + correctifs dessinés pilotés par la pose).
+
+| Critère | A | B | C | D |
+|---|---|---|---|---|
+| Qualité anatomique | faible (trous structurels) | bonne | très bonne | bonne à très bonne |
+| Qualité visuelle (identité Quest) | très bonne à plat, mauvaise en mouvement | bonne sur les faces dessinées, pauvre sur les faces calculées | risque fort de « rendu 3D » à la place du dessin | bonne : le dessin reste la peau, les correctifs restent dessinés |
+| Liberté articulaire | faible hors des poses dessinées | bonne | totale | bonne |
+| Stabilité des animations | mauvaise (mesurée) | bonne (prototype : 0 trou) | bonne | bonne |
+| Préhension des équipements | très difficile (pas de face palmaire) | possible | la meilleure | possible, avec un dessin de paume |
+| Gants | un jeu de pièces par pose | une texture par gant | un matériau par gant | une texture par gant + correctifs |
+| Autres morphologies | tout redessiner et redécouper | volumes recalculés depuis le dessin | un modèle par morphologie | volumes recalculés depuis le dessin |
+| Orientations | une ressource par orientation | dos, tranche et trois-quarts depuis un jeu ; paume à dessiner | toutes | comme B, les dessins corrigent les vues clés |
+| Nombre de ressources | croît avec chaque pose | faible | faible en dessins, mais modèle et matériaux à créer | faible à moyen |
+| Coût de développement | faible par correctif, sans fin | moyen | élevé (modélisation, rendu manga, compétences absentes du projet) | moyen à élevé |
+| Performances mobiles | bonnes (non mesurées sur téléphone) | à mesurer (2,7 ms de calcul sur PC pour un doigt et la paume) | à mesurer, probablement correctes | comme B |
+| Maintenabilité | mauvaise (règles par cas) | bonne | bonne mais autre métier | bonne |
+
+**Recommandation : D, construit par étapes en commençant par B.** A est écarté par les mesures. C donnerait la meilleure anatomie, mais c'est un vrai modèle 3D de la main : il sort de la décision « 3D définitivement arrêtée » du 13/12, demande des compétences et des ressources que le projet n'a pas et met l'identité dessinée en risque ; ce n'est pas la solution la plus simple qui suffit. B règle la cause (surfaces fermées, profondeur réelle, occlusion sans règle) avec les ressources existantes ; D lui ajoute ce que B ne sait pas faire seul : les dessins comme correctifs pilotés par les angles (dessin du poing sur les faces dorsales, plus tard un dessin de paume). À dire clairement : B et D donnent à la main une géométrie en volume calculée (tubes et surface gonflée déduits des dessins, tampon de profondeur). Ce n'est ni un personnage 3D ni une caméra libre, le rendu reste le dessin 2D, mais c'est un pas de plus que le 2,5D actuel : c'est à Kenny de dire si cela reste dans le cadre de sa décision du 13/12.
+
+**5. Prototype minimal (IMPLÉMENTÉ, TESTÉ sur PC, NON validé).** `banc_main/proto_doigt_volume_modele.html` + `construire_proto_doigt.py` → `dist/proto_doigt_volume.html` (0,55 Mo, autonome). Ressources existantes seulement (découpage N34 de S06e). Index = tube FERMÉ balayé le long de ses trois os (rayon = demi-largeur mesurée sur le dessin, zones souples aux articulations, prolongé dans la paume) ; paume et avant-bras = silhouette gonflée en volume, dont les deux faces se rejoignent sur le bord ; poignet = rotation dans l'espace ; face dorsale = dessin, autres faces = teinte de peau ; encre et liseré recalculés sur la silhouette réelle et sur les sauts de profondeur. Mêmes os, mêmes pivots, mêmes contrôleurs (MCP, IPP, IPD, écartement, flexion et inclinaison du poignet). API `window.__proto`.
+
+| Contrôle (mêmes cadre et outils) | Banc N.50, index seul | Prototype |
+|---|---|---|
+| Poses mesurées | 22 | 104 (flexion à quatre orientations du poignet, flexion et inclinaison du poignet, écartement, vues trois-quarts et profil) |
+| Poses avec trous | 7 (138 px au plus) | 0 |
+| Poses avec fragments | 0 | 0 |
+| Longueur de l'os de l'index dans l'espace | constante | 327 px natifs à toutes les poses |
+| Calcul / image complète (PC, rendu logiciel) | 2,8 / 4,1 ms (main entière) | 2,7 / 7,8 ms (un doigt et la paume, 47 000 sommets, non optimisé) |
+
+**Limites du prototype (non masquées).** Un seul doigt : la comparaison ne porte pas sur un poing complet. Faces palmaires et latérales en teinte unie, sans dessin. Avant-bras trop mince vu de profil (épaisseur déduite de la silhouette, plafonnée). Bord de la paume irrégulier en vue oblique. L'index fermé disparaît derrière la paume en vue dorsale stricte : la saillie de la jointure n'est pas modelée. Encre calculée plus pauvre que l'encre dessinée. Erreurs rencontrées et corrigées pendant la construction : couture ouverte au bord de la paume (trous de 10 à 605 px avant de ramener les sommets du bord sur la silhouette), lignes parasites dues au codage de la profondeur. Aucune mesure sur téléphone.
+
+**Suite proposée (rien n'est lancé).** Si Kenny valide la stratégie : étendre le volume aux trois autres doigts puis au pouce avec les ressources existantes, attacher le dessin du poing aux faces dorsales comme correctif, refaire les 171 poses avec les quatre contrôles sur les transitions, mesurer sur son téléphone ; un dessin de la paume ne sera proposé qu'ensuite, documenté avant toute génération. Dossier d'audit pour ChatGPT : `/mnt/project-files/prototypes/rig/captures/N51_audit_main_2026-12-16.zip`. Planche : `captures/N51_diagnostic_prototype.png`.

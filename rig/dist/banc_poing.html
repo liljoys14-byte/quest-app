@@ -182,7 +182,7 @@ function rendu(){CVS=deforme();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewpor
   const tb=[],tout=[M.palm,(MT&&AFF.poing)?MT:M.thumb,M.little,M.ring,M.middle,M.index];
   const fond=MB&&AFF.correctif&&AFF.poing&&Math.min(W.index,W.middle,W.ring,W.little)>0.6&&valeur("wrist.flex")<-4;if(fond){gl.depthMask(false);dessine(MB,2);gl.depthMask(true)}
   for(const m of tout)dessine(m,2);for(const n of tb)tubeDessine(TB_[n],1);
-  if(AFF.retournes){mesureFlip();gl.depthMask(false);for(const nom of D.ordre){const m=piece(nom);if(!m.flip||!m.flip.length)continue;const sv=m.bi,n=m.idx;m.bi=buf(new Uint16Array(m.flip),gl.ELEMENT_ARRAY_BUFFER);m.idx=m.flip;ROUGE=true;dessine(m,2);ROUGE=false;gl.deleteBuffer(m.bi);m.bi=sv;m.idx=n}gl.depthMask(true)}
+  if(AFF.retournes){mesureFlip();gl.depthMask(false);if(AFF.retournes===3)gl.disable(gl.DEPTH_TEST);for(const nom of D.ordre){const m=piece(nom);if(!m.flip||!m.flip.length)continue;const sv=m.bi,n=m.idx;m.bi=buf(new Uint16Array(m.flip),gl.ELEMENT_ARRAY_BUFFER);m.idx=m.flip;ROUGE=true;dessine(m,2);ROUGE=false;gl.deleteBuffer(m.bi);m.bi=sv;m.idx=n}gl.depthMask(true);gl.enable(gl.DEPTH_TEST)}
   FR=true;gl.depthMask(false);for(const m of tout)dessine(m,2);for(const n of tb)tubeDessine(TB_[n],2);gl.depthMask(true);FR=false;
   gl.disable(gl.DEPTH_TEST);
  }else{
