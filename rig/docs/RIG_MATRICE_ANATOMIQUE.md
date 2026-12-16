@@ -2,7 +2,7 @@
 
 Source : `rig/src/anatomy.js` · générateur : `rig/tools/gen_matrix.mjs` · 2026-12-16
 
-**Main proche, état au 16/12/2026 (N.36).** Les 15 os et leurs contrôleurs restent ceux de N.29 dans le moteur (représentation « tranche », REFUSÉE graphiquement par Kenny le 15/12). La nouvelle main (pièce continue S06e, vue de dos) n'existe que dans le banc indépendant `rig/banc_main/` : implémentée HORS moteur, testée sur PC, fonctionnement anatomique NON validé (audit du 16/12). Solution D (volume par phalange + faces dessinées) : orientation architecturale validée par Kenny le 16/12 ; MAJEUR expérimental en volume complet dans le banc (N.36), faces latérale et palmaire encore provisoires, rendu anatomique non validé ; autres doigts en demi-cylindre (N.35).
+**Main proche, état au 16/12/2026 (N.36).** Les 15 os et leurs contrôleurs restent ceux de N.29 dans le moteur (représentation « tranche », REFUSÉE graphiquement par Kenny le 15/12). La nouvelle main (pièce continue S06e, vue de dos) n'existe que dans le banc indépendant `rig/banc_main/` : implémentée HORS moteur, testée sur PC, fonctionnement anatomique NON validé (audit du 16/12). Solution D (volume par phalange + faces dessinées) : orientation architecturale validée par Kenny le 16/12 ; MAJEUR expérimental en volume complet dans le banc (N.36), faces latérale et palmaire dessinées (planche S06m, 16/12 11h), rendu anatomique non validé ; autres doigts en demi-cylindre (N.35).
 
 **236 éléments** : 141 articulations anatomiques, 44 os de déformation, 16 contrôleurs auxiliaires, 24 os de chaînes secondaires (cheveux, short), 5 points d'attache, 6 racines. Dont 24 vertèbres présacrées, 28 phalanges de doigts, 28 phalanges d'orteils. **+ 25 familles de contrôleurs** (niveau 2, tableau en fin de document).
 

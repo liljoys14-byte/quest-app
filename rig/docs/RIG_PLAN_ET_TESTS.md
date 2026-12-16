@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 7h25, après N.36)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 11h10, après N.36 avec faces dessinées)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -1197,3 +1197,12 @@ Décision de Kenny : orientation architecturale de la solution D validée, rendu
 8. Autres doigts : encore en N.35 (demi-cylindre) ; généralisation non faite, volontairement.
 
 Planches : `captures/N36_1_comparaison.png`, `N36_2_orientations.png`, `N36_3_surfaces_contact.png`, animation `N36_majeur_animation.gif`. Mesures brutes : sources `rig_S06e_avant_bras_main_continu/banc_N36_mesures.json`, `banc_N36_transitions.json`.
+
+#### N.36, suite du 16/12 à 11h : faces latérale et palmaire DESSINÉES (planche S06m) — banc seulement, src/ inchangé
+**Fait.** Planche S06m produite dans ChatGPT (projet Quest, conversation « Génération main manga », S06e joint ; registre entrée 20). Le premier prompt (doigt vertical) a été refusé par le filtre de contenu de ChatGPT ; le second, reformulé (doigt horizontal, attaché à un morceau de main, trois vues empilées : dos, côté, paume), a donné l'image retenue, récupérée en natif 1536 × 1024 (`assets/garcon_profil/S06m_faces_majeur.png`, un seul essai accepté). `tools/prep_faces_doigt.py` redresse les vues côté et paume en bandes (128 × 512 : longueur du doigt × tour), calées sur IPP, IPD et bout (repères `faces_majeur_reference.json`), sans étirement (4,06 px de la planche par px natif de S06e) ; `construire_banc.py` accepte un troisième argument (dossier des faces). Le banc indique maintenant « dessinée » pour les deux faces (`ind().faces_graphiques`).
+
+**Contrôles réellement exécutés (PC, Chromium sans tête, 16/12 11h05).** Géométrie inchangée, donc indicateurs identiques à ceux du tableau ci-dessus (longueurs 0 % d'écart, 0 face inversée, 0 auto-intersection, volume 1,000 à 1,003, saut de profondeur max 18,2 px par pas de 2 %) ; déformation de la main 1,12 ms (N.35 0,80 ; N.34 0,72). Épaisseur DESSINÉE du doigt (vue de côté / largeur du dos) : 0,89 sur la phalange proximale, 0,86 sur la moyenne, 0,74 sur la distale ; la valeur de test 0,85 du tube est donc correcte sauf vers le bout, où le doigt dessiné s'affine davantage (non corrigé). Largeur de la vue palmaire / dos : 0,98 à 1,04. Aucune mesure sur téléphone.
+
+**Écarts de la planche par rapport à la référence (dits à Kenny).** Peau plus claire que S06e (médiane du dos 27, 24, 66 contre 18, 16, 55) : les bandes sont ramenées par code sur la couleur du dos de S06e (même courbe pour les trois vues). Rides dorsales des jointures plus marquées, en forme de lentille, que sur S06e (la vue de dos de la planche n'est PAS utilisée, le dos reste celui de S06e). Jointure MCP hors de la planche : en amont de la commissure, la planche montre le dos de la main et une grosse étoile ; cette zone des bandes est remplacée par la peau de la phalange proximale. Empreinte digitale dessinée sur la pulpe (demandée dans le prompt reformulé), à juger.
+
+**Défauts restants.** Ongle absent de la vue de côté (il n'existe que sur la texture du dos) ; bout du doigt encore trop épais dans le tube ; racine MCP et ouverture du tube visibles en mode isolé ; bandes de 128 × 512 un peu molles en gros plan ; à 60 à 80 %, dans la main, la tête de la jointure reste un bourrelet clair peu dessiné ; orientation gauche / droite de la vue palmaire non vérifiable sur un doigt presque symétrique. Planches : `captures/N36_4_faces_dessinees_orientations.png`, `N36_5_planche_S06m_bandes.png`, `N36_majeur_animation_faces_dessinees.gif`. Les planches N36_1 à N36_3 montrent l'état précédent (faces provisoires).

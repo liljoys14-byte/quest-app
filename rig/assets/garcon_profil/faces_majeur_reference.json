@@ -1,0 +1,40 @@
+{
+  "_": "Repères de la planche S06m (majeur seul, doigt droit horizontal, bout à droite ; trois vues empilées : dos, côté, paume). Pixels natifs de la planche.",
+  "doigt": "middle",
+  "vues": {
+    "dorsal": [
+      28,
+      336
+    ],
+    "lateral": [
+      389,
+      656
+    ],
+    "palmar": [
+      707,
+      999
+    ]
+  },
+  "x_pip": 690,
+  "x_dip": 1055,
+  "x_bout": 1442,
+  "retrait_contour_px": 11,
+  "bande": [
+    128,
+    512
+  ],
+  "reference_couleur": "dos du même doigt dans S06e (pièce middle.png du découpage)",
+  "racine_u": {
+    "lateral": [
+      79,
+      83,
+      155
+    ],
+    "palmar": [
+      75,
+      107,
+      161
+    ]
+  },
+  "_racine_u": "px natifs de la référence depuis la jointure MCP : [fin de la zone remplacée, début et fin de la zone source]"
+}
