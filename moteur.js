@@ -8,9 +8,11 @@
  *   Quest.moteur.repas({prot, kcal})  -> ajoute au jour courant (kcal facultatif : mode léger = protéines seules)
  *   Quest.moteur.gainsDuJour()      -> { muscle_g:[min,max], gras_g:[min,max], seriesEfficaces, prot, bilanKcal|null, texte }
  *   Quest.moteur.bilanSemaine()     -> force le bilan (normalement automatique le lundi)
+ *   Quest.moteur.apercuSeance(se)   -> gainsDuJour() tel qu'il sera une fois cette séance comptée, sans rien enregistrer (lot 1B, audit B02)
  *   Quest.moteur.seanceComptee(id)  -> true si la contribution de cette séance au journal du corps est ENREGISTRÉE (lot 1B, A1) ;
  *                                      pour une course : seanceComptee('course:' + id). Quest.moteur.actif() -> le moteur est initialisé.
  *   Chaque contribution d'une séance ou d'une course est liée à son identifiant (M.contrib) et n'est comptée qu'une fois.
+ *   Deux onglets qui écrivent le journal au même instant (lot 1B, audit B05) : voir « écritures simultanées » plus bas.
  *   Quest.quetes.generer()          -> { Jour:[q], Semaine:[q], Mois:[q] } ; q = {id, nom, prog, cible, unite, pct, xp, effet, fin}
  *   Quest.quetes.reclamer(q)        -> XP gagnée (une seule fois par quête et par période), émet 'quete:reussie'
  * PRÉREQUIS dans app.js : window.Quest.exos = EXI (zones et mode de chaque exercice).
@@ -58,17 +60,68 @@ const objet = t => { try { const m = JSON.parse(t || 'null'); return m && typeof
 const enregistre = () => { try { return objet(localStorage.getItem(KEY)); } catch (e) { return null; } };
 const CONTRIB_JOURS = 120;   // durée de garde des marques (le registre de fin de séance de l'app est purgé à 60 jours)
 function contribuer(cle, t, ajouter) { // rend 'ajoutee' | 'deja' | 'echec'
-  let brut = null; try { brut = localStorage.getItem(KEY); } catch (e) {}
-  if (brut != null && brut !== trace) { const frais = objet(brut); if (frais) { M = frais; trace = brut; } }
+  rafraichir();
   avancer();
   if (!M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) M.contrib = {};
   if (cle != null && M.contrib[cle]) return 'deja';
   const avant = JSON.stringify(M), d = journalDu(jour(t)), marque = ajouter(d);
   if (cle != null) { M.contrib[cle] = { j: jour(t), ...marque, le: Date.now() };
     for (const [k, v] of Object.entries(M.contrib)) if (!v || !(Date.now() - v.le < CONTRIB_JOURS * J)) delete M.contrib[k]; }
-  if (sauver()) return 'ajoutee';
+  if (sauverOp('contrib', cle == null ? null : { cle, j: jour(t), s: marque.s, k: marque.k })) return 'ajoutee';
   M = JSON.parse(avant); return 'echec';   // rien n'a été enregistré : la mémoire ne garde pas une contribution que le téléphone n'a pas prise
 }
+
+/* ---------- lot 1B (audit B05) : écritures simultanées du journal par deux onglets ----------
+ * Lire puis écrire localStorage n'est pas une transaction : si deux onglets le font au même instant, la seconde écriture efface la
+ * première. Trois protections, sans toucher à aucune formule :
+ *  1. rafraichir() : avant toute modification, l'onglet repart de ce qui est ENREGISTRÉ si un autre a écrit depuis (et plus de sa
+ *     copie en mémoire). Il ne reste que l'instant même de l'écriture.
+ *  2. Chaque action du joueur (repas, pesée, mensurations, contribution d'une séance ou d'une course) est écrite avec un numéro
+ *     d'écriture, gardé dans M.ecr (les 40 derniers), et notée dans la liste de cet onglet (sessionStorage, elle survit au rechargement).
+ *  3. verifierOps() : un peu plus tard (1,5 s, et à chaque démarrage), l'onglet relit le stockage. Si le numéro n'y est plus, son
+ *     écriture a été effacée par une autre : l'action est REFAITE une fois sur l'état enregistré (mêmes valeurs, rien n'est recalculé),
+ *     puis vérifiée à son tour. Une contribution de séance déjà marquée n'est jamais ajoutée deux fois.
+ * Une action n'est pas refaite si le journal a été remplacé en bloc depuis (restauration, nouveau bilan) : EPOQUE_K change à chaque
+ * remplacement, et chaque action note la valeur qu'il avait quand elle a été faite (aucune comparaison d'horloge). */
+const OPS_K = 'quest_journal_ops', EPOQUE_K = 'quest_moteur_remplace', ECR_MAX = 40, OPS_DELAI = 1500, OPS_VIE = 864e5;
+const ONGLET = Math.random().toString(36).slice(2, 8); let nEcr = 0, opsMinuteur = null;
+function rafraichir() { let brut = null; try { brut = localStorage.getItem(KEY); } catch (e) {}
+  if (brut != null && brut !== trace) { const frais = objet(brut); if (frais) { M = frais; trace = brut; return true; } } return false; }
+const opsLire = () => { try { const l = JSON.parse(sessionStorage.getItem(OPS_K) || '[]'); return Array.isArray(l) ? l.filter(o => o && typeof o === 'object' && o.w && o.type) : []; } catch (e) { return []; } };
+const opsEcrire = l => { try { if (l.length) sessionStorage.setItem(OPS_K, JSON.stringify(l)); else sessionStorage.removeItem(OPS_K); } catch (e) {} };
+const epoque = () => { try { return localStorage.getItem(EPOQUE_K) || ''; } catch (e) { return ''; } };
+// Le journal vient d'être remplacé en bloc : les actions notées avant ne doivent plus être refaites (dans aucun onglet).
+const remplace = () => { try { localStorage.setItem(EPOQUE_K, Date.now().toString(36) + '.' + Math.random().toString(36).slice(2, 8)); } catch (e) {} opsEcrire([]); };
+// Écrit le journal avec un numéro d'écriture. a = ce qu'il faut pour refaire l'action (null : action non rejouable, rien n'est noté).
+function sauverOp(type, a, ancienne) { if (!M) return false;
+  const w = ONGLET + '.' + Date.now().toString(36) + '.' + (++nEcr), avant = M.ecr;
+  M.ecr = (Array.isArray(M.ecr) ? M.ecr : []).concat([w]).slice(-ECR_MAX);
+  if (!sauver()) { if (avant === undefined) delete M.ecr; else M.ecr = avant; return false; }
+  if (a) { const l = opsLire().filter(o => o.w !== (ancienne ? ancienne.w : null)); l.push({ w, type, a, ep: ancienne ? ancienne.ep : epoque(), le: ancienne ? ancienne.le : Date.now(), n: ancienne ? (ancienne.n || 0) + 1 : 0, vu: Date.now() }); opsEcrire(l.slice(-60)); opsPrevoir(); }
+  return true; }
+function opsPrevoir() { if (opsMinuteur) return; opsMinuteur = setTimeout(() => { opsMinuteur = null; try { verifierOps(); } catch (e) { console.error(e); } }, OPS_DELAI + 100); }
+// Refait une action sur l'état enregistré, avec les valeurs notées la première fois. Rend false si l'écriture est refusée.
+function refaire(op) { const a = op.a || {};
+  if (op.type === 'repas') { const d = journalDu(a.j); d.prot += +a.prot || 0; if (a.kcal != null) d.kcal = (d.kcal || 0) + (+a.kcal || 0); }
+  else if (op.type === 'pesee') { if (!M.pesees.some(p => p.t === a.t && p.kg === a.kg)) { M.pesees.push(a); M.pesees.sort((x, y) => x.t - y.t); if (M.pesees.length > 400) M.pesees.shift(); } }
+  else if (op.type === 'mensurations') { if (!M.mensurations.some(m => m.t === a.t)) { M.mensurations.push(a); M.mensurations.sort((x, y) => x.t - y.t); } }
+  else if (op.type === 'contrib') { if (!M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) M.contrib = {};
+    if (!M.contrib[a.cle]) { const d = journalDu(a.j); for (const [z, v] of Object.entries(a.s || {})) d.series[z] = (d.series[z] || 0) + v; d.sport += +a.k || 0; M.contrib[a.cle] = { j: a.j, s: a.s, k: a.k, le: Date.now() }; } }
+  return sauverOp(op.type, a, op); }
+const opsRetirer = w => opsEcrire(opsLire().filter(o => o.w !== w));
+function verifierOps() { const l = opsLire(); if (!l.length) return 0; if (!enregistre()) return 0;   // journal absent ou illisible : rien n'est refait à l'aveugle
+  const ep = epoque(), now = Date.now(); let refaites = 0;
+  for (const op of l) {
+    if ((op.ep || '') !== ep || Math.abs(now - op.le) > OPS_VIE || !['repas', 'pesee', 'mensurations', 'contrib'].includes(op.type)) { opsRetirer(op.w); continue; }   // journal remplacé en bloc depuis, action trop ancienne ou inconnue
+    const e = enregistre(), ecr = e && Array.isArray(e.ecr) ? e.ecr : [];
+    if (ecr.includes(op.w)) { if (Math.abs(now - (op.vu || 0)) >= OPS_DELAI) opsRetirer(op.w); continue; }   // encore là après le délai : confirmée
+    rafraichir(); if (!M) break; const avant = JSON.stringify(M);
+    if (refaire(op)) refaites++; else M = JSON.parse(avant);                                // écriture refusée : nouvel essai à la prochaine vérification
+  }
+  if (opsLire().length) opsPrevoir();
+  if (refaites) { try { H.emit('corps:maj', etat()); } catch (e) { console.error(e); } }
+  return refaites; }
+try { window.addEventListener('storage', e => { if (e.storageArea === localStorage && e.key === KEY && opsLire().length) opsPrevoir(); }); } catch (e) {}
 
 /* ---------- formules ---------- */
 function navy(sexe, t, taille, cou, hanches) {
@@ -98,7 +151,7 @@ function init(p) {
     muscles: {}, journal: {}, pesees: [], mensurations: ms.taille ? [{ t: Date.now(), ...ms }] : [],
     dernierJour: jour(Date.now()), dernierBilan: lundi(Date.now()), cran: null, candidat: null, vu: 0, historique: []
   };
-  M.cran = cranDe(); sauver();
+  M.cran = cranDe(); remplace(); sauver();
 }
 
 /* ---------- énergie ---------- */
@@ -149,6 +202,7 @@ function pasJour(d, t) {
 }
 function avancer() {
   if (!M) return;
+  rafraichir();   // audit B05 : jamais de calcul ni de réécriture depuis une copie en mémoire dépassée
   const auj = jour(Date.now());
   let t = debutJour(Date.now()) - J * 60; // garde-fou : 60 jours max
   const start = new Date(M.dernierJour + 'T12:00:00').getTime();
@@ -208,8 +262,10 @@ function etat() {
     cran: M.cran, corps: M.sexe + '_' + M.cran, muscles: Object.fromEntries(Object.entries(M.muscles).map(([k, v]) => [k, Math.round(v * 1000)])),
     curseurs, sourceBf: M.sourceBf, estime: true, historique: M.historique.slice(-12) };
 }
-function gainsDuJour() {
-  avancer(); const auj = jour(Date.now()), j = journalDu(auj), kg = M.gras + M.maigre;
+function gainsDuJour() { avancer(); return gainsCalcul(); }
+// lot 1B (audit B02) : le calcul seul, sans avancer() ni enregistrement (apercuSeance s'en sert sur un état provisoire). Formule inchangée.
+function gainsCalcul() {
+  const auj = jour(Date.now()), j = journalDu(auj), kg = M.gras + M.maigre;
   const sauve = JSON.stringify(M); const r = pasJour(auj, Date.now()); M = JSON.parse(sauve); // simulation sans enregistrer
   const g = r.dM * 1000, ser = Object.values(j.series).reduce((a, b) => a + b, 0);
   const gras = r.bilan != null && r.bilan < 0 ? -r.bilan / KCAL_GRAS * 1000 : 0;
@@ -247,13 +303,24 @@ H.on('ame:changee', ({ corps }) => { if (M && corps) { /* le joueur peut corrige
 
 Q.moteur = {
   etat, gainsDuJour, bilanSemaine: () => { avancer(); bilan(Date.now()); sauver(); return etat(); },
-  pesee(kg) { if (!M) return; avancer(); M.pesees.push({ t: Date.now(), kg: +kg, modele: M.gras + M.maigre }); if (M.pesees.length > 400) M.pesees.shift(); sauver(); },
-  mensurations(ms) { if (!M) return; M.mensurations.push({ t: Date.now(), ...ms }); sauver(); },
-  repas({ prot = 0, kcal = null } = {}) { if (!M) return; const d = journalDu(jour(Date.now())); d.prot += +prot || 0; if (kcal != null) d.kcal = (d.kcal || 0) + (+kcal || 0); sauver(); },
+  pesee(kg) { if (!M) return; avancer(); const p = { t: Date.now(), kg: +kg, modele: M.gras + M.maigre }; M.pesees.push(p); if (M.pesees.length > 400) M.pesees.shift(); sauverOp('pesee', p); },
+  mensurations(ms) { if (!M) return; rafraichir(); const m = { t: Date.now(), ...ms }; M.mensurations.push(m); sauverOp('mensurations', m); },
+  repas({ prot = 0, kcal = null } = {}) { if (!M) return; rafraichir(); const j = jour(Date.now()), d = journalDu(j); d.prot += +prot || 0; if (kcal != null) d.kcal = (d.kcal || 0) + (+kcal || 0);
+    if ((+prot || 0) || kcal != null) sauverOp('repas', { j, prot: +prot || 0, kcal: kcal == null ? null : +kcal || 0 }); else sauver(); },   // repas({prot:0}) : simple réécriture (bouton « Réessayer » du journal)
+  // audit B05 : vérifie maintenant les actions de cet onglet ; rend le nombre d'actions refaites. remplace() : le journal vient d'être remplacé en bloc.
+  verifier: () => verifierOps(), remplace,
+  // audit B02 : le texte « contribution du jour » tel qu'il sera une fois cette séance comptée, SANS rien enregistrer. app.js le range
+  // dans la séance avant de l'écrire ; la contribution elle-même n'est donnée qu'après la confirmation de cette écriture.
+  // Mêmes fonctions que la vraie contribution (seriesEfficaces, kcalSeance) ; la mémoire est remise exactement comme avant.
+  apercuSeance(se) { if (!M || !se) return null; rafraichir(); avancer(); const garde = JSON.stringify(M);
+    try { const cle = se.id == null ? null : String(se.id);
+      if (!(cle != null && M.contrib && typeof M.contrib === 'object' && M.contrib[cle])) { const d = journalDu(jour(se.debut)), z = seriesEfficaces(se), k = kcalSeance(se, M.gras + M.maigre);
+        for (const [zk, v] of Object.entries(z)) d.series[zk] = (d.series[zk] || 0) + v; d.sport += k; }
+      return gainsCalcul(); } finally { M = JSON.parse(garde); } },   // gainsCalcul et non gainsDuJour : celui-ci enregistrerait l'état provisoire
   // lot 1B (A1) : la contribution de cette séance est-elle ENREGISTRÉE ? (lu dans le stockage, pas dans la mémoire de l'onglet)
   seanceComptee(id) { const m = enregistre(); return !!(m && m.contrib && typeof m.contrib === 'object' && id != null && m.contrib[String(id)]); },
   actif: () => !!M,
-  cibleProt: () => M ? Math.round(cibleProt()) : null, _brut: () => M, _reset: () => { M = null; localStorage.removeItem(KEY); }
+  cibleProt: () => M ? Math.round(cibleProt()) : null, _brut: () => M, _reset: () => { M = null; localStorage.removeItem(KEY); remplace(); }
 };
 
 /* ---------- quêtes intelligentes ---------- */
@@ -357,4 +424,5 @@ function combat(a, b, maxTours = 60) {
 Q.arene = { combat, TRIANGLE };
 
 charger();
+try { if (opsLire().length) verifierOps(); } catch (e) { console.error(e); }   // audit B05 : une action de cet onglet effacée par un autre est refaite ici
 })();

@@ -47,7 +47,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-16 · lot 1B protection des données, clôture (branche de test, non déployée)';
+const APPV='2026-12-16 · lot 1B protection des données, audit de la clôture (branche de test, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -423,19 +423,21 @@ function askFinish(auto){const A=S.active,dispo=A.items.filter(it=>EXI[it.ex]),n
 /* FIN DE SÉANCE À EFFET UNIQUE (lot 1B, C4). Contrat : docs/lot1b_protection/CONTRATS_IDEMPOTENCE.md
  * Verrou : une seule fin de séance à la fois pour tous les onglets (verrou du navigateur, relâché tout seul si l'onglet meurt).
  *          Sous le verrou, l'onglet vérifie qu'il est à jour ; périmé, il ne produit rien, se recharge et reprend la demande.
- * Phase A : l'intention, l'heure de fin et l'empreinte du journal du corps sont notées dans le registre localStorage « quest_fin_seances ».
- * Phase B : effets rangés en localStorage par les abonnés de « seance:terminee » (journal du corps, file du classement).
- *           Chaque abonné ne compte une séance qu'UNE fois : moteur.js range sa contribution sous l'identifiant de la séance
- *           (arbitrage A1), la file du classement ne garde que la meilleure série par exercice. Les effets peuvent donc être
- *           redonnés sans risque. La ligne du registre ne passe à « effets » que si le journal du corps a CONFIRMÉ l'enregistrement.
+ * ORDRE (audit de clôture, B02 et B03) : la séance est ENREGISTRÉE d'abord ; ses effets ne sont donnés qu'ensuite. Une séance qui
+ * n'a pas pu être enregistrée ne laisse donc rien derrière elle : ni journal du corps, ni file du classement, ni envoi au serveur.
+ * Phase A : l'intention et l'heure de fin sont notées dans le registre localStorage « quest_fin_seances » (ligne « debut »).
  * Phase C : UNE transaction IndexedDB qui AJOUTE la séance à l'historique enregistré, retire la séance en cours et marque la quête
  *           d'éveil sur le profil enregistré (store.modifier) : un autre onglet qui écrit au même moment n'est pas écrasé.
- * Une transaction IndexedDB ne couvre pas localStorage. Après une coupure entre A et C, reprendreFin() redonne donc les effets : ce
- * qui avait déjà été compté ne l'est pas une seconde fois. Tant que la ligne reste « debut », ils sont redonnés au démarrage suivant
- * (reprendreEffets), y compris pour une séance déjà dans l'historique.
- * CHAQUE écriture est vérifiée. Registre refusé : la séance n'est pas terminée, elle reste ouverte. Séance refusée par IndexedDB ET
- * par le secours : elle n'est pas annoncée comme enregistrée, elle reste ouverte, le joueur est prévenu et peut réessayer.
- * Le barème d'XP est inchangé. */
+ *           Refusée par IndexedDB ET par le secours : rien n'est annoncé, la ligne du registre est retirée, la séance reste ouverte
+ *           telle quelle. Le joueur peut la modifier, l'abandonner ou réessayer : tout repart de zéro, avec une nouvelle heure de fin.
+ * Phase B : effets, donnés pour la séance ENREGISTRÉE seulement, par les abonnés de « seance:terminee » (journal du corps, file du
+ *           classement). Chaque abonné ne compte une séance qu'UNE fois (moteur.js range sa contribution sous l'identifiant de la
+ *           séance, arbitrage A1 ; la file ne garde que la meilleure série par exercice) : ils peuvent être redonnés sans risque.
+ *           La ligne ne passe à « effets » que si le journal du corps a CONFIRMÉ l'enregistrement.
+ * Une transaction IndexedDB ne couvre pas localStorage. Coupure entre A et C : la séance est encore « en cours » avec sa ligne,
+ * reprendreFin() la termine au démarrage (même heure de fin). Coupure entre C et B, ou journal refusé : la séance est dans
+ * l'historique avec une ligne « debut », reprendreEffets() donne ses effets au démarrage suivant.
+ * CHAQUE écriture est vérifiée. Registre refusé : la séance n'est pas terminée, elle reste ouverte. Le barème d'XP est inchangé. */
 const REPRISE=Symbol('reprise au démarrage'),REG_K='quest_fin_seances',APRES_K='quest_apres_recharge',CONNUS_A=['id','nom','modeleId','debut','cur','items','restEnd','restTot','work','infos'],CONNUS_IT=['ex','rest','tempo','sets'];
 const regLire=()=>{try{const r=JSON.parse(localStorage.getItem(REG_K)||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
 const regEcrire=r=>{for(const[k,v]of Object.entries(r))if(!v||!(Date.now()-v.fin<60*864e5))delete r[k];try{localStorage.setItem(REG_K,JSON.stringify(r));return true}catch(e){return false}};
@@ -473,26 +475,39 @@ async function finir(A,reprise){
  // Phase A, vérifiée : la ligne doit être relue telle qu'elle a été écrite. Sinon rien n'est commencé.
  const premiere=!ligne;
  if(premiere){reg[A.id]={fin,e:'debut'};const relu=regEcrire(reg)&&regLire()[A.id];if(!relu||relu.fin!==fin){echecFin(A,'Le téléphone a refusé d\'écrire (stockage local plein ou indisponible).');return false}}
+ const aDonner=premiere||ligne.e==='debut'; // effets pas encore donnés (première fois, ou reprise d'une ligne restée à « debut »)
+ // Texte du résumé (« contribution du jour ») : calculé AVANT l'écriture, sans rien enregistrer, pour être rangé dans la séance par la même transaction.
+ if(!se.corps){try{const M=Quest.moteur;if(M&&S.profil.poids)se.corps=aDonner&&M.apercuSeance?M.apercuSeance(se):M.gainsDuJour()}catch(e){console.error(e)}}
  if(eveil)q.faite=true;
  S.seances.push(se);S.active=null;wakeOff();
- // Phase B. Première fois, ou reprise d'une ligne restée à « debut » : les effets sont donnés à tous les abonnés. Une séance déjà
- // comptée par le journal du corps (même identifiant) ne l'est pas une seconde fois. Reprise d'une ligne « effets » : rien.
- const aDonner=premiere||ligne.e==='debut';let effets=true;
- if(aDonner){hooks.emit('seance:terminee',se);effets=journalConfirme(se.id);if(effets){const r=regLire();r[se.id]={fin,e:'effets'};regEcrire(r)}}
- if(!se.corps){try{if(Quest.moteur&&S.profil.poids)se.corps=Quest.moteur.gainsDuJour()}catch(e){console.error(e)}} // texte du résumé, relu sans rien écrire
  // Phase C : la séance est AJOUTÉE à ce qui est enregistré ; rien n'est réécrit depuis la mémoire de cet onglet.
  const r=await store.modifier(['seances','active','profil'],lu=>{const H=Array.isArray(lu.seances)?lu.seances:[];if(H.some(s=>s&&s.id===se.id))return null; // déjà enregistrée
   const p=JSON.parse(JSON.stringify(lu.profil&&typeof lu.profil==='object'&&!Array.isArray(lu.profil)?lu.profil:S.profil));if(eveil&&p.quete&&typeof p.quete==='object')p.quete.faite=true; // copie : « lu » reste ce qui est enregistré (base du secours si l'écriture échoue)
   return{seances:H.concat([se]),active:lu.active&&lu.active.id!==se.id?lu.active:null,profil:p}});
  if(r.ok&&!r.persiste){ // ni IndexedDB ni le secours n'ont pris la séance : elle n'est PAS annoncée comme enregistrée, elle reste ouverte
   S.seances=S.seances.filter(s=>s!==se);S.active=A;if(eveil)q.faite=false;wakeOn();
+  if(premiere){const rg=regLire();delete rg[A.id];regEcrire(rg)} // rien n'a été produit : l'intention est retirée, un nouvel essai repartira de la séance telle qu'elle sera alors
   echecFin(A,'Le téléphone a refusé d\'enregistrer la séance (stockage plein ou indisponible).');return false}
  const E=r.ecrit||r.lu;if(Array.isArray(E.seances))S.seances=E.seances;if(E.profil&&typeof E.profil==='object')adopter(S.profil,E.profil);S.active=r.ecrit?r.ecrit.active:null;
+ // Phase B, seulement maintenant. Première fois, ou reprise d'une ligne restée à « debut » : les effets sont donnés à tous les abonnés,
+ // pour la séance telle qu'elle est ENREGISTRÉE. Une séance déjà comptée par le journal du corps ne l'est pas une seconde fois.
+ const rec=S.seances.find(s=>s&&s.id===se.id)||se;let effets=true,corps=null;
+ if(aDonner){const d=donnerEffets(rec,fin);effets=d.effets;corps=d.corps}
  ui.last=se.id;go('resume','train');
  if(r.perime)try{sessionStorage.setItem(APRES_K,JSON.stringify({resume:se.id}))}catch(e){} // l'onglet va se recharger : le résumé sera réaffiché
  if(!effets)toast('Séance enregistrée. Le journal du corps n\'a pas pu être mis à jour : Quest réessaiera au prochain démarrage.');
  else if(!premiere)toast('Séance enregistrée après une interruption.');
+ if(corps)await corps;
  return r.ok&&!r.secours}
+// Effets d'une séance ENREGISTRÉE (phase B). Rend { effets : le journal du corps a confirmé, corps : écriture du texte du résumé ou null }.
+// Le texte « contribution du jour » (se.corps) est normalement déjà dans la séance enregistrée (aperçu calculé avant l'écriture). S'il
+// manquait (journal du corps créé à l'instant, reprise au démarrage), il est ajouté par une seconde écriture qui ne touche qu'à ce
+// champ ; si elle échoue, seul ce texte manquera au résumé relu plus tard.
+function donnerEffets(se,fin){const sans=!se.corps;hooks.emit('seance:terminee',se);const effets=journalConfirme(se.id);
+ if(effets){const r=regLire();r[se.id]={fin,e:'effets'};regEcrire(r)}
+ if(!se.corps){try{if(Quest.moteur&&S.profil.poids)se.corps=Quest.moteur.gainsDuJour()}catch(e){console.error(e)}} // texte du résumé, relu sans rien écrire
+ const c=se.corps,corps=sans&&c?store.modifier(['seances'],lu=>{const H=Array.isArray(lu.seances)?lu.seances:[],i=H.findIndex(s=>s&&s.id===se.id);if(i<0||H[i].corps)return null;const n=H.slice();n[i]={...H[i],corps:c};return{seances:n}}).catch(e=>{console.error(e);return null}):null;
+ return{effets,corps}}
 // Le journal du corps a-t-il ENREGISTRÉ la contribution de cette séance ? (sans moteur actif, il n'y a rien à confirmer)
 const journalConfirme=id=>{try{const M=Quest.moteur;return!(M&&M.actif&&M.actif())||!!M.seanceComptee(id)}catch(e){console.error(e);return false}};
 // La séance n'a pas pu être terminée : on le dit, sans rien annoncer d'autre. Elle reste en cours, avec toutes ses séries.
@@ -503,7 +518,7 @@ function echecFin(A,cause){if(screen!=='run'){screen='run';tab='train'}render();
 // Au démarrage : redonne les effets d'une séance DÉJÀ dans l'historique dont la ligne de registre est restée à « debut » (le journal du
 // corps n'avait pas confirmé). Sans risque de double compte : chaque abonné ne compte une séance qu'une fois.
 function reprendreEffets(){const reg=regLire();for(const[id,l]of Object.entries(reg)){if(!l||l.e!=='debut')continue;const se=S.seances.find(s=>String(s.id)===id);if(!se)continue;
-  hooks.emit('seance:terminee',se);if(journalConfirme(se.id)){const r=regLire();r[id]={fin:l.fin,e:'effets'};regEcrire(r)}}}
+  donnerEffets(se,l.fin)}}
 // Au démarrage : termine une fin de séance interrompue, ou retire une séance « en cours » qui est déjà dans l'historique.
 function reprendreFin(){const A=S.active;if(!A)return false;
  if(S.seances.some(s=>s.id===A.id)){S.active=null;save('active');wakeOff();if(screen==='run')go('home','train');return true}
@@ -585,7 +600,7 @@ function vAme(){
  <button class="btn ghost w" id="bascAcc" style="margin-top:10px">${accueilBeta()?'Utiliser l\'ancien accueil (secours)':'Revenir au nouvel accueil'}</button>
  <div class="small" style="margin-top:14px;text-align:center;opacity:.7">Version ${APPV}</div>`;
  $('#intro').onclick=()=>onboarding();
- $('#bascAcc').onclick=()=>{basculerAccueil(!accueilBeta());vAme()};
+ $('#bascAcc').onclick=async()=>{await basculerAccueil(!accueilBeta());if(tab==='ame')vAme()};
  if(Quest.compte)Quest.compte.carte($('#compteBox'));
  if(Quest.sauvegarde)Quest.sauvegarde.carte($('#sauvBox'))}
 function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k.replace(/^(garcon|fille)_/,'');
@@ -735,11 +750,16 @@ async function sauvegardeAvantBeta(){ // point de restauration des données, fai
 // restauration À JOUR est pris à ce moment (un seul point de ce motif existe : il est remplacé, jamais empilé ; rien n'est créé si les
 // données n'ont pas changé depuis le dernier point). Revenir à l'ancien accueil (secours) est un simple changement d'affichage : aucun
 // point, aucune donnée touchée (RC04 du lot 1). Afficher l'accueil, changer d'onglet ou recharger la page n'en crée jamais.
-const pointAccueil=()=>D.pointAvantTransition('avant un changement d\'accueil').catch(e=>{console.error(e);return null});
-function basculerAccueil(beta){const v=beta?'beta':'ancien';let ok=false;try{localStorage.setItem(ACC_K,v);ok=localStorage.getItem(ACC_K)===v}catch(e){}
- if(!ok)return toast('Le téléphone n\'a pas pu enregistrer ce choix : l\'accueil ne change pas.'); // clôture, correction 2
- if(beta){pointAccueil();sauvegardeAvantBeta()}navSkin(); // A10 : un point à jour avant d'ACTIVER le nouvel accueil ; revenir à l'ancien (secours) est un simple changement d'affichage, rien n'est copié
- toast(beta?'Nouvel accueil rétabli':'Ancien accueil (secours) activé')}
+// AUDIT B04 : la transition n'a lieu qu'APRÈS la confirmation du point (pointObligatoire relit le point dans IndexedDB). Point refusé :
+// le choix d'accueil n'est pas écrit, l'accueil ne change pas, le joueur est prévenu.
+const pointAccueil=()=>D.pointObligatoire('avant un changement d\'accueil').catch(e=>{console.error(e);return{ok:false,id:null}});
+const REFUS_POINT='Le point de restauration n\'a pas pu être créé (téléphone plein ou stockage indisponible) : l\'accueil ne change pas.';
+async function basculerAccueil(beta){const v=beta?'beta':'ancien';
+ if(beta&&!(await pointAccueil()).ok){toast(REFUS_POINT);return false} // A10 : un point à jour avant d'ACTIVER le nouvel accueil ; revenir à l'ancien (secours) est un simple changement d'affichage, rien n'est copié
+ let ok=false;try{localStorage.setItem(ACC_K,v);ok=localStorage.getItem(ACC_K)===v}catch(e){}
+ if(!ok){toast('Le téléphone n\'a pas pu enregistrer ce choix : l\'accueil ne change pas.');return false} // clôture, correction 2
+ if(beta)sauvegardeAvantBeta();navSkin();
+ toast(beta?'Nouvel accueil rétabli':'Ancien accueil (secours) activé');return true}
 function accueilBetaStop(){document.body.classList.remove('acc2');try{Quest.accueilBeta&&Quest.accueilBeta.demonter()}catch(e){console.error(e)}}
 function rafraichirAccueil(){if(accueilBeta()&&document.body.classList.contains('acc2')){try{return Quest.accueilBeta.rafraichir()}catch(e){console.error(e)}}vAccueil()}
 function vAccueilBeta(){sauvegardeAvantBeta();try{document.body.classList.add('acc2');Quest.accueilBeta.monter(app,ACC_API)}
@@ -824,7 +844,7 @@ const ACC_API={
   S.plan={nom:'',items:[],modeleId:null};save('plan');ui.sel=[];ui.autre=null;go('build','train')},
  onglet:t=>{if(t==='train')return go(S.active?'run':'home','train');go('home',t)},
  classement:()=>{go('home','quete');setTimeout(()=>{const b=$('#classBox');if(b)b.scrollIntoView({block:'start'})},60)},
- ancienAccueil:()=>{basculerAccueil(false);render()},
+ ancienAccueil:()=>{basculerAccueil(false).then(render)},
  toast:m=>toast(m),modal:(h,b)=>modal(h,b),esc
 };
 /* ---------- SAISIES du moteur du corps : protéines (mode léger), pesée, bilan du mois ---------- */
@@ -957,7 +977,11 @@ async function boot(){try{const C=await D.charger();
  if(!BODIES[S.profil.corps]){if(S.profil.corps&&S.profil.corps!=='garcon_A_pose'&&!(await D.mettreDeCote('profil.corps','corps inconnu de cette version',S.profil.corps)))C.avis.push('Le corps de ton âme est inconnu de cette version et n\'a pas pu être mis de côté : il est laissé tel quel dans tes données.');S.profil.corps='garcon_A_pose'}
  if(S.profil.eq)ui.eq=S.profil.eq.slice();
  if(S.active){screen='run';tab='train';wakeOn()}
- try{const a=new URLSearchParams(location.search).get('accueil');if(a==='beta'||a==='ancien'){localStorage.setItem(ACC_K,a);if(a==='beta'){await pointAccueil();sauvegardeAvantBeta()}history.replaceState(null,'',location.pathname)}}catch(e){}
+ try{const a=new URLSearchParams(location.search).get('accueil');if(a==='beta'||a==='ancien'){
+   if(a==='beta'){const deja=localStorage.getItem(ACC_K)!=='ancien',pt=await pointAccueil(); // le point à jour est demandé dans tous les cas (clôture, A10 : SR05)
+    if(deja||pt.ok){localStorage.setItem(ACC_K,'beta');sauvegardeAvantBeta()}else C.avis.push(REFUS_POINT)} // audit B04 : venant de l'ancien accueil, pas de transition sans point confirmé ; déjà sur le nouveau, il n'y a pas de transition à refuser
+   else localStorage.setItem(ACC_K,a);
+   history.replaceState(null,'',location.pathname)}}catch(e){}
  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})); // attend accueil/accueil.js (chargé après app.js)
  navSkin();render();labels(S.profil.corps);
  if(!reprendreFin())apresRecharge(); // C4 : fin de séance interrompue ; sinon suite d'un rechargement d'onglet périmé

@@ -98,7 +98,7 @@ async function restaurer() {
   for (const k of ['profil', 'seances', 'modeles', 'courses', 'plan']) if (d[k] != null) { Q.S[k] = d[k]; lot[k] = d[k]; }
   if (ok && !Q.S.profil.santeOk) Q.S.profil.santeOk = ok;
   if (DN) await DN.stockage.lot(lot); else for (const k of Object.keys(lot)) Q.save(k);       // une seule transaction pour les cinq clés
-  try { if (d.moteur) localStorage.setItem('quest_moteur', d.moteur); if (d.quetesOk) localStorage.setItem('quest_quetes_ok', d.quetesOk); } catch (e) {}
+  try { if (d.moteur) { localStorage.setItem('quest_moteur', d.moteur); localStorage.setItem('quest_moteur_remplace', Date.now().toString(36) + '.' + Math.random().toString(36).slice(2, 8)); } if (d.quetesOk) localStorage.setItem('quest_quetes_ok', d.quetesOk); } catch (e) {}   // audit B05 : journal remplacé en bloc, les actions notées avant ne sont pas refaites
   try { localStorage.removeItem('quest_quetes_en_cours'); } catch (e) {}   // une intention de paiement de quête d'avant la restauration ne vaut plus
   if (DN) DN.retenirAttente([]);   // la file du classement n'est jamais renvoyée seule après une restauration : le joueur décide (Mon âme)
   return r[0].maj_le;
@@ -122,7 +122,8 @@ function meilleures(se) {
 }
 const attente = () => { try { return JSON.parse(localStorage.getItem(AK) || '[]'); } catch (e) { return []; } };
 function mettreEnAttente(l) { const a = attente(); for (const p of l) { const i = a.findIndex(x => x.exo === p.exo); if (i < 0) a.push(p); else if (p.kg * (1 + p.reps / 30) > a[i].kg * (1 + a[i].reps / 30)) a[i] = p; }
-  // écriture vérifiée : si le téléphone refuse, le joueur est prévenu (la séance, elle, est déjà enregistrée)
+  // écriture vérifiée : si le téléphone refuse, le joueur est prévenu. Audit B03 : « seance:terminee » n'est émis par app.js qu'APRÈS la
+  // confirmation de l'enregistrement de la séance (phase C avant phase B) : « Ta séance est bien enregistrée » est donc vrai ici.
   const t = JSON.stringify(a); let ok = false; try { localStorage.setItem(AK, t); ok = localStorage.getItem(AK) === t; } catch (e) {}
   if (!ok) toast('Performance non mise en file pour le classement : le stockage du téléphone est plein. Ta séance est bien enregistrée.'); return ok; }
 async function envoyerAttente() {
