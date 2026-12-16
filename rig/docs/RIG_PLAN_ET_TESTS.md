@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 11h10, après N.36 avec faces dessinées)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 12h30, après N.37)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -1206,3 +1206,35 @@ Planches : `captures/N36_1_comparaison.png`, `N36_2_orientations.png`, `N36_3_su
 **Écarts de la planche par rapport à la référence (dits à Kenny).** Peau plus claire que S06e (médiane du dos 27, 24, 66 contre 18, 16, 55) : les bandes sont ramenées par code sur la couleur du dos de S06e (même courbe pour les trois vues). Rides dorsales des jointures plus marquées, en forme de lentille, que sur S06e (la vue de dos de la planche n'est PAS utilisée, le dos reste celui de S06e). Jointure MCP hors de la planche : en amont de la commissure, la planche montre le dos de la main et une grosse étoile ; cette zone des bandes est remplacée par la peau de la phalange proximale. Empreinte digitale dessinée sur la pulpe (demandée dans le prompt reformulé), à juger.
 
 **Défauts restants.** Ongle absent de la vue de côté (il n'existe que sur la texture du dos) ; bout du doigt encore trop épais dans le tube ; racine MCP et ouverture du tube visibles en mode isolé ; bandes de 128 × 512 un peu molles en gros plan ; à 60 à 80 %, dans la main, la tête de la jointure reste un bourrelet clair peu dessiné ; orientation gauche / droite de la vue palmaire non vérifiable sur un doigt presque symétrique. Planches : `captures/N36_4_faces_dessinees_orientations.png`, `N36_5_planche_S06m_bandes.png`, `N36_majeur_animation_faces_dessinees.gif`. Les planches N36_1 à N36_3 montrent l'état précédent (faces provisoires).
+
+### N.37 Audit de N.36 (Kenny, 16/12 11h54) : majeur corrigé — banc seulement, src/ inchangé
+**Demande.** Solution D poursuivie à titre expérimental ; qualité anatomique et artistique du majeur NON validée. Corriger : bout trop épais et cylindrique, ongle absent de côté, jointures, aspect élastique, compression des chairs, textures sombres et molles, définition des phalanges, continuité entre les faces. Cette itération doit dire si la méthode est assez mûre pour être généralisée. N.36 sauvegardé (étiquette locale `sauvegarde-banc-main-N36` sur 08da50b ; `prototypes/rig/sauvegardes/banc_main_N36_08da50b/`). Aucune nouvelle image générée : la planche S06m suffit. Os, pivots, contrôleurs, tampon de profondeur, occlusion et tests inchangés.
+
+**Corrections faites (implémentées, testées sur PC, NON validées).**
+1. *Volume de chaque phalange.* L'épaisseur n'est plus 0,85 × la largeur : elle suit le profil de la vue de côté dessinée (demi-épaisseurs dorsale et palmaire séparées, tous les 2 px, `<doigt>_profil.json` produit par `tools/prep_faces_doigt.py`), ramené à la largeur de S06e. Les renflements des jointures et des pulpes viennent donc du dessin.
+2. *Bout du doigt.* Largeur et épaisseur du dernier centimètre d'après la planche, fermeture en dôme (14 px natifs), normales couchées vers l'axe (le bout vu de face n'est plus un disque noir).
+3. *Ongle de côté et continuité entre les faces.* Le poids de chaque face dessinée dépend de l'orientation de la surface ET de la vue sous laquelle la phalange est regardée (attribut `va`) : vue de côté, c'est le dessin de côté entier qui s'affiche, avec l'ongle de profil ; vue de dos, le dessin du dos ; entre les deux, fondu progressif.
+4. *Compression des chairs.* Pli palmaire plus creux (38 %), pulpes qui gonflent de part et d'autre du pli (20 %), jointure pliée un peu plus large (7 %), tête de l'os éclaircie sous la peau tendue.
+5. *Aspect élastique.* La peau du dos glisse : l'allongement du côté tendu est réparti entre les milieux des phalanges au lieu d'étirer la seule jointure. Étirement de la TEXTURE du dos à 100 % : 1,46 (la géométrie s'allonge toujours de 2,14 sur la jointure, c'est l'arc extérieur).
+6. *Textures.* Bandes en 256 × 1024 (128 × 512 en N.36), accentuées, couleur ramenée à 60 % seulement vers S06e, assombrissement global du tube retiré (0,84 à 1 devient 0,95 à 1), lissage des rides réduit de moitié.
+
+**Contrôles réellement exécutés (PC, Chromium sans tête, 16/12 vers 12h20, 0 / 20 / 40 / 60 / 80 / 100 %).**
+| Indicateur | Résultat |
+|---|---|
+| Écart de longueur des phalanges | 0 % |
+| Faces inversées (espace local) | 0 sur 5 328 |
+| Auto-intersections dans les amplitudes | 0 |
+| Étirement géométrique du dos | 1 / 1,21 / 1,44 / 1,66 / 1,90 / 2,14 |
+| Étirement de la texture du dos (nouveau) | 1 / 1,09 / 1,19 / 1,28 / 1,37 / 1,46 |
+| Compression de la paume | 1 / 0,85 / 0,71 / 0,58 / 0,47 / 0,38 (N.36 : jusqu'à 0,25) |
+| Volume rapporté au repos | 1,000 à 1,033 (les pulpes gonflent) |
+| Saut de profondeur max par pas de 2 % | 18,2 px natifs |
+| Fermeture exagérée (70 / 135 / 95) | pénétration 7,9 px sans contact, 0 avec (k = 0,919) ; 5 sommets en auto-intersection (21 sans) |
+| Déformation de la main entière | 1,34 ms (N.36 1,12 ; N.35 0,77 ; N.34 0,73) |
+Aucune mesure sur téléphone. Les anciens compteurs du banc sont conservés.
+
+**Jugement honnête.** Nettement mieux en vues de côté, trois-quarts et paume (ongle de profil, pulpes, plis, phalanges lisibles, bout aminci). EN VUE DE DOS DANS LA MAIN, entre 40 et 80 %, le gain est faible : le doigt plié reste une languette lisse. À la taille réelle du personnage (1 px du rig = 1 px), N.36 et N.37 ne se distinguent presque pas et le doigt se lit correctement.
+
+**Défaut structurel et alternative.** Quand la phalange s'incline vers l'observateur ou s'en éloigne, on n'a aucun dessin fait pour cet angle : le moteur comprime le dessin du dos, fait pour être vu de face. Aucun réglage du tube ne crée le dessin manquant (jointure vue du dessus, phalange en raccourci). Poursuivre les retouches du tube ne corrigera pas ce point. Alternative proposée : garder le volume, la profondeur et l'occlusion tels quels (mûrs), et ajouter UN correctif dessiné par famille de pose (jointure pliée vue de dos), plaqué sur le tube et piloté par l'angle, comme les correctifs d'épaule, de coude et de genou ; ou accepter le rendu actuel pour les vues où la main est petite et réserver les dessins dédiés (main à plat, poing, prise) aux poses tenues en gros plan.
+
+**Autres défauts restants.** Bout du doigt un peu sombre au repos dans la main (fermeture du tube) ; racine MCP en fondu visible en mode isolé ; empreinte digitale de la planche à juger ; orientation gauche / droite de la vue palmaire non vérifiable. Planches : `captures/N37_1_comparaison.png`, `N37_2_quatre_vues.png`, `N37_3_details.png`, `N37_4_taille_reelle.png`, `N37_majeur_animation.gif`.

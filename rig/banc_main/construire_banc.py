@@ -13,7 +13,9 @@ data = {"ordre": D["ordre_repos_dessous_vers_dessus"], "boites": D["boites"], "p
         "zones": {k: v["rayon_px"] for k, v in D["zones_souples"].items()}, "px_par_px_rig": D["px_par_px_rig"],
         "barre_rayon": 9.3 * D["px_par_px_rig"], "tex": tex}
 if len(sys.argv) > 3:  # faces dessinées (tools/prep_faces_doigt.py) : <dossier>/<doigt>_lateral.png et _palmar.png
-    data["faces"] = {}
+    data["faces"] = {}; data["profils"] = {}
+    for f in sorted(os.listdir(sys.argv[3])):
+        if f.endswith("_profil.json"): data["profils"][f[:-12]] = json.load(open(os.path.join(sys.argv[3], f)))
     for f in sorted(os.listdir(sys.argv[3])):
         if f.endswith(("_lateral.png", "_palmar.png")):
             nom, cle = f[:-4].rsplit("_", 1); b = io.BytesIO(); Image.open(os.path.join(sys.argv[3], f)).save(b, "WEBP", quality=92, method=6)

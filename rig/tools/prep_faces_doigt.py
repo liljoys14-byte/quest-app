@@ -6,7 +6,7 @@ L'échelle le long du doigt est celle de la planche entre IPP et bout (aucun ét
 sur celle du dos du même doigt dans la référence continue (même courbe pour les trois vues)."""
 import sys, json, os
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 pl, rf, dec, out = sys.argv[1:5]
 R = json.load(open(rf, encoding="utf8")); nom = R["doigt"]; os.makedirs(out, exist_ok=True)
 D = json.load(open(os.path.join(dec, "main_continue_decoupage.json"), encoding="utf8")); P = D["pivots_px"]
@@ -35,7 +35,7 @@ C, ms, mr = courbe()
 def bande(vue):
     NB, NA = R["bande"]; t, b = bords(vue); o = np.zeros((NA, NB, 3)); ins0 = R["retrait_contour_px"]; xmin = np.where(~np.isnan(t))[0].min() + 4
     for i in range(NA):
-        x = min(max(xde(i / (NA - 1) * U3), xmin), R["x_bout"]); x0 = int(x); f = x - x0
+        x = min(max(xde(i / (NA - 1) * U3), xmin), R["x_bout"] - 10); x0 = int(x); f = x - x0
         yt = t[x0] * (1 - f) + t[x0 + 1] * f; yb = b[x0] * (1 - f) + b[x0 + 1] * f; ins = min(ins0, .3 * (yb - yt))
         ys = yt + ins + (yb - yt - 2 * ins) * np.linspace(0, 1, NB); yi = np.clip(ys.astype(int), 0, a.shape[0] - 2); g = (ys - yi)[:, None]
         col = lambda X: a[yi, X] * (1 - g) + a[yi + 1, X] * g
@@ -47,14 +47,23 @@ def bande(vue):
     for i in range(r0 + 10):
         k = (r0 - i) % (2 * (hi - lo)); k = lo + (k if k < hi - lo else 2 * (hi - lo) - k); w = min(1., max(0., (r0 + 10 - i) / 20.))
         o[i] = src[i] * (1 - w) + src[k] * w
-    for k in range(3): o[..., k] = np.interp(o[..., k], C[k][0], C[k][1])
+    f = R.get("force_couleur", 1.0)                    # 1 = couleur du dos de la référence, 0 = couleur de la planche
+    for k in range(3): o[..., k] = (1 - f) * o[..., k] + f * np.interp(o[..., k], C[k][0], C[k][1])
     return brut, o, t, b
 info = {"doigt": nom, "longueurs_reference_px": L, "echelle_planche_par_px_natif": ech, "mediane_dos_planche": ms.tolist(), "mediane_dos_reference": mr.tolist(), "x_jointure_mcp_theorique": xde(0), "vues": {}}
 dt, db = bords("dorsal")
 for vue in ("lateral", "palmar"):
     brut, o, t, b = bande(vue)
     Image.fromarray(brut.clip(0, 255).astype("uint8")).save(os.path.join(out, f"{nom}_{vue}_brut.png"))
-    Image.fromarray(o.clip(0, 255).astype("uint8")).save(os.path.join(out, f"{nom}_{vue}.png"))
+    im = Image.fromarray(o.clip(0, 255).astype("uint8"))
+    if R.get("nettete"): im = im.filter(ImageFilter.UnsharpMask(radius=R["nettete"][0], percent=R["nettete"][1], threshold=2))
+    im.save(os.path.join(out, f"{nom}_{vue}.png"))
     xs = [int(xde(u)) for u in (u1 * .75, (u1 + u2) / 2, (u2 + U3) / 2)]
     info["vues"][vue] = {"hauteur_px_planche": [float(b[x] - t[x]) for x in xs], "rapport_a_la_largeur_du_dos": [float((b[x] - t[x]) / (db[x] - dt[x])) for x in xs], "mediane_bande": np.median(o.reshape(-1, 3), 0).tolist()}
+# profils mesurés sur la planche, en px natifs de la référence, tous les 2 px depuis la jointure MCP :
+# demi-épaisseur dorsale et palmaire (vue de côté, autour de l'axe ajusté sur les phalanges) et largeur (vue de dos)
+lt, lb = bords("lateral"); us = np.arange(0, U3 + 0.01, 2.0); xs = np.array([min(max(xde(u), 96), R["x_bout"] + 6) for u in us]).astype(int)
+mid = (lt[xs] + lb[xs]) / 2; sel = (us > 0.5 * u1) & (us < u2); ax = np.polyfit(xs[sel], mid[sel], 1); axe_y = np.polyval(ax, xs)
+prof = {"du": 2.0, "hd": ((axe_y - lt[xs]) / ech).round(2).tolist(), "hp": ((lb[xs] - axe_y) / ech).round(2).tolist(), "wd": ((db[xs] - dt[xs]) / ech).round(2).tolist()}
+json.dump(prof, open(os.path.join(out, f"{nom}_profil.json"), "w")); info["profil"] = {"pente_axe": float(ax[0]), "hd_min_max": [min(prof["hd"]), max(prof["hd"])], "hp_min_max": [min(prof["hp"]), max(prof["hp"])]}
 json.dump(info, open(os.path.join(out, f"faces_{nom}.json"), "w", encoding="utf8"), indent=1, ensure_ascii=False); print(json.dumps(info, indent=1, ensure_ascii=False))

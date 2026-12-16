@@ -20,8 +20,8 @@
   "x_bout": 1442,
   "retrait_contour_px": 11,
   "bande": [
-    128,
-    512
+    256,
+    1024
   ],
   "reference_couleur": "dos du même doigt dans S06e (pièce middle.png du découpage)",
   "racine_u": {
@@ -36,5 +36,11 @@
       161
     ]
   },
-  "_racine_u": "px natifs de la référence depuis la jointure MCP : [fin de la zone remplacée, début et fin de la zone source]"
+  "_racine_u": "px natifs de la référence depuis la jointure MCP : [fin de la zone remplacée, début et fin de la zone source]",
+  "force_couleur": 0.6,
+  "nettete": [
+    2,
+    90
+  ],
+  "_force_couleur": "0,6 : couleur ramenée à 60 % vers le dos de S06e (N.37 : bandes jugées trop sombres en N.36)"
 }
