@@ -248,6 +248,7 @@ async function appliquer(contenu, o) { o = o || {};
 async function finirRestauration(entrante) { const c = entrante.contenu, ls = c.ls || {};
   for (const k of ['quest_moteur', 'quest_quetes_ok', 'quest_fin_seances']) { if (typeof ls[k] === 'string') lsSet(k, ls[k]); else lsDel(k); }
   let att = []; try { att = JSON.parse(ls.quest_attente || '[]'); } catch (e) {} retenirAttente(att);
+  lsDel('quest_quetes_en_cours');   // une intention de paiement de quête d'avant la restauration ne vaut plus
   const n = normaliser(copie(c.idb || {}), Date.now()), obj = {}; for (const k of CLES) obj[k] = n.etat[k] === undefined ? null : n.etat[k];
   const quar = (await lire(K.quar)) || []; obj[K.quar] = (Array.isArray(quar) ? quar : []).concat(Array.isArray((c.idb || {}).quarantaine) ? c.idb.quarantaine : [], n.quarantaine).slice(-200);
   obj[K.entrante] = null; obj[K.meta] = { ...((await lire(K.meta)) || {}), format: FORMAT, maj: Date.now() };

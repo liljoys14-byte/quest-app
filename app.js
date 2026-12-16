@@ -640,23 +640,42 @@ function vAccueilBeta(){sauvegardeAvantBeta();try{document.body.classList.add('a
 const ZNOM=t=>String(t).replace(/\b(pectoraux|dos|epaules|quadriceps|ischios|fessiers|abdos|biceps|triceps|mollets|trapezes|obliques|avantbras)\b/g,z=>(ZL[z]||z).toLowerCase());
 const ACC_ACT={prot:'+ Noter',repas:'+ Noter',pesee:'Se peser',bilan:'Faire le bilan'};
 /* RÉCLAMATION D'UNE QUÊTE (lot 1B, C3). Barème inchangé : l'XP est celle de la quête, calculée par le moteur.
- * Source de vérité : profil.qok et profil.xpQ, écrits ensemble dans IndexedDB. « quest_quetes_ok » (garde-fou du moteur,
- * localStorage) est un miroir : s'il est perdu on le répare sans payer ; s'il est seul marqué, l'XP n'a jamais été créditée et l'est une fois.
- * La dernière vérification porte sur le profil ENREGISTRÉ, dans la transaction qui écrit.
- * Au démarrage, Quest.quetes.reclamer est remplacé par cette fonction : tout appelant passe par le même garde-fou et le même paiement.
+ * Contrat : docs/lot1b_protection/CONTRATS_IDEMPOTENCE.md
+ * - profil.qok et profil.xpQ sont écrits ensemble (même objet, même transaction IndexedDB) : c'est là que vit la récompense.
+ * - « quest_quetes_ok » (garde-fou du moteur, localStorage) reste lu : une quête marquée d'un côté OU de l'autre n'est jamais payée.
+ * - Avant de laisser le moteur marquer son garde-fou, l'intention (clé + XP) est notée dans « quest_quetes_en_cours ».
+ *   Une coupure entre le garde-fou et le profil est ainsi réparée au démarrage (reprendreQuetes) : l'XP due est payée une fois.
+ * - Garde-fou marqué SANS intention et profil non marqué (profil plus ancien remis par une restauration) : rien n'est payé, comme avant.
+ * - La dernière vérification porte sur le profil ENREGISTRÉ, dans la transaction qui écrit.
+ * Au démarrage, Quest.quetes.reclamer est remplacé par cette fonction : tout appelant passe par le même garde-fou.
  * moteur.js n'est pas modifié ; sa fonction d'origine reste appelée ici (reclamerMoteur). */
 let reclamerMoteur=null; // la fonction d'origine de moteur.js (fichier non modifié), gardée au démarrage
+const QEC='quest_quetes_en_cours';
+const qMiroir=()=>{try{const r=JSON.parse(localStorage.getItem('quest_quetes_ok')||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
+const qecLire=()=>{try{const r=JSON.parse(localStorage.getItem(QEC)||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
+const qecEcrire=r=>{try{if(Object.keys(r).length)localStorage.setItem(QEC,JSON.stringify(r));else localStorage.removeItem(QEC);return true}catch(e){return false}};
+const qecFin=k=>{const r=qecLire();if(k in r){delete r[k];qecEcrire(r)}};
+// Écrit le profil payé seulement si le profil enregistré ne porte pas déjà la quête ; sinon revient à l'XP enregistrée.
+function qPayer(k,xp,P){return store.verifierPuisEcrire('profil',enr=>!(enr&&enr.qok&&enr.qok[k]),P).then(r=>{
+  if(!r.ok){P.xpQ=r.lu&&typeof r.lu==='object'&&Number.isFinite(r.lu.xpQ)?r.lu.xpQ:Math.max(0,(+P.xpQ||0)-xp);toast('Quête déjà réclamée');try{rafraichirAccueil()}catch(e){console.error(e)}}
+  if(!r.secours)qecFin(k); // écriture mise à l'abri dans le secours : l'intention reste jusqu'au prochain démarrage
+  return r})}
 function reclamerQuete(x){if(!x||x.id==null||!(x.pct>=100))return 0; // quête non terminée, ou progression illisible : rien à payer, rien à marquer
  const k=x.id+'@'+x.fin,P=S.profil;if(!P.qok||typeof P.qok!=='object')P.qok={};
- const miroir=()=>{try{const r=JSON.parse(localStorage.getItem('quest_quetes_ok')||'{}');return r&&typeof r==='object'?r:{}}catch(e){return{}}};
- if(P.qok[k]){const R=miroir();if(!R[k]){R[k]=Date.now();try{localStorage.setItem('quest_quetes_ok',JSON.stringify(R))}catch(e){}}return 0}
+ if(P.qok[k]){const R=qMiroir();if(!R[k]){R[k]=Date.now();try{localStorage.setItem('quest_quetes_ok',JSON.stringify(R))}catch(e){}}return 0} // miroir perdu : réparé, rien n'est payé
+ if(qMiroir()[k]){ // garde-fou marqué, profil en mémoire non marqué : autre onglet, ou profil plus ancien restauré. Rien n'est payé.
+  store.get('profil').then(enr=>{if(enr&&enr.qok&&enr.qok[k]&&!P.qok[k]){P.qok[k]=1;if(Number.isFinite(enr.xpQ))P.xpQ=enr.xpQ;try{rafraichirAccueil()}catch(e){console.error(e)}}}); // rattrape un autre onglet
+  return 0}
+ const E=qecLire();E[k]={xp:+x.xp||0,le:Date.now()};qecEcrire(E); // intention notée AVANT le garde-fou du moteur
  let xp=0;try{xp=(reclamerMoteur||Quest.quetes.reclamer)(x)||0}catch(e){console.error(e)}
- if(!xp&&x.pct>=100&&miroir()[k])xp=+x.xp||0;
- if(!xp)return 0;
- P.qok[k]=1;P.xpQ=(+P.xpQ||0)+xp;
- store.verifierPuisEcrire('profil',enr=>!(enr&&enr.qok&&enr.qok[k]),P).then(r=>{if(r.ok)return; // déjà payée dans le profil enregistré (autre onglet, reprise) : ce paiement est annulé
-  P.xpQ=r.lu&&typeof r.lu==='object'&&Number.isFinite(r.lu.xpQ)?r.lu.xpQ:Math.max(0,(+P.xpQ||0)-xp);toast('Quête déjà réclamée');try{rafraichirAccueil()}catch(e){console.error(e)}});
+ if(!xp){qecFin(k);return 0}
+ P.qok[k]=1;P.xpQ=(+P.xpQ||0)+xp;qPayer(k,xp,P);
  return xp}
+// Au démarrage : termine un paiement de quête interrompu entre le garde-fou du moteur (localStorage) et le profil (IndexedDB).
+function reprendreQuetes(){const E=qecLire(),P=S.profil,M=qMiroir();if(!P.qok||typeof P.qok!=='object')P.qok={};
+ for(const[k,e]of Object.entries(E)){
+  if(P.qok[k]||!M[k]||!e||!(e.xp>0)){qecFin(k);continue} // profil déjà enregistré, ou rien n'avait été marqué : rien à réparer
+  P.qok[k]=1;P.xpQ=(+P.xpQ||0)+e.xp;qPayer(k,e.xp,P).then(r=>{if(r.ok)toast('Récompense de quête récupérée après une interruption : +'+e.xp+' XP')})}}
 const ACC_API={
  version:()=>APPV,
  corps:()=>S.profil.corps,
@@ -810,6 +829,7 @@ async function boot(){try{const C=await D.charger();
  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})); // attend accueil/accueil.js (chargé après app.js)
  navSkin();render();labels(S.profil.corps);
  reprendreFin(); // C4 : fin de séance interrompue
+ reprendreQuetes(); // C3 : paiement de quête interrompu
  C.avis.forEach((m,i)=>setTimeout(()=>toast(m),500+i*2400));
  const suite=()=>{if(!S.profil.onboard)onboarding()};
  if(C.indisponible)avisStockage(suite);else{suite();if(C.conflit&&Quest.sauvegarde)Quest.sauvegarde.conflit(C.conflit)}}catch(err){console.error(err);const m=document.getElementById('bootmsg');if(m)m.textContent='Impossible de charger les données. Vérifie ta connexion puis recharge la page.'}}

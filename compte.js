@@ -99,6 +99,7 @@ async function restaurer() {
   if (ok && !Q.S.profil.santeOk) Q.S.profil.santeOk = ok;
   if (DN) await DN.stockage.lot(lot); else for (const k of Object.keys(lot)) Q.save(k);       // une seule transaction pour les cinq clés
   try { if (d.moteur) localStorage.setItem('quest_moteur', d.moteur); if (d.quetesOk) localStorage.setItem('quest_quetes_ok', d.quetesOk); } catch (e) {}
+  try { localStorage.removeItem('quest_quetes_en_cours'); } catch (e) {}   // une intention de paiement de quête d'avant la restauration ne vaut plus
   if (DN) DN.retenirAttente([]);   // la file du classement n'est jamais renvoyée seule après une restauration : le joueur décide (Mon âme)
   return r[0].maj_le;
 }
