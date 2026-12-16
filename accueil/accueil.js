@@ -216,7 +216,7 @@ function openPanel() { if (popen) return; popen = true; renderQ(); E('panel').st
 function closePanel() { if (!popen) return; popen = false; const a = pp; tween('panel', 240, p => setPanel(a * (1 - out(p))), () => { if (E('panel')) E('panel').style.display = 'none'; }, true); }
 function gainXP(n, el) {
   const a = NV.xp; tween('xp', 650, p => xpShow(a + n * out(p)), () => majHaut());
-  if (S.reduced) return; const g = E('gainxp'), r = el.getBoundingClientRect(), o = E('stage').getBoundingClientRect(); g.textContent = `+${n} XP`; const x = r.left - o.left + 10, y = r.top - o.top;
+  if (S.reduced) return; const g = E('gainxp'), r = el.getBoundingClientRect ? el.getBoundingClientRect() : el, o = E('stage').getBoundingClientRect(); g.textContent = `+${n} XP`; const x = r.left - o.left + 10, y = r.top - o.top;
   tween('gx', 900, p => { g.style.transform = `translate3d(${x}px,${y - 46 * out(p)}px,0)`; g.style.opacity = p < .75 ? 1 : (1 - p) * 4; }, () => g.style.opacity = 0);
 }
 let tt = 0; function toast(m) { const t = E('toast'); if (!t) return; t.textContent = m; t.style.bottom = (popen ? E('panel').offsetHeight - 4 : (L.plie ? 150 : 196)) + 'px'; t.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => { if (E('toast')) E('toast').style.opacity = 0; }, 1800); }
@@ -224,7 +224,10 @@ let tt = 0; function toast(m) { const t = E('toast'); if (!t) return; t.textCont
 /* ---------- branchements ---------- */
 function brancher() {
   E('plist').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.claim != null) { const x = QL.liste[+b.dataset.claim]; if (!x) return; const xp = api.reclamer(x); if (xp) { gainXP(xp, b); toast(`Quête réussie : +${xp} XP`); } else { toast('Déjà réclamée'); majHaut(); } renderQ(); }
+    if (b.dataset.claim != null) { const x = QL.liste[+b.dataset.claim]; if (!x) return; const xp = api.reclamer(x);
+      // lot 1B (clôture, correction 2) : la réussite (animation et message) n'est annoncée qu'une fois la récompense enregistrée
+      if (xp) { const r = b.getBoundingClientRect(); Promise.resolve(api.confirmee ? api.confirmee() : true).then(ok => { if (ok && E('stage')) { gainXP(xp, r); toast(`Quête réussie : +${xp} XP`); } }); }
+      else { if (!document.getElementById('qko')) toast('Déjà réclamée'); majHaut(); } renderQ(); }
     else if (b.dataset.note != null) { const x = QL.liste[+b.dataset.note]; if (x) api.saisir(x.id); }
     else if (b.dataset.bilan) { closePanel(); api.bilan(); } });
   E('pquetes').addEventListener('click', openPanel); E('pclose').addEventListener('click', closePanel); E('scrim').addEventListener('click', closePanel);

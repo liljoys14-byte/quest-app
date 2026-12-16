@@ -402,7 +402,9 @@ function retenir(deLaSauvegarde) { const r = fusionAttente(fusionAttente(lsJson(
   const ok = lsSet(K.retenue, JSON.stringify(r)) && lsSet(K.attente, '[]'); return { n: r.length, ok }; }
 const retenirAttente = deLaSauvegarde => retenir(deLaSauvegarde).n;
 const attenteRetenue = () => { const r = lsJson(K.retenue, []); return Array.isArray(r) ? r : []; };
-function attenteLiberer() { const r = attenteRetenue(); lsSet(K.attente, JSON.stringify(fusionAttente(lsJson(K.attente, []), r))); lsDel(K.retenue); return r.length; }
+function attenteLiberer() { const r = attenteRetenue(), t = JSON.stringify(fusionAttente(lsJson(K.attente, []), r));
+  if (!lsSet(K.attente, t) || lsGet(K.attente) !== t) return -1;   // clôture, correction 1 : la file retenue n'est retirée que si la file du classement a bien été écrite
+  lsDel(K.retenue); return r.length; }
 function attenteAbandonner() { const n = attenteRetenue().length; lsDel(K.retenue); return n; }
 
 /* appliquer(contenu, {id, motif, origine}) : remplace l'état du joueur par un contenu DÉJÀ VALIDÉ.

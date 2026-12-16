@@ -707,7 +707,7 @@ function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S
  $('#hsoul').onclick=()=>go('home','ame');
  app.querySelectorAll('[data-qt]').forEach(b=>b.onclick=()=>{ui.qtab=b.dataset.qt;vAccueil()});
  render.tick=setInterval(()=>{const e=$('#hqt');if(e)e.textContent=decompte(fin)},1000);
- app.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>{const x=ui.qcur[+b.dataset.qc];const xp=reclamerQuete(x);toast(xp?'Quête réussie : +'+xp+' XP':'Déjà réclamée');vAccueil()});
+ app.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>{const x=ui.qcur[+b.dataset.qc];const xp=reclamerQuete(x);if(xp)qConf.then(ok=>{if(ok)toast('Quête réussie : +'+xp+' XP')});else if(!document.getElementById('qko'))toast('Déjà réclamée');vAccueil()}); // la réussite est annoncée une fois la récompense enregistrée (clôture, correction 2)
  app.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>saisie(ui.qcur[+b.dataset.qa].id));
  const qg=$('#qgo');if(qg)qg.onclick=()=>{S.plan={nom:q.seance.nom,items:JSON.parse(JSON.stringify(q.seance.items)),modeleId:null};save('plan');go('plan','train')};
  const tg=$('#tgo');if(tg)tg.onclick=()=>{S.plan={nom:'',items:[],modeleId:null};save('plan');ui.sel=[];ui.autre=null;go('build','train')}}
@@ -735,7 +735,9 @@ async function sauvegardeAvantBeta(){ // point de restauration des données, fai
 // point de ce motif existe : il est remplacé, jamais empilé ; rien n'est créé si les données n'ont pas changé depuis le dernier point).
 // Afficher l'accueil, changer d'onglet ou recharger la page n'en crée jamais.
 const pointAccueil=()=>D.pointAvantTransition('avant un changement d\'accueil').catch(e=>{console.error(e);return null});
-function basculerAccueil(beta){try{localStorage.setItem(ACC_K,beta?'beta':'ancien')}catch(e){}pointAccueil();if(beta)sauvegardeAvantBeta();navSkin();
+function basculerAccueil(beta){const v=beta?'beta':'ancien';let ok=false;try{localStorage.setItem(ACC_K,v);ok=localStorage.getItem(ACC_K)===v}catch(e){}
+ if(!ok)return toast('Le téléphone n\'a pas pu enregistrer ce choix : l\'accueil ne change pas.'); // clôture, correction 2
+ pointAccueil();if(beta)sauvegardeAvantBeta();navSkin();
  toast(beta?'Nouvel accueil rétabli':'Ancien accueil (secours) activé')}
 function accueilBetaStop(){document.body.classList.remove('acc2');try{Quest.accueilBeta&&Quest.accueilBeta.demonter()}catch(e){console.error(e)}}
 function rafraichirAccueil(){if(accueilBeta()&&document.body.classList.contains('acc2')){try{return Quest.accueilBeta.rafraichir()}catch(e){console.error(e)}}vAccueil()}
@@ -753,7 +755,8 @@ const ACC_ACT={prot:'+ Noter',repas:'+ Noter',pesee:'Se peser',bilan:'Faire le b
  * - La dernière vérification porte sur le profil ENREGISTRÉ, dans la transaction qui écrit.
  * Au démarrage, Quest.quetes.reclamer est remplacé par cette fonction : tout appelant passe par le même garde-fou.
  * moteur.js n'est pas modifié ; sa fonction d'origine reste appelée ici (reclamerMoteur). */
-let reclamerMoteur=null; // la fonction d'origine de moteur.js (fichier non modifié), gardée au démarrage
+let reclamerMoteur=null;
+let qConf=Promise.resolve(false); // clôture, correction 2 : issue du dernier paiement de quête (vrai = récompense ENREGISTRÉE). La réussite n'est annoncée qu'après. // la fonction d'origine de moteur.js (fichier non modifié), gardée au démarrage
 const QEC='quest_quetes_en_cours';
 const qMiroir=()=>{try{const r=JSON.parse(localStorage.getItem('quest_quetes_ok')||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
 const qecLire=()=>{try{const r=JSON.parse(localStorage.getItem(QEC)||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
@@ -779,6 +782,9 @@ function reclamerQuete(x){if(!x||x.id==null||!(x.pct>=100))return 0; // quête n
  if(P.qok[k]){const R=qMiroir();if(!R[k]){R[k]=Date.now();try{localStorage.setItem('quest_quetes_ok',JSON.stringify(R))}catch(e){}}return 0} // miroir perdu : réparé, rien n'est payé
  if(qMiroir()[k]){ // garde-fou marqué, profil en mémoire non marqué : autre onglet, ou profil plus ancien restauré. Rien n'est payé.
   store.get('profil').then(enr=>{if(enr&&enr.qok&&enr.qok[k]&&!P.qok[k]){P.qok[k]=1;if(Number.isFinite(enr.xpQ))P.xpQ=enr.xpQ;try{rafraichirAccueil()}catch(e){console.error(e)}}}); // rattrape un autre onglet
+  // Clôture, correction 2 : si une intention de paiement attend encore pour cette quête (paiement non confirmé plus tôt, téléphone plein),
+  // toucher « Réclamer » réessaie tout de suite, aux mêmes conditions que la reprise du démarrage : le profil ENREGISTRÉ n'est payé qu'une fois.
+  const e=qecLire()[k];if(e&&e.xp>0){P.qok[k]=1;P.xpQ=(+P.xpQ||0)+e.xp;qConf=qPayer(k,e.xp,P).then(r=>!!(r&&r.ok&&r.persiste),er=>{console.error(er);return false});return e.xp}
   return 0}
  // Intention notée AVANT le garde-fou du moteur, et VÉRIFIÉE (relue). Si elle n'a pas pu être écrite, rien n'est marqué ni payé :
  // la quête reste réclamable. Sans elle, une coupure laisserait le garde-fou marqué et l'XP perdue.
@@ -786,7 +792,7 @@ function reclamerQuete(x){if(!x||x.id==null||!(x.pct>=100))return 0; // quête n
  if(!qecEcrire(E)||!qecLire()[k]){if(!document.getElementById('qko'))modal(`<h3>Récompense non enregistrée</h3><p class="small" style="margin-top:6px">Le téléphone a refusé d'écrire (stockage local plein ou indisponible). La quête n'est <b>pas</b> réclamée et aucune XP n'est comptée.</p><p class="small" style="margin-top:6px">Rien n'est perdu : libère de la place, puis réclame-la de nouveau.</p><button class="btn p w" data-close style="margin-top:16px">Fermer</button>`,m=>{m.id='qko'});return 0}
  let xp=0;try{xp=(reclamerMoteur||Quest.quetes.reclamer)(x)||0}catch(e){console.error(e)}
  if(!xp){qecFin(k);return 0}
- P.qok[k]=1;P.xpQ=(+P.xpQ||0)+xp;qPayer(k,xp,P);
+ P.qok[k]=1;P.xpQ=(+P.xpQ||0)+xp;qConf=qPayer(k,xp,P).then(r=>!!(r&&r.ok&&r.persiste),e=>{console.error(e);return false});
  return xp}
 // Au démarrage : termine un paiement de quête interrompu entre le garde-fou du moteur (localStorage) et le profil (IndexedDB).
 function reprendreQuetes(){const E=qecLire(),P=S.profil,M=qMiroir();if(!P.qok||typeof P.qok!=='object')P.qok={};
@@ -809,6 +815,7 @@ const ACC_API={
   const L=G?QJ.concat(G.Jour.map(fq)):(QJ.length?QJ:[{id:'j',nom:'1 séance aujourd\'hui',txt:fait?'1 / 1':'0 / 1',pct:fait?100:0,auto:1,faite:fait}]);
   return{liste:L.map(x=>({...x,pris:!!qok[x.id+'@'+x.fin],action:ACC_ACT[x.id]||null})),surMesure:!!G,fin:q&&Date.now()<=q.fin?q.fin:minuit()}},
  reclamer:x=>reclamerQuete(x),
+ confirmee:()=>qConf,                                // promesse : la dernière récompense réclamée est-elle enregistrée ? (clôture, correction 2)
  saisir:id=>saisie(id),
  gains:()=>{try{if(!S.profil.poids||!Quest.moteur)return null;return Quest.moteur.gainsDuJour()}catch(e){return null}},
  entrainer:()=>{const q=S.profil.quete;if(S.active)return go('run','train');
@@ -820,19 +827,26 @@ const ACC_API={
  toast:m=>toast(m),modal:(h,b)=>modal(h,b),esc
 };
 /* ---------- SAISIES du moteur du corps : protéines (mode léger), pesée, bilan du mois ---------- */
-function saisie(id){const M=Quest.moteur;if(!M)return;const re=()=>{if(tab==='accueil')rafraichirAccueil()};
+// Clôture, correction 2 : le journal du corps (repas, pesée, mensurations) est écrit par moteur.js, qui ne dit pas s'il a réussi.
+// On le vérifie ici, sans toucher au moteur, en comparant ce qui est enregistré à ce que le moteur a en mémoire.
+const journalEcrit=()=>{try{const m=Quest.moteur&&Quest.moteur._brut&&Quest.moteur._brut();return !!m&&localStorage.getItem('quest_moteur')===JSON.stringify(m)}catch(e){return false}};
+function echecJournal(){if(document.getElementById('jko'))return;
+ modal(`<h3>Enregistrement impossible</h3><p class="small" style="margin-top:6px">Le téléphone n'a pas pu enregistrer ta saisie : son stockage est plein ou indisponible. Elle est encore comptée à l'écran, mais elle sera perdue si tu fermes Quest maintenant.</p><p class="small" style="margin-top:8px">Libère de la place sur le téléphone, puis réessaie.</p><div class="row" style="margin-top:16px"><button class="btn ghost grow" data-close>Plus tard</button><button class="btn p grow" id="jkre">Réessayer</button></div>`,(m,c)=>{m.id='jko';
+  m.querySelector('#jkre').onclick=()=>{c();try{Quest.moteur.repas({prot:0})}catch(e){console.error(e)} // réécrit le journal tel qu'il est en mémoire, sans rien y ajouter
+   if(journalEcrit()){toast('Enregistré.');if(tab==='accueil')rafraichirAccueil()}else echecJournal()}})}
+function saisie(id){const M=Quest.moteur;if(!M)return;const re=()=>{if(tab==='accueil')rafraichirAccueil()},actif=()=>!M.actif||M.actif();
  if(id==='prot'||id==='repas'){modal(`<h3>Protéines mangées</h3><p class="small">Ajoute ce que tu viens de manger. Repères : 1 œuf ≈ 6 g, 100 g de poulet ≈ 25 g, 1 yaourt grec ≈ 10 g, 1 dose de whey ≈ 24 g.</p>
   <div class="row" style="margin-top:12px;flex-wrap:wrap">${[6,10,20,25,30].map(g=>`<button class="btn ghost" data-g="${g}">+${g} g</button>`).join('')}</div>
   <div class="row" style="margin-top:10px"><input class="inp grow" id="pg" inputmode="numeric" placeholder="Autre quantité (g)"><button class="btn p" id="pok">Ajouter</button></div>`,(m,c)=>{
-  const add=g=>{g=+g;if(!(g>0&&g<300))return;M.repas({prot:g});c();toast('+'+g+' g de protéines');re()};
+  const add=g=>{g=+g;if(!(g>0&&g<300))return;const a=actif();M.repas({prot:g});c();if(!a||journalEcrit())toast('+'+g+' g de protéines');else echecJournal();re()};
   m.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>add(b.dataset.g));m.querySelector('#pok').onclick=()=>add(m.querySelector('#pg').value)});return}
  const mois=id==='bilan',fille=S.profil.sexe==='fille';
  modal(`<h3>${mois?'Bilan du corps':'Pesée'}</h3><p class="small">${mois?'Mesure au mètre ruban, le matin, à jeun. Tour de taille au nombril, cou sous la pomme d\'Adam'+(fille?', hanches au plus large':'')+'.':'Le matin, à jeun, après être allé aux toilettes : c\'est la pesée la plus fiable.'}</p>
   <div class="bln2"><span>Poids (kg)</span><input class="inp" id="kg" inputmode="decimal" value="${esc(S.profil.poids||'')}"></div>
   ${mois?`<div class="bln2"><span>Tour de taille (cm)</span><input class="inp" id="tt" inputmode="decimal"></div><div class="bln2"><span>Cou (cm)</span><input class="inp" id="cou" inputmode="decimal"></div>${fille?'<div class="bln2"><span>Hanches (cm)</span><input class="inp" id="ha" inputmode="decimal"></div>':''}`:''}
   <button class="btn p w" id="mok" style="margin-top:12px">Enregistrer</button>`,(m,c)=>m.querySelector('#mok').onclick=()=>{const n=k=>{const e=m.querySelector('#'+k);return e?parseFloat(String(e.value).replace(',','.')):NaN};
-  const kg=n('kg');if(!(kg>=30&&kg<=300))return toast('Poids entre 30 et 300 kg');M.pesee(kg);S.profil.poids=kg;
-  if(mois){const ms={taille:n('tt'),cou:n('cou')};if(fille)ms.hanches=n('ha');if(ms.taille>40&&ms.cou>20)M.mensurations(ms)}save('profil');c();toast('Enregistré');re()})}
+  const kg=n('kg');if(!(kg>=30&&kg<=300))return toast('Poids entre 30 et 300 kg');const a=actif();M.pesee(kg);S.profil.poids=kg;
+  if(mois){const ms={taille:n('tt'),cou:n('cou')};if(fille)ms.hanches=n('ha');if(ms.taille>40&&ms.cou>20)M.mensurations(ms)}const jOk=!a||journalEcrit();c();save('profil').then(ok=>{if(ok&&jOk)toast('Enregistré');else if(!jOk)echecJournal()});re()})} // « Enregistré » seulement si le journal ET le profil sont écrits ; un profil refusé ouvre la fenêtre « Enregistrement impossible »
 hooks.on('corps:bilan',({corps,changement})=>{if(!changement||!BODIES[corps]||corps===S.profil.corps)return;const av=S.profil.corps;S.profil.corps=corps;save('profil');hooks.emit('ame:changee',{corps,auto:1});
  setTimeout(()=>modal(`<h3 class="ttl" style="font-size:28px">Ton âme a changé</h3><p class="small">${esc(BODIES[av]?BODIES[av].nom:'')} → <b>${esc(BODIES[corps].nom)}</b>. C'est le résultat estimé de tes séances, de tes repas et de tes pesées des dernières semaines.</p><img src="img/${BODIES[corps].front}" alt="" style="width:100%;max-height:50vh;object-fit:contain;margin-top:10px"><button class="btn p w" data-close style="margin-top:10px">Continuer</button>`),400);if(tab==='accueil')rafraichirAccueil()});
 

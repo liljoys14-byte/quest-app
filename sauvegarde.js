@@ -91,7 +91,7 @@ async function carte(el) {
   const file = el.querySelector('#svfile'); file.onchange = () => { const f = file.files && file.files[0]; file.value = ''; ouvrirFichier(f, re); };
   el.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => ({
     creer: () => occupe(b, creer), ouvrir: () => file.click(),
-    lib: () => { const n = D.attenteLiberer(); toast(pl(n, 'performance') + ' remise' + (n > 1 ? 's' : '') + ' dans la file du classement'); try { Q.compte && Q.compte._envoyer && Q.compte._envoyer().catch(() => {}); } catch (e) {} re(); },
+    lib: () => { const n = D.attenteLiberer(); if (n < 0) { toast('Le téléphone n\'a pas pu écrire : rien n\'a changé, les performances restent en attente.'); return re(); } toast(pl(n, 'performance') + ' remise' + (n > 1 ? 's' : '') + ' dans la file du classement'); try { Q.compte && Q.compte._envoyer && Q.compte._envoyer().catch(() => {}); } catch (e) {} re(); },
     abn: () => modal(`<h3>Ne pas envoyer ces performances ?</h3><p class="small" style="margin-top:6px">Elles sont retirées de la file d'attente. Tes séances ne changent pas.</p><div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Annuler</button><button class="btn p grow" id="ok">Ne pas envoyer</button></div>`,
       (m, c) => m.querySelector('#ok').onclick = () => { D.attenteAbandonner(); c(); re(); }),
     quar: () => modal(`<h3>${pl(quar.length, 'donnée')} mise${quar.length > 1 ? 's' : ''} de côté</h3><p class="small" style="margin-top:6px">Quest ne les efface jamais seul. Elles restent sur ce téléphone et dans chaque fichier de sauvegarde, jusqu'à ce que tu les retires toi-même.</p>
@@ -113,7 +113,7 @@ function conflit(c) {
    ${tableau(c.actuel, c.secours, 'Actuelles', 'Gardées à part')}
    <div style="display:grid;gap:10px;margin-top:16px"><button class="btn p" id="cfa">Garder les données actuelles</button><button class="btn" id="cfs">Reprendre les données gardées à part</button><button class="btn ghost" data-close>Décider plus tard</button></div>`, (m, c2) => { m.id = 'svconflit';
     const faire = (b, choix) => async () => { if (b.disabled) return; m.querySelectorAll('button').forEach(x => x.disabled = true);
-      try { await D.conflitResoudre(choix); c2(); toast(choix === 'secours' ? 'Données gardées à part reprises' : 'Données actuelles gardées'); if (choix === 'secours') setTimeout(() => location.reload(), 600); }
+      try { const fait = await D.conflitResoudre(choix); c2(); if (fait === false) return refus(['Le téléphone a refusé d\'écrire : rien n\'a changé. Les deux versions sont toujours gardées et la question te sera reposée.']); toast(choix === 'secours' ? 'Données gardées à part reprises' : 'Données actuelles gardées'); if (choix === 'secours') setTimeout(() => location.reload(), 600); }
       catch (e) { c2(); refus([e.message || 'Opération impossible.']); } };
     m.querySelector('#cfa').onclick = faire(m.querySelector('#cfa'), 'actuel'); m.querySelector('#cfs').onclick = faire(m.querySelector('#cfs'), 'secours'); });
 }
