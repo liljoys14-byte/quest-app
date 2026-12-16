@@ -731,13 +731,14 @@ async function sauvegardeAvantBeta(){ // point de restauration des données, fai
   for(const k of['profil','modeles','seances','active','plan','courses','courseActive'])snap[k]=await store.get(k);
   snap.local={};for(const k of['quest_moteur','quest_quetes_ok']){try{snap.local[k]=localStorage.getItem(k)}catch(e){}}
   store.set(K,snap)}catch(e){console.error(e)}}
-// A10 : passer d'un accueil à l'autre est une transition d'interface ; un point de restauration À JOUR est pris à ce moment (un seul
-// point de ce motif existe : il est remplacé, jamais empilé ; rien n'est créé si les données n'ont pas changé depuis le dernier point).
-// Afficher l'accueil, changer d'onglet ou recharger la page n'en crée jamais.
+// A10 : ACTIVER le nouvel accueil est la transition d'interface (c'est là que l'ancienne copie « avant bêta » était prise) : un point de
+// restauration À JOUR est pris à ce moment (un seul point de ce motif existe : il est remplacé, jamais empilé ; rien n'est créé si les
+// données n'ont pas changé depuis le dernier point). Revenir à l'ancien accueil (secours) est un simple changement d'affichage : aucun
+// point, aucune donnée touchée (RC04 du lot 1). Afficher l'accueil, changer d'onglet ou recharger la page n'en crée jamais.
 const pointAccueil=()=>D.pointAvantTransition('avant un changement d\'accueil').catch(e=>{console.error(e);return null});
 function basculerAccueil(beta){const v=beta?'beta':'ancien';let ok=false;try{localStorage.setItem(ACC_K,v);ok=localStorage.getItem(ACC_K)===v}catch(e){}
  if(!ok)return toast('Le téléphone n\'a pas pu enregistrer ce choix : l\'accueil ne change pas.'); // clôture, correction 2
- pointAccueil();if(beta)sauvegardeAvantBeta();navSkin();
+ if(beta){pointAccueil();sauvegardeAvantBeta()}navSkin(); // A10 : un point à jour avant d'ACTIVER le nouvel accueil ; revenir à l'ancien (secours) est un simple changement d'affichage, rien n'est copié
  toast(beta?'Nouvel accueil rétabli':'Ancien accueil (secours) activé')}
 function accueilBetaStop(){document.body.classList.remove('acc2');try{Quest.accueilBeta&&Quest.accueilBeta.demonter()}catch(e){console.error(e)}}
 function rafraichirAccueil(){if(accueilBeta()&&document.body.classList.contains('acc2')){try{return Quest.accueilBeta.rafraichir()}catch(e){console.error(e)}}vAccueil()}
@@ -956,7 +957,7 @@ async function boot(){try{const C=await D.charger();
  if(!BODIES[S.profil.corps]){if(S.profil.corps&&S.profil.corps!=='garcon_A_pose'&&!(await D.mettreDeCote('profil.corps','corps inconnu de cette version',S.profil.corps)))C.avis.push('Le corps de ton âme est inconnu de cette version et n\'a pas pu être mis de côté : il est laissé tel quel dans tes données.');S.profil.corps='garcon_A_pose'}
  if(S.profil.eq)ui.eq=S.profil.eq.slice();
  if(S.active){screen='run';tab='train';wakeOn()}
- try{const a=new URLSearchParams(location.search).get('accueil');if(a==='beta'||a==='ancien'){localStorage.setItem(ACC_K,a);await pointAccueil();if(a==='beta')sauvegardeAvantBeta();history.replaceState(null,'',location.pathname)}}catch(e){}
+ try{const a=new URLSearchParams(location.search).get('accueil');if(a==='beta'||a==='ancien'){localStorage.setItem(ACC_K,a);if(a==='beta'){await pointAccueil();sauvegardeAvantBeta()}history.replaceState(null,'',location.pathname)}}catch(e){}
  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})); // attend accueil/accueil.js (chargé après app.js)
  navSkin();render();labels(S.profil.corps);
  if(!reprendreFin())apresRecharge(); // C4 : fin de séance interrompue ; sinon suite d'un rechargement d'onglet périmé
