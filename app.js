@@ -421,14 +421,17 @@ function askFinish(auto){const A=S.active,dispo=A.items.filter(it=>EXI[it.ex]),n
  * Phase C : UNE transaction IndexedDB pour seances + active + profil (quête d'éveil comprise).
  * Une transaction IndexedDB ne couvre pas localStorage : entre B et C la garantie est « au plus une fois », réconciliée par reprendreFin().
  * Le barème d'XP est inchangé. */
-const REG_K='quest_fin_seances',CONNUS_A=['id','nom','modeleId','debut','cur','items','restEnd','restTot','work','infos'],CONNUS_IT=['ex','rest','tempo','sets'];
+const REPRISE=Symbol('reprise au démarrage'),REG_K='quest_fin_seances',CONNUS_A=['id','nom','modeleId','debut','cur','items','restEnd','restTot','work','infos'],CONNUS_IT=['ex','rest','tempo','sets'];
 const regLire=()=>{try{const r=JSON.parse(localStorage.getItem(REG_K)||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
 const regEcrire=r=>{for(const[k,v]of Object.entries(r))if(!v||!(Date.now()-v.fin<60*864e5))delete r[k];try{localStorage.setItem(REG_K,JSON.stringify(r));return true}catch(e){return false}};
 const champsEnPlus=(o,connus)=>Object.fromEntries(Object.entries(o).filter(([k])=>!connus.includes(k))); // C1 : un champ inconnu (autre version) traverse la fin de séance
-function finish(){const A=S.active;if(!A)return;
+function finish(reprise){const A=S.active;if(!A)return;reprise=reprise===REPRISE;
  const deja=S.seances.find(s=>s.id===A.id);
  if(deja){S.active=null;save('active');wakeOff();ui.last=deja.id;return go('resume','train')} // déjà dans l'historique : aucun effet n'est rejoué
  const reg=regLire(),ligne=reg[A.id]||null,fin=ligne&&Number.isFinite(ligne.fin)?ligne.fin:Date.now(); // reprise : même heure de fin, donc même séance
+ // Registre déjà marqué alors qu'on n'est pas au démarrage : cette séance a été terminée (ou est en train de l'être) ailleurs, par exemple
+ // dans un autre onglet. Cette page a un état périmé : elle n'écrit rien et se recharge ; le démarrage reprendra proprement.
+ if(ligne&&!reprise){toast('Séance déjà terminée ailleurs : mise à jour…');setTimeout(()=>location.reload(),400);return}
  let xp=0,nb=0,vol=0,bonusG=0;const xpM={},records=[],det=[];
  for(const it of A.items){const e=exo(it.ex,it);if(e.inconnu)continue; // exercice indisponible : séries gardées, aucune XP ni record inventés
   const d=it.sets.filter(s=>s.done);if(!d.length)continue;const z=zonesOf(e);
@@ -458,7 +461,7 @@ function finish(){const A=S.active;if(!A)return;
 // Au démarrage : termine une fin de séance interrompue, ou retire une séance « en cours » qui est déjà dans l'historique.
 function reprendreFin(){const A=S.active;if(!A)return false;
  if(S.seances.some(s=>s.id===A.id)){S.active=null;save('active');wakeOff();if(screen==='run')go('home','train');return true}
- if(regLire()[A.id]){finish();return true}
+ if(regLire()[A.id]){finish(REPRISE);return true}
  return false}
 function vResume(){const s=S.seances.find(x=>x.id===ui.last)||S.seances[S.seances.length-1];if(!s)return go('home');const k=S.profil.corps;
  const zm=Object.entries(s.xpMuscles||{}).filter(([m])=>ORDER.includes(m)),mx=Math.max(1,...zm.map(([,v])=>v));
@@ -643,7 +646,8 @@ const ACC_ACT={prot:'+ Noter',repas:'+ Noter',pesee:'Se peser',bilan:'Faire le b
  * Au démarrage, Quest.quetes.reclamer est remplacé par cette fonction : tout appelant passe par le même garde-fou et le même paiement.
  * moteur.js n'est pas modifié ; sa fonction d'origine reste appelée ici (reclamerMoteur). */
 let reclamerMoteur=null; // la fonction d'origine de moteur.js (fichier non modifié), gardée au démarrage
-function reclamerQuete(x){if(!x||x.id==null)return 0;const k=x.id+'@'+x.fin,P=S.profil;if(!P.qok||typeof P.qok!=='object')P.qok={};
+function reclamerQuete(x){if(!x||x.id==null||!(x.pct>=100))return 0; // quête non terminée, ou progression illisible : rien à payer, rien à marquer
+ const k=x.id+'@'+x.fin,P=S.profil;if(!P.qok||typeof P.qok!=='object')P.qok={};
  const miroir=()=>{try{const r=JSON.parse(localStorage.getItem('quest_quetes_ok')||'{}');return r&&typeof r==='object'?r:{}}catch(e){return{}}};
  if(P.qok[k]){const R=miroir();if(!R[k]){R[k]=Date.now();try{localStorage.setItem('quest_quetes_ok',JSON.stringify(R))}catch(e){}}return 0}
  let xp=0;try{xp=(reclamerMoteur||Quest.quetes.reclamer)(x)||0}catch(e){console.error(e)}
@@ -651,7 +655,7 @@ function reclamerQuete(x){if(!x||x.id==null)return 0;const k=x.id+'@'+x.fin,P=S.
  if(!xp)return 0;
  P.qok[k]=1;P.xpQ=(+P.xpQ||0)+xp;
  store.verifierPuisEcrire('profil',enr=>!(enr&&enr.qok&&enr.qok[k]),P).then(r=>{if(r.ok)return; // déjà payée dans le profil enregistré (autre onglet, reprise) : ce paiement est annulé
-  P.xpQ=Math.max(0,(+P.xpQ||0)-xp);toast('Quête déjà réclamée');try{rafraichirAccueil()}catch(e){console.error(e)}});
+  P.xpQ=r.lu&&typeof r.lu==='object'&&Number.isFinite(r.lu.xpQ)?r.lu.xpQ:Math.max(0,(+P.xpQ||0)-xp);toast('Quête déjà réclamée');try{rafraichirAccueil()}catch(e){console.error(e)}});
  return xp}
 const ACC_API={
  version:()=>APPV,
@@ -791,8 +795,9 @@ function vCourseFin(c){if(!c)return vCourse();document.body.classList.remove('ac
 /* ---------- démarrage ---------- */
 // C17 : IndexedDB ne répond pas alors qu'il contenait un profil. On le dit, au lieu d'afficher un premier lancement.
 function avisStockage(suite){modal(`<h3>Stockage du téléphone indisponible</h3><p class="small" style="margin-top:6px">Quest n'arrive pas à ouvrir tes données pour l'instant. Elles ne sont pas effacées.</p><p class="small" style="margin-top:6px">Ferme complètement Quest puis rouvre-le. Si tu continues maintenant, ce que tu fais est gardé à part et te sera proposé au retour de tes données.</p>
- <div style="display:grid;gap:10px;margin-top:16px"><button class="btn p" id="stre">Réessayer</button><button class="btn ghost" id="stco">Continuer sans mes données</button></div>`,(m,c)=>{m.id='stock';m.querySelector('#stre').onclick=()=>location.reload();m.querySelector('#stco').onclick=()=>{c();suite&&suite()}})}
+ <div style="display:grid;gap:10px;margin-top:16px"><button class="btn p" id="stre">Réessayer</button><button class="btn ghost" id="stco">Continuer sans mes données</button></div>`,(m,c)=>{m.id='stock';m.querySelector('#stre').onclick=()=>location.reload();m.querySelector('#stco').onclick=()=>{D.panneDebut();c();suite&&suite()}})}
 async function boot(){try{const C=await D.charger();
+ if(C.recharger){location.reload();return} // des données locales viennent d'être remises en place : on repart d'un état unique
  const[ex,bo]=await Promise.all([fetch('data/exos.json').then(r=>r.json()),fetch('data/bodies.json').then(r=>r.json())]);
  EX=ex;EXI=Object.fromEntries(EX.map(e=>[e.id,e]));BODIES=bo;Quest.exos=EXI;Quest.bodies=BODIES;Quest.save=save;Quest.demos=DEMOS;
  if(Quest.quetes&&Quest.quetes.reclamer&&!reclamerMoteur){reclamerMoteur=Quest.quetes.reclamer;Quest.quetes.reclamer=reclamerQuete} // C3 : un seul point d'entrée gardé

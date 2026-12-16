@@ -21,7 +21,7 @@ const MAX_OCTETS = 50 * 1024 * 1024;   // taille maximale d'un fichier de sauveg
 const MAX_POINTS = 3;                  // points de restauration gardés
 const K = { meta: 'meta', quar: 'quarantaine', points: 'points_restauration', entrante: 'sauvegarde_entrante', conflit: 'repli_conflit',
   vu: 'quest_idb_vu', secours: 'quest_secours', enCours: 'quest_restauration_en_cours', restaurations: 'quest_restaurations',
-  retenue: 'quest_attente_retenue', attente: 'quest_attente' };
+  retenue: 'quest_attente_retenue', attente: 'quest_attente', avantPanne: 'quest_ls_avant_panne' };
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -78,6 +78,11 @@ function effacer(cles) { for (const k of cles) delete mem[k];
   for (const k of cles) lsDel('quest_' + k); return Promise.resolve(false); }
 // Lecture du secours présent dans localStorage (sans rien modifier)
 function secoursLire(illisibles) { const out = {}; for (const k of CLES) { const s = lsGet('quest_' + k); if (s == null) continue; try { out[k] = JSON.parse(s); } catch (e) { if (illisibles) illisibles.push({ le: Date.now(), cle: 'secours.' + k, raison: 'donnée de secours illisible, gardée telle quelle', valeur: s }); } } return out; }
+// Les données de localStorage (journal du corps, garde-fou des quêtes, registre, file) sont communes aux deux « mondes ».
+// Quand le joueur continue pendant une panne d'IndexedDB, on garde donc d'abord celles du monde d'origine, pour les lui rendre au retour.
+function panneDebut() { if (lsGet(K.avantPanne) != null) return; const o = {}; for (const k of CLES_LS) { const v = lsGet(k); if (v != null) o[k] = v; } lsSet(K.avantPanne, JSON.stringify(o)); }
+function lsMonde() { const o = {}; for (const k of CLES_LS) { const v = lsGet(k); if (v != null) o[k] = v; } return o; }
+function lsMondeRemettre(av) { for (const k of CLES_LS) { if (typeof av[k] === 'string') lsSet(k, av[k]); else lsDel(k); } lsDel(K.avantPanne); }
 function secoursEffacer() { for (const k of CLES) lsDel('quest_' + k); lsDel(K.secours); }
 const stockage = { open: ouvrir, get: lire, set: ecrire, lot, verifierPuisEcrire, lirePlusieurs, effacer, get idb() { return !!db; } };
 
@@ -251,8 +256,10 @@ async function finirRestauration(entrante) { const c = entrante.contenu, ls = c.
   lsDel(K.enCours); if (db && significatif(n.etat)) lsSet(K.vu, '1'); }
 
 /* ====================== DÉMARRAGE : reprise, secours (C17), format (C1) ====================== */
-/* charger() rend { etat, avis:[], conflit|null, indisponible:boolean, format }. app.js garde ses valeurs par défaut pour les clés absentes. */
-async function charger() { const R = { etat: {}, avis: [], conflit: null, indisponible: false, format: FORMAT };
+/* charger() rend { etat, avis:[], conflit|null, indisponible:boolean, format, recharger }. app.js garde ses valeurs par défaut pour les clés absentes.
+ * recharger = vrai : des données de localStorage viennent d'être remises en place alors que le moteur du corps les avait déjà lues ;
+ * app.js recharge la page une fois, pour que tout reparte du même état. */
+async function charger() { const R = { etat: {}, avis: [], conflit: null, indisponible: false, format: FORMAT, recharger: false };
   const ok = await ouvrir();
   if (!ok) { // IndexedDB ne répond pas : l'app tourne sur le secours. Si IndexedDB contenait un profil, il faut le DIRE au joueur.
     R.indisponible = lsGet(K.vu) === '1'; const brut = await lirePlusieurs(CLES), n = normaliser(brut);
@@ -260,7 +267,7 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
     return R; }
   // 1. restauration interrompue : on la termine avant de lire quoi que ce soit
   const marque = lsJson(K.enCours, null); let ent = await lire(K.entrante);
-  if (ent && marque) { try { await finirRestauration(ent); R.avis.push('La restauration interrompue a été terminée.'); } catch (e) { R.avis.push('La restauration interrompue n\'a pas pu être terminée : ' + e.message); } }
+  if (ent && marque) { try { await finirRestauration(ent); R.recharger = true; lsSet('quest_avis_reprise', 'La restauration interrompue a été terminée.'); } catch (e) { R.avis.push('La restauration interrompue n\'a pas pu être terminée : ' + e.message); } }
   else if (ent && !marque) await ecrire(K.entrante, null);            // rien n'avait encore été appliqué : on abandonne la copie entrante
   else if (!ent && marque) { const L = lsJson(K.restaurations, []); if (Array.isArray(L) && !L.some(x => x.id === marque.id)) { L.push({ id: marque.id, le: Date.now() }); lsSet(K.restaurations, JSON.stringify(L.slice(-30))); } lsDel(K.enCours); }
   // 2. stockage de secours (C17)
@@ -270,14 +277,15 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
   if (Object.keys(sec).length) { const mode = (lsJson(K.secours, null) || {}).mode || 'complet', idbEtat = {}; for (const k of CLES) idbEtat[k] = brut[k];
     if (mode === 'partiel') { // IndexedDB répondait, quelques écritures ont été rattrapées dans le secours : ce sont les plus récentes
       if (await lot(sec, { sansSecours: true })) { secoursEffacer(); R.avis.push('Des données mises à l\'abri pendant une panne d\'écriture ont été récupérées.'); } }
-    else if (CLES.every(k => sec[k] === undefined || egal(sec[k], idbEtat[k]))) secoursEffacer();   // identiques : rien à récupérer
+    else if (CLES.every(k => sec[k] === undefined || egal(sec[k], idbEtat[k]))) { secoursEffacer(); lsDel(K.avantPanne); }   // identiques : rien à récupérer
     else if (!significatif(sec)) { const quar = Array.isArray(brut[K.quar]) ? brut[K.quar] : []; if (await ecrire(K.quar, quar.concat([{ le: Date.now(), cle: 'secours', raison: 'stockage de secours sans contenu significatif, mis de côté', valeur: sec }]).slice(-200), { sansSecours: true })) secoursEffacer(); }
     else if (!significatif(idbEtat)) { // IndexedDB est vide : adoption sans conflit, en une transaction, puis vérification avant nettoyage
-      if (await lot(sec, { sansSecours: true })) { const relu = await lirePlusieurs(CLES); if (Object.keys(sec).every(k => egal(relu[k], sec[k]))) { secoursEffacer(); R.avis.push('Tes données gardées en secours ont été récupérées.'); } } }
+      if (await lot(sec, { sansSecours: true })) { const relu = await lirePlusieurs(CLES); if (Object.keys(sec).every(k => egal(relu[k], sec[k]))) { secoursEffacer(); lsDel(K.avantPanne); R.avis.push('Tes données gardées en secours ont été récupérées.'); } } }
     else { // deux états différents : on garde les deux et le joueur décidera
-      const anciens = brut[K.conflit]; const c = { le: Date.now(), donnees: sec };
-      if (!anciens) { if (await ecrire(K.conflit, c, { sansSecours: true })) secoursEffacer(); }
-      else { const pid = await pointCreer('données de secours (second conflit)', { idb: sec, ls: {} }); if (pid) secoursEffacer(); } }
+      const anciens = brut[K.conflit], av = lsJson(K.avantPanne, null), c = { le: Date.now(), donnees: sec };
+      if (estObjet(av)) c.ls = lsMonde();      // localStorage tel que l'a laissé la période de panne : il voyage avec les données gardées à part
+      const garde = anciens ? !!(await pointCreer('données de secours (second conflit)', { idb: sec, ls: c.ls || {} })) : await ecrire(K.conflit, c, { sansSecours: true });
+      if (garde) { secoursEffacer(); if (estObjet(av)) { lsMondeRemettre(av); R.recharger = true; } } }
     brut = await lirePlusieurs(CLES.concat([K.meta, K.quar, K.conflit])); }
   if (brut[K.conflit] && estObjet(brut[K.conflit].donnees)) { const a = {}, b = brut[K.conflit].donnees; for (const k of CLES) a[k] = brut[k];
     R.conflit = { le: brut[K.conflit].le, actuel: resume({ idb: a, ls: {} }), secours: resume({ idb: b, ls: {} }) }; }
@@ -290,17 +298,19 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
   if (!meta) { if (significatif(etatBrut)) await pointCreer('avant le format 2 des données'); obj[K.meta] = { format: FORMAT, cree: Date.now(), maj: Date.now() }; }
   if (Object.keys(obj).length) await lot(obj);
   if (significatif(n.etat)) lsSet(K.vu, '1');
+  const reprise = lsGet('quest_avis_reprise'); if (reprise && !R.recharger) { R.avis.push(reprise); lsDel('quest_avis_reprise'); }
   return R; }
 function avisQuarantaine(Q) { return Q.length + ' donnée' + (Q.length > 1 ? 's' : '') + ' illisible' + (Q.length > 1 ? 's ont été mises' : ' a été mise') + ' de côté sans être effacée' + (Q.length > 1 ? 's' : '') + ' (Mon âme, Sauvegarde sur ce téléphone).'; }
 // Résolution explicite d'un conflit de secours (C17). choix = 'actuel' | 'secours'. L'état écarté devient un point de restauration.
 async function conflitResoudre(choix) { const c = await lire(K.conflit); if (!c || !estObjet(c.donnees)) return false;
   if (choix === 'secours') { const cont = await instantane(); for (const k of CLES) { if (c.donnees[k] === undefined) delete cont.idb[k]; else cont.idb[k] = c.donnees[k]; }
+    if (estObjet(c.ls)) cont.ls = c.ls;
     await appliquer(cont, { motif: 'données actuelles, avant reprise du secours', id: 'secours_' + c.le }); await ecrire(K.conflit, null, { sansSecours: true }); return true; }
-  const L = (await lire(K.points)) || []; const pts = (Array.isArray(L) ? L : []).concat([{ id: idUnique(), le: Date.now(), motif: 'données de secours écartées', contenu: { idb: c.donnees, ls: {} } }]).slice(-MAX_POINTS);
+  const L = (await lire(K.points)) || []; const pts = (Array.isArray(L) ? L : []).concat([{ id: idUnique(), le: Date.now(), motif: 'données de secours écartées', contenu: { idb: c.donnees, ls: estObjet(c.ls) ? c.ls : {} } }]).slice(-MAX_POINTS);
   return await lot({ [K.points]: pts, [K.conflit]: null }, { sansSecours: true }); }
 
 window.QuestDonnees = { FORMAT, CLES, CLES_LS, MAX_OCTETS, stockage, charger, normaliser, mettreDeCote, significatif, canonique, egal,
   instantane, empreinte, fabriquer, valider, resume, appliquer, pointCreer, pointsLister, pointContenu,
-  retenirAttente, attenteRetenue, attenteLiberer, attenteAbandonner, conflitResoudre, secoursLire,
+  retenirAttente, attenteRetenue, attenteLiberer, attenteAbandonner, conflitResoudre, secoursLire, panneDebut,
   quarantaine: async () => { const q = await lire(K.quar); return Array.isArray(q) ? q : lsJson('quest_quarantaine', []); } };
 })();
