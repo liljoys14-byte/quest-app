@@ -24,13 +24,9 @@ const STATS=["Force","Vitesse","Endurance","Esquive","Précision","Mana"];
 // XP — proposition à calibrer : régularité + progression
 const XP={serie:10,tier:{1:1,2:1.2,3:1.5},record:30,fin:50,jour:10,guide:1.2}; // guide : +20 % pour les séries faites en mode guidé (décidé par Kenny le 2026-12-11)
 
-/* ---------- stockage : IndexedDB, sinon localStorage, sinon mémoire ---------- */
-const store=(()=>{let db=null;const mem={};
- const open=()=>new Promise(res=>{try{const r=indexedDB.open('quest',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
- const get=k=>new Promise(res=>{if(db){try{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(mem[k]);return}catch(e){}}
-  try{const v=localStorage.getItem('quest_'+k);res(v?JSON.parse(v):mem[k])}catch(e){res(mem[k])}});
- const set=(k,v)=>{mem[k]=v;if(db){try{db.transaction('kv','readwrite').objectStore('kv').put(v,k);return}catch(e){}}try{localStorage.setItem('quest_'+k,JSON.stringify(v))}catch(e){}};
- return{open,get,set}})();
+/* ---------- stockage : IndexedDB, sinon localStorage (secours), sinon mémoire. Voir donnees.js ---------- */
+const D=window.QuestDonnees; // lot 1B : stockage, format, lecture tolérante, secours et sauvegarde sont dans donnees.js
+const store=D.stockage;
 
 /* ---------- état ---------- */
 let EX=[],EXI={},BODIES={};
@@ -38,8 +34,16 @@ const S={profil:{corps:'garcon_A_pose'},modeles:[],seances:[],courses:[],courseA
 const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)=>(L[e]||[]).forEach(f=>{try{f(d)}catch(err){console.error(err)}})}})();
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
+/* C1 (lot 1B) : un exercice inconnu (catalogue d'une autre version) ne doit jamais bloquer l'app ni faire disparaître des données.
+   exo(id) rend alors une fiche neutre marquée « inconnu » ; les données gardent leur place et leur identifiant. */
+const exo=(id,it)=>EXI[id]||{id,inconnu:true,nom:'Exercice temporairement indisponible',mode:it&&Array.isArray(it.sets)&&it.sets.some(x=>x&&x.sec!=null&&x.reps==null)?'temps':'reps',tier:1,zones:{},autre:null,eq:[],charge:false,famille:'',equip:'',diff:'',lignes:[],
+ muscles:'Absent du catalogue de cette version (référence '+id+'). Tes données sont gardées.'};
+const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
+const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
+const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-15 · accueil officiel';
+const APPV='2026-12-16 · lot 1B protection des données (branche de test, non déployée)';
+Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
 /* ---------- l'âme et ses muscles qui brillent ---------- */
@@ -88,13 +92,13 @@ const fmtD=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'short',day:'numer
 const nf=n=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:1});
 function zonesOf(e){const z={};for(const[k,[r]]of Object.entries(e.zones||{}))z[k]=r==='p'?1:.5;if(e.autre&&!Object.keys(z).length)z[e.autre]=1;else if(e.autre)z[e.autre]=z[e.autre]||.5;return z}
 function perf(e,s){return e.mode==='temps'?{v:+s.sec||0,u:'s'}:(+s.kg>0?{v:(+s.kg)*(1+(+s.reps||0)/30),u:'1RM'}:{v:+s.reps||0,u:'reps'})}
-function bestBefore(exId,before){let b=null;for(const se of S.seances){if(se.fin>=before)continue;for(const it of se.items){if(it.ex!==exId)continue;const e=EXI[exId];for(const s of it.sets){if(!s.done)continue;const p=perf(e,s);if(!b||(p.u===b.u&&p.v>b.v)||(p.u==='1RM'&&b.u!=='1RM'))b=p}}}return b}
+function bestBefore(exId,before){let b=null;for(const se of S.seances){if(se.fin>=before)continue;for(const it of se.items){if(it.ex!==exId)continue;const e=exo(exId,it);for(const s of it.sets){if(!s.done)continue;const p=perf(e,s);if(!b||(p.u===b.u&&p.v>b.v)||(p.u==='1RM'&&b.u!=='1RM'))b=p}}}return b}
 function lastSets(exId){for(let i=S.seances.length-1;i>=0;i--){const it=S.seances[i].items.find(x=>x.ex===exId);if(it){const d=it.sets.filter(s=>s.done);if(d.length)return d}}return null}
 function semaine(now=Date.now()){const from=now-7*864e5,z={};for(const se of S.seances){if(se.fin<from)continue;for(const it of se.items){const e=EXI[it.ex];if(!e)continue;const n=it.sets.filter(s=>s.done).length;for(const[k,w]of Object.entries(zonesOf(e)))z[k]=(z[k]||0)+n*w}}return z}
 function statsSemaine(now=Date.now()){const from=now-7*864e5,st={};STATS.forEach(s=>st[s]=0);for(const se of S.seances)if(se.fin>=from)for(const[k,v]of Object.entries(se.xpMuscles||{}))if(STAT[k])st[STAT[k]]+=v;return st}
-const xpTotal=()=>S.seances.reduce((a,s)=>a+(s.xp||0),0)+(S.courses||[]).reduce((a,c)=>a+(c.xp||0),0)+(S.profil.xpQ||0);
+const xpTotal=()=>S.seances.reduce((a,s)=>a+(+s.xp||0),0)+(S.courses||[]).reduce((a,c)=>a+(+c.xp||0),0)+(+S.profil.xpQ||0);
 function niveau(x=xpTotal()){const n=Math.floor(Math.sqrt(x/100))+1,a=100*(n-1)**2,b=100*n**2;return{n,p:(x-a)/(b-a)}}
-function estimeMin(items){let s=0;for(const it of items){const e=EXI[it.ex];for(const st of it.sets)s+=(e.mode==='temps'?(+st.sec||30):40)+(+it.rest||0)}return Math.max(1,Math.round(s/60))}
+function estimeMin(items){let s=0;for(const it of items){const e=exo(it.ex,it);for(const st of it.sets)s+=(e.mode==='temps'?(+st.sec||30):40)+(+it.rest||0)}return Math.max(1,Math.round(s/60))}
 function defaults(e){const t=e.mode==='temps',mob=e.autre==='mobilite';const n=mob?2:3;
  const reps=e.tier===3?8:e.tier===1?12:10,sec=mob?45:30,rest=mob?15:t?60:e.tier===3?120:e.tier===1?60:90;
  const last=lastSets(e.id);
@@ -124,7 +128,7 @@ function topbar(){const{n,p}=niveau();return`<div class="top"><div class="brand"
 
 /* ---------- accueil Entraînement ---------- */
 function vHome(){const z=semaine(),k=S.profil.corps,now=Date.now();
- const wk=S.seances.filter(s=>s.fin>=now-7*864e5),xpW=wk.reduce((a,s)=>a+s.xp,0),setsW=wk.reduce((a,s)=>a+s.nbSeries,0);
+ const wk=S.seances.filter(s=>s.fin>=now-7*864e5),xpW=wk.reduce((a,s)=>a+(+s.xp||0),0),setsW=wk.reduce((a,s)=>a+nbS(s),0);
  const lights=Object.entries(z).filter(([m])=>ORDER.includes(m)).map(([m,n])=>({z:m,op:Math.min(1,.25+n/10),pulse:false}));
  const bars=ORDER.map(m=>[m,z[m]||0]).sort((a,b)=>b[1]-a[1]);
  app.innerHTML=topbar()+(S.active?`<div class="resume"><div class="grow"><b>Séance en cours</b><div class="small">${esc(S.active.nom)} · commencée à ${new Date(S.active.debut).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div></div><button class="btn p sm" id="rep">Reprendre</button></div>`:'')+
@@ -133,7 +137,7 @@ function vHome(){const z=semaine(),k=S.profil.corps,now=Date.now();
   <div class="kpi"><b>${nf(setsW)}</b><span>séries validées</span></div>
   <div class="kpi"><b>${nf(xpW)}</b><span>XP gagnée sur 7 jours</span></div></div></div>
  <button class="btn p w" id="new" style="margin-top:14px">Nouvelle séance</button>
- <h2>Mes modèles</h2>${S.modeles.length?S.modeles.map(m=>`<div class="card"><div class="row"><div class="grow"><h3>${esc(m.nom)}</h3><div class="small">${m.items.length} exercice${m.items.length>1?'s':''} · environ ${estimeMin(m.items)} min</div></div><button class="btn p sm" data-go="${m.id}">Lancer</button></div><div class="row" style="margin-top:8px"><button class="btn sm ghost" data-ed="${m.id}">Modifier</button><button class="btn sm ghost danger" data-del="${m.id}">Supprimer</button></div></div>`).join(''):`<div class="empty">Aucun modèle pour l'instant. Compose une séance, puis enregistre-la comme modèle pour la relancer en un geste.</div>`}
+ <h2>Mes modèles</h2>${S.modeles.length?S.modeles.map(m=>`<div class="card"><div class="row"><div class="grow"><h3>${esc(m.nom)}</h3><div class="small">${m.items.length} exercice${m.items.length>1?'s':''} · environ ${estimeMin(m.items)} min${nbInconnus(m.items)?` · <span class="indispo">${nbInconnus(m.items)} temporairement indisponible${nbInconnus(m.items)>1?'s':''}</span>`:''}</div></div><button class="btn p sm" data-go="${m.id}">Lancer</button></div><div class="row" style="margin-top:8px"><button class="btn sm ghost" data-ed="${m.id}">Modifier</button><button class="btn sm ghost danger" data-del="${m.id}">Supprimer</button></div></div>`).join(''):`<div class="empty">Aucun modèle pour l'instant. Compose une séance, puis enregistre-la comme modèle pour la relancer en un geste.</div>`}
  <h2>Cette semaine</h2><div class="card"><div class="small" style="margin-bottom:8px">Séries par muscle sur 7 jours (muscle principal 1, secondaire 0,5). Repère : environ 10 séries par muscle et par semaine.</div><div class="bars">${bars.map(([m,n])=>`<div class="bar2"><span>${ZL[m]}</span><div class="tr"><i style="width:${Math.min(100,n*10)}%"></i></div><span class="v">${nf(n)}</span></div>`).join('')}</div></div>
  <div class="card"><h3>Tes stats de la semaine</h3><div class="small">Forme des 7 derniers jours (XP par stat). La partie « capacité » viendra avec tes performances mesurées.</div>${radar(statsSemaine())}</div>
  <h2>Historique</h2>${histList(S.seances.slice(-3).reverse())}${S.seances.length>3?`<button class="btn ghost w" id="allh">Voir tout l'historique (${S.seances.length})</button>`:''}`;
@@ -150,14 +154,14 @@ function radar(st){const W=300,c=150,R=105,vals=STATS.map(s=>st[s]),mx=Math.max(
  const poly=vals.map((v,i)=>pt(i,R*Math.max(.04,v/mx)).join(',')).join(' ');
  return`<svg class="radar" viewBox="0 0 ${W} ${W}" role="img" aria-label="Radar des 6 stats">${[.33,.66,1].map(f=>`<polygon points="${ring(f)}" fill="none" stroke="#33264d"/>`).join('')}
  <polygon points="${poly}" fill="#a855f755" stroke="#c084fc" stroke-width="2"/>${STATS.map((s,i)=>{const[x,y]=pt(i,R+26);return`<text x="${x}" y="${y}" fill="#a597bb" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="middle">${s}</text><text x="${x}" y="${y+15}" fill="#f1ecf8" font-size="12" text-anchor="middle" dominant-baseline="middle">${Math.round(vals[i])}</text>`}).join('')}</svg>`}
-function histList(list){if(!list.length)return`<div class="empty">Ta première séance apparaîtra ici.</div>`;return list.map(s=>{const d=new Date(s.debut);return`<button class="hist" data-h="${s.id}"><div class="d">${d.getDate()}<small>${d.toLocaleDateString('fr-FR',{month:'short'})}</small></div><div class="grow"><b>${esc(s.nom)}</b><div class="small">${fmtT((s.fin-s.debut)/1000)} · ${s.nbSeries} séries${s.volume?' · '+nf(s.volume)+' kg soulevés':''}${s.records&&s.records.length?' · <span class="rec">'+s.records.length+' record'+(s.records.length>1?'s':'')+'</span>':''}</div></div><b style="color:var(--v2)">+${s.xp} XP</b></button>`}).join('')}
+function histList(list){if(!list.length)return`<div class="empty">Ta première séance apparaîtra ici.</div>`;return list.map(s=>{const d=new Date(s.debut);return`<button class="hist" data-h="${esc(s.id)}"><div class="d">${s.debut?d.getDate():'?'}<small>${s.debut?d.toLocaleDateString('fr-FR',{month:'short'}):'date inconnue'}</small></div><div class="grow"><b>${esc(s.nom)}</b><div class="small">${fmtT((s.fin-s.debut)/1000)} · ${nbS(s)} séries${s.volume?' · '+nf(s.volume)+' kg soulevés':''}${s.records&&s.records.length?' · <span class="rec">'+s.records.length+' record'+(s.records.length>1?'s':'')+'</span>':''}</div></div><b style="color:var(--v2)">${xpS(s)}</b></button>`}).join('')}
 function bindHist(){app.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>histDetail(b.dataset.h))}
 function vHist(){app.innerHTML=topbar()+`<div class="row"><button class="btn sm ghost" id="back">← Retour</button><h1 class="grow">Historique</h1></div><div style="margin-top:12px">${histList([...S.seances].reverse())}</div>`;$('#back').onclick=()=>go('home');bindHist()}
-function histDetail(id){const s=S.seances.find(x=>x.id===id);if(!s)return;
- modal(`<h3>${esc(s.nom)}</h3><div class="small">${fmtD(s.debut)} · ${fmtT((s.fin-s.debut)/1000)} · +${s.xp} XP</div>`+s.items.map(it=>{const e=EXI[it.ex];if(!e)return'';const d=it.sets.filter(x=>x.done);if(!d.length)return'';return`<div class="card" style="margin-top:10px"><b>${esc(e.nom)}</b><div class="small">${d.map(x=>e.mode==='temps'?x.sec+' s':(x.reps+(+x.kg?' × '+nf(x.kg)+' kg':' reps'))).join(' · ')}</div></div>`}).join('')+
+function histDetail(id){const s=S.seances.find(x=>String(x.id)===String(id));if(!s)return;id=s.id;
+ modal(`<h3>${esc(s.nom)}</h3><div class="small">${s.debut?fmtD(s.debut):'Date inconnue'} · ${fmtT((s.fin-s.debut)/1000)} · ${xpS(s)}</div>`+s.items.map(it=>{const e=exo(it.ex,it);const d=it.sets.filter(x=>x.done);if(!d.length)return'';return`<div class="card" style="margin-top:10px"><b>${esc(e.nom)}</b>${e.inconnu?`<div class="small indispo">Référence ${esc(it.ex)} · données gardées</div>`:''}<div class="small">${d.map(x=>e.mode==='temps'?x.sec+' s':(x.reps+(+x.kg?' × '+nf(x.kg)+' kg':' reps'))).join(' · ')}</div></div>`}).join('')+
  `<div class="row" style="margin-top:14px"><button class="btn ghost danger grow" id="delh">Supprimer</button><button class="btn p grow" id="again">Refaire</button></div>`,(m,c)=>{
   m.querySelector('#delh').onclick=()=>{c();confirmBox('Supprimer cette séance de l\'historique ? Son XP sera retirée.','Supprimer',()=>{S.seances=S.seances.filter(x=>x.id!==id);save('seances');render()})};
-  m.querySelector('#again').onclick=()=>{c();const items=s.items.filter(it=>EXI[it.ex]).map(it=>({ex:it.ex,rest:it.rest||90,sets:it.sets.filter(x=>x.done).map(x=>EXI[it.ex].mode==='temps'?{sec:x.sec}:{reps:x.reps,kg:x.kg})})).filter(it=>it.sets.length);S.plan={nom:s.nom,items,modeleId:null};save('plan');go('plan','train')}})}
+  m.querySelector('#again').onclick=()=>{c();if(nbInconnus(s.items))toast(nbInconnus(s.items)+' exercice(s) temporairement indisponible(s) : laissé(s) de côté');const items=s.items.filter(it=>EXI[it.ex]).map(it=>({ex:it.ex,rest:it.rest||90,sets:it.sets.filter(x=>x.done).map(x=>EXI[it.ex].mode==='temps'?{sec:x.sec}:{reps:x.reps,kg:x.kg})})).filter(it=>it.sets.length);S.plan={nom:s.nom,items,modeleId:null};save('plan');go('plan','train')}})}
 
 /* ---------- composer : choisir les muscles puis les exercices ---------- */
 function exList(){const q=ui.q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -195,8 +199,8 @@ function drawList(){const L=exList(),box=$('#list');if(!box)return;const inPlan=
  box.innerHTML=`<div class="lab">${L.length} exercice${L.length>1?'s':''}</div>`+(L.length?L.slice(0,120).map(e=>{const tags=Object.entries(e.zones).filter(([z])=>ui.sel.includes(z)).map(([z,[r]])=>`<span class="badge ${r}">${ZL[z]}${r==='p'?'':' (aide)'}</span>`).join('');
   return`<div class="ex${inPlan.has(e.id)?' added':''}"><div class="b" data-i="${e.id}"><div class="t">${esc(e.nom)} <span class="stars">${stars(e.tier)}</span></div><div class="m">${tags}${esc(e.diff)} · ${esc(eqLabel(e))}</div></div><button class="add" data-add="${e.id}" aria-label="${inPlan.has(e.id)?'Retirer':'Ajouter'} ${esc(e.nom)}">${inPlan.has(e.id)?'✓':'+'}</button></div>`}).join(''):`<div class="empty">Aucun exercice avec ce filtre. Essaie un autre matériel.</div>`)+(L.length>120?`<div class="small">Les 120 premiers sont affichés. Précise ta recherche.</div>`:'');
  box.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const id=b.dataset.add;const i=S.plan.items.findIndex(x=>x.ex===id);if(i>=0)S.plan.items.splice(i,1);else S.plan.items.push(defaults(EXI[id]));save('plan');drawList();refreshPlanBar()});
- box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>exInfo(EXI[b.dataset.i]))}
-function exInfo(e,canAdd=true){const k=S.profil.corps,v=bestView(e),inPlan=S.plan.items.some(x=>x.ex===e.id);
+ box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>exInfo(exo(b.dataset.i)))}
+function exInfo(e,canAdd=true){if(!e||e.inconnu)return toast('Exercice temporairement indisponible : ses données sont gardées');const k=S.profil.corps,v=bestView(e),inPlan=S.plan.items.some(x=>x.ex===e.id);
  const z=Object.entries(e.zones).map(([m,[r]])=>`<span class="badge ${r}">${ZL[m]}${r==='p'?'':' (aide)'}</span>`).join('');
  modal(`<div class="row" style="align-items:flex-start"><div style="width:110px;height:180px" class="ame" id="iAme">${ameSVG(k,v,lightsFor(e,v))}</div><div class="grow"><h3>${esc(e.nom)}</h3><div class="stars">${stars(e.tier)}</div><div style="margin-top:6px">${z}</div><div class="small">${esc(e.diff)} · ${esc(eqLabel(e))}</div><div class="small">Famille de mouvement : ${esc(e.famille||'—')}</div></div></div>
  <div class="infos">${e.lignes.map(([a,b])=>`<p><b>${esc(a)} :</b> ${esc(b)}</p>`).join('')||'<p>Consignes à venir.</p>'}</div>
@@ -209,13 +213,13 @@ function refreshPlanBar(){const p=$('#pbar');if(!p)return;const n=S.plan.items.l
 function bindPlanBar(){refreshPlanBar()}
 
 /* ---------- plan de séance ---------- */
-function autoNom(items){const c={};for(const it of items){const e=EXI[it.ex];for(const[z,[r]]of Object.entries(e.zones||{}))if(r==='p')c[z]=(c[z]||0)+1;if(e.autre)c[e.autre]=(c[e.autre]||0)+1}
+function autoNom(items){const c={};for(const it of items){const e=exo(it.ex,it);for(const[z,[r]]of Object.entries(e.zones||{}))if(r==='p')c[z]=(c[z]||0)+1;if(e.autre)c[e.autre]=(c[e.autre]||0)+1}
  const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([z])=>ZL[z]);return top.length?top.join(' + '):'Ma séance'}
 function vPlan(){const P=S.plan;if(!P.nom&&P.items.length)P.nom=autoNom(P.items);
  app.innerHTML=`<div class="row" style="margin-bottom:10px"><button class="btn sm ghost" id="back">← Exercices</button><h1 class="grow" style="font-size:22px">Ma séance</h1></div>
  <input class="txt" id="nom" value="${esc(P.nom)}" placeholder="Nom de la séance" aria-label="Nom de la séance">
  <div class="small" style="margin-top:6px">${P.items.length} exercice${P.items.length>1?'s':''} · environ ${estimeMin(P.items)} min</div>
- ${P.items.length?P.items.map((it,i)=>{const e=EXI[it.ex],t=e.mode==='temps',s0=it.sets[0]||{};return`<div class="pl"><div class="hd"><div class="grow" data-i="${e.id}" style="cursor:pointer"><b>${i+1}. ${esc(e.nom)}</b><div class="small">${esc(e.muscles)}</div></div>
+ ${P.items.length?P.items.map((it,i)=>{const e=exo(it.ex,it),t=e.mode==='temps',s0=it.sets[0]||{};return`<div class="pl"><div class="hd"><div class="grow" data-i="${e.id}" style="cursor:pointer"><b>${i+1}. ${esc(e.nom)}</b><div class="small">${esc(e.muscles)}</div></div>
   <button class="mini" data-up="${i}" aria-label="Monter">↑</button><button class="mini" data-dn="${i}" aria-label="Descendre">↓</button><button class="mini" data-rm="${i}" aria-label="Retirer">✕</button></div>
   <div class="ctrl"><label>Séries</label><div><span class="step"><button data-s="${i}" data-d="-1" aria-label="Moins de séries">−</button><span>${it.sets.length}</span><button data-s="${i}" data-d="1" aria-label="Plus de séries">+</button></span></div>
   <label>${t?'Durée':'Répétitions'}</label><div><span class="step"><button data-r="${i}" data-d="-1" aria-label="Moins">−</button><span>${t?(s0.sec||0)+' s':(s0.reps||0)}</span><button data-r="${i}" data-d="1" aria-label="Plus">+</button></span></div>
@@ -228,12 +232,12 @@ function vPlan(){const P=S.plan;if(!P.nom&&P.items.length)P.nom=autoNom(P.items)
  const upd=()=>{save('plan');vPlan()};
  $('#back').onclick=$('#more').onclick=()=>go('build');
  $('#nom').oninput=e=>{P.nom=e.target.value;save('plan')};
- app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>exInfo(EXI[b.dataset.i],false));
+ app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>exInfo(exo(b.dataset.i),false));
  app.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(i>0){[P.items[i-1],P.items[i]]=[P.items[i],P.items[i-1]];upd()}});
  app.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dn;if(i<P.items.length-1){[P.items[i+1],P.items[i]]=[P.items[i],P.items[i+1]];upd()}});
  app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{P.items.splice(+b.dataset.rm,1);upd()});
  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const it=P.items[+b.dataset.s],d=+b.dataset.d;if(d>0&&it.sets.length<10)it.sets.push({...it.sets[it.sets.length-1]});if(d<0&&it.sets.length>1)it.sets.pop();upd()});
- app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const it=P.items[+b.dataset.r],e=EXI[it.ex],d=+b.dataset.d;it.sets.forEach(s=>{if(e.mode==='temps')s.sec=Math.max(5,Math.min(600,(+s.sec||0)+d*5));else s.reps=Math.max(1,Math.min(100,(+s.reps||0)+d))});upd()});
+ app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const it=P.items[+b.dataset.r],e=exo(it.ex,it),d=+b.dataset.d;it.sets.forEach(s=>{if(e.mode==='temps')s.sec=Math.max(5,Math.min(600,(+s.sec||0)+d*5));else s.reps=Math.max(1,Math.min(100,(+s.reps||0)+d))});upd()});
  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const it=P.items[+b.dataset.k],d=+b.dataset.d;it.sets.forEach(s=>{const v=s.kg===''||s.kg==null?0:+s.kg;s.kg=Math.max(0,Math.round((v+d*2.5)*10)/10)||''});upd()});
  app.querySelectorAll('[data-rest]').forEach(b=>b.onclick=()=>{P.items[+b.dataset.rest].rest=+b.dataset.val;upd()});
  app.querySelectorAll('[data-tpi]').forEach(b=>b.onclick=()=>{P.items[+b.dataset.tpi].tempo=b.dataset.val;upd()});
@@ -281,7 +285,7 @@ function demoBoucle(el,e){if(!el)return()=>{};const ph=phasesOf(e,tempoDefaut(e)
  const f=now=>{if(!on||!el.isConnected)return;demoPos(el,posAt(ph,start,((now-t0)/1000)%cyc));raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);return()=>{on=false;cancelAnimationFrame(raf)}}
 function posAt(ph,start,r){let j=0;while(j<ph.length-1&&r>=ph[j].d){r-=ph[j].d;j++}const p=ph[j],f=Math.min(1,r/p.d),ease=f<.5?2*f*f:1-((-2*f+2)**2)/2;
  if(p.k==='e')return start===0?ease:1-ease;if(p.k==='c')return start===0?1-ease:ease;return p.k==='b'?(start===0?1:0):(start===0?0:1)}
-function guided(i){unlockAudio();const A=S.active,it=curItem(),e=EXI[it.ex],s=it.sets[i];
+function guided(i){unlockAudio();const A=S.active,it=curItem(),e=exo(it.ex,it),s=it.sets[i];
  const vit=it.tempo||tempoDefaut(e),ph=phasesOf(e,vit),cyc=ph.reduce((a,p)=>a+p.d,0),cible=Math.max(1,+s.reps||10);
  const o=document.createElement('div');o.className='over guide';o.id='guide';
  o.innerHTML=`<div class="lbl">${esc(e.nom)} · série ${i+1} · ${esc(VIT[vit].nom.toLowerCase())}</div>
@@ -319,11 +323,24 @@ function guided(i){unlockAudio();const A=S.active,it=curItem(),e=EXI[it.ex],s=it
  o.querySelector('#gstop').onclick=()=>stop(false);
  o.querySelector('#gcancel').onclick=close;
  o.querySelector('#gvoix').onclick=ev=>{S.profil.voix=S.profil.voix===false;save('profil');ev.target.textContent=S.profil.voix===false?'Voix coupée':'Voix active';if(S.profil.voix===false)try{speechSynthesis.cancel()}catch(e){}}}
-function startRun(nom,items,modeleId){if(S.active){confirmBox('Une séance est déjà en cours. La remplacer ? Ses séries non terminées seront perdues.','Remplacer',()=>{S.active=null;startRun(nom,items,modeleId)});return}
+function startRun(nom,items,modeleId){
+ {const n=nbInconnus(items);if(n){if(n===items.length)return toast('Les exercices de cette séance sont temporairement indisponibles. Rien n\'est effacé.');
+  toast(n+' exercice'+(n>1?'s':'')+' temporairement indisponible'+(n>1?'s':'')+' : laissé'+(n>1?'s':'')+' de côté pour cette séance');items=items.filter(it=>EXI[it.ex])}} // le modèle ou le brouillon d'origine n'est pas modifié
+ if(S.active){confirmBox('Une séance est déjà en cours. La remplacer ? Ses séries non terminées seront perdues.','Remplacer',()=>{S.active=null;startRun(nom,items,modeleId)});return}
  unlockAudio();S.active={id:uid(),nom,modeleId:modeleId||null,debut:Date.now(),cur:0,items:items.map(it=>({ex:it.ex,rest:it.rest,tempo:it.tempo,sets:it.sets.map(s=>({...s,done:false,guide:undefined}))})),restEnd:null,restTot:0,work:null,infos:false};
  save('active');wakeOn();go('run','train')}
 function curItem(){return S.active.items[S.active.cur]}
-function vRun(){const A=S.active;if(!A)return go('home');const it=curItem(),e=EXI[it.ex],k=S.profil.corps,v=bestView(e),t=e.mode==='temps';
+function vRunIndispo(A,it){const n=it.sets.filter(s=>s.done).length; // C1 : exercice absent du catalogue pendant une séance en cours
+ app.innerHTML=`<div class="runhd"><div><div class="small">${esc(A.nom)}</div><div class="clock" id="clk">${fmtT((Date.now()-A.debut)/1000)}</div></div><button class="btn sm ghost" id="fin">Terminer</button></div>
+ <div class="dots">${A.items.map((x,i)=>`<i class="${i===A.cur?'c':x.sets.every(s=>s.done)?'d':''}"></i>`).join('')}</div>
+ <div class="card" id="indispo" style="margin-top:14px"><div class="small">Exercice ${A.cur+1} sur ${A.items.length}</div><h3>Exercice temporairement indisponible</h3>
+ <p class="small" style="margin-top:6px">Cet exercice (référence ${esc(it.ex)}) ne figure pas dans le catalogue de cette version de Quest. Ses ${it.sets.length} série${it.sets.length>1?'s':''} ${it.sets.length>1?'sont gardées telles quelles':'est gardée telle quelle'}${n?' ('+n+' déjà validée'+(n>1?'s':'')+')':''} : rien n'est effacé. Elles ne rapportent pas d'XP tant que l'exercice est indisponible.</p></div>
+ <div class="row" style="margin-top:14px"><button class="btn ghost" id="prev" ${A.cur?'':'disabled'} aria-label="Exercice précédent">←</button><button class="btn p grow" id="next">${A.cur<A.items.length-1?'Exercice suivant →':'Finir la séance'}</button></div>`;
+ render.tick=setInterval(()=>{const c=$('#clk');if(c)c.textContent=fmtT((Date.now()-A.debut)/1000)},1000);
+ $('#prev').onclick=()=>{if(A.cur>0){A.cur--;save('active');vRun()}};
+ $('#next').onclick=()=>{if(A.cur<A.items.length-1){A.cur++;save('active');vRun();window.scrollTo(0,0)}else askFinish()};
+ $('#fin').onclick=askFinish}
+function vRun(){const A=S.active;if(!A)return go('home');const it=curItem(),e=exo(it.ex,it);if(e.inconnu)return vRunIndispo(A,it);const k=S.profil.corps,v=bestView(e),t=e.mode==='temps';
  const last=lastSets(e.id),best=bestBefore(e.id,Date.now()+1);
  const dots=A.items.map((x,i)=>`<i class="${i===A.cur?'c':x.sets.every(s=>s.done)?'d':''}"></i>`).join('');
  const allDone=it.sets.every(s=>s.done);
@@ -369,7 +386,7 @@ function validate(i){const A=S.active,it=curItem(),s=it.sets[i];s.done=true;s.ts
  if(!moreHere&&!last){A.cur++}
  if(last){save('active');vRun();return askFinish(true)}
  A.restEnd=Date.now()+it.rest*1000;A.restTot=it.rest;save('active');vRun()}
-function nextLabel(){const A=S.active,it=curItem(),e=EXI[it.ex],j=it.sets.findIndex(s=>!s.done);if(j<0)return'';const s=it.sets[j];
+function nextLabel(){const A=S.active,it=curItem(),e=exo(it.ex,it),j=it.sets.findIndex(s=>!s.done);if(j<0)return'';const s=it.sets[j];
  return`${esc(e.nom)} · série ${j+1} : ${e.mode==='temps'?s.sec+' s':s.reps+' reps'+(+s.kg?' × '+nf(s.kg)+' kg':'')}`}
 function restOverlay(){const A=S.active;const o=document.createElement('div');o.className='over';o.id='rest';const C=2*Math.PI*46;
  o.innerHTML=`<div class="lbl">Repos</div><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#2b2140" stroke-width="6"/><circle id="arc" cx="50" cy="50" r="46" fill="none" stroke="#a855f7" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg><div class="n" id="rn">0:00</div></div>
@@ -383,22 +400,38 @@ function restOverlay(){const A=S.active;const o=document.createElement('div');o.
  o.querySelector('#p15').onclick=()=>{A.restEnd+=15000;A.restTot+=15;save('active');tick()};
  o.querySelector('#skip').onclick=stop}
 function workTimer(i){const it=curItem(),s=it.sets[i],tot=Math.max(1,+s.sec||30),t0=Date.now();const o=document.createElement('div');o.className='over';const C=2*Math.PI*46;
- o.innerHTML=`<div class="lbl">${esc(EXI[it.ex].nom)} · série ${i+1}</div><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#2b2140" stroke-width="6"/><circle id="arc" cx="50" cy="50" r="46" fill="none" stroke="#5be3a1" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}"/></svg><div class="n" id="rn"></div></div>
+ o.innerHTML=`<div class="lbl">${esc(exo(it.ex,it).nom)} · série ${i+1}</div><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#2b2140" stroke-width="6"/><circle id="arc" cx="50" cy="50" r="46" fill="none" stroke="#5be3a1" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}"/></svg><div class="n" id="rn"></div></div>
  <div class="lbl">Objectif : ${tot} s</div><button class="btn p" id="stop" style="min-width:220px">J'ai fini</button><button class="btn ghost" id="cancel">Annuler</button>`;
  document.body.appendChild(o);let rang=false;
  const tick=()=>{const el=(Date.now()-t0)/1000,left=tot-el;$('#rn').textContent=left>0?fmtT(Math.ceil(left)):'+'+fmtT(-left);$('#arc').setAttribute('stroke-dashoffset',String(C*Math.min(1,el/tot)));if(left<=0&&!rang){rang=true;bip(2)}};
  const tk=setInterval(tick,250);tick();
  o.querySelector('#stop').onclick=()=>{clearInterval(tk);o.remove();s.sec=String(Math.max(1,Math.round((Date.now()-t0)/1000)));validate(i)};
  o.querySelector('#cancel').onclick=()=>{clearInterval(tk);o.remove()}}
-function askFinish(auto){const A=S.active,n=A.items.reduce((a,it)=>a+it.sets.filter(s=>s.done).length,0),left=A.items.reduce((a,it)=>a+it.sets.filter(s=>!s.done).length,0);
- if(!n){confirmBox('Aucune série validée. Abandonner la séance ?','Abandonner',()=>{S.active=null;save('active');wakeOff();go('home')});return}
+function askFinish(auto){const A=S.active,dispo=A.items.filter(it=>EXI[it.ex]),n=dispo.reduce((a,it)=>a+it.sets.filter(s=>s.done).length,0),left=dispo.reduce((a,it)=>a+it.sets.filter(s=>!s.done).length,0);
+ if(!n){confirmBox('Aucune série validée. Abandonner la séance ?','Abandonner',async()=>{if(A.items.some(it=>!EXI[it.ex]&&it.sets.some(x=>x.done)))await D.mettreDeCote('active','séance abandonnée : séries d\'un exercice temporairement indisponible',A); // C1 : jamais effacées en silence
+   S.active=null;save('active');wakeOff();go('home')});return}
  if(auto&&!left){modal(`<h3>Dernière série validée 💪</h3><p class="small">Tu peux terminer, ou ajouter une série si tu as encore de l'énergie.</p><div class="row" style="margin-top:16px"><button class="btn ghost grow" id="plus1">+ Une série</button><button class="btn p grow" id="yes">Terminer</button></div>`,(m,c)=>{m.querySelector('#yes').onclick=()=>{c();finish()};m.querySelector('#plus1').onclick=()=>{c();const it=curItem();it.sets.push({...it.sets[it.sets.length-1],done:false,ts:undefined});save('active');vRun()}});return}
  if(!left)return confirmBox('Terminer la séance ?','Terminer',finish);
  modal(`<h3>Terminer maintenant ?</h3><p class="small">${left} série${left>1?'s':''} pas encore validée${left>1?'s':''}. Si tu les as faites sans l'app, déclare-les : elles comptent comme des séries libres.</p><div style="display:grid;gap:10px;margin-top:16px"><button class="btn p" id="decl">J'ai tout fait, valider le reste</button><button class="btn" id="yes">Terminer sans elles</button><button class="btn ghost" data-close>Continuer la séance</button></div>`,(m,c)=>{
   m.querySelector('#yes').onclick=()=>{c();finish()};
-  m.querySelector('#decl').onclick=()=>{c();const now=Date.now();A.items.forEach(it=>it.sets.forEach(x=>{if(!x.done){x.done=true;x.ts=now;x.declare=true}}));save('active');finish()}})}
-function finish(){const A=S.active;const fin=Date.now();let xp=0,nb=0,vol=0,bonusG=0;const xpM={},records=[],det=[];
- for(const it of A.items){const e=EXI[it.ex];const d=it.sets.filter(s=>s.done);if(!d.length)continue;const z=zonesOf(e);
+  m.querySelector('#decl').onclick=()=>{c();const now=Date.now();dispo.forEach(it=>it.sets.forEach(x=>{if(!x.done){x.done=true;x.ts=now;x.declare=true}}));save('active');finish()}})}
+/* FIN DE SÉANCE À EFFET UNIQUE (lot 1B, C4). Contrat : docs/lot1b_protection/CONTRATS_IDEMPOTENCE.md
+ * Phase A : l'intention et l'heure de fin sont notées dans le registre localStorage « quest_fin_seances ».
+ * Phase B : effets rangés en localStorage par les abonnés de « seance:terminee » (journal du corps, file du classement) : émission UNIQUE.
+ * Phase C : UNE transaction IndexedDB pour seances + active + profil (quête d'éveil comprise).
+ * Une transaction IndexedDB ne couvre pas localStorage : entre B et C la garantie est « au plus une fois », réconciliée par reprendreFin().
+ * Le barème d'XP est inchangé. */
+const REG_K='quest_fin_seances',CONNUS_A=['id','nom','modeleId','debut','cur','items','restEnd','restTot','work','infos'],CONNUS_IT=['ex','rest','tempo','sets'];
+const regLire=()=>{try{const r=JSON.parse(localStorage.getItem(REG_K)||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
+const regEcrire=r=>{for(const[k,v]of Object.entries(r))if(!v||!(Date.now()-v.fin<60*864e5))delete r[k];try{localStorage.setItem(REG_K,JSON.stringify(r));return true}catch(e){return false}};
+const champsEnPlus=(o,connus)=>Object.fromEntries(Object.entries(o).filter(([k])=>!connus.includes(k))); // C1 : un champ inconnu (autre version) traverse la fin de séance
+function finish(){const A=S.active;if(!A)return;
+ const deja=S.seances.find(s=>s.id===A.id);
+ if(deja){S.active=null;save('active');wakeOff();ui.last=deja.id;return go('resume','train')} // déjà dans l'historique : aucun effet n'est rejoué
+ const reg=regLire(),ligne=reg[A.id]||null,fin=ligne&&Number.isFinite(ligne.fin)?ligne.fin:Date.now(); // reprise : même heure de fin, donc même séance
+ let xp=0,nb=0,vol=0,bonusG=0;const xpM={},records=[],det=[];
+ for(const it of A.items){const e=exo(it.ex,it);if(e.inconnu)continue; // exercice indisponible : séries gardées, aucune XP ni record inventés
+  const d=it.sets.filter(s=>s.done);if(!d.length)continue;const z=zonesOf(e);
   for(const s of d){let g=Math.round(XP.serie*XP.tier[e.tier||1]);if(s.guide){const b=Math.round(g*(XP.guide-1));bonusG+=b;g+=b}xp+=g;nb++;if(+s.kg>0&&+s.reps>0)vol+=s.kg*s.reps;for(const[m,w]of Object.entries(z))xpM[m]=(xpM[m]||0)+g*w}
   const b=bestBefore(e.id,A.debut);let top=null;for(const s of d){const p=perf(e,s);if(!top||(p.u===top.u&&p.v>top.v)||(p.u==='1RM'&&top.u!=='1RM'))top=p}
   if(b&&top&&top.u===b.u&&top.v>b.v+1e-9){records.push({ex:e.id,v:top.v,u:top.u,avant:b.v});xp+=XP.record}}
@@ -406,37 +439,56 @@ function finish(){const A=S.active;const fin=Date.now();let xp=0,nb=0,vol=0,bonu
  if(bonusG)det.push(['Bonus mode guidé (+20 %)',bonusG]);
  if(records.length)det.push(['Records battus',records.length*XP.record]);
  if(nb>=3){xp+=XP.fin;det.push(['Séance terminée',XP.fin])}
- const jours=new Set(S.seances.filter(s=>s.fin>=fin-7*864e5).map(s=>day(s.debut)));jours.add(day(A.debut));const reg=Math.min(7,jours.size)*XP.jour;xp+=reg;det.push([`Régularité (${jours.size} jour${jours.size>1?'s':''} actif${jours.size>1?'s':''} sur 7)`,reg]);
+ const jours=new Set(S.seances.filter(s=>s.fin>=fin-7*864e5).map(s=>day(s.debut)));jours.add(day(A.debut));const reg7=Math.min(7,jours.size)*XP.jour;xp+=reg7;det.push([`Régularité (${jours.size} jour${jours.size>1?'s':''} actif${jours.size>1?'s':''} sur 7)`,reg7]);
  det[0][1]=nb?Math.round(det[0][1]-records.length*XP.record-bonusG):0;
- const se={id:A.id,nom:A.nom,modeleId:A.modeleId,debut:A.debut,fin,items:A.items.map(it=>({ex:it.ex,rest:it.rest,sets:it.sets})),xp:Math.round(xp),xpDetail:det,xpMuscles:Object.fromEntries(Object.entries(xpM).map(([k,v])=>[k,Math.round(v)])),records,nbSeries:nb,volume:Math.round(vol)};
- S.seances.push(se);S.active=null;save('seances');save('active');wakeOff();hooks.emit('seance:terminee',se);save('seances');ui.last=se.id;go('resume','train')}
+ const se={...champsEnPlus(A,CONNUS_A),id:A.id,nom:A.nom,modeleId:A.modeleId,debut:A.debut,fin,items:A.items.map(it=>({...champsEnPlus(it,CONNUS_IT),ex:it.ex,rest:it.rest,sets:it.sets})),xp:Math.round(xp),xpDetail:det,xpMuscles:Object.fromEntries(Object.entries(xpM).map(([k,v])=>[k,Math.round(v)])),records,nbSeries:nb,volume:Math.round(vol)};
+ // quête d'éveil : même règle et même montant qu'avant, mais appliquée ici, pour être enregistrée avec la séance dans la même transaction
+ const q=S.profil.quete;if(q&&!q.faite&&fin<=q.fin&&se.nbSeries>=1){q.faite=true;se.xp+=q.xp;se.xpDetail.push(['Quête : '+q.nom,q.xp])}
+ // Phase A
+ const premiere=!ligne;if(premiere){reg[A.id]={fin,e:'debut'};regEcrire(reg)}
+ S.seances.push(se);S.active=null;wakeOff();
+ // Phase B : émission unique. En reprise, rien n'est réémis ; le texte du résumé est relu sans rien écrire.
+ if(premiere){hooks.emit('seance:terminee',se);const r=regLire();r[se.id]={fin,e:'effets'};regEcrire(r)}
+ else{try{if(Quest.moteur&&S.profil.poids&&!se.corps)se.corps=Quest.moteur.gainsDuJour()}catch(e){console.error(e)}}
+ // Phase C
+ const ecrit=store.lot({seances:S.seances,active:null,profil:S.profil});
+ ui.last=se.id;go('resume','train');
+ if(!premiere)toast(ligne.e==='debut'?'Séance enregistrée après une interruption. Le journal du corps peut ne pas la compter.':'Séance enregistrée après une interruption.');
+ return ecrit}
+// Au démarrage : termine une fin de séance interrompue, ou retire une séance « en cours » qui est déjà dans l'historique.
+function reprendreFin(){const A=S.active;if(!A)return false;
+ if(S.seances.some(s=>s.id===A.id)){S.active=null;save('active');wakeOff();if(screen==='run')go('home','train');return true}
+ if(regLire()[A.id]){finish();return true}
+ return false}
 function vResume(){const s=S.seances.find(x=>x.id===ui.last)||S.seances[S.seances.length-1];if(!s)return go('home');const k=S.profil.corps;
- const zm=Object.entries(s.xpMuscles).filter(([m])=>ORDER.includes(m)),mx=Math.max(1,...zm.map(([,v])=>v));
+ const zm=Object.entries(s.xpMuscles||{}).filter(([m])=>ORDER.includes(m)),mx=Math.max(1,...zm.map(([,v])=>v));
  const L=v=>zm.filter(([m])=>zonesView(k,v).includes(m)).map(([m,x])=>({z:m,op:Math.max(.25,x/mx),pulse:x/mx>.5}));
  const{n}=niveau();
- app.innerHTML=topbar()+`<h1>Séance terminée</h1><div class="sub">${esc(s.nom)} · ${fmtD(s.debut)}</div>${s.corps&&s.corps.texte?`<div class="card corpsj"><b>✦ Ton âme aujourd'hui</b><p class="small">${esc(s.corps.texte)}</p><p class="small" style="opacity:.7">Estimation du moteur du corps, recalée par tes pesées.</p></div>`:''}
+ app.innerHTML=topbar()+`<h1>Séance terminée</h1><div class="sub">${esc(s.nom)} · ${s.debut?fmtD(s.debut):'date inconnue'}</div>${s.corps&&s.corps.texte?`<div class="card corpsj"><b>✦ Ton âme aujourd'hui</b><p class="small">${esc(s.corps.texte)}</p><p class="small" style="opacity:.7">Estimation du moteur du corps, recalée par tes pesées.</p></div>`:''}
  <div class="grid2" style="margin-top:12px"><div class="ame" style="height:260px" id="sf">${ameSVG(k,'front',L('front'))}</div><div class="ame" style="height:260px" id="sb">${ameSVG(k,'back',L('back'))}</div></div>
- <div class="grid3" style="margin-top:10px"><div class="kpi"><b>${fmtT((s.fin-s.debut)/1000)}</b><span>durée</span></div><div class="kpi"><b>${s.nbSeries}</b><span>séries</span></div><div class="kpi"><b>${nf(s.volume)}</b><span>kg soulevés</span></div></div>
- <div class="card" style="margin-top:12px"><div class="row"><h3 class="grow">XP gagnée</h3><b style="font-size:24px;color:var(--v2)">+${s.xp}</b></div>${s.xpDetail.map(([a,b])=>`<div class="row small" style="justify-content:space-between;margin-top:4px"><span>${esc(a)}</span><span>+${b}</span></div>`).join('')}<div class="small" style="margin-top:8px">Niveau ${n}. Barème provisoire, à calibrer.</div></div>
- ${s.records.length?`<div class="card"><h3>Records battus</h3>${s.records.map(r=>`<div class="small" style="margin-top:4px"><span class="rec">${esc(EXI[r.ex].nom)}</span> : ${r.u==='1RM'?nf(r.v)+' kg de 1RM estimé (avant '+nf(r.avant)+')':r.u==='s'?r.v+' s (avant '+r.avant+')':r.v+' reps (avant '+r.avant+')'}</div>`).join('')}</div>`:''}
- <div class="card"><h3>Muscles travaillés</h3><div class="bars" style="margin-top:8px">${Object.entries(s.xpMuscles).sort((a,b)=>b[1]-a[1]).map(([m,x])=>`<div class="bar2"><span>${ZL[m]||m}</span><div class="tr"><i style="width:${Math.round(x/Math.max(...Object.values(s.xpMuscles))*100)}%"></i></div><span class="v">${x}</span></div>`).join('')}</div></div>
+ <div class="grid3" style="margin-top:10px"><div class="kpi"><b>${fmtT((s.fin-s.debut)/1000)}</b><span>durée</span></div><div class="kpi"><b>${nbS(s)}</b><span>séries</span></div><div class="kpi"><b>${nf(+s.volume||0)}</b><span>kg soulevés</span></div></div>
+ <div class="card" style="margin-top:12px"><div class="row"><h3 class="grow">XP gagnée</h3><b style="font-size:24px;color:var(--v2)">${Number.isFinite(s.xp)?'+'+s.xp:'inconnue'}</b></div>${(s.xpDetail||[]).map(([a,b])=>`<div class="row small" style="justify-content:space-between;margin-top:4px"><span>${esc(a)}</span><span>+${b}</span></div>`).join('')}<div class="small" style="margin-top:8px">Niveau ${n}. Barème provisoire, à calibrer.</div></div>
+ ${(s.records||[]).length?`<div class="card"><h3>Records battus</h3>${s.records.map(r=>`<div class="small" style="margin-top:4px"><span class="rec">${esc(exo(r.ex).nom)}</span> : ${r.u==='1RM'?nf(r.v)+' kg de 1RM estimé (avant '+nf(r.avant)+')':r.u==='s'?r.v+' s (avant '+r.avant+')':r.v+' reps (avant '+r.avant+')'}</div>`).join('')}</div>`:''}
+ <div class="card"><h3>Muscles travaillés</h3><div class="bars" style="margin-top:8px">${Object.entries(s.xpMuscles||{}).sort((a,b)=>b[1]-a[1]).map(([m,x])=>`<div class="bar2"><span>${ZL[m]||m}</span><div class="tr"><i style="width:${Math.round(x/Math.max(...Object.values(s.xpMuscles))*100)}%"></i></div><span class="v">${x}</span></div>`).join('')}</div></div>
  <div class="note">Ton âme évoluera au bilan de la semaine, avec le moteur du corps (en préparation).</div>
  ${s.modeleId?'':`<button class="btn w" id="savem" style="margin-top:12px">Enregistrer comme modèle</button>`}<button class="btn p w" id="home" style="margin-top:10px">Retour à l'accueil</button>`;
  labels(k).then(()=>{if(screen!=='resume')return;$('#sf').innerHTML=ameSVG(k,'front',L('front'));$('#sb').innerHTML=ameSVG(k,'back',L('back'))});
  $('#home').onclick=()=>go('home');
- $('#savem')&&($('#savem').onclick=()=>{const m={id:uid(),nom:s.nom,items:s.items.map(it=>({ex:it.ex,rest:it.rest,sets:it.sets.filter(x=>x.done).map(x=>EXI[it.ex].mode==='temps'?{sec:x.sec}:{reps:x.reps,kg:x.kg})})).filter(it=>it.sets.length)};S.modeles.push(m);s.modeleId=m.id;save('modeles');save('seances');toast('Modèle enregistré');vResume()})}
+ $('#savem')&&($('#savem').onclick=()=>{const m={id:uid(),nom:s.nom,items:s.items.map(it=>({ex:it.ex,rest:it.rest,sets:it.sets.filter(x=>x.done).map(x=>exo(it.ex,it).mode==='temps'?{sec:x.sec}:{reps:x.reps,kg:x.kg})})).filter(it=>it.sets.length)};S.modeles.push(m);s.modeleId=m.id;store.lot({modeles:S.modeles,seances:S.seances});toast('Modèle enregistré');vResume()})}
 
 /* ---------- autres onglets ---------- */
 function vAme(){
  app.innerHTML=topbar()+`<h1>Mon âme</h1><div class="sub">Règle ton corps puis touche « Valider mon âme ». Il évoluera avec tes séances.</div>
  <iframe id="crea" class="crea" src="createur.html" title="Créateur d'âme"></iframe>
  <div id="compteBox"></div>
+ <div id="sauvBox"></div>
  <button class="btn ghost w" id="intro" style="margin-top:10px">Revoir l'intro et refaire le bilan d'éveil</button>
  <button class="btn ghost w" id="bascAcc" style="margin-top:10px">${accueilBeta()?'Utiliser l\'ancien accueil (secours)':'Revenir au nouvel accueil'}</button>
  <div class="small" style="margin-top:14px;text-align:center;opacity:.7">Version ${APPV}</div>`;
  $('#intro').onclick=()=>onboarding();
  $('#bascAcc').onclick=()=>{basculerAccueil(!accueilBeta());vAme()};
- if(Quest.compte)Quest.compte.carte($('#compteBox'))}
+ if(Quest.compte)Quest.compte.carte($('#compteBox'));
+ if(Quest.sauvegarde)Quest.sauvegarde.carte($('#sauvBox'))}
 function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k.replace(/^(garcon|fille)_/,'');
  if(S.profil.ame)return S.profil.ame;const L=sx==='g'?['tres_mince','mince','moyen','enrobe','forte','tres_fort','obesite']:['tres_mince','mince','moyenne','enrobee','forte','tres_forte','obesite'],c=L.indexOf(nm);
  return{s:sx,cran:c>=0?c:2,morph:c>=0?null:nm,h:0,v:{}}}
@@ -506,7 +558,7 @@ function onboarding(){const ob=document.createElement('div');ob.id='ob';document
    ['Corps de départ',(BODIES[corps]?BODIES[corps].nom:'—')+' · '+src],['Protéines / jour',prot+' g par jour'],['Classement',(P.ville||'Ta ville')+' · arrive avec les comptes']];
   const sp=seanceProposee(P);
   fg.innerHTML=sysWin(8,`<p class="sk ok">ANALYSE TERMINÉE</p><h2 class="sh2">Ton plan d'éveil</h2>${lignes.map(([a,b],i)=>`<div class="bln res" style="animation-delay:${.1+i*.15}s"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}
-   <div class="bq bln" style="animation-delay:1.4s"><p class="sk ok">[!] PREMIÈRE QUÊTE</p><b>Terminer ta première séance</b><small>${esc(sp.items.map(it=>EXI[it.ex].nom).join(' · '))}<br>+60 XP · se termine à minuit</small></div>
+   <div class="bq bln" style="animation-delay:1.4s"><p class="sk ok">[!] PREMIÈRE QUÊTE</p><b>Terminer ta première séance</b><small>${esc(sp.items.map(it=>exo(it.ex,it).nom).join(' · '))}<br>+60 XP · se termine à minuit</small></div>
    <button class="cut cta hshine bln" id="acc" style="animation-delay:1.7s">ACCEPTER LA QUÊTE ›</button>`);
   fg.querySelector('#acc').onclick=()=>{const sexePrec=S.profil.corps.split('_')[0];
    Object.assign(S.profil,{onboard:Date.now(),sexe:P.sexe,age:P.age,poids:P.poids,taille:P.taille,ville:P.ville,bilan:{rep:R.slice(),imc:+imc.toFixed(1),prot,seancesSemaine:[2,3,4][R[2]]}});
@@ -515,8 +567,8 @@ function onboarding(){const ob=document.createElement('div');ob.id='ob';document
    S.profil.quete={id:'eveil',nom:'Terminer ta première séance',xp:60,fin:minuit(),debut:Date.now(),seance:sp,faite:false};
    save('profil');hooks.emit('bilan:termine',{profil:S.profil});fin()}}
  reflet()}
-// quête d'éveil : validée par la première séance terminée avant minuit (XP ajoutée au résumé)
-hooks.on('seance:terminee',se=>{const q=S.profil.quete;if(!q||q.faite||Date.now()>q.fin||se.nbSeries<1)return;q.faite=true;se.xp+=q.xp;se.xpDetail.push(['Quête : '+q.nom,q.xp]);save('profil');save('seances')});
+// quête d'éveil : validée par la première séance terminée avant minuit (XP ajoutée au résumé).
+// Depuis le lot 1B elle est appliquée dans finish(), avec la même règle, pour être enregistrée avec la séance en une seule transaction.
 
 /* ---------- ACCUEIL : l'âme au centre + la fenêtre Système (maquettes A et B) ---------- */
 function decompte(t){const s=Math.max(0,Math.round((t-Date.now())/1000));return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
@@ -552,7 +604,7 @@ function vAccueil(){const{n,p}=niveau(),k=S.profil.corps,q=S.profil.quete,obj=(S
  $('#hsoul').onclick=()=>go('home','ame');
  app.querySelectorAll('[data-qt]').forEach(b=>b.onclick=()=>{ui.qtab=b.dataset.qt;vAccueil()});
  render.tick=setInterval(()=>{const e=$('#hqt');if(e)e.textContent=decompte(fin)},1000);
- app.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>{const x=ui.qcur[+b.dataset.qc];const xp=Quest.quetes.reclamer(x)||0;S.profil.qok=S.profil.qok||{};S.profil.qok[x.id+'@'+x.fin]=1;S.profil.xpQ=(S.profil.xpQ||0)+xp;save('profil');toast(xp?'Quête réussie : +'+xp+' XP':'Déjà réclamée');vAccueil()});
+ app.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>{const x=ui.qcur[+b.dataset.qc];const xp=reclamerQuete(x);toast(xp?'Quête réussie : +'+xp+' XP':'Déjà réclamée');vAccueil()});
  app.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>saisie(ui.qcur[+b.dataset.qa].id));
  const qg=$('#qgo');if(qg)qg.onclick=()=>{S.plan={nom:q.seance.nom,items:JSON.parse(JSON.stringify(q.seance.items)),modeleId:null};save('plan');go('plan','train')};
  const tg=$('#tgo');if(tg)tg.onclick=()=>{S.plan={nom:'',items:[],modeleId:null};save('plan');ui.sel=[];ui.autre=null;go('build','train')}}
@@ -584,6 +636,23 @@ function vAccueilBeta(){sauvegardeAvantBeta();try{document.body.classList.add('a
  catch(e){console.error(e);accueilBetaStop();toast('Nouvel accueil indisponible : ancien accueil affiché');vAccueil()}}
 const ZNOM=t=>String(t).replace(/\b(pectoraux|dos|epaules|quadriceps|ischios|fessiers|abdos|biceps|triceps|mollets|trapezes|obliques|avantbras)\b/g,z=>(ZL[z]||z).toLowerCase());
 const ACC_ACT={prot:'+ Noter',repas:'+ Noter',pesee:'Se peser',bilan:'Faire le bilan'};
+/* RÉCLAMATION D'UNE QUÊTE (lot 1B, C3). Barème inchangé : l'XP est celle de la quête, calculée par le moteur.
+ * Source de vérité : profil.qok et profil.xpQ, écrits ensemble dans IndexedDB. « quest_quetes_ok » (garde-fou du moteur,
+ * localStorage) est un miroir : s'il est perdu on le répare sans payer ; s'il est seul marqué, l'XP n'a jamais été créditée et l'est une fois.
+ * La dernière vérification porte sur le profil ENREGISTRÉ, dans la transaction qui écrit.
+ * Au démarrage, Quest.quetes.reclamer est remplacé par cette fonction : tout appelant passe par le même garde-fou et le même paiement.
+ * moteur.js n'est pas modifié ; sa fonction d'origine reste appelée ici (reclamerMoteur). */
+let reclamerMoteur=null; // la fonction d'origine de moteur.js (fichier non modifié), gardée au démarrage
+function reclamerQuete(x){if(!x||x.id==null)return 0;const k=x.id+'@'+x.fin,P=S.profil;if(!P.qok||typeof P.qok!=='object')P.qok={};
+ const miroir=()=>{try{const r=JSON.parse(localStorage.getItem('quest_quetes_ok')||'{}');return r&&typeof r==='object'?r:{}}catch(e){return{}}};
+ if(P.qok[k]){const R=miroir();if(!R[k]){R[k]=Date.now();try{localStorage.setItem('quest_quetes_ok',JSON.stringify(R))}catch(e){}}return 0}
+ let xp=0;try{xp=(reclamerMoteur||Quest.quetes.reclamer)(x)||0}catch(e){console.error(e)}
+ if(!xp&&x.pct>=100&&miroir()[k])xp=+x.xp||0;
+ if(!xp)return 0;
+ P.qok[k]=1;P.xpQ=(+P.xpQ||0)+xp;
+ store.verifierPuisEcrire('profil',enr=>!(enr&&enr.qok&&enr.qok[k]),P).then(r=>{if(r.ok)return; // déjà payée dans le profil enregistré (autre onglet, reprise) : ce paiement est annulé
+  P.xpQ=Math.max(0,(+P.xpQ||0)-xp);toast('Quête déjà réclamée');try{rafraichirAccueil()}catch(e){console.error(e)}});
+ return xp}
 const ACC_API={
  version:()=>APPV,
  corps:()=>S.profil.corps,
@@ -599,7 +668,7 @@ const ACC_API={
   const aj=day(Date.now()),fait=S.seances.some(s=>day(s.debut)===aj);
   const L=G?QJ.concat(G.Jour.map(fq)):(QJ.length?QJ:[{id:'j',nom:'1 séance aujourd\'hui',txt:fait?'1 / 1':'0 / 1',pct:fait?100:0,auto:1,faite:fait}]);
   return{liste:L.map(x=>({...x,pris:!!qok[x.id+'@'+x.fin],action:ACC_ACT[x.id]||null})),surMesure:!!G,fin:q&&Date.now()<=q.fin?q.fin:minuit()}},
- reclamer:x=>{const xp=Quest.quetes.reclamer(x)||0;S.profil.qok=S.profil.qok||{};S.profil.qok[x.id+'@'+x.fin]=1;S.profil.xpQ=(S.profil.xpQ||0)+xp;save('profil');return xp},
+ reclamer:x=>reclamerQuete(x),
  saisir:id=>saisie(id),
  gains:()=>{try{if(!S.profil.poids||!Quest.moteur)return null;return Quest.moteur.gainsDuJour()}catch(e){return null}},
  entrainer:()=>{const q=S.profil.quete;if(S.active)return go('run','train');
@@ -720,17 +789,25 @@ function vCourseFin(c){if(!c)return vCourse();document.body.classList.remove('ac
  <button class="btn p w" id="cok" style="margin-top:12px">OK</button>`;
  $('#cok').onclick=()=>vCourse()}
 /* ---------- démarrage ---------- */
-async function boot(){try{await store.open();
+// C17 : IndexedDB ne répond pas alors qu'il contenait un profil. On le dit, au lieu d'afficher un premier lancement.
+function avisStockage(suite){modal(`<h3>Stockage du téléphone indisponible</h3><p class="small" style="margin-top:6px">Quest n'arrive pas à ouvrir tes données pour l'instant. Elles ne sont pas effacées.</p><p class="small" style="margin-top:6px">Ferme complètement Quest puis rouvre-le. Si tu continues maintenant, ce que tu fais est gardé à part et te sera proposé au retour de tes données.</p>
+ <div style="display:grid;gap:10px;margin-top:16px"><button class="btn p" id="stre">Réessayer</button><button class="btn ghost" id="stco">Continuer sans mes données</button></div>`,(m,c)=>{m.id='stock';m.querySelector('#stre').onclick=()=>location.reload();m.querySelector('#stco').onclick=()=>{c();suite&&suite()}})}
+async function boot(){try{const C=await D.charger();
  const[ex,bo]=await Promise.all([fetch('data/exos.json').then(r=>r.json()),fetch('data/bodies.json').then(r=>r.json())]);
  EX=ex;EXI=Object.fromEntries(EX.map(e=>[e.id,e]));BODIES=bo;Quest.exos=EXI;Quest.bodies=BODIES;Quest.save=save;Quest.demos=DEMOS;
- for(const k of['profil','modeles','seances','active','plan','courses','courseActive']){const v=await store.get(k);if(v!=null)S[k]=v}
- if(!BODIES[S.profil.corps])S.profil.corps='garcon_A_pose';
- S.seances=S.seances.filter(s=>s&&s.items);
+ if(Quest.quetes&&Quest.quetes.reclamer&&!reclamerMoteur){reclamerMoteur=Quest.quetes.reclamer;Quest.quetes.reclamer=reclamerQuete} // C3 : un seul point d'entrée gardé
+ for(const k of D.CLES){const v=C.etat[k];if(v!=null)S[k]=v} // C1 : état déjà passé par la lecture tolérante (rien n'est jeté, voir donnees.js)
+ Quest.donnees={charge:C,recharger:()=>location.reload()};
+ if(!BODIES[S.profil.corps]){if(S.profil.corps&&S.profil.corps!=='garcon_A_pose')await D.mettreDeCote('profil.corps','corps inconnu de cette version',S.profil.corps);S.profil.corps='garcon_A_pose'}
  if(S.profil.eq)ui.eq=S.profil.eq.slice();
  if(S.active){screen='run';tab='train';wakeOn()}
  try{const a=new URLSearchParams(location.search).get('accueil');if(a==='beta'||a==='ancien'){localStorage.setItem(ACC_K,a);if(a==='beta')sauvegardeAvantBeta();history.replaceState(null,'',location.pathname)}}catch(e){}
  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})); // attend accueil/accueil.js (chargé après app.js)
- navSkin();render();labels(S.profil.corps);if(!S.profil.onboard)onboarding()}catch(err){console.error(err);const m=document.getElementById('bootmsg');if(m)m.textContent='Impossible de charger les données. Vérifie ta connexion puis recharge la page.'}}
+ navSkin();render();labels(S.profil.corps);
+ reprendreFin(); // C4 : fin de séance interrompue
+ C.avis.forEach((m,i)=>setTimeout(()=>toast(m),500+i*2400));
+ const suite=()=>{if(!S.profil.onboard)onboarding()};
+ if(C.indisponible)avisStockage(suite);else{suite();if(C.conflit&&Quest.sauvegarde)Quest.sauvegarde.conflit(C.conflit)}}catch(err){console.error(err);const m=document.getElementById('bootmsg');if(m)m.textContent='Impossible de charger les données. Vérifie ta connexion puis recharge la page.'}}
 if('serviceWorker'in navigator){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>{try{r.update()}catch(e){}};up();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()})}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('.over'))location.reload()})}catch(e){}}
 boot();
 }

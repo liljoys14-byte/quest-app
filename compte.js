@@ -89,10 +89,17 @@ const envoiSauvegarde = async () => { const d = { id: ses.user.id, donnees: paqu
 async function restaurer() {
   const r = await api('/rest/v1/sauvegardes?id=eq.' + ses.user.id + '&select=donnees,maj_le'); const d = r && r[0] && r[0].donnees;
   if (!d) throw new Error('Aucune sauvegarde en ligne pour ce compte.');
-  const ok = Q.S.profil.santeOk;
-  for (const k of ['profil', 'seances', 'modeles', 'courses', 'plan']) if (d[k] != null) { Q.S[k] = d[k]; Q.save(k); }
-  if (ok && !Q.S.profil.santeOk) { Q.S.profil.santeOk = ok; Q.save('profil'); }
+  // lot 1B (C2) : rien n'est écrasé avant d'avoir vérifié la forme de ce qui arrive, et l'état actuel devient un point de restauration
+  const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (!obj(d) || (d.profil != null && !obj(d.profil)) || (d.seances != null && !Array.isArray(d.seances)) || (d.modeles != null && !Array.isArray(d.modeles)) || (d.courses != null && !Array.isArray(d.courses)) || (d.plan != null && !obj(d.plan)))
+    throw new Error('La sauvegarde en ligne est illisible. Rien n\'a été modifié sur ce téléphone.');
+  const DN = window.QuestDonnees; if (DN) await DN.pointCreer('avant restauration en ligne');
+  const ok = Q.S.profil.santeOk, lot = {};
+  for (const k of ['profil', 'seances', 'modeles', 'courses', 'plan']) if (d[k] != null) { Q.S[k] = d[k]; lot[k] = d[k]; }
+  if (ok && !Q.S.profil.santeOk) Q.S.profil.santeOk = ok;
+  if (DN) await DN.stockage.lot(lot); else for (const k of Object.keys(lot)) Q.save(k);       // une seule transaction pour les cinq clés
   try { if (d.moteur) localStorage.setItem('quest_moteur', d.moteur); if (d.quetesOk) localStorage.setItem('quest_quetes_ok', d.quetesOk); } catch (e) {}
+  if (DN) DN.retenirAttente([]);   // la file du classement n'est jamais renvoyée seule après une restauration : le joueur décide (Mon âme)
   return r[0].maj_le;
 }
 
@@ -125,11 +132,14 @@ window.addEventListener('online', () => envoyerAttente().catch(() => {}));
 
 /* ---------- RGPD ---------- */
 function exporter() {
-  const b = new Blob([JSON.stringify({ ...paquet(), compte: ses ? { id: ses.user.id, email: ses.user.email } : null }, null, 1)], { type: 'application/json' });
+  // Export des données personnelles (droit d'accès). Ce n'est PAS la sauvegarde de progression (Mon âme, « Sauvegarde sur ce téléphone »).
+  // Lot 1B : complété, sans rien retirer, par ce qui manquait (séance et course en cours, file du classement). Jamais de jeton de connexion.
+  const b = new Blob([JSON.stringify({ type: 'quest-export-donnees', ...paquet(), enCours: Q.S.active || null, courseEnCours: Q.S.courseActive || null, fileClassement: attente(), fileClassementRetenue: window.QuestDonnees ? window.QuestDonnees.attenteRetenue() : [],
+    compte: ses ? { id: ses.user.id, email: ses.user.email } : null }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'quest-mes-donnees-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 const CONFID = `<h3>Confidentialité</h3><div class="small conf">
-<p><b>Sans compte</b>, tout reste sur ton téléphone : rien n'est envoyé.</p>
+<p><b>Sans compte</b>, tout reste sur ton téléphone : rien n'est envoyé. Si tu demandes à voir le classement public, seule ta demande part (l'exercice et la catégorie que tu choisis), jamais ta ville, ton profil ni tes séances.</p>
 <p><b>Avec un compte</b>, Quest garde sur son serveur (Supabase, hébergé dans l'Union européenne) :</p>
 <ul><li>ton e-mail et ton mot de passe chiffré, pour te connecter ;</li><li>ton pseudo, ta ville, ton sexe et ton niveau, visibles dans le classement ;</li><li>tes meilleures séries par exercice : les autres joueurs voient seulement tes répétitions et ton rapport force / poids de corps, jamais ta charge ni ton poids ;</li><li>une sauvegarde privée de tes séances, courses (avec leur trajet GPS), repas notés et mesures, que toi seul peux lire.</li></ul>
 <p>Ces données servent uniquement à faire marcher Quest : sauvegarde, classement, anti-triche. Pas de publicité, pas de revente.</p>
@@ -215,6 +225,29 @@ function formulaire(nouveau, apres) {
 
 /* ---------- classement régional par muscle puis par exercice ---------- */
 const UI = { zone: null, exo: null, portee: 'ville' };
+/* C14 (lot 1B) : SANS COMPTE, rien ne part tout seul et aucune caractéristique du joueur ne part.
+ * Le classement public ne s'ouvre que sur demande ; portée « Tout Quest » (pas de ville) ; catégorie choisie par le joueur
+ * (pas déduite de son profil) ; exercice par défaut = le premier du catalogue (pas celui qu'il pratique le plus). */
+const PUB = { sexe: null, zone: 'pectoraux', exo: null };
+async function classementPublic(el) {
+  if (!PUB.sexe) { el.innerHTML = `<h2>Classement</h2><div class="card"><b>Classement public</b><p class="small" style="margin-top:6px">Tu n'es pas connecté : rien n'est envoyé tant que tu ne demandes pas à voir le classement. La consultation porte sur tout Quest, sans ta ville ni ton profil.</p>
+    <div class="row" style="margin-top:10px"><button class="btn ghost grow" data-pub="garcon">Voir les garçons</button><button class="btn ghost grow" data-pub="fille">Voir les filles</button></div></div>`;
+    el.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => { PUB.sexe = b.dataset.pub; classementPublic(el); }); return; }
+  if (!exosDe(PUB.zone).some(e => e.id === PUB.exo)) PUB.exo = (exosDe(PUB.zone)[0] || {}).id || null;
+  el.innerHTML = `<h2>Classement</h2><div class="chips cz">${Object.keys(ZL).filter(z => exosDe(z).length).map(z => `<button class="chip ${z === PUB.zone ? 'on' : ''}" data-z2="${z}">${ZL[z]}</button>`).join('')}</div>
+   <div class="row" style="margin-top:8px"><select class="inp grow" id="cex" aria-label="Exercice">${exosDe(PUB.zone).map(e => `<option value="${e.id}" ${e.id === PUB.exo ? 'selected' : ''}>${esc(e.nom)}</option>`).join('')}</select>
+   <button class="btn ghost sm" id="cpo">${PUB.sexe === 'fille' ? 'Filles' : 'Garçons'}</button></div>
+   <p class="small" style="margin-top:6px">Tout Quest · rapport charge estimée sur 1 répétition / poids de corps. Le top 10 demande une vidéo.</p><div id="clist"><div class="empty">Chargement…</div></div>`;
+  el.querySelectorAll('[data-z2]').forEach(b => b.onclick = () => { PUB.zone = b.dataset.z2; PUB.exo = null; classementPublic(el); });
+  el.querySelector('#cex').onchange = e => { PUB.exo = e.target.value; classementPublic(el); };
+  el.querySelector('#cpo').onclick = () => { PUB.sexe = PUB.sexe === 'fille' ? 'garcon' : 'fille'; classementPublic(el); };
+  const L = el.querySelector('#clist'); let rows;
+  try { rows = await brut('/rest/v1/rpc/classement', { method: 'POST', body: JSON.stringify({ p_exo: PUB.exo, p_ville: '', p_sexe: PUB.sexe, p_limite: 50 }) }, null); }
+  catch (e) { L.innerHTML = `<div class="empty">Classement indisponible (${esc(e.message)}).</div>`; return; }
+  L.innerHTML = (rows && rows.length ? rows.map(r => `<div class="crk"><b class="rg">${r.rang}</b><div class="grow"><b>${esc(r.pseudo)}</b> <small>niv. ${r.niveau}</small>
+     <div class="small">${r.kg != null ? String(r.kg).replace('.', ',') + ' kg × ' : ''}${r.reps} rép. · ×${Number(r.ratio).toFixed(2).replace('.', ',')} son poids${r.video ? ` · <a href="${esc(r.video)}" target="_blank" rel="noopener nofollow">vidéo</a>` : ''}${r.attente_video ? ' · <span class="att">en attente de vidéo pour le top 10</span>' : ''}</div></div></div>`).join('')
+    : `<div class="empty">Personne encore sur cet exercice.</div>`) + `<p class="small" style="margin-top:8px">Crée un compte dans « Mon âme » pour y apparaître.</p>`;
+}
 const VID = /^https:\/\/(www\.|m\.|vm\.)?(youtube\.com|youtu\.be|tiktok\.com|instagram\.com|vimeo\.com|streamable\.com|drive\.google\.com)\/[^\s<>"']{1,250}$/;
 function exosDe(zone) { return Object.values(Q.exos || {}).filter(e => e.charge && e.mode !== 'temps' && e.zones && e.zones[zone] && e.zones[zone][0] === 'p'); }
 function exoParDefaut(zone) { const L = exosDe(zone); if (!L.length) return null; const n = {}; for (const s of Q.S.seances) for (const it of s.items) if (L.some(e => e.id === it.ex)) n[it.ex] = (n[it.ex] || 0) + 1;
@@ -222,6 +255,7 @@ function exoParDefaut(zone) { const L = exosDe(zone); if (!L.length) return null
 async function classement(el) {
   if (!el) return; const P = Q.S.profil;
   if (!ON) { el.innerHTML = `<h2>Classement</h2><div class="card"><b>Classement de ta ville</b><p class="small" style="margin-top:6px">Il s'ouvrira avec les comptes : force relative au poids de corps, par muscle et par exercice, avec une vidéo exigée pour le top 10.</p></div>`; return; }
+  if (!ses) return classementPublic(el);   // C14 : sans compte, voir classementPublic
   UI.zone = UI.zone || 'pectoraux'; if (!UI.exo || !exosDe(UI.zone).some(e => e.id === UI.exo)) UI.exo = exoParDefaut(UI.zone);
   const sexe = String(P.corps || '').startsWith('fille') ? 'fille' : 'garcon', ville = (P.ville || '').trim(), portee = ville ? UI.portee : 'tout';
   el.innerHTML = `<h2>Classement</h2><div class="chips cz">${Object.keys(ZL).filter(z => exosDe(z).length).map(z => `<button class="chip ${z === UI.zone ? 'on' : ''}" data-z2="${z}">${ZL[z]}</button>`).join('')}</div>
@@ -248,6 +282,6 @@ async function classement(el) {
       try { await rpc('ajouter_video', { p_exo: UI.exo, p_url: u }, () => api('/rest/v1/perfs?joueur=eq.' + moi + '&exo=eq.' + encodeURIComponent(UI.exo), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ video: u }) })); c(); toast('Vidéo ajoutée'); classement(el); } catch (e) { toast(e.message); } });
 }
 
-Q.compte = { actif: ON, connecte: () => !!ses, carte, classement, exporter, confidentialite: () => modal(CONFID), _meilleures: meilleures, _attente: attente, _envoyer: envoyerAttente };
+Q.compte = { actif: ON, connecte: () => !!ses, id: () => (ses && ses.user && ses.user.id) || null, carte, classement, exporter, confidentialite: () => modal(CONFID), _meilleures: meilleures, _attente: attente, _envoyer: envoyerAttente };
 if (ON && ses) setTimeout(() => envoyerAttente().catch(() => {}), 3000);
 })();
