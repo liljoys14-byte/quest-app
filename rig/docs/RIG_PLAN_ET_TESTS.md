@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 6h30, après N.35)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 7h50, après N.36)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -63,6 +63,8 @@ Après N.29 (15/12, 22h15) : `unit.mjs` 46 sur 46 ; `hand_check.mjs` 17 sur 17 (
 **État de la main au 16/12 0h20 (N.34).** Direction de N.33 validée conditionnellement par Kenny (15/12 23h59) ; corrections locales faites et BANC DE TEST INDÉPENDANT construit (`rig/banc_main/`, `dist/banc_main.html`), hors moteur. Résultat honnête : repos, écartement, pouce écarté et inclinaisons du poignet tiennent ; toute flexion hors du plan (doigts repliés, poing, prise, appui à plat, flexion du poignet) n'est PAS présentable par la seule déformation de la vue de dos et demande des dessins dédiés. Rien n'est intégré au moteur ; en attente de la décision de Kenny. Détail : §N.34.
 
 **État de la main au 16/12 6h30 (N.35).** Audit de Kenny (16/12 6h17) : fonctionnement anatomique de N.34 NON validé (repos et écartements modérés encourageants), banc indépendant approuvé. N.34 sauvegardé. Prototype 2,5D ajouté au banc (volume par phalange, profondeur, tampon de profondeur) : il supprime la coupe nette, distingue flexion et extension du poignet et gère l'occlusion, mais ne remplace pas les faces non dessinées. Méthode recommandée (solution D de §N.35) EN ATTENTE de validation ; ensuite seulement, première ressource : main à plat.
+
+**État de la main au 16/12 7h50 (N.36).** Kenny (7h08) : orientation architecturale de la solution D VALIDÉE, rendu anatomique pas encore ; majeur d'abord. N.35 sauvegardé. Le majeur du banc est maintenant un volume fermé (dos, côtés, paume, bout) avec correctifs de jointure pilotés par les angles, contact avec la paume et nouveaux indicateurs. BLOCAGE : les faces latérale et palmaire DESSINÉES n'ont pas pu être produites (le Chrome de Kenny ne répondait pas) ; elles sont PROVISOIRES, calculées à partir du dos. Rien dans le moteur. Détail : §N.36.
 
 **Prochaine priorité.** Main : la qualité graphique et anatomique de la main de N.29 a été REFUSÉE par Kenny le 15/12 à 22h26 (le squelette, les contrôleurs et les tests sont conservés ; version sauvegardée). Diagnostic, méthode révisée, nouvelle référence candidate S06d (main complète en trois-quarts, comparée à P00) et stratégie de réintégration : N.30. Kenny (22h39) : main meilleure, POUCE refusé ; pouce refait seul (N.31). **Kenny, 23h14 : main trois-quarts essai 2 VALIDÉE comme référence artistique maîtresse du prototype.** Découpage N.32 et tailles REFUSÉS par Kenny à 23h30 (assemblage avec P00 inacceptable). N.33 : diagnostic, pièce CONTINUE avant-bras + poignet + main redessinée d'après P00 (S06e), surfaces cachées dessinées, nouveau découpage, montage sur le personnage : **en attente de sa validation artistique**. Aucun os modifié, rien d'intégré. Tant qu'elle n'est pas donnée : aucune pièce de main, aucune modification massive du moteur, pieds SUSPENDUS, pas de S06c. Ensuite : découpe et réintégration de la main validée, dessins de poing, de main à plat et de prise, contacts, ordre de profondeur par pose (N.25), main éloignée, pieds avec la même méthode, validation globale et mesure sur le S25.
 
@@ -1144,3 +1146,54 @@ Les « retournés » de N.34 (82 prise, 49 poing, 33 opposition) étaient des re
 **6. Suite proposée, dans l'ordre, après validation de la méthode par Kenny** : (a) main à plat pour les pompes, une seule ressource, dans le projet Quest de ChatGPT, présentée avant tout découpage ; (b) références paume et tranche cohérentes avec S06e ; (c) têtes de jointures ; pas de production en série.
 
 Planches : `captures/N35_1_un_doigt.png`, `N35_2_autres_poses.png`. Mesures brutes : sources `rig_S06e_avant_bras_main_continu/banc_N35_mesures.json`.
+
+### N.36 Majeur expérimental en volume complet (Kenny, 16/12 7h08) : solution D sur un seul doigt — banc seulement, src/ inchangé
+
+Décision de Kenny : orientation architecturale de la solution D validée, rendu anatomique NON validé ; « Améliorer d'abord le doigt » ; majeur d'abord ; ressources graphiques autorisées pour un seul doigt ; pas de main à plat ni de poing. N.35 sauvegardé (étiquette locale `sauvegarde-banc-main-N35` sur 961e3be, copie `prototypes/rig/sauvegardes/banc_main_N35_961e3be/`). 15 os, contrôleurs, volume par phalange, profondeur, tampon de profondeur : conservés et réutilisés tels quels.
+
+**BLOCAGE signalé à Kenny (7h15).** La planche des faces du majeur (dos de contrôle, côté, paume) devait être dessinée dans le projet Quest de ChatGPT ; l'extension Chrome de Kenny ne répondait pas (deux essais). Le prompt est prêt (fil de discussion et registre). Les faces latérale et palmaire ci-dessous sont donc PROVISOIRES : calculées à partir du dessin du dos (couleur de la peau hors ongle, floutée ; plis palmaires tracés par code). Elles ne sont PAS des ressources artistiques et ne doivent pas être jugées comme telles. Le code accepte déjà des bandes dessinées (`D.faces.middle.lateral` / `palmar`) sans autre changement.
+
+**1. Méthode (générique : `banc_main/tube.js`, liste `TUBES`, aucune constante propre au majeur)**
+- Le doigt est un tube FERMÉ autour de la même ligne d'os que les autres doigts (mêmes pivots, mêmes contrôleurs) : anneaux tous les 4 px natifs (2 px vers le bout), 24 points par anneau. Largeur et centre mesurés sur l'alpha de la pièce dessinée, de chaque côté (le doigt n'est pas symétrique autour de sa ligne d'os : c'était la cause d'une bande noire au premier essai) ; épaisseur = 0,85 × largeur (valeur de test, NON sourcée) ; bout fermé en calotte.
+- Surfaces : dos = dessin validé, inchangé ; côtés et paume = bandes redressées (longueur du doigt × tour du doigt), mélangées selon l'orientation de la surface. Trait d'encre tracé sur le contour du volume, y compris devant la paume.
+- Jointures (correctifs LOCAUX pilotés par l'angle de chaque articulation, mêmes formules pour MCP, IPP, IPD) : côté tendu, la tête de l'os ressort (épaisseur +16 % × sin(angle / 2)) et les rides du dessin s'effacent (mélange vers le dessin lissé) ; côté comprimé, le doigt se creuse (−30 %) et un pli sombre apparaît. La rotation se fait autour de l'axe de l'os : le dos s'étire, la paume se comprime, la longueur des phalanges ne change pas.
+- Racine : au repos le fondu dessiné sur la paume est gardé ; jointure pliée, la tête de l'os reste à la paume et le doigt ne la recouvre plus.
+- Contact : la face palmaire de la paume est un plan sous l'axe (jusqu'à la commissure) ; si le doigt replié y entre, IPP et IPD sont retenues par dichotomie (désactivable : bouton « Contact avec la paume »).
+- Orientations de contrôle : bouton « Majeur isolé », curseurs « Tourner autour du doigt » et « Basculer vers soi ». Animation : bouton « fermer et ouvrir le majeur ».
+
+**2. Indicateurs adaptés au volume** (calculés dans l'espace 3D LOCAL du doigt, avant toute orientation ; affichés dans le banc ; les anciens compteurs restent pour les pièces à plat)
+
+| Indicateur | 0 % | 20 % | 40 % | 60 % | 80 % | 100 % |
+|---|---|---|---|---|---|---|
+| Longueur des phalanges, écart max (%) | 0 | 0 | 0 | 0 | 0 | 0 |
+| Faces inversées dans l'espace local (sur 5328) | 0 | 0 | 0 | 0 | 0 | 0 |
+| Dos : étirement max le long du doigt | 1 | 1.19 | 1.4 | 1.6 | 1.82 | 2.04 |
+| Paume : compression min | 1 | 0.82 | 0.65 | 0.5 | 0.36 | 0.25 |
+| Angle max entre deux anneaux (°) | 0 | 1.2 | 2.4 | 3.6 | 4.8 | 6 |
+| Auto-intersections (sommets) | 0 | 0 | 0 | 0 | 0 | 0 |
+| Volume du tube / repos | 1 | 1.001 | 1.001 | 1.002 | 1.002 | 1.003 |
+| Longueur apparente à l'écran / repos | 1 | 0.84 | 0.53 | 0.37 | 0.24 | 0.13 |
+| Aire apparente à l'écran / repos | 1.00 | 0.88 | 0.63 | 0.51 | 0.56 | 0.55 |
+
+- Stabilité de la profondeur (51 étapes de 2 %) : variation maximale de profondeur d'un sommet entre deux étapes 18.2 px natifs, sans saut ni inversion d'ordre.
+- Transitions (51 images) : écart moyen entre deux images consécutives, médiane 0.94 / 255, maximum 2.11 / 255 ; variation maximale d'aire apparente par étape 2.8 %. Aucun fondu d'image : pas de doigt fantôme possible.
+- Contact : dans les amplitudes du banc (MCP 90, IPP 100, IPD 80) le bout du majeur N'ATTEINT PAS la paume (pénétration 0, contact jamais déclenché). Vérifié avec une fermeture exagérée hors amplitudes (MCP 70, IPP 135, IPD 95) : pénétration 7,9 px sans contact, 0 avec (plis retenus à 92 %). Il reste alors 6 sommets du bout dans la première phalange (auto-intersection non résolue).
+- Performances (PC, CPU seul, main entière) : 1,18 ms avec le majeur en tube, 0,88 ms en N.35, 0,74 ms en N.34. Les indicateurs ne sont pas comptés. AUCUNE mesure sur téléphone.
+- Repos : le tube redonne le dessin du dos (bout très légèrement plus pointu que le dessin).
+
+**3. Ce que montrent les planches, sans embellir**
+- 20 et 40 % : le doigt part vers l'arrière avec un bout arrondi et son contour ; plus de coupe droite (N.34) ni de bout anguleux et sombre (N.35).
+- 60 à 100 % : en vue de dos, il ne reste à voir que la jointure et un petit volume arrondi ; c'est géométriquement juste, mais le rendu de la jointure pliée reste pauvre (pas de tête d'os dessinée).
+- Vue de côté et trois-quarts (doigt isolé) : le doigt s'enroule de façon continue, sans cassure ni retournement. Les côtés et la paume sont plats et sombres : ce sont les faces provisoires.
+
+**4. Défauts restants**
+1. Faces latérale et palmaire NON dessinées (blocage Chrome) : c'est le premier manque ; sans elles, le rendu anatomique ne peut pas être jugé.
+2. Jointures : le correctif est géométrique et un lissage calculé ; il manque le dessin des têtes d'os et des plis palmaires.
+3. Racine du doigt quand la jointure MCP se plie : raccord avec la paume encore visible (léger liseré en escalier à la base).
+4. Le bout du majeur n'atteint pas la paume dans les amplitudes actuelles : phalange moyenne courte dans S06e (90 px natifs contre 102 attendus d'après P00) ; à trancher avec la main à plat, pas maintenant.
+5. Auto-intersection bout / première phalange en fermeture exagérée ; paume modélisée par un simple plan.
+6. Épaisseur 0,85 et amplitudes : valeurs de test non sourcées.
+7. Pronation et supination de l'avant-bras : toujours non traitées.
+8. Autres doigts : encore en N.35 (demi-cylindre) ; généralisation non faite, volontairement.
+
+Planches : `captures/N36_1_comparaison.png`, `N36_2_orientations.png`, `N36_3_surfaces_contact.png`, animation `N36_majeur_animation.gif`. Mesures brutes : sources `rig_S06e_avant_bras_main_continu/banc_N36_mesures.json`, `banc_N36_transitions.json`.

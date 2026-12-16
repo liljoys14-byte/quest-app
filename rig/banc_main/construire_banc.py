@@ -12,5 +12,5 @@ for k in D["ordre_repos_dessous_vers_dessus"]:
 data = {"ordre": D["ordre_repos_dessous_vers_dessus"], "boites": D["boites"], "pivots": D["pivots_px"],
         "zones": {k: v["rayon_px"] for k, v in D["zones_souples"].items()}, "px_par_px_rig": D["px_par_px_rig"],
         "barre_rayon": 9.3 * D["px_par_px_rig"], "tex": tex}
-html = open(os.path.join(os.path.dirname(__file__), "banc_modele.html"), encoding="utf8").read().replace("/*DATA*/", json.dumps(data))
+html = open(os.path.join(os.path.dirname(__file__), "banc_modele.html"), encoding="utf8").read().replace("/*TUBE*/", open(os.path.join(os.path.dirname(__file__), "tube.js"), encoding="utf8").read()).replace("/*DATA*/", json.dumps(data))
 open(out, "w", encoding="utf8").write(html); print(out, round(len(html) / 1e6, 2), "Mo")
