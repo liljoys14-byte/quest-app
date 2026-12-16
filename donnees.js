@@ -91,6 +91,12 @@ const stockage = { open: ouvrir, get: lire, set: ecrire, lot, verifierPuisEcrire
 function significatif(e) { e = e || {}; return !!((estObjet(e.profil) && (e.profil.onboard || e.profil.xpQ)) || (Array.isArray(e.seances) && e.seances.length) || (Array.isArray(e.modeles) && e.modeles.length)
   || e.active || (Array.isArray(e.courses) && e.courses.length) || e.courseActive || (estObjet(e.plan) && Array.isArray(e.plan.items) && e.plan.items.length)); }
 const itemValide = it => estObjet(it) && it.ex != null && Array.isArray(it.sets) && it.sets.every(estObjet);
+// champs dérivés d'une séance que les écrans parcourent : s'ils n'ont pas la forme attendue, ils sont retirés (l'original part en quarantaine)
+const DERIVES = { xpDetail: ['détail de l\'XP illisible', d => Array.isArray(d) && d.every(x => Array.isArray(x) && fini(x[1]))],
+  records: ['records illisibles', r => Array.isArray(r) && r.every(x => estObjet(x) && fini(x.v) && fini(x.avant))],
+  xpMuscles: ['XP par muscle illisible', m => estObjet(m) && Object.values(m).every(fini)],
+  corps: ['texte du corps illisible', c => estObjet(c) && (c.texte == null || typeof c.texte === 'string')],
+  nbSeries: ['nombre de séries illisible', fini], volume: ['volume illisible', fini] };
 /* normaliser(brut) : ne jette rien. Tout ce qui est illisible ou corrigé part d'abord en quarantaine (copie de l'original).
  * Ne crée jamais d'XP ni de performance : une XP absente reste absente, une date absente reste inconnue (0).
  * Rend { etat, quarantaine:[{cle,raison,valeur}], change:[clés à réécrire] }. Fonction pure. */
@@ -114,11 +120,13 @@ function normaliser(brut, maintenant) {
       if (s.id == null || s.id === '') pb.push('identifiant absent');
       if (!fini(s.debut) || !fini(s.fin)) pb.push('date absente ou illisible');
       if (s.xp != null && !fini(s.xp)) pb.push('XP illisible');
+      const der = Object.keys(DERIVES).filter(k => s[k] != null && !DERIVES[k][1](s[k])); for (const k of der) pb.push(DERIVES[k][0]);
       if (pb.length) { q('seances[' + i + ']', pb.join(' ; '), s);
         s.items = Array.isArray(s.items) ? s.items.filter(itemValide) : [];
         if (s.id == null || s.id === '') s.id = 'rec' + i + '_' + (fini(s.debut) ? s.debut : fini(s.fin) ? s.fin : now).toString(36);
         if (!fini(s.debut)) s.debut = fini(s.fin) ? s.fin : 0; if (!fini(s.fin)) s.fin = s.debut;
-        if (s.xp != null && !fini(s.xp)) { const n = typeof s.xp === 'string' && s.xp.trim() !== '' ? Number(s.xp) : NaN; if (fini(n)) s.xp = n; else delete s.xp; } }
+        if (s.xp != null && !fini(s.xp)) { const n = typeof s.xp === 'string' && s.xp.trim() !== '' ? Number(s.xp) : NaN; if (fini(n)) s.xp = n; else delete s.xp; }
+        for (const k of der) delete s[k]; }   // jamais remplacés par une valeur inventée : nbSeries est recompté sur les séries présentes, le reste s'affiche vide
       e.seances.push(s); }); } }
   // modèles
   if (brut.modeles != null) { if (!Array.isArray(brut.modeles)) { q('modeles', 'modèles illisibles (type invalide)', brut.modeles); e.modeles = []; } else { e.modeles = [];
