@@ -1,0 +1,32 @@
+{
+ "_": "Repères de la main à plat S06f corrigée (1024 x 1536 natif). Posés à l'œil sur les jointures et les plis DESSINÉS (± 8 px). Le poignet, le CMC du pouce et les MCP (cachées sous la peau du dos de la main) sont des ESTIMATIONS. Vue de côté relevée d'environ 15° : les longueurs dessinées sont raccourcies par la perspective, elles ne remplacent pas les longueurs des os.",
+ "source": "S06f_main_a_plat_corrigee.png",
+ "px_par_px_rig": 5.12,
+ "elevation_deg": 15,
+ "pivots": {
+  "wrist": [750, 1150],
+  "index_mcp": [440, 1160], "index_pip": [265, 1194], "index_dip": [175, 1232], "index_tip": [94, 1256],
+  "middle_mcp": [490, 1195], "middle_pip": [285, 1237], "middle_dip": [175, 1282], "middle_tip": [70, 1308],
+  "ring_mcp": [560, 1252], "ring_pip": [355, 1275], "ring_dip": [255, 1308], "ring_tip": [165, 1355],
+  "little_mcp": [540, 1310], "little_pip": [450, 1310], "little_dip": [380, 1335], "little_tip": [300, 1377],
+  "thumb_cmc": [615, 1097], "thumb_mcp": [490, 1105], "thumb_ip": [390, 1105], "thumb_tip": [278, 1142]
+ },
+ "doigts": {
+  "index": ["index_mcp", "index_pip", "index_dip", "index_tip"],
+  "middle": ["middle_mcp", "middle_pip", "middle_dip", "middle_tip"],
+  "ring": ["ring_mcp", "ring_pip", "ring_dip", "ring_tip"],
+  "little": ["little_mcp", "little_pip", "little_dip", "little_tip"]
+ },
+ "pouce": ["thumb_cmc", "thumb_mcp", "thumb_ip", "thumb_tip"],
+ "ordre_profondeur": ["thumb", "index", "middle", "ring", "little"],
+ "racine": { "au_dessus": 45, "plein": 35, "pouce_debut": 0.55 },
+ "ligne_poignet": [[650, 1080], [880, 1215]],
+ "zone_poignet_px": 110,
+ "pliage_poignet": 0.8,
+ "zone_souple_facteur": 0.55,
+ "contacts": {
+  "talon_hypothenar": [775, 1306], "talon_thenar": [700, 1296],
+  "tete_mcp_5": [545, 1332], "tete_mcp_2": [450, 1200],
+  "pulpe_auriculaire": [318, 1384], "pulpe_annulaire": [185, 1368], "pulpe_majeur": [88, 1330], "pulpe_index": [108, 1272], "pulpe_pouce": [290, 1160]
+ }
+}
