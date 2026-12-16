@@ -31,7 +31,10 @@ const store=D.stockage;
 /* ---------- état ---------- */
 let EX=[],EXI={},BODIES={};
 const S={profil:{corps:'garcon_A_pose'},modeles:[],seances:[],courses:[],courseActive:null,active:null,plan:{nom:'',items:[],modeleId:null}};
-const hooks=(()=>{const L={};return{on:(e,f)=>(L[e]=L[e]||[]).push(f),emit:(e,d)=>(L[e]||[]).forEach(f=>{try{f(d)}catch(err){console.error(err)}})}})();
+// Chaque abonné garde le nom du fichier qui l'a inscrit (moteur.js, compte.js…) : la reprise d'une fin de séance interrompue peut ainsi
+// rejouer un effet manquant sans rejouer celui du journal du corps (emit(e,d,{sauf:'moteur.js'})). moteur.js n'est pas modifié.
+const hooks=(()=>{const L={},src=()=>{try{return((document.currentScript||{}).src||'').split('?')[0].split('/').pop()}catch(e){return''}};
+ return{on:(e,f)=>(L[e]=L[e]||[]).push({f,src:src()}),emit:(e,d,o)=>(L[e]||[]).forEach(x=>{if(o&&o.sauf&&x.src===o.sauf)return;try{x.f(d)}catch(err){console.error(err)}})}})();
 window.Quest={hooks,S,semaine:()=>semaine(),get profil(){return S.profil}};
 const save=k=>store.set(k,S[k]);
 /* C1 (lot 1B) : un exercice inconnu (catalogue d'une autre version) ne doit jamais bloquer l'app ni faire disparaître des données.
@@ -42,7 +45,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-16 · lot 1B protection des données (branche de test, non déployée)';
+const APPV='2026-12-16 · lot 1B protection des données, révision 2 (branche de test, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -416,22 +419,39 @@ function askFinish(auto){const A=S.active,dispo=A.items.filter(it=>EXI[it.ex]),n
   m.querySelector('#yes').onclick=()=>{c();finish()};
   m.querySelector('#decl').onclick=()=>{c();const now=Date.now();dispo.forEach(it=>it.sets.forEach(x=>{if(!x.done){x.done=true;x.ts=now;x.declare=true}}));save('active');finish()}})}
 /* FIN DE SÉANCE À EFFET UNIQUE (lot 1B, C4). Contrat : docs/lot1b_protection/CONTRATS_IDEMPOTENCE.md
- * Phase A : l'intention et l'heure de fin sont notées dans le registre localStorage « quest_fin_seances ».
- * Phase B : effets rangés en localStorage par les abonnés de « seance:terminee » (journal du corps, file du classement) : émission UNIQUE.
- * Phase C : UNE transaction IndexedDB pour seances + active + profil (quête d'éveil comprise).
- * Une transaction IndexedDB ne couvre pas localStorage : entre B et C la garantie est « au plus une fois », réconciliée par reprendreFin().
+ * Verrou : une seule fin de séance à la fois pour tous les onglets (verrou du navigateur, relâché tout seul si l'onglet meurt).
+ *          Sous le verrou, l'onglet vérifie qu'il est à jour ; périmé, il ne produit rien, se recharge et reprend la demande.
+ * Phase A : l'intention, l'heure de fin et l'empreinte du journal du corps sont notées dans le registre localStorage « quest_fin_seances ».
+ * Phase B : effets rangés en localStorage par les abonnés de « seance:terminee » (journal du corps, file du classement).
+ * Phase C : UNE transaction IndexedDB qui AJOUTE la séance à l'historique enregistré, retire la séance en cours et marque la quête
+ *           d'éveil sur le profil enregistré (store.modifier) : un autre onglet qui écrit au même moment n'est pas écrasé.
+ * Une transaction IndexedDB ne couvre pas localStorage. Après une coupure entre A et C, reprendreFin() regarde donc ce qui a
+ * réellement été fait : si le journal du corps est resté tel qu'il était à la phase A, la séance lui est donnée ; sinon elle ne l'est pas.
+ * La file du classement peut être rejouée sans risque (elle ne garde que la meilleure performance par exercice).
  * Le barème d'XP est inchangé. */
-const REPRISE=Symbol('reprise au démarrage'),REG_K='quest_fin_seances',CONNUS_A=['id','nom','modeleId','debut','cur','items','restEnd','restTot','work','infos'],CONNUS_IT=['ex','rest','tempo','sets'];
+const REPRISE=Symbol('reprise au démarrage'),REG_K='quest_fin_seances',APRES_K='quest_apres_recharge',CONNUS_A=['id','nom','modeleId','debut','cur','items','restEnd','restTot','work','infos'],CONNUS_IT=['ex','rest','tempo','sets'];
 const regLire=()=>{try{const r=JSON.parse(localStorage.getItem(REG_K)||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
 const regEcrire=r=>{for(const[k,v]of Object.entries(r))if(!v||!(Date.now()-v.fin<60*864e5))delete r[k];try{localStorage.setItem(REG_K,JSON.stringify(r));return true}catch(e){return false}};
 const champsEnPlus=(o,connus)=>Object.fromEntries(Object.entries(o).filter(([k])=>!connus.includes(k))); // C1 : un champ inconnu (autre version) traverse la fin de séance
-function finish(reprise){const A=S.active;if(!A)return;reprise=reprise===REPRISE;
+const sousVerrou=(nom,fn)=>{try{if(navigator.locks&&navigator.locks.request)return navigator.locks.request(nom,fn)}catch(e){}return Promise.resolve().then(fn)}; // navigateur sans verrou : même chemin, sans exclusion entre onglets
+const adopter=(cible,src)=>{for(const k of Object.keys(cible))delete cible[k];return Object.assign(cible,src)}; // remplace le contenu sans changer l'objet
+const hache=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
+// Empreinte de ce que le journal du corps ENREGISTRÉ a reçu des séances : séries et dépense de sport, jour par jour (lecture seule).
+const journalVu=()=>{try{const m=JSON.parse(localStorage.getItem('quest_moteur')||'null'),j=m&&m.journal;if(!j||typeof j!=='object')return'vide';
+ return hache(Object.keys(j).sort().map(d=>{const x=j[d]||{},z=x.series&&typeof x.series==='object'?x.series:{},k=Object.keys(z).filter(n=>z[n]).sort();return(+x.sport||k.length)?d+':'+(+x.sport||0)+':'+k.map(n=>n+'='+z[n]).join(','):''}).filter(Boolean).join('|'))}catch(e){return'illisible'}};
+let finEnCours=false;
+function finish(reprise){reprise=reprise===REPRISE;const A=S.active;if(!A||finEnCours)return Promise.resolve(false);
  const deja=S.seances.find(s=>s.id===A.id);
- if(deja){S.active=null;save('active');wakeOff();ui.last=deja.id;return go('resume','train')} // déjà dans l'historique : aucun effet n'est rejoué
+ if(deja){S.active=null;save('active');wakeOff();ui.last=deja.id;go('resume','train');return Promise.resolve(false)} // déjà dans l'historique : aucun effet n'est rejoué
+ if(store.perime){rechargerPerime();return Promise.resolve(false)} // onglet déjà su périmé (une écriture vient d'être refusée) : rien n'est produit, l'action est à refaire après la mise à jour
+ finEnCours=true;store.occuper(1);
+ return sousVerrou('quest-fin-seance',async()=>{
+  // Un autre onglet a écrit depuis le chargement de celui-ci (il a peut-être terminé cette séance) : rien n'est produit ici.
+  // L'onglet se recharge, puis reprend la demande sur l'état enregistré.
+  if(!(await store.aJour())){if(!reprise)try{sessionStorage.setItem(APRES_K,JSON.stringify({fin:A.id}))}catch(e){}return false}
+  return finir(A,reprise)}).catch(e=>{console.error(e);return false}).finally(()=>{finEnCours=false;store.occuper(-1)})}
+async function finir(A,reprise){
  const reg=regLire(),ligne=reg[A.id]||null,fin=ligne&&Number.isFinite(ligne.fin)?ligne.fin:Date.now(); // reprise : même heure de fin, donc même séance
- // Registre déjà marqué alors qu'on n'est pas au démarrage : cette séance a été terminée (ou est en train de l'être) ailleurs, par exemple
- // dans un autre onglet. Cette page a un état périmé : elle n'écrit rien et se recharge ; le démarrage reprendra proprement.
- if(ligne&&!reprise){toast('Séance déjà terminée ailleurs : mise à jour…');setTimeout(()=>location.reload(),400);return}
  let xp=0,nb=0,vol=0,bonusG=0;const xpM={},records=[],det=[];
  for(const it of A.items){const e=exo(it.ex,it);if(e.inconnu)continue; // exercice indisponible : séries gardées, aucune XP ni record inventés
   const d=it.sets.filter(s=>s.done);if(!d.length)continue;const z=zonesOf(e);
@@ -446,23 +466,43 @@ function finish(reprise){const A=S.active;if(!A)return;reprise=reprise===REPRISE
  det[0][1]=nb?Math.round(det[0][1]-records.length*XP.record-bonusG):0;
  const se={...champsEnPlus(A,CONNUS_A),id:A.id,nom:A.nom,modeleId:A.modeleId,debut:A.debut,fin,items:A.items.map(it=>({...champsEnPlus(it,CONNUS_IT),ex:it.ex,rest:it.rest,sets:it.sets})),xp:Math.round(xp),xpDetail:det,xpMuscles:Object.fromEntries(Object.entries(xpM).map(([k,v])=>[k,Math.round(v)])),records,nbSeries:nb,volume:Math.round(vol)};
  // quête d'éveil : même règle et même montant qu'avant, mais appliquée ici, pour être enregistrée avec la séance dans la même transaction
- const q=S.profil.quete;if(q&&!q.faite&&fin<=q.fin&&se.nbSeries>=1){q.faite=true;se.xp+=q.xp;se.xpDetail.push(['Quête : '+q.nom,q.xp])}
+ const q=S.profil.quete,eveil=!!(q&&!q.faite&&fin<=q.fin&&se.nbSeries>=1);if(eveil){q.faite=true;se.xp+=q.xp;se.xpDetail.push(['Quête : '+q.nom,q.xp])}
  // Phase A
- const premiere=!ligne;if(premiere){reg[A.id]={fin,e:'debut'};regEcrire(reg)}
+ const premiere=!ligne;if(premiere){reg[A.id]={fin,e:'debut',j:journalVu()};regEcrire(reg)}
  S.seances.push(se);S.active=null;wakeOff();
- // Phase B : émission unique. En reprise, rien n'est réémis ; le texte du résumé est relu sans rien écrire.
- if(premiere){hooks.emit('seance:terminee',se);const r=regLire();r[se.id]={fin,e:'effets'};regEcrire(r)}
- else{try{if(Quest.moteur&&S.profil.poids&&!se.corps)se.corps=Quest.moteur.gainsDuJour()}catch(e){console.error(e)}}
- // Phase C
- const ecrit=store.lot({seances:S.seances,active:null,profil:S.profil});
+ // Phase B. Première fois : tous les abonnés. Reprise après une coupure pendant cette phase : le journal du corps ne reçoit la séance
+ // que s'il est resté tel qu'il était à la phase A ; la file du classement est rejouée (sans risque). Reprise après la phase B : rien.
+ const aRejouer=!premiere&&ligne.e==='debut'&&typeof ligne.j==='string',journalFait=aRejouer&&journalVu()!==ligne.j;
+ if(premiere||aRejouer){hooks.emit('seance:terminee',se,journalFait?{sauf:'moteur.js'}:null);const r=regLire();r[se.id]={fin,e:'effets'};regEcrire(r)}
+ if(!se.corps){try{if(Quest.moteur&&S.profil.poids)se.corps=Quest.moteur.gainsDuJour()}catch(e){console.error(e)}} // texte du résumé, relu sans rien écrire
+ // Phase C : la séance est AJOUTÉE à ce qui est enregistré ; rien n'est réécrit depuis la mémoire de cet onglet.
+ const r=await store.modifier(['seances','active','profil'],lu=>{const H=Array.isArray(lu.seances)?lu.seances:[];if(H.some(s=>s&&s.id===se.id))return null; // déjà enregistrée
+  const p=lu.profil&&typeof lu.profil==='object'&&!Array.isArray(lu.profil)?lu.profil:S.profil;if(eveil&&p.quete&&typeof p.quete==='object')p.quete.faite=true;
+  return{seances:H.concat([se]),active:lu.active&&lu.active.id!==se.id?lu.active:null,profil:p}});
+ const E=r.ecrit||r.lu;if(Array.isArray(E.seances))S.seances=E.seances;if(E.profil&&typeof E.profil==='object')adopter(S.profil,E.profil);S.active=r.ecrit?r.ecrit.active:null;
  ui.last=se.id;go('resume','train');
- if(!premiere)toast(ligne.e==='debut'?'Séance enregistrée après une interruption. Le journal du corps peut ne pas la compter.':'Séance enregistrée après une interruption.');
- return ecrit}
+ if(r.perime)try{sessionStorage.setItem(APRES_K,JSON.stringify({resume:se.id}))}catch(e){} // l'onglet va se recharger : le résumé sera réaffiché
+ if(!premiere)toast(ligne.e==='debut'&&!aRejouer?'Séance enregistrée après une interruption. Le journal du corps peut ne pas la compter.':'Séance enregistrée après une interruption.');
+ return r.ok&&!r.secours}
 // Au démarrage : termine une fin de séance interrompue, ou retire une séance « en cours » qui est déjà dans l'historique.
 function reprendreFin(){const A=S.active;if(!A)return false;
  if(S.seances.some(s=>s.id===A.id)){S.active=null;save('active');wakeOff();if(screen==='run')go('home','train');return true}
  if(regLire()[A.id]){finish(REPRISE);return true}
  return false}
+// Après le rechargement d'un onglet périmé : reprend la fin de séance demandée, ou réaffiche le résumé qui était à l'écran.
+function apresRecharge(){let ap=null;try{ap=JSON.parse(sessionStorage.getItem(APRES_K)||'null');sessionStorage.removeItem(APRES_K)}catch(e){}if(!ap)return;
+ const id=ap.fin||ap.resume;if(ap.fin&&S.active&&S.active.id===ap.fin)return void finish();
+ if(id&&S.seances.some(s=>s.id===id)){if(ap.fin)toast('Séance déjà terminée dans un autre onglet.');ui.last=id;go('resume','train')}}
+/* ONGLET PÉRIMÉ (lot 1B). donnees.js prévient quand un autre onglet a modifié les données ou le journal du corps : cet onglet ne doit
+ * plus rien écrire depuis sa mémoire. Visible, il se recharge (au plus 4 fois par minute, puis il le demande) ; caché, il attend d'être regardé. */
+let rechargePrevue=null;
+function rechargerPerime(){if(rechargePrevue||document.visibilityState==='hidden')return;
+ let h=[];try{h=JSON.parse(sessionStorage.getItem('quest_recharges')||'[]').filter(t=>Date.now()-t<60000)}catch(e){}
+ if(h.length>=4){if(!document.getElementById('perime'))modal(`<h3>Quest est ouvert ailleurs</h3><p class="small" style="margin-top:6px">Tes données viennent de changer dans un autre onglet ou une autre fenêtre de Quest. Rien n'est perdu. Ferme les autres, puis recharge celle-ci.</p><button class="btn p w" id="prl" style="margin-top:16px">Recharger</button>`,m=>{m.id='perime';m.querySelector('#prl').onclick=()=>{try{sessionStorage.removeItem('quest_recharges')}catch(e){}location.reload()}});return}
+ h.push(Date.now());try{sessionStorage.setItem('quest_recharges',JSON.stringify(h))}catch(e){}
+ toast('Données modifiées dans un autre onglet : mise à jour…');rechargePrevue=setTimeout(()=>location.reload(),350)}
+store.surPerime(rechargerPerime);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(store.perime)rechargerPerime();else store.aJour()}); // au retour sur l'onglet : vérifie qu'il est à jour
 function vResume(){const s=S.seances.find(x=>x.id===ui.last)||S.seances[S.seances.length-1];if(!s)return go('home');const k=S.profil.corps;
  const zm=Object.entries(s.xpMuscles||{}).filter(([m])=>ORDER.includes(m)),mx=Math.max(1,...zm.map(([,v])=>v));
  const L=v=>zm.filter(([m])=>zonesView(k,v).includes(m)).map(([m,x])=>({z:m,op:Math.max(.25,x/mx),pulse:x/mx>.5}));
@@ -655,9 +695,14 @@ const qMiroir=()=>{try{const r=JSON.parse(localStorage.getItem('quest_quetes_ok'
 const qecLire=()=>{try{const r=JSON.parse(localStorage.getItem(QEC)||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
 const qecEcrire=r=>{try{if(Object.keys(r).length)localStorage.setItem(QEC,JSON.stringify(r));else localStorage.removeItem(QEC);return true}catch(e){return false}};
 const qecFin=k=>{const r=qecLire();if(k in r){delete r[k];qecEcrire(r)}};
-// Écrit le profil payé seulement si le profil enregistré ne porte pas déjà la quête ; sinon revient à l'XP enregistrée.
-function qPayer(k,xp,P){return store.verifierPuisEcrire('profil',enr=>!(enr&&enr.qok&&enr.qok[k]),P).then(r=>{
-  if(!r.ok){P.xpQ=r.lu&&typeof r.lu==='object'&&Number.isFinite(r.lu.xpQ)?r.lu.xpQ:Math.max(0,(+P.xpQ||0)-xp);toast('Quête déjà réclamée');try{rafraichirAccueil()}catch(e){console.error(e)}}
+// Paie la quête SUR LE PROFIL ENREGISTRÉ, dans une transaction : le marqueur et l'XP sont ajoutés à ce qui est enregistré, sauf si la
+// quête y est déjà. La mémoire de l'onglet reprend ensuite le profil enregistré. Un autre onglet qui paie une autre quête au même
+// moment n'est donc pas écrasé, et la même quête n'est payée qu'une fois.
+function qPayer(k,xp,P){return store.modifier(['profil'],lu=>{const p=lu.profil&&typeof lu.profil==='object'&&!Array.isArray(lu.profil)?lu.profil:JSON.parse(JSON.stringify({...P,qok:{...P.qok,[k]:undefined},xpQ:Math.max(0,(+P.xpQ||0)-xp)}));
+   if(!p.qok||typeof p.qok!=='object'||Array.isArray(p.qok))p.qok={};if(p.qok[k])return null;p.qok[k]=1;p.xpQ=(Number.isFinite(p.xpQ)?p.xpQ:0)+xp;return{profil:p}}).then(r=>{
+  const enr=r.ecrit?r.ecrit.profil:r.lu.profil;if(enr&&typeof enr==='object')adopter(P,enr);
+  if(!r.ok){toast('Quête déjà réclamée')}
+  if(!r.ok||r.perime)try{rafraichirAccueil()}catch(e){console.error(e)}
   if(!r.secours)qecFin(k); // écriture mise à l'abri dans le secours : l'intention reste jusqu'au prochain démarrage
   return r})}
 function reclamerQuete(x){if(!x||x.id==null||!(x.pct>=100))return 0; // quête non terminée, ou progression illisible : rien à payer, rien à marquer
@@ -828,7 +873,7 @@ async function boot(){try{const C=await D.charger();
  try{const a=new URLSearchParams(location.search).get('accueil');if(a==='beta'||a==='ancien'){localStorage.setItem(ACC_K,a);if(a==='beta')sauvegardeAvantBeta();history.replaceState(null,'',location.pathname)}}catch(e){}
  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})); // attend accueil/accueil.js (chargé après app.js)
  navSkin();render();labels(S.profil.corps);
- reprendreFin(); // C4 : fin de séance interrompue
+ if(!reprendreFin())apresRecharge(); // C4 : fin de séance interrompue ; sinon suite d'un rechargement d'onglet périmé
  reprendreQuetes(); // C3 : paiement de quête interrompu
  C.avis.forEach((m,i)=>setTimeout(()=>toast(m),500+i*2400));
  const suite=()=>{if(!S.profil.onboard)onboarding()};

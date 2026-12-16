@@ -9,6 +9,14 @@
  *    et le SECOURS « quest_<clé> » quand IndexedDB ne répond pas.
  * RÈGLE : les clés d'origine gardent leur forme. Le code d'avant le lot 1B relit donc ces données sans conversion.
  * LIMITE : une transaction IndexedDB ne couvre jamais localStorage. Les deux magasins sont réconciliés, pas rendus atomiques.
+ *
+ * PLUSIEURS ONGLETS (ou l'app installée + un onglet du navigateur) partagent ces magasins, mais chacun garde sa copie en mémoire.
+ *  - GÉNÉRATION : la clé IndexedDB « gen » avance à chaque écriture. Un onglet dont la génération connue n'est plus celle qui est
+ *    enregistrée est PÉRIMÉ : ses écritures « en entier » (lot, set) sont refusées dans la transaction même, puis il se recharge.
+ *  - modifier() : lit les valeurs ENREGISTRÉES et écrit leur version modifiée dans la même transaction. Deux onglets qui modifient
+ *    en même temps ne s'écrasent donc pas (récompense de quête, fin de séance).
+ *  - Après chaque écriture, « quest_gen » (localStorage) prévient les autres onglets, qui se rechargent. Un changement du journal du
+ *    corps (« quest_moteur », écrit par moteur.js depuis la mémoire de chaque onglet) les prévient de la même façon.
  */
 (function () {
 'use strict';
@@ -41,6 +49,21 @@ const egal = (a, b) => canonique(a) === canonique(b);
 
 /* ====================== STOCKAGE ====================== */
 let db = null; const mem = {};
+// Génération (voir l'en-tête). genConnu = null tant que l'état n'a pas été lu au démarrage : les écritures du démarrage l'adoptent.
+const GEN = 'gen', GEN_LS = 'quest_gen', MOTEUR_LS = 'quest_moteur';
+let genConnu = null, perime = false, surPerime = null, occupe = 0, perimeEnAttente = null;
+const genDe = v => (Number.isInteger(v) && v >= 0 ? v : 0);
+function devenirPerime(motif) { perime = true; if (occupe > 0) { perimeEnAttente = perimeEnAttente || motif; return; } if (surPerime) { try { surPerime(motif); } catch (e) { console.error(e); } } }
+// Une opération en plusieurs étapes (fin de séance) se déclare occupée : le rechargement d'un onglet périmé attend qu'elle ait fini.
+function occuper(n) { occupe = Math.max(0, occupe + n); if (!occupe && perimeEnAttente) { const m = perimeEnAttente; perimeEnAttente = null; devenirPerime(m); } }
+const genEcrite = g => { if (genConnu == null || g > genConnu) genConnu = g; lsSet(GEN_LS, String(g)); };
+// Générations que CET onglet est en train d'écrire (transactions lancées, pas encore confirmées) : elles ne le rendent pas périmé.
+const miennes = new Set(), aMoi = g => genConnu == null || g === genConnu || miennes.has(g);
+const jEcris = g => { miennes.add(g); if (miennes.size > 64) miennes.delete(miennes.values().next().value); };
+try { window.addEventListener('storage', e => { if (e.storageArea !== localStorage) return;
+  if (e.key === GEN_LS && e.newValue != null && genConnu != null && !aMoi(+e.newValue)) devenirPerime('données');
+  else if (e.key === MOTEUR_LS && e.newValue !== moteurAuChargement) devenirPerime('journal du corps'); }); } catch (e) {}
+const moteurAuChargement = lsGet(MOTEUR_LS);   // ce que le moteur du corps de cet onglet a lu : un avis tardif pour cette même valeur ne rend pas l'onglet périmé
 const ouvrir = () => new Promise(res => { try { const r = indexedDB.open('quest', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv');
   r.onsuccess = () => { db = r.result; res(true); }; r.onerror = () => res(false); r.onblocked = () => res(false); } catch (e) { res(false); } });
 // SECOURS : écrit dans localStorage ce qu'IndexedDB n'a pas pris. « partiel » = IndexedDB répondait mais cette écriture a échoué.
@@ -50,31 +73,48 @@ function secoursEcrire(obj) { const mode = db ? 'partiel' : 'complet'; let ok = 
   return ok; }
 const lire = k => new Promise(res => { if (db) { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(mem[k]); return; } catch (e) {} }
   try { const v = localStorage.getItem('quest_' + k); res(v ? JSON.parse(v) : mem[k]); } catch (e) { res(mem[k]); } });
-// Écrit une ou plusieurs clés. Dans IndexedDB : UNE transaction (tout ou rien). Rend une promesse : true si IndexedDB a tout pris.
+// Écrit une ou plusieurs clés EN ENTIER. Dans IndexedDB : UNE transaction (tout ou rien), qui vérifie d'abord que cet onglet est à jour.
+// Rend une promesse : true si IndexedDB a tout pris. Onglet périmé : rien n'est écrit (ni ici ni dans le secours) et l'onglet se recharge.
 function lot(obj, o) { const sansSecours = o && o.sansSecours;   // sansSecours : en cas d'échec, ne rien écrire ailleurs (copies techniques volumineuses)
   for (const k of Object.keys(obj)) mem[k] = obj[k];
-  if (db) { try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); for (const k of Object.keys(obj)) st.put(obj[k] === undefined ? null : obj[k], k);
-    return new Promise(res => { tx.oncomplete = () => { for (const k of Object.keys(obj)) if (lsGet('quest_' + k) != null && ((lsJson(K.secours, null) || {}).mode === 'partiel')) lsDel('quest_' + k);
+  if (db) { try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); let g = null, refus = false;
+    const q = st.get(GEN); q.onsuccess = () => { g = genDe(q.result);
+      if (!aMoi(g)) { refus = true; try { tx.abort(); } catch (e) {} return; }
+      for (const k of Object.keys(obj)) st.put(obj[k] === undefined ? null : obj[k], k); st.put(g + 1, GEN); jEcris(g + 1); };
+    return new Promise(res => { tx.oncomplete = () => { genEcrite(g + 1);
+      for (const k of Object.keys(obj)) if (lsGet('quest_' + k) != null && ((lsJson(K.secours, null) || {}).mode === 'partiel')) lsDel('quest_' + k);
       if (estObjet(obj.profil) && obj.profil.onboard) lsSet(K.vu, '1'); res(true); };
-      tx.onabort = () => { if (!sansSecours) secoursEcrire(obj); res(false); }; }); } catch (e) {} }
+      tx.onabort = () => { if (refus) { devenirPerime('données'); return res(false); } miennes.delete(g + 1); if (!sansSecours) secoursEcrire(obj); res(false); }; }); } catch (e) {} }
   if (!sansSecours) secoursEcrire(obj); return Promise.resolve(false);
 }
 const ecrire = (k, v, o) => lot({ [k]: v }, o);
-// Lit la valeur ENREGISTRÉE, appelle test(valeur enregistrée) et n'écrit v que si test rend vrai : le tout dans une seule transaction.
-function verifierPuisEcrire(k, test, v) {
-  if (db) { try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); let ok = false, lu;
-    const q = st.get(k); q.onsuccess = () => { lu = q.result; try { ok = !!test(lu); } catch (e) { ok = false; } if (ok) { st.put(v, k); mem[k] = v; } };
-    return new Promise(res => { tx.oncomplete = () => res({ ok, lu }); tx.onabort = () => { if (ok) secoursEcrire({ [k]: v }); res({ ok, lu, secours: true }); }; }); } catch (e) {} }
-  let lu; try { const s = localStorage.getItem('quest_' + k); lu = s ? JSON.parse(s) : mem[k]; } catch (e) { lu = mem[k]; }
-  let ok = false; try { ok = !!test(lu); } catch (e) {} if (ok) { mem[k] = v; secoursEcrire({ [k]: v }); } return Promise.resolve({ ok, lu });
+/* modifier(cles, fn) : UNE transaction. Lit les valeurs ENREGISTRÉES de ces clés, appelle fn(lu), qui rend { clé: nouvelle valeur } ou
+ * null (ne rien écrire), puis écrit. Le résultat ne dépend pas de la mémoire de l'onglet : c'est ce qui est enregistré qui est modifié.
+ * Rend { ok, lu, ecrit, perime, secours }. perime = un autre onglet avait écrit depuis le chargement de celui-ci : la modification est
+ * faite quand même (elle part de l'état enregistré), puis l'onglet se recharge. secours = IndexedDB a refusé l'écriture (C17). */
+function modifier(cles, fn) {
+  const appliquer = lu => { let w = null; try { w = fn(lu); } catch (e) { console.error(e); w = null; } return estObjet(w) && Object.keys(w).length ? w : null; };
+  if (db) { try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), lu = {}; let g = null, w = null, vieux = false, n = cles.length + 1;
+    const suite = () => { if (--n) return; vieux = !aMoi(g); w = appliquer(lu);
+      if (w) { for (const k of Object.keys(w)) st.put(w[k] === undefined ? null : w[k], k); st.put(g + 1, GEN); if (!vieux) jEcris(g + 1); } };
+    const qg = st.get(GEN); qg.onsuccess = () => { g = genDe(qg.result); suite(); };
+    for (const k of cles) { const q = st.get(k); q.onsuccess = () => { lu[k] = q.result; suite(); }; }
+    return new Promise(res => { tx.oncomplete = () => { if (w) { for (const k of Object.keys(w)) mem[k] = w[k]; if (vieux) lsSet(GEN_LS, String(g + 1)); else genEcrite(g + 1); }
+        if (vieux) devenirPerime('données'); res({ ok: !!w, lu, ecrit: w, perime: vieux }); };
+      tx.onabort = () => { miennes.delete(g + 1); if (w) secoursEcrire(w); res({ ok: !!w, lu, ecrit: w, perime: vieux, secours: true }); }; }); } catch (e) {} }
+  const lu = {}; for (const k of cles) { try { const s = localStorage.getItem('quest_' + k); lu[k] = s ? JSON.parse(s) : copie(mem[k]); } catch (e) { lu[k] = copie(mem[k]); } }
+  const w = appliquer(lu); if (w) { for (const k of Object.keys(w)) mem[k] = w[k]; secoursEcrire(w); } return Promise.resolve({ ok: !!w, lu, ecrit: w, perime: false });
 }
+// L'onglet est-il à jour ? Compare la génération enregistrée à celle que cet onglet connaît (lecture seule).
+function aJour() { if (!db || genConnu == null) return Promise.resolve(!perime); return lire(GEN).then(g => { if (!aMoi(genDe(g))) { devenirPerime('données'); return false; } return !perime; }); }
 function lirePlusieurs(cles) { if (db) { try { const tx = db.transaction('kv'), st = tx.objectStore('kv'), out = {};
   for (const k of cles) { const q = st.get(k); q.onsuccess = () => { out[k] = q.result; }; }
   return new Promise(res => { tx.oncomplete = () => res(out); tx.onabort = () => res(out); }); } catch (e) {} }
   const out = {}; for (const k of cles) { try { const v = localStorage.getItem('quest_' + k); out[k] = v ? JSON.parse(v) : mem[k]; } catch (e) { out[k] = mem[k]; } } return Promise.resolve(out); }
 function effacer(cles) { for (const k of cles) delete mem[k];
-  if (db) { try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); for (const k of cles) st.delete(k);
-    return new Promise(res => { tx.oncomplete = () => res(true); tx.onabort = () => res(false); }); } catch (e) {} }
+  if (db) { try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); let g = null, refus = false;
+    const q = st.get(GEN); q.onsuccess = () => { g = genDe(q.result); if (!aMoi(g)) { refus = true; try { tx.abort(); } catch (e) {} return; } for (const k of cles) st.delete(k); st.put(g + 1, GEN); jEcris(g + 1); };
+    return new Promise(res => { tx.oncomplete = () => { genEcrite(g + 1); res(true); }; tx.onabort = () => { if (refus) devenirPerime('données'); else miennes.delete(g + 1); res(false); }; }); } catch (e) {} }
   for (const k of cles) lsDel('quest_' + k); return Promise.resolve(false); }
 // Lecture du secours présent dans localStorage (sans rien modifier)
 function secoursLire(illisibles) { const out = {}; for (const k of CLES) { const s = lsGet('quest_' + k); if (s == null) continue; try { out[k] = JSON.parse(s); } catch (e) { if (illisibles) illisibles.push({ le: Date.now(), cle: 'secours.' + k, raison: 'donnée de secours illisible, gardée telle quelle', valeur: s }); } } return out; }
@@ -84,7 +124,8 @@ function panneDebut() { if (lsGet(K.avantPanne) != null) return; const o = {}; f
 function lsMonde() { const o = {}; for (const k of CLES_LS) { const v = lsGet(k); if (v != null) o[k] = v; } return o; }
 function lsMondeRemettre(av) { for (const k of CLES_LS) { if (typeof av[k] === 'string') lsSet(k, av[k]); else lsDel(k); } lsDel(K.avantPanne); }
 function secoursEffacer() { for (const k of CLES) lsDel('quest_' + k); lsDel(K.secours); }
-const stockage = { open: ouvrir, get: lire, set: ecrire, lot, verifierPuisEcrire, lirePlusieurs, effacer, get idb() { return !!db; } };
+const stockage = { open: ouvrir, get: lire, set: ecrire, lot, modifier, lirePlusieurs, effacer, aJour, occuper, get idb() { return !!db; }, get perime() { return perime; },
+  surPerime(f) { surPerime = f; if (perime && !occupe) devenirPerime('données'); } };
 
 /* ====================== C1 : LECTURE TOLÉRANTE ====================== */
 // « significatif » : l'état contient-il quelque chose que le joueur regretterait de perdre ?
@@ -280,7 +321,8 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
   else if (ent && !marque) await ecrire(K.entrante, null);            // rien n'avait encore été appliqué : on abandonne la copie entrante
   else if (!ent && marque) { const L = lsJson(K.restaurations, []); if (Array.isArray(L) && !L.some(x => x.id === marque.id)) { L.push({ id: marque.id, le: Date.now() }); lsSet(K.restaurations, JSON.stringify(L.slice(-30))); } lsDel(K.enCours); }
   // 2. stockage de secours (C17)
-  let brut = await lirePlusieurs(CLES.concat([K.meta, K.quar, K.conflit]));
+  const lireTout = async () => { const r = await lirePlusieurs(CLES.concat([K.meta, K.quar, K.conflit, GEN])); genConnu = genDe(r[GEN]); return r; };   // l'état lu et sa génération : même transaction
+  let brut = await lireTout();
   const illis = [], sec = secoursLire(illis);
   if (illis.length) { const quar = Array.isArray(brut[K.quar]) ? brut[K.quar] : []; if (await ecrire(K.quar, quar.concat(illis).slice(-200), { sansSecours: true })) { for (const x of illis) lsDel('quest_' + x.cle.slice(8)); R.avis.push(avisQuarantaine(illis)); brut[K.quar] = quar.concat(illis); } }
   if (Object.keys(sec).length) { const mode = (lsJson(K.secours, null) || {}).mode || 'complet', idbEtat = {}; for (const k of CLES) idbEtat[k] = brut[k];
@@ -295,7 +337,7 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
       if (estObjet(av)) c.ls = lsMonde();      // localStorage tel que l'a laissé la période de panne : il voyage avec les données gardées à part
       const garde = anciens ? !!(await pointCreer('données de secours (second conflit)', { idb: sec, ls: c.ls || {} })) : await ecrire(K.conflit, c, { sansSecours: true });
       if (garde) { secoursEffacer(); if (estObjet(av)) { lsMondeRemettre(av); R.recharger = true; } } }
-    brut = await lirePlusieurs(CLES.concat([K.meta, K.quar, K.conflit])); }
+    brut = await lireTout(); }
   if (brut[K.conflit] && estObjet(brut[K.conflit].donnees)) { const a = {}, b = brut[K.conflit].donnees; for (const k of CLES) a[k] = brut[k];
     R.conflit = { le: brut[K.conflit].le, actuel: resume({ idb: a, ls: {} }), secours: resume({ idb: b, ls: {} }) }; }
   // 3. format et lecture tolérante (C1)
