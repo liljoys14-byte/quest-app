@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quest : banc de test de la main (N.37)</title>
+<title>Quest : banc de test de la main (N.38)</title>
 <style>
 body{margin:0;font:14px/1.35 system-ui,sans-serif;background:#16141d;color:#e8e6f0;display:flex;flex-wrap:wrap}
 #vue{position:relative;flex:1 1 560px;min-width:320px;max-width:1000px}
@@ -13,7 +13,7 @@ small{color:#a9a4bd}
 </style></head><body>
 <div id="vue"><canvas id="gl" width="1000" height="900"></canvas><canvas id="ov" width="1000" height="900"></canvas></div>
 <div id="cmd">
-<h1>Banc de test de la main (N.37)</h1>
+<h1>Banc de test de la main (N.38)</h1>
 <small>Outil indépendant du moteur principal. Vue du dos de la main : la flexion des doigts et du poignet part vers l'arrière du dessin, elle se lit par raccourcissement.</small>
 <h2>Poses</h2><div id="poses"></div>
 <div class="r"><label>Étape de la pose</label><input type="range" id="etape" min="0" max="100" value="100"><span id="etapev">100 %</span></div>
@@ -226,6 +226,8 @@ async function demarre(){initGL();gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEB
  ui();maj();window.__pret=true}
 function alphaURL(){const w=cv.width,h=cv.height,px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=px[((h-1-y)*w+x)*4+3],o=(y*w+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=a;im.data[o+3]=255}g.putImageData(im,0,0);return c.toDataURL("image/png")}
-window.__banc={VC,TB_,ind:()=>window.__mes.indicateurs,chrono(n=200){const t=performance.now();for(let i=0;i<n;i++)deforme();return (performance.now()-t)/n},alphaURL,POSES,DEF,set(p,t=1){cible=p;document.getElementById("etape").value=t*100;applique()},aff(o){Object.assign(AFF,o);rendu()},mes:()=>window.__mes,pose:()=>pose};
+function fboURL(){const w=cv.width,h=cv.height,px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h);for(let y=0;y<h;y++)im.data.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);g.putImageData(im,0,0);return c.toDataURL("image/png")}
+window.__banc={fboURL,vue(o){Object.assign(VUE,o);rendu()},VC,TB_,ind:()=>window.__mes.indicateurs,chrono(n=200){const t=performance.now();for(let i=0;i<n;i++)deforme();return (performance.now()-t)/n},alphaURL,POSES,DEF,set(p,t=1){cible=p;document.getElementById("etape").value=t*100;applique()},aff(o){Object.assign(AFF,o);rendu()},mes:()=>window.__mes,pose:()=>pose};
 demarre();
 </script></body></html>

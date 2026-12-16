@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quest : banc de test de la main (N.37)</title>
+<title>Quest : banc de test de la main (N.38)</title>
 <style>
 body{margin:0;font:14px/1.35 system-ui,sans-serif;background:#16141d;color:#e8e6f0;display:flex;flex-wrap:wrap}
 #vue{position:relative;flex:1 1 560px;min-width:320px;max-width:1000px}
@@ -13,7 +13,7 @@ small{color:#a9a4bd}
 </style></head><body>
 <div id="vue"><canvas id="gl" width="1000" height="900"></canvas><canvas id="ov" width="1000" height="900"></canvas></div>
 <div id="cmd">
-<h1>Banc de test de la main (N.37)</h1>
+<h1>Banc de test de la main (N.38)</h1>
 <small>Outil indépendant du moteur principal. Vue du dos de la main : la flexion des doigts et du poignet part vers l'arrière du dessin, elle se lit par raccourcissement.</small>
 <h2>Poses</h2><div id="poses"></div>
 <div class="r"><label>Étape de la pose</label><input type="range" id="etape" min="0" max="100" value="100"><span id="etapev">100 %</span></div>
@@ -224,12 +224,15 @@ const PT=prog(`attribute vec2 a;attribute float dz;attribute vec2 uvD;attribute 
 varying vec2 vD;varying vec3 vs;varying float vn;varying vec2 vk;varying vec3 vv;
 void main(){vD=uvD;vs=sv;vn=nz;vk=kn;vv=va;vec2 p=(a-vue.xy)/vue.zw;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,-dz/3000.,1);}`,
 `precision mediump float;varying vec2 vD;varying vec3 vs;varying float vn;varying vec2 vk;varying vec3 vv;
-uniform sampler2D sD;uniform sampler2D sB;uniform sampler2D sL;uniform sampler2D sP;uniform float passe;uniform float fm;uniform vec4 teinte;
+uniform sampler2D sD;uniform sampler2D sB;uniform sampler2D sL;uniform sampler2D sP;uniform sampler2D sK;uniform vec3 ju;uniform vec3 jr;uniform vec3 jf;uniform float carte;uniform float passe;uniform float fm;uniform vec4 teinte;
 void main(){float c=cos(vs.y),s=sin(vs.y);
+ if(carte>.5){if(passe>1.5)discard;float uu=clamp(vs.x,0.,1.)*255.;gl_FragColor=vec4(floor(uu)/255.,fract(uu),vs.y/6.2832,1.);return;}   // carte de surface (u, tour) pour reporter un dessin sur le doigt
+ // N.38 : correctif DESSINÉ de la jointure pliée, attaché à la surface du doigt, dosé par l'angle de chaque articulation (IPP, IPD)
+ vec4 kc=vec4(0.);for(int j=1;j<3;j++){float uj=j==1?ju.y:ju.z,rj=j==1?jr.y:jr.z,fj=j==1?jf.y:jf.z,t=(vs.z-uj)/rj;if(abs(t)<1.&&c>0.){vec4 k=texture2D(sK,vec2(.5+.5*s,.5+.5*t));float w=k.a*fj;kc=vec4(mix(kc.rgb,k.rgb,w/max(w+kc.a*(1.-w),.001)),w+kc.a*(1.-w));}}
  // N.37 : chaque face dessinée pèse selon l'orientation de la surface ET selon la vue (dos, côté, paume) sous laquelle la phalange est regardée
  float wd=pow(max(c,0.),1.5)*pow(.12+max(vv.x,0.),2.),wl0=pow(abs(s),1.5)*pow(.12+abs(vv.y),2.),wp=pow(max(-c,0.),1.5)*pow(.12+max(vv.z,0.),2.);
- vec4 d=mix(texture2D(sD,vD),texture2D(sB,vD),clamp(vk.x*.45,0.,1.));float da=d.a;vec3 dc=d.rgb/max(da,.001);
- dc+=vec3(.13,.12,.22)*clamp(vk.x,0.,1.)*pow(max(c,0.),4.)*.55;   // tête de l'os sous la peau tendue de la jointure pliée
+ vec4 d=mix(texture2D(sD,vD),texture2D(sB,vD),clamp(vk.x*.45,0.,1.)*(1.-kc.a));float da=d.a;vec3 dc=d.rgb/max(da,.001);
+ dc+=vec3(.13,.12,.22)*clamp(vk.x,0.,1.)*pow(max(c,0.),4.)*.55*(1.-kc.a);dc=mix(dc,kc.rgb,kc.a*step(.5,da));   // tête de l'os sous la peau tendue de la jointure pliée
  float af=smoothstep(mix(0.,10.,fm),mix(26.,24.,fm),vs.z);            // racine : sous la jointure, seul le dos dessiné (fondu dans la paume) existe
  wd*=mix(1.,step(.5,da),af);float wl=wl0;
  vec3 lc=texture2D(sL,vec2((1.-c)*.5,vs.x)).rgb,pc=texture2D(sP,vec2(.5+.5*s,vs.x)).rgb;
@@ -278,6 +281,8 @@ async function tubeInit(nom,im){const c=CH[nom],[x0,y0,w,h]=D.boites[nom],T={nom
  T.tL=await bande("lateral",(q,W,H)=>{const gr=q.createLinearGradient(0,0,W,0);gr.addColorStop(0,"rgba(120,120,200,.08)");gr.addColorStop(.6,"rgba(8,6,28,.04)");gr.addColorStop(1,"rgba(6,4,22,.22)");q.fillStyle=gr;q.fillRect(0,0,W,H)});
  T.tP=await bande("palmar",(q,W,H)=>{q.fillStyle="rgba(8,6,26,.10)";q.fillRect(0,0,W,H);q.strokeStyle="rgba(4,3,16,.55)";q.lineWidth=3;
   for(const uj of [0.02*U3,c.u[1],c.u[2]]){const y=uj/U3*H;q.beginPath();q.moveTo(0,y-3);q.quadraticCurveTo(W/2,y+5,W,y-3);q.stroke()}});
+ T.KJ=1.1;if(D.correctifs&&D.correctifs[nom]&&D.correctifs[nom].jointure){const ki=new Image();ki.src=D.correctifs[nom].jointure;await ki.decode();gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);T.tK=texDe(ki);gl.bindTexture(gl.TEXTURE_2D,T.tK);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ki);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);T.correctif="dessiné"}
+ else{const k0=document.createElement("canvas");k0.width=k0.height=2;T.tK=texDe(k0);T.correctif="aucun"}
  T.b={p:buf(T.pos),z:buf(T.dz),v:buf(T.va),u:buf(T.uvD),s:buf(T.sv,gl.ARRAY_BUFFER,gl.STATIC_DRAW),n:buf(T.nz),k:buf(T.kn),i:buf(T.idx,gl.ELEMENT_ARRAY_BUFFER,gl.STATIC_DRAW)};
  TB_[nom]=T;tubeCalc(T,null,true)}
 // géométrie : anneau (u, φ) -> point 3D dans le repère de la main (x, y écran natifs ; z vers l'observateur)
@@ -319,7 +324,9 @@ function contactResout(nom){const c=CH[nom];KCONT=1;let p=penetration(c,courbe(c
  let lo=0,hi=1;for(let i=0;i<11;i++){KCONT=(lo+hi)/2;if(penetration(c,courbe(c,nom))>0)hi=KCONT;else lo=KCONT}KCONT=lo;CONTACT={actif:true,k:+lo.toFixed(3),penetration:+penetration(c,courbe(c,nom)).toFixed(1)}}
 function tubeDessine(T,passe){gl.useProgram(PT);gl.uniform4f(gl.getUniformLocation(PT,"vue"),VUE.x0,VUE.y0,VUE.w,VUE.h);gl.uniform1f(gl.getUniformLocation(PT,"passe"),passe);gl.uniform1f(gl.getUniformLocation(PT,"fm"),Math.min(1,Math.max(0,Math.sin(Math.abs(valeur(T.nom+".mcp"))*RAD)*1.6)));
  const t=TEINTES[T.nom];gl.uniform4f(gl.getUniformLocation(PT,"teinte"),t[0],t[1],t[2],AFF.pieces?0.5:0);
- [["sD",T.tD],["sB",T.tB],["sL",T.tL],["sP",T.tP]].forEach(([n,tx],i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tx);gl.uniform1i(gl.getUniformLocation(PT,n),i)});gl.activeTexture(gl.TEXTURE0);
+ const c=T.c,fx=j=>AFF.correctif===false?0:Math.min(1,Math.max(0,(Math.sin(Math.min(Math.abs(valeur(T.nom+"."+["mcp","pip","dip"][j])),120)*RAD/2)-0.09)/0.52));
+ gl.uniform3f(gl.getUniformLocation(PT,"ju"),c.u[0],c.u[1],c.u[2]);gl.uniform3f(gl.getUniformLocation(PT,"jr"),T.KJ*c.r[0],T.KJ*c.r[1],T.KJ*c.r[2]);gl.uniform3f(gl.getUniformLocation(PT,"jf"),0,fx(1),fx(2));gl.uniform1f(gl.getUniformLocation(PT,"carte"),AFF.carte?1:0);
+ [["sD",T.tD],["sB",T.tB],["sL",T.tL],["sP",T.tP],["sK",T.tK]].forEach(([n,tx],i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tx);gl.uniform1i(gl.getUniformLocation(PT,n),i)});gl.activeTexture(gl.TEXTURE0);
  const at=(n,b,sz,d)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);if(d)gl.bufferData(gl.ARRAY_BUFFER,d,gl.DYNAMIC_DRAW);const l=gl.getAttribLocation(PT,n);if(l<0)return;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,0,0)};
  at("a",T.b.p,2,T.pos);at("dz",T.b.z,1,T.dz);at("uvD",T.b.u,2,T.uvD);at("va",T.b.v,3,T.va);at("sv",T.b.s,3);at("nz",T.b.n,1,T.nz);at("kn",T.b.k,2,T.kn);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,T.b.i);gl.drawElements(gl.TRIANGLES,T.idx.length,gl.UNSIGNED_SHORT,0);
@@ -348,7 +355,7 @@ function indicateurs(T){const c=T.c,cv=CVS[T.nom],NP=T.NP,NU=T.NU,P=T.p3,R=T.r3,
  let V=0,V0=0;const CR=courbeRepos(c);for(let i=0;i<NU-1;i++){const du=T.us[i+1]-T.us[i];if(T.us[i]<0)continue;const a=(i*(NP+1))*3,b=(i*(NP+1)+NP/2)*3,A=axe(c,cv,T.us[i]);const hd=Math.hypot(P[a]-A[0],P[a+1]-A[1],P[a+2]-A[4]),hp=Math.hypot(P[b]-A[0],P[b+1]-A[1],P[b+2]-A[4]);const A0=axe(c,CR,T.us[i]),h0=Math.hypot(R[a]-A0[0],R[a+1]-A0[1],R[a+2]-A0[4]),p0=Math.hypot(R[b]-A0[0],R[b+1]-A0[1],R[b+2]-A0[4]);V+=Math.PI*T.rw[i]*(hd+hp)/2*du;V0+=Math.PI*T.rw[i]*(h0+p0)/2*du}
  o.volume_rapport=+(V/V0).toFixed(3);
  let zmin=1e9,zmax=-1e9;for(let k=0;k<T.dz.length;k++){zmin=Math.min(zmin,T.dz[k]);zmax=Math.max(zmax,T.dz[k])}o.profondeur_min_max=[Math.round(zmin),Math.round(zmax)];
- o.faces_graphiques=T.faces;o.etirement_texture_dos=+(T.etirement_texture_dos||0).toFixed(2);o.profil_dessine=!!T.profil;return o}
+ o.faces_graphiques=T.faces;o.etirement_texture_dos=+(T.etirement_texture_dos||0).toFixed(2);o.profil_dessine=!!T.profil;o.correctif_jointure=T.correctif;return o}
 
 const IMS={};
 async function demarre(){initGL();gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
@@ -360,6 +367,8 @@ async function demarre(){initGL();gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEB
  ui();maj();window.__pret=true}
 function alphaURL(){const w=cv.width,h=cv.height,px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=px[((h-1-y)*w+x)*4+3],o=(y*w+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=a;im.data[o+3]=255}g.putImageData(im,0,0);return c.toDataURL("image/png")}
-window.__banc={VC,TB_,ind:()=>window.__mes.indicateurs,chrono(n=200){const t=performance.now();for(let i=0;i<n;i++)deforme();return (performance.now()-t)/n},alphaURL,POSES,DEF,set(p,t=1){cible=p;document.getElementById("etape").value=t*100;applique()},aff(o){Object.assign(AFF,o);rendu()},mes:()=>window.__mes,pose:()=>pose};
+function fboURL(){const w=cv.width,h=cv.height,px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h);for(let y=0;y<h;y++)im.data.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);g.putImageData(im,0,0);return c.toDataURL("image/png")}
+window.__banc={fboURL,vue(o){Object.assign(VUE,o);rendu()},VC,TB_,ind:()=>window.__mes.indicateurs,chrono(n=200){const t=performance.now();for(let i=0;i<n;i++)deforme();return (performance.now()-t)/n},alphaURL,POSES,DEF,set(p,t=1){cible=p;document.getElementById("etape").value=t*100;applique()},aff(o){Object.assign(AFF,o);rendu()},mes:()=>window.__mes,pose:()=>pose};
 demarre();
 </script></body></html>

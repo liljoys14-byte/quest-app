@@ -16,6 +16,7 @@ if len(sys.argv) > 3:  # faces dessinées (tools/prep_faces_doigt.py) : <dossier
     data["faces"] = {}; data["profils"] = {}
     for f in sorted(os.listdir(sys.argv[3])):
         if f.endswith("_profil.json"): data["profils"][f[:-12]] = json.load(open(os.path.join(sys.argv[3], f)))
+        if f.endswith("_jointure.png"): data.setdefault("correctifs", {}).setdefault(f[:-13], {})["jointure"] = "data:image/png;base64," + base64.b64encode(open(os.path.join(sys.argv[3], f), "rb").read()).decode()
     for f in sorted(os.listdir(sys.argv[3])):
         if f.endswith(("_lateral.png", "_palmar.png")):
             nom, cle = f[:-4].rsplit("_", 1); b = io.BytesIO(); Image.open(os.path.join(sys.argv[3], f)).save(b, "WEBP", quality=92, method=6)
