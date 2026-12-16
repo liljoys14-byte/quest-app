@@ -1,0 +1,8 @@
+{
+  "_": "Correctif dessiné de la jointure pliée (N.38). Le dessin S06n est la retouche, dans ChatGPT, du rendu R22b du banc : majeur isolé, IPP à 90°, caméra face à la jointure (orientation de contrôle tangage 45°), image tournée de 90° et posée à droite d'une toile 1536 × 1024. La carte de surface (u le long du doigt, tour) est le rendu du banc dans la même pose (1000 × 900).",
+  "doigt": "middle", "articulation": "pip",
+  "toile_decalage_x": 512, "rotation_deg": -90, "cadre_carte_dans_1024": [12, 62, 1012, 962],
+  "demi_etendue_en_rayons_de_zone": 1.1,
+  "taille": [128, 256], "bord_tour": [0.55, 0.85], "bord_long": [0.55, 1.0],
+  "force_couleur": 0.6
+}

@@ -48,7 +48,7 @@ const POSES={
  "8c. Poignet incliné (côté pouce)":{"wrist.dev":-22},
  "8d. Poignet incliné (côté auriculaire)":{"wrist.dev":30}
 };
-let pose={...DEF}, cible={}, AFF={os:false,zones:false,pieces:false,lisere:true,sombre:false,volume:true,tube:true,isole:false,contact:true};
+let pose={...DEF}, cible={}, AFF={os:false,zones:false,pieces:false,lisere:true,sombre:false,volume:true,tube:true,isole:false,contact:true,correctif:true};
 const EP=0.85, BIAIS=8, PAUME_D=6, EP_MAIN=42; // épaisseur d'un doigt / sa largeur ; profondeurs en px natifs (positif = vers l'observateur)
 // rapprochement des doigts au repos (degrés par unité de « serre ») : position proche de P00, obtenue par les articulations, sans toucher au dessin
 const SERRE={"index.abd":-5,"ring.abd":1.5,"little.abd":3,"thumb.abd":-9};
@@ -200,7 +200,7 @@ function maj(){for(const k in pose){const e=document.getElementById("c_"+k);if(e
 function applique(){const t=document.getElementById("etape").value/100;document.getElementById("etapev").textContent=Math.round(t*100)+" %";for(const k in DEF){const c=cible[k]??DEF[k];pose[k]=DEF[k]+(c-DEF[k])*t}if(cible.barre)pose.barre=t>0.02?1:0;maj()}
 function ui(){const pz=document.getElementById("poses");for(const n in POSES){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{cible=POSES[n];document.getElementById("etape").value=100;[...pz.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");applique()};pz.appendChild(b)}
  document.getElementById("etape").oninput=applique;
- const af=document.getElementById("aff");for(const [k,t] of [["os","Os et articulations"],["zones","Zones souples"],["pieces","Pièces en couleur"],["lisere","Liseré"],["sombre","Fond sombre"],["volume","Volume et profondeur (2,5D)"],["tube","Majeur en volume complet (N.36)"],["isole","Majeur isolé"],["contact","Contact avec la paume"]]){const b=document.createElement("button");b.textContent=t;if(AFF[k])b.classList.add("on");b.onclick=()=>{AFF[k]=!AFF[k];b.classList.toggle("on");rendu()};af.appendChild(b)}
+ const af=document.getElementById("aff");for(const [k,t] of [["os","Os et articulations"],["zones","Zones souples"],["pieces","Pièces en couleur"],["lisere","Liseré"],["sombre","Fond sombre"],["volume","Volume et profondeur (2,5D)"],["tube","Majeur en volume complet (N.36)"],["isole","Majeur isolé"],["contact","Contact avec la paume"],["correctif","Jointure pliée dessinée (N.38)"]]){const b=document.createElement("button");b.textContent=t;if(AFF[k])b.classList.add("on");b.onclick=()=>{AFF[k]=!AFF[k];b.classList.toggle("on");rendu()};af.appendChild(b)}
  const cz=document.getElementById("curseurs");const grp=(t,ks)=>{const h=document.createElement("h2");h.textContent=t;cz.appendChild(h);for(const [k,lab] of ks){const lim=LIM[k]||LIM[k.split(".")[1]],d=document.createElement("div");d.className="r";d.innerHTML=`<label>${lab}</label><input type="range" id="c_${k}" min="${lim[0]}" max="${lim[1]}" step="${k=="serre"?0.1:1}" value="${pose[k]}"><span></span>`;cz.appendChild(d);d.querySelector("input").oninput=e=>{pose[k]=+e.target.value;maj()}}};
  grp("Repos",[["serre","Doigts rapprochés"]]);
  for(const k of DOIGTS)grp(NOMS[k],[[k+".mcp","Jointure (MCP)"],[k+".pip","1re phalange (IPP)"],[k+".dip","2e phalange (IPD)"],[k+".abd","Écartement"]]);
