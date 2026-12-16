@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quest : banc de test des deux mains à plat (N.43)</title>
+<title>Quest : banc de test des deux mains à plat (N.44)</title>
 <style>
 body{margin:0;font:14px/1.35 system-ui,sans-serif;background:#16141d;color:#e8e6f0;display:flex;flex-wrap:wrap}
 #vue{position:relative;flex:1 1 560px;min-width:320px;max-width:1000px}
@@ -13,7 +13,7 @@ small{color:#a9a4bd}
 </style></head><body>
 <div id="vue"><canvas id="gl" width="1000" height="900"></canvas><canvas id="ov" width="1000" height="900"></canvas></div>
 <div id="cmd">
-<h1>Banc de test des deux mains à plat (N.43)</h1>
+<h1>Banc de test des deux mains à plat (N.44 : ancre et raccord du coude)</h1>
 <small>Outil indépendant du moteur principal. Les deux avant-bras et les deux mains en appui de pompe, vus de côté. Chaque main a ses propres os, ses propres appuis et son propre bras (épaule, coude, poignet). La main éloignée est placée derrière la main proche avec le même décalage que les épaules du personnage : elle est donc presque entièrement cachée. Les boutons de diagnostic permettent de la voir seule ou de l'écarter, sans changer le rendu normal.</small>
 <h2>Pompe</h2>
 <div class="r"><label>Descente (0 = haut)</label><input type="range" id="pompe" min="0" max="100" value="0"><span id="pompev">0 %</span></div>
@@ -49,7 +49,7 @@ const POSES={
  "5. Doigts en griffe (jointures levées)":{...Object.fromEntries(DOIGTS.flatMap(k=>[[k+".mcp",-16],[k+".pip",30],[k+".dip",12]]))},
  "6. Appui forcé (refusé par le sol)":{"index.mcp":20,"middle.mcp":20,"ring.mcp":20,"little.mcp":20}
 };
-let AFF={os:false,zones:false,pieces:false,contacts:true,lisere:true,sombre:false,sol:true,bras:false,proche:true,eloignee:true,ombre:true}, POMPE=0, ECART=1, CIBLE="deux";
+let AFF={os:false,zones:false,pieces:false,contacts:true,lisere:true,sombre:false,sol:true,bras:false,proche:true,eloignee:true,ombre:true,raccord:true}, POMPE=0, ECART=1, CIBLE="deux";
 // ---------- cinématique : seules les ÉPAULES viennent du solveur du laboratoire (moteur inchangé). Coudes, avant-bras et poignets sont résolus ici, bras par bras. ----------
 const CINE=D.cinematique;
 const L2=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
@@ -68,7 +68,9 @@ function creeMain(cote,Dm){
  // profondeur de chaque pièce (plus grand = plus près de l'observateur), d'après l'ordre du dessin
  const PROF={};{let z=0;for(let i=ordre.length-1;i>=0;i--){PROF[ordre[i]]=z;z-=10}PROF.palm=Math.min(...DOIGTS.map(k=>PROF[k]))-10;if(ordre[0]=="thumb")PROF.thumb=PROF.palm-40}
  H.PROF=PROF;H.zbase=cote=="eloignee"?-300:0;H.rendu=Object.keys(PROF).sort((a,b)=>PROF[a]-PROF[b]);
- const tiltBras=()=>H.bras?H.bras.tilt:0;
+ // N.44 : l'axe DESSINÉ de l'avant-bras n'est pas l'axe de l'os. Convention du moteur relevée sur le rendu du labo : au coude, le centre du bras dessiné est à 23 px du rig de l'os, côté pieds.
+ const AXE=Dm.axe_os_deg||0;H.AXE=AXE;                   // angle (°) de l'os poignet → coude dans le dessin au repos ; 0 = ancien comportement (os vertical dans le dessin)
+ const tiltBras=()=>H.bras?H.bras.tilt-AXE:0;
  function valeur(k){let v=H.pose[k];const [d,a]=k.split(".");if(H.KC[d]!==undefined&&H.KC[d]<1&&(a=="mcp"||a=="pip"||a=="dip")&&v>0)v*=H.KC[d];if(k=="wrist.tilt")v+=tiltBras();return v}
  H.valeur=valeur;
  const ang=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]), dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -111,7 +113,14 @@ function creeMain(cote,Dm){
  const LPd=(()=>{const dx=LP[1][0]-LP[0][0],dy=LP[1][1]-LP[0][1],L=Math.hypot(dx,dy);return [dy/L,-dx/L]})();
  const RWM=Dm.zone_poignet_main??RW;                     // zone souple plus courte du côté de la main : le talon de la paume et ses appuis ne bougent pas
  function poidsAvantBras(x,y){const d=(x-LP[0][0])*LPd[0]+(y-LP[0][1])*LPd[1];return S(d/(d<0?RWM:RW))}
- function poignet(x,y){const a=valeur("wrist.tilt")*RAD;if(!a)return [x,y];const w=poidsAvantBras(x,y);if(w<=0)return [x,y];
+ // N.44 : raccord au coude. L'avant-bras dessiné (S06f, S06g) est plus étroit que le bras du moteur du côté du pli du coude (17 px du rig contre 23) :
+ // on l'élargit de ce côté, au repos, près du coude seulement (gain plein jusqu'à t0 de l'os, nul à t1). Rien ne change au poignet ni dans la main.
+ const CC=Dm.coiffe_coude,RC=Dm.raccord_coude;
+ function raccord(x,y){if(!CC||!RC||!AFF.raccord)return [x,y];const dx=x-CC.coude[0],dy=y-CC.coude[1],ux=-CC.u[0],uy=-CC.u[1],t=(dx*ux+dy*uy)/OS.avant_bras_px,l=-dx*uy+dy*ux;
+  if(t>=RC.t1)return [x,y];let g=RC.gain;
+  if(l<=0){if(!RC.arriere||!H.bras)return [x,y];const A=RC.arriere,c=H.bras.coude_deg;let j=0;while(j<A.length-2&&A[j+1][0]<c)j++;const q=Math.min(1,Math.max(0,(c-A[j][0])/(A[j+1][0]-A[j][0])));g=A[j][1]+(A[j+1][1]-A[j][1])*q-1}
+  const k=g*(1-S((t-RC.t0)/(RC.t1-RC.t0)))*l;return [x-uy*k,y+ux*k]}
+ function poignet(x,y){[x,y]=raccord(x,y);const a=valeur("wrist.tilt")*RAD;if(!a)return [x,y];const w=poidsAvantBras(x,y);if(w<=0)return [x,y];
   return plie(x,y,w,a)}
  const PAS=10;
  function maille(nom){const [x0,y0,w,h]=Dm.boites[nom],nx=Math.ceil(w/PAS),ny=Math.ceil(h/PAS),V=[],UV=[],I=[];
@@ -140,17 +149,18 @@ function creeMain(cote,Dm){
   for(const nom of Dm.ordre){const m=H.M[nom],c=CH[nom],cv=cvs[nom],pf=PROF[nom]+H.zbase;
    for(let i=0;i<m.rest.length;i+=2){let x=m.rest[i],y=m.rest[i+1],z=0;
     if(c){const q=surCourbe(c,cv,m.ul[i],m.ul[i+1]);x=q[0];y=q[1];z=q[2]}
+    if(!c){const q=raccord(x,y);x=q[0];y=q[1]}
     const w=m.wp[i/2];if(TA&&w>0){const q=plie(x,y,w,TA);x=q[0];y=q[1]}
     m.pos[i]=x;m.pos[i+1]=y;const dz=pf-0.2*z;m.dz[i/2]=dz;if(dz<zmin)zmin=dz;if(dz>zmax)zmax=dz}}
   H.CVS=cvs;H.zmin=zmin;H.zmax=zmax;return cvs};
  H.joint=function(nom){for(const k in CH){const c=CH[k],i=c.noms.indexOf(nom);if(i>=0){const q=surCourbe(c,H.CVS[k],c.u[i],0);return poignet(q[0],q[1])}}return poignet(PV[nom][0],PV[nom][1])};
- H.coude=function(){const a=(valeur("wrist.tilt")-90)*RAD,L=OS.avant_bras_px;return [W0[0]+L*Math.cos(a),W0[1]+L*Math.sin(a)]};
+ H.coude=function(){const a=(valeur("wrist.tilt")+AXE-90)*RAD,L=OS.avant_bras_px;return [W0[0]+L*Math.cos(a),W0[1]+L*Math.sin(a)]};
  H.mesure=function(){let ret=0,cmin=9,emax=0,tri=0;
   for(const nom of Dm.ordre){const m=H.M[nom];for(let i=0;i<m.idx.length;i+=3){const a=m.idx[i],b=m.idx[i+1],c=m.idx[i+2];
     const ar=p=>(p[b*2]-p[a*2])*(p[c*2+1]-p[a*2+1])-(p[c*2]-p[a*2])*(p[b*2+1]-p[a*2+1]);const A0=ar(m.rest),A1=ar(m.pos);tri++;
     if(A1*A0<=0)ret++;const k=Math.abs(A1/A0);if(k<cmin)cmin=k;if(k>emax)emax=k}}
   const et=H.etatContacts(H.CVS),pr=Object.values(et).filter(c=>!c.aux),tilt=valeur("wrist.tilt"),b=H.bras;
-  return {retournes:ret,triangles:tri,compression_min:+cmin.toFixed(3),etirement_max:+emax.toFixed(3),contacts:et,retenue:{...H.KC},inclinaison_avant_bras:+tilt.toFixed(2),extension_poignet:+(90-tilt).toFixed(2),
+  return {retournes:ret,triangles:tri,compression_min:+cmin.toFixed(3),etirement_max:+emax.toFixed(3),contacts:et,retenue:{...H.KC},inclinaison_avant_bras:+tilt.toFixed(2),inclinaison_os:+(tilt+AXE).toFixed(2),extension_poignet:+(90-tilt).toFixed(2),
    profondeur:[+H.zmin.toFixed(1),+H.zmax.toFixed(1)],
    bras:b?{epaule:[+(W0[0]+H.dec[0]+b.s[0]).toFixed(1),+(W0[1]+H.dec[1]+b.s[1]).toFixed(1)],coude:[+(W0[0]+H.dec[0]+b.e[0]).toFixed(1),+(W0[1]+H.dec[1]+b.e[1]).toFixed(1)],poignet:[+(W0[0]+H.dec[0]).toFixed(1),+(W0[1]+H.dec[1]).toFixed(1)],coude_deg:+b.coude_deg.toFixed(1),bras_deg:+b.epaule_deg.toFixed(1),manque_px:+b.manque.toFixed(2),ecart_coude_labo_px:+Math.hypot(b.e[0]-b.e_labo[0],b.e[1]-b.e_labo[1]).toFixed(2)}:null,
    appuis:{poses:pr.filter(c=>c.penetration<=1&&c.decollement<=1.5).length,leves:pr.filter(c=>c.decollement>1.5).length,penetrations:pr.filter(c=>c.penetration>1).length,glissement_max:Math.max(...pr.map(c=>Math.abs(c.glissement))),penetration_max:Math.max(...pr.map(c=>c.penetration)),decollement_max:Math.max(...pr.map(c=>c.decollement)),total:pr.length}}};

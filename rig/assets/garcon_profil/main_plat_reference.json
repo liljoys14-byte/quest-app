@@ -22,9 +22,9 @@
  "racine": { "au_dessus": 45, "plein": 35, "pouce_debut": 0.55 },
  "ligne_poignet": [[650, 1080], [880, 1215]],
  "zone_poignet_px": 220,
- "zone_poignet_main_px": 130,
+ "zone_poignet_main_px": 140,
  "pliage_poignet": 0.8,
- "centre_pli": 0.9,
+ "centre_pli": 0.7,
  "zone_souple_facteur": 0.55,
  "contacts": {
   "talon_hypothenar": [775, 1306], "talon_thenar": [700, 1296],
