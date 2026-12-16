@@ -1,0 +1,282 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quest · Banc N.52 : main volumique complète</title>
+<style>
+body{margin:0;background:#14131a;color:#e8e6f0;font:14px/1.35 system-ui,sans-serif}
+#app{display:flex;flex-wrap:wrap;gap:12px;padding:10px;max-width:1280px;margin:auto}
+#g{flex:1 1 380px;max-width:640px}#d{flex:1 1 320px;max-width:600px}
+#sc{position:relative;width:100%;aspect-ratio:1/1;background:#000;border-radius:8px;overflow:hidden}
+#sc canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+h1{font-size:16px;margin:0 0 6px}h2{font-size:13px;margin:12px 0 4px;color:#b9a7ff}
+button{background:#2a2738;color:#eee;border:1px solid #4a4560;border-radius:6px;padding:6px 8px;margin:2px;font-size:12px}
+button.on{background:#5b3fd6}label{display:block;font-size:12px}input[type=range]{width:100%}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 10px}
+pre{white-space:pre-wrap;font-size:11.5px;background:#1d1b27;padding:8px;border-radius:6px}
+.ck label{display:inline-block;margin-right:10px}small{color:#a9a6b8}
+</style></head><body><div id="app">
+<div id="g"><h1>Quest · Banc N.52 · Main volumique complète (expérimental, non validé)</h1>
+<div id="sc"><canvas id="cv" width="720" height="720"></canvas><canvas id="ov" width="720" height="720"></canvas></div>
+<label>Transition de la main ouverte vers la configuration choisie : <span id="etv">100</span> %</label><input type="range" id="et" min="0" max="100" value="100">
+<h2>Vue (même géométrie)</h2><div id="vues"></div>
+<h2>Couches (indépendantes)</h2><div class="ck" id="couches"></div>
+<pre id="m"></pre><button id="bperf">Mesurer les performances sur cet appareil (deux mains)</button> <button id="bctl">Lancer les contrôles sur cette pose</button><pre id="perf"></pre></div>
+<div id="d"><h2>Configurations</h2><div id="poses"></div><div id="ctl"></div>
+<small>Géométrie calculée à partir du dessin S06e existant. Faces non dessinées (paume, flancs, bouts) en teinte de peau unie : aucun dessin n'a été généré.</small></div></div>
+<script>
+"use strict";
+const D=/*DATA*/;
+const RAD=Math.PI/180,S=x=>x<=-1?0:x>=1?1:.5+.5*Math.sin(x*Math.PI/2);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l]},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function rodrigues(v,k,a){const c=Math.cos(a),s=Math.sin(a),kv=cross(k,v),kd=dot(k,v)*(1-c);return [v[0]*c+kv[0]*s+k[0]*kd,v[1]*c+kv[1]*s+k[1]*kd,v[2]*c+kv[2]*s+k[2]*kd]}
+
+/* =====================================================================================================
+   COUCHE 1 · STRUCTURE ANATOMIQUE : les 15 os existants (14 phalanges + métacarpien mobile du pouce), leurs pivots,
+   leurs contrôleurs et leurs limites. Rien ici ne dépend du rendu.
+   ===================================================================================================== */
+const PV=D.pivots,W0=PV.wrist,HA=Math.atan2(PV.middle_mcp[1]-W0[1],PV.middle_mcp[0]-W0[0]),AX=[Math.cos(HA),Math.sin(HA),0],LATM=[-Math.sin(HA),Math.cos(HA),0],RW=D.zones.wrist;
+const NOMS=["index","middle","ring","little","thumb"],FR={index:"Index",middle:"Majeur",ring:"Annulaire",little:"Auriculaire",thumb:"Pouce",palm:"Paume et avant-bras",barre:"Barre"};
+const OS={index:["index_prox","index_mid","index_dist"],middle:["middle_prox","middle_mid","middle_dist"],ring:["ring_prox","ring_mid","ring_dist"],little:["little_prox","little_mid","little_dist"],thumb:["thumb_mc","thumb_prox","thumb_dist"]};
+const CH={};for(const nom of NOMS){const d=D.doigts[nom],J=d.J,L=[0,1,2].map(i=>Math.hypot(J[i+1][0]-J[i][0],J[i+1][1]-J[i][1])),A=[0,1,2].map(i=>Math.atan2(J[i+1][1]-J[i][1],J[i+1][0]-J[i][0]));
+ CH[nom]={nom,J,L,A,U:[0,L[0],L[0]+L[1],L[0]+L[1]+L[2]],ZJ:d.ZJ,u0:d.u0,du:d.du,hw:d.hw,cen:d.cen,n:d.hw.length,pouce:nom==="thumb",boite:d.boite}}
+const DEF={};for(const f of NOMS.slice(0,4))for(const a of ["mcp","pip","dip","abd"])DEF[f+"."+a]=0;
+for(const a of ["abd","opp","mcp","ip"])DEF["thumb."+a]=0;DEF["wrist.flex"]=0;DEF["wrist.dev"]=0;DEF["forearm.rot"]=0;DEF.barre=0;
+const LIM={mcp:[-20,90],pip:[0,110],dip:[0,80],abd:[-20,20],"thumb.abd":[-25,45],"thumb.opp":[0,100],"thumb.mcp":[0,60],"thumb.ip":[0,80],"wrist.flex":[-85,80],"wrist.dev":[-25,35],"forearm.rot":[-90,90],barre:[0,1]};
+const lim=k=>LIM[k]||LIM[k.split(".")[1]];
+const OPP_AV=42*RAD,OPP_TR=26*RAD,OPP_RET=0.45;   // opposition complète du pouce : le métacarpien passe DEVANT la paume (48°) et la traverse vers les doigts (38°)
+// cinématique directe d'une chaîne : os RIGIDES, longueurs constantes par construction (et revérifiées par les contrôles)
+function angles(nom,p){if(nom==="thumb"){const o=p["thumb.opp"]/100;const f1=p["thumb.mcp"]*RAD,f2=p["thumb.ip"]*RAD;return {yaw:[p["thumb.abd"]*RAD-o*OPP_TR,-f1,-f2],pitch:[o*OPP_AV,-f1*o*OPP_RET,-f2*o*OPP_RET],opp:0}}   // en opposition, la flexion du pouce le ramène vers la paume
+ return {yaw:[p[nom+".abd"]*RAD,0,0],pitch:[p[nom+".mcp"]*RAD,p[nom+".pip"]*RAD,p[nom+".dip"]*RAD],opp:0}}
+function squelette(ch,an){const a0=ch.A[0],pre={T:[Math.cos(a0),Math.sin(a0),0],lat:[-Math.sin(a0),Math.cos(a0),0],dor:[0,0,1]};
+ let f={T:pre.T,lat:pre.lat,dor:pre.dor};if(an.opp){f={T:rodrigues(f.T,AX,an.opp),lat:rodrigues(f.lat,AX,an.opp),dor:rodrigues(f.dor,AX,an.opp)}}
+ const F=[],P=[[ch.J[0][0],ch.J[0][1],0]];
+ for(let k=0;k<3;k++){const y=(k?ch.A[k]-ch.A[k-1]:0)+an.yaw[k],cy=Math.cos(y),sy=Math.sin(y);let T=add([f.T[0]*cy,f.T[1]*cy,f.T[2]*cy],f.lat,sy),lat=add([-f.T[0]*sy,-f.T[1]*sy,-f.T[2]*sy],f.lat,cy),dor=f.dor;
+  const ph=an.pitch[k],cp=Math.cos(ph),sp=Math.sin(ph),T2=add([T[0]*cp,T[1]*cp,T[2]*cp],dor,-sp),d2=add([T[0]*sp,T[1]*sp,T[2]*sp],dor,cp);f={T:T2,lat,dor:d2};F.push(f);P.push(add(P[k],T2,ch.L[k]))}
+ return {pre,F,P}}
+
+/* =====================================================================================================
+   COUCHE 2 · DÉFORMATIONS : la peau est un volume FERMÉ porté par les os.
+   Doigts : tube balayé le long des os, arrondi dans chaque zone articulaire (compression côté pli, saillie côté dos).
+   Paume, poignet, avant-bras : volume fermé statique, plié par le poignet et vrillé par la rotation de l'avant-bras.
+   ===================================================================================================== */
+const NS=16,EP=0.86;
+// point de la ligne centrale au paramètre u (longueur le long des os au repos) : position, repère, courbure locale
+function centre(ch,sq,u){for(let k=0;k<3;k++){const Z=ch.ZJ[k],du=u-ch.U[k];if(du>-Z&&du<Z){const A=k?sq.F[k-1]:sq.pre,B=sq.F[k],s=(du+Z)/(2*Z),P=sq.P[k];
+   const p0=add(P,A.T,-Z),p2=add(P,B.T,Z),a=(1-s)*(1-s),b=2*s*(1-s),c=s*s,pos=[a*p0[0]+b*P[0]+c*p2[0],a*p0[1]+b*P[1]+c*p2[1],a*p0[2]+b*P[2]+c*p2[2]];
+   const t=[(1-s)*A.T[0]+s*B.T[0],(1-s)*A.T[1]+s*B.T[1],(1-s)*A.T[2]+s*B.T[2]],tl=Math.hypot(t[0],t[1],t[2]),T=[t[0]/tl,t[1]/tl,t[2]/tl];
+   let lat=[(1-s)*A.lat[0]+s*B.lat[0],(1-s)*A.lat[1]+s*B.lat[1],(1-s)*A.lat[2]+s*B.lat[2]];const dl=dot(lat,T);lat=nrm(add(lat,T,-dl));const dor=cross(T,lat);
+   const tp=[B.T[0]-A.T[0],B.T[1]-A.T[1],B.T[2]-A.T[2]],cx=cross(t,tp),kap=Math.hypot(cx[0],cx[1],cx[2])/(2*Z*tl*tl*tl);let nc=add(tp,T,-dot(tp,T));const ncl=Math.hypot(nc[0],nc[1],nc[2]);nc=ncl>1e-6?[nc[0]/ncl,nc[1]/ncl,nc[2]/ncl]:[0,0,0];
+   return {pos,T,lat,dor,rho:kap>1e-6?1/kap:1e9,nc,pli:Math.sin(Math.PI*s)*Math.sin(Math.acos(Math.max(-1,Math.min(1,dot(A.T,B.T))))/2)}}}
+ let k=u<ch.U[1]?0:u<ch.U[2]?1:2;const f=(u<=-ch.ZJ[0])?sq.pre:sq.F[k];if(u<=-ch.ZJ[0])k=0;return {pos:add(sq.P[k],f.T,u-ch.U[k]),T:f.T,lat:f.lat,dor:f.dor,rho:1e9,nc:[0,0,0],pli:0}}
+// maillage d'un doigt : anneaux 1..n-2 de NS sommets + deux sommets de bout ; arêtes toutes partagées par deux triangles (fermé)
+function tube(ch,sq,out,cen){const n=ch.n;let o=0;const ec=(q)=>{out[o++]=q[0];out[o++]=q[1];out[o++]=q[2]};
+ for(let i=1;i<n-1;i++){const u=ch.u0+i*ch.du,c=centre(ch,sq,u),R=Math.max(0.6,ch.hw[i]),c0=ch.cen[i];if(cen){cen[i*3]=c.pos[0];cen[i*3+1]=c.pos[1];cen[i*3+2]=c.pos[2]}
+  const rac=ch.pouce?1:0.3+0.7*S((u-ch.ZJ[0]*0.35)/(ch.ZJ[0]*0.5)),ed=EP*rac*(1+0.14*c.pli),ep=EP*(1-0.28*c.pli),hmax=0.8*c.rho;
+  for(let s=0;s<NS;s++){const a=2*Math.PI*s/NS,ca=Math.cos(a),sa=Math.sin(a),l=c0+R*ca,h=R*sa*(sa>0?ed:ep);let v=[l*c.lat[0]+h*c.dor[0],l*c.lat[1]+h*c.dor[1],l*c.lat[2]+h*c.dor[2]];
+   const hc=dot(v,c.nc);if(hc>hmax)v=add(v,c.nc,hmax-hc);                 // jamais au-delà du centre de courbure : la peau se comprime au pli au lieu de se retourner
+   out[o++]=c.pos[0]+v[0];out[o++]=c.pos[1]+v[1];out[o++]=c.pos[2]+v[2]}}
+ const a=centre(ch,sq,ch.u0),b=centre(ch,sq,ch.u0+(n-1)*ch.du);ec(add(a.pos,a.lat,ch.cen[0]));ec(add(b.pos,b.lat,ch.cen[n-1]));if(cen){cen[0]=a.pos[0];cen[1]=a.pos[1];cen[2]=a.pos[2];cen[(n-1)*3]=b.pos[0];cen[(n-1)*3+1]=b.pos[1];cen[(n-1)*3+2]=b.pos[2]}
+ return out}
+function indicesTube(n){const I=[],nr=n-2,a0=nr*NS,a1=a0+1;for(let i=0;i<nr-1;i++)for(let s=0;s<NS;s++){const a=i*NS+s,b=i*NS+(s+1)%NS,c=a+NS,d=b+NS;I.push(a,c,b,b,c,d)}
+ for(let s=0;s<NS;s++){const b=(s+1)%NS;I.push(a0,s,b);I.push(a1,(nr-1)*NS+b,(nr-1)*NS+s)}return new Uint16Array(I)}
+// poignet (flexion, inclinaison) réparti sur sa zone souple, puis rotation de l'avant-bras répartie du coude au poignet
+const UTOP=(()=>{let m=0;const b=D.paume.boite;for(const [x,y] of [[b[0],b[1]],[b[0]+b[2],b[1]]])m=Math.min(m,(x-W0[0])*AX[0]+(y-W0[1])*AX[1]);return m})();
+const RWD=0.9*Math.min(...NOMS.map(n=>(CH[n].J[0][0]-W0[0])*AX[0]+(CH[n].J[0][1]-W0[1])*AX[1]));   // côté main, la zone souple s'arrête avant le premier pivot (base du pouce) : tous les os de la main restent rigides
+const WZ=u=>{if(u<=-RW)return 0;if(u>=RWD)return 1;const t=(u+RW)/(RW+RWD);return t*t*(3-2*t)};
+function Monde(){let cle="",tab=null;const PAS=4;let fl=0,dv=0,pr=0;
+ return {regle(p){fl=p["wrist.flex"]*RAD;dv=p["wrist.dev"]*RAD;pr=p["forearm.rot"]*RAD;const k=fl+"_"+dv;if(k===cle)return;cle=k;const n=Math.ceil((1500+RW)/PAS)+2;tab=new Float32Array(n*3);let cu=-RW,cl=0,cz=0;tab[0]=-RW;
+   for(let i=1;i<n;i++){const sm=WZ(-RW+(i-0.5)*PAS),a=fl*sm,d=dv*sm;cu+=PAS*Math.cos(a)*Math.cos(d);cl+=PAS*Math.cos(a)*Math.sin(d);cz-=PAS*Math.sin(a);tab[i*3]=cu;tab[i*3+1]=cl;tab[i*3+2]=cz}},
+  // transforme n sommets de src (repère de la main) vers dst (repère de l'avant-bras)
+  applique(src,dst,n){const ca=AX[0],sa=AX[1];for(let i=0;i<n;i++){const x=src[i*3],y=src[i*3+1],z=src[i*3+2],dx=x-W0[0],dy=y-W0[1],u=dx*ca+dy*sa,l=-dx*sa+dy*ca;let U=u,Lq=l,Z=z;
+    if(u>-RW&&(fl||dv)){const f=Math.min((u+RW)/PAS,tab.length/3-1.001),j=Math.floor(f),t=f-j,cu=tab[j*3]+(tab[j*3+3]-tab[j*3])*t,cl=tab[j*3+1]+(tab[j*3+4]-tab[j*3+1])*t,cz=tab[j*3+2]+(tab[j*3+5]-tab[j*3+2])*t,s=WZ(u),a=fl*s,d=dv*s,ou=z*Math.sin(a);
+     U=cu+ou*Math.cos(d)-l*Math.sin(d);Lq=cl+ou*Math.sin(d)+l*Math.cos(d);Z=cz+z*Math.cos(a)}
+    if(pr){const g=u>=-RW?1:u<=UTOP?0:(u-UTOP)/(-RW-UTOP),w=pr*g*g*(3-2*g),c=Math.cos(w),s=Math.sin(w),l2=Lq*c-Z*s;Z=Lq*s+Z*c;Lq=l2}
+    dst[i*3]=W0[0]+U*ca-Lq*sa;dst[i*3+1]=W0[1]+U*sa+Lq*ca;dst[i*3+2]=Z}}}}
+
+/* =====================================================================================================
+   COUCHE 3 · CONTACTS : doigts / paume, pouce / doigts, doigts / équipement (barre). Calculés sur les VOLUMES
+   (rayons mesurés des doigts, épaisseur de la paume), dans le repère de la main. Le résolveur est générique :
+   chaque articulation se ferme jusqu'à la cible ou jusqu'au contact (MCP, puis IPP, puis IPD).
+   ===================================================================================================== */
+const PB=D.paume.boite,PNX=D.paume.nx,PNY=D.paume.ny;
+function epaisseur(tab,x,y){const fx=(x-PB[0])/PB[2]*PNX,fy=(y-PB[1])/PB[3]*PNY;if(fx<0||fy<0||fx>=PNX||fy>=PNY)return 0;const i=Math.floor(fx),j=Math.floor(fy),a=fx-i,b=fy-j,k=j*(PNX+1)+i;
+ return (tab[k]*(1-a)+tab[k+1]*a)*(1-b)+(tab[k+PNX+1]*(1-a)+tab[k+PNX+2]*a)*b}
+const RBARRE=42,UBARRE=0.80*Math.hypot(PV.middle_mcp[0]-W0[0],PV.middle_mcp[1]-W0[1]);
+const BARRE=(()=>{const c=[W0[0]+UBARRE*AX[0],W0[1]+UBARRE*AX[1]],z=-(epaisseur(D.paume.epP,c[0],c[1])+RBARRE+2);return {a:[c[0]-LATM[0]*340,c[1]-LATM[1]*340,z],b:[c[0]+LATM[0]*340,c[1]+LATM[1]*340,z],r:RBARRE}})();
+// échantillons d'un doigt pour les contacts : centres et rayons le long de la ligne centrale, hors de la racine
+// uLibre : au repos, la base de chaque doigt est dessinée PAR-DESSUS le bord de la paume (recouvrement voulu des dessins) ; cette partie-là n'est pas testée contre la paume
+for(const nom of NOMS){const ch=CH[nom],sq=squelette(ch,{yaw:[0,0,0],pitch:[0,0,0],opp:0});let ul=0;for(let i=1;i<ch.n-1;i++){const u=ch.u0+i*ch.du,c=centre(ch,sq,u);if(epaisseur(D.paume.epP,c.pos[0],c.pos[1])>0)ul=u}ch.uLibre=ch.pouce?Math.max(ch.U[1],Math.min(ul+ch.du*2,ch.U[2])):Math.min(ul+ch.du*2,ch.U[1]+ch.ZJ[1])}
+function echantillons(ch,sq){const E=[];for(let i=1;i<ch.n-1;i+=3){const u=ch.u0+i*ch.du;if(u<ch.L[0]*0.5)continue;const c=centre(ch,sq,u);E.push(c.pos[0],c.pos[1],c.pos[2],ch.hw[i]*EP,u<ch.uLibre?-u:u)}return E}
+function distSeg(p,a,b){const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],t=Math.max(0,Math.min(1,((p[0]-a[0])*ab[0]+(p[1]-a[1])*ab[1]+(p[2]-a[2])*ab[2])/dot(ab,ab)));return Math.hypot(p[0]-a[0]-ab[0]*t,p[1]-a[1]-ab[1]*t,p[2]-a[2]-ab[2]*t)}
+// pénétration maximale (px natifs) d'un jeu d'échantillons dans la paume, la barre et d'autres doigts
+function penetration(E,barre,autres,umax){let m=0,ou="";for(let i=0;i<E.length;i+=5){if(umax!==undefined&&Math.abs(E[i+4])>umax)continue;const x=E[i],y=E[i+1],z=E[i+2],r=E[i+3];
+  const eP=E[i+4]>0?epaisseur(D.paume.epP,x,y):0;if(eP>0){const eD=epaisseur(D.paume.epD,x,y),p=Math.min(z+r+eP,eD-(z-r));if(p>m){m=p;ou="paume"}}
+  if(barre){const p=r+BARRE.r-distSeg([x,y,z],BARRE.a,BARRE.b);if(p>m){m=p;ou="barre"}}
+  if(autres)for(const A of autres)for(let j=0;j<A.length;j+=5){const p=r+A[j+3]-Math.hypot(x-A[j],y-A[j+1],z-A[j+2]);if(p>m){m=p;ou="doigt"}}}
+ return [m,ou]}
+const TOL=3;                 // la pulpe est souple : un enfoncement de 3 px natifs (0,6 px du rig) est accepté comme un appui, au-delà c'est une pénétration
+function resout(pose,rap){const eff={},ech={},barre=pose.barre>0.5;
+ for(const nom of NOMS){const ch=CH[nom],cible=angles(nom,pose),abdP=pose["thumb.abd"]*RAD,autres=ch.pouce?NOMS.slice(0,4).map(n=>ech[n]):null;
+  const essai=(k)=>{const an=ch.pouce?{yaw:[abdP+(cible.yaw[0]-abdP)*k[0],cible.yaw[1]*k[1],cible.yaw[2]*k[2]],pitch:[cible.pitch[0]*k[0],cible.pitch[1]*k[1],cible.pitch[2]*k[2]],opp:0}:{yaw:cible.yaw,pitch:[cible.pitch[0]*k[0],cible.pitch[1]*k[1],cible.pitch[2]*k[2]],opp:0};const sq=squelette(ch,an),E=echantillons(ch,sq);return {an,sq,E,p:penetration(E,barre,autres)}};
+  let r=essai([1,1,1]);const demande=r.p[0];let k=[1,1,1];
+  if(demande>TOL){
+   // phase A : fermeture d'ensemble (les trois articulations à la même fraction) jusqu'au premier contact ; phase B : chaque articulation continue seule, de la base vers le bout, jusqu'à son propre contact
+   const base=Math.max(TOL,essai([0,0,0]).p[0]);let lo=0,hi=1;for(let it=0;it<8;it++){const q=(lo+hi)/2;if(essai([q,q,q]).p[0]>base)hi=q;else lo=q}k=[lo,lo,lo];
+   for(let st=0;st<3;st++){const k0=k[st];k[st]=1;if(essai(k).p[0]>base){let a=k0,b=1;for(let it=0;it<7;it++){k[st]=(a+b)/2;if(essai(k).p[0]>base)b=k[st];else a=k[st]}k[st]=a}}r=essai(k)}
+  eff[nom]=r;ech[nom]=r.E;if(rap)rap[nom]={demande_px:+demande.toFixed(2),reste_px:+r.p[0].toFixed(2),contre:r.p[1]||"",fermeture_obtenue:k.map(v=>+v.toFixed(3))}}
+ return eff}
+
+/* =====================================================================================================
+   COUCHE 4 · RENDU, en sous-couches indépendantes et désactivables :
+   4a textures manga (dessin existant, étoiles retirées)   4b étoiles et éclats   4c correctifs artistiques (emplacement prévu, vide)
+   4d encre (calculée sur la silhouette réelle et les sauts de profondeur)   4e liseré violet   4f équipements (barre)
+   La géométrie ne sert qu'à la forme, à la profondeur et aux occultations : aucun éclairage 3D sur les faces dessinées.
+   ===================================================================================================== */
+const cv=document.getElementById("cv"),ov=document.getElementById("ov"),gl=cv.getContext("webgl",{premultipliedAlpha:false,alpha:false,preserveDrawingBuffer:true,antialias:false});
+let VUE={x0:-220,y0:330,w:1300,h:1300},AFF={textures:true,etoiles:true,correctifs:true,encre:true,lisere:true,equipement:true,os:false,geometrie:false,deux:false,sombre:true},SS=2,ROT=0;
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o}
+function prog(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));p.u={};p.a={};return p}
+const U=(p,n)=>p.u[n]||(p.u[n]=gl.getUniformLocation(p,n));
+const P1=prog(`attribute vec3 a;attribute vec3 n;attribute vec3 t;uniform vec4 vue;uniform float rot;uniform vec2 pivot;uniform vec2 axe;uniform vec2 dec;varying vec2 v;varying float k;varying float lum;varying float prof;
+void main(){v=t.xy;k=t.z;vec2 d=a.xy-pivot;float u=dot(d,axe),l=-d.x*axe.y+d.y*axe.x;float cr=cos(rot),sr=sin(rot);float l2=l*cr+a.z*sr,z2=-l*sr+a.z*cr;vec2 q=pivot+u*axe+l2*vec2(-axe.y,axe.x)+dec;
+ float nl=-n.x*axe.y+n.y*axe.x;lum=-nl*sr+n.z*cr;prof=z2;vec2 p=(q-vue.xy)/vue.zw;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,-z2/3000.,1.);}`,
+`precision mediump float;varying vec2 v;varying float k;varying float lum;varying float prof;uniform sampler2D sBase;uniform sampler2D sEto;uniform sampler2D sPeau;uniform float mode;uniform float genre;uniform float id;uniform vec4 couches;uniform float sombreur;
+void main(){if(mode>1.5){gl_FragColor=vec4(id/16.,0.,0.,1.);return;}
+ vec3 c;float l=max(lum,0.);
+ if(genre>1.5){c=vec3(.50,.52,.58)*(.55+.45*l);}                                           // 4f équipement : matériau neutre provisoire
+ else if(couches.x<.5){c=vec3(.66,.64,.76)*(.30+.70*l);}                                   // géométrie seule (contrôle de la forme)
+ else{vec3 peau=texture2D(sPeau,clamp(v,0.,1.)).rgb;vec4 b=texture2D(sBase,v);bool in_=v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.&&b.a>.5;vec3 dessin=in_?b.rgb:peau;
+  if(couches.y>.5&&in_){vec4 e=texture2D(sEto,v);dessin=mix(dessin,e.rgb,e.a);}            // 4b étoiles
+  float kk=clamp(k,0.,1.);c=mix(dessin,peau*(.74+.22*l),kk);}                               // faces non dessinées : teinte de peau, ombrée très légèrement
+ gl_FragColor=vec4(c,clamp(.5+prof/1024.,2./255.,1.));}`);
+const P2=prog(`attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}`,
+`precision mediump float;varying vec2 v;uniform sampler2D s;uniform vec2 px;uniform vec3 fond;uniform float lis;uniform float encre;uniform float ss;
+void main(){vec3 col=vec3(0.);float cov=0.,pc=-1.;
+ for(int i=0;i<4;i++){vec2 o=(vec2(mod(float(i),2.),floor(float(i)/2.))-.5)*px*(ss>1.5?1.:0.);vec4 t=texture2D(s,v+o);float m=step(.004,t.a);col+=t.rgb*m;cov+=m;pc=max(pc,t.a);}
+ float c=cov/4.;if(cov>0.)col/=cov;
+ float mn=1.,mx=0.,dz=0.;for(int i=0;i<8;i++){float an=6.2832*float(i)/8.;vec2 d=vec2(cos(an),sin(an))*px*ss;float a1=texture2D(s,v+d*1.3).a;mn=min(mn,step(.004,a1));if(a1>.004)dz=max(dz,a1-pc);mx=max(mx,step(.004,texture2D(s,v+d*2.6).a));}
+ float bord=c*(1.-mn),pli=c*smoothstep(.030,.050,dz);col*=1.-encre*.88*max(bord,pli);
+ vec3 o=mix(fond,vec3(.62,.38,.95),lis*mx*(1.-c)*.9);gl_FragColor=vec4(mix(o,col,c),1.);}`);
+function texture(src,lin){const t=gl.createTexture(),im=new Image();return new Promise(r=>{im.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);t.octets=im.width*im.height*4;r(t)};im.src=src})}
+let FB=null,QB=null;
+function cible(){if(FB){gl.deleteTexture(FB.t);gl.deleteRenderbuffer(FB.r);gl.deleteFramebuffer(FB.f)}const w=cv.width*SS,h=cv.height*SS,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ const r=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,r);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,r);gl.bindFramebuffer(gl.FRAMEBUFFER,null);FB={t,r,f,w,h,octets:w*h*6}}
+const TEX={};
+// description statique d'une pièce (partagée par toutes les mains) : indices, coordonnées de texture, face (0 dessinée, 1 non dessinée)
+const PIECES=[];const ORDRE=["palm","thumb","little","ring","middle","index"];
+function statique(){const mk=(nom,id,I,rest,boite)=>{const n=rest.length/3,t=new Float32Array(n*3);return {nom,id,I,n,rest,t,boite}};
+ {const V=D.paume.V,n=V.length/4,rest=new Float32Array(n*3),p=mk("palm",1,new Uint16Array(D.paume.T),rest,PB);for(let i=0;i<n;i++){rest[i*3]=V[i*4];rest[i*3+1]=V[i*4+1];rest[i*3+2]=V[i*4+2];p.t[i*3]=(V[i*4]-PB[0])/PB[2];p.t[i*3+1]=(V[i*4+1]-PB[1])/PB[3];p.t[i*3+2]=V[i*4+3]}PIECES.push(p)}
+ let id=2;for(const nom of ORDRE.slice(1)){const ch=CH[nom],n=(ch.n-2)*NS+2,rest=new Float32Array(n*3);ch.cenRepos=new Float32Array(ch.n*3);tube(ch,squelette(ch,{yaw:[0,0,0],pitch:[0,0,0],opp:0}),rest,ch.cenRepos);const p=mk(nom,id++,indicesTube(ch.n),rest,ch.boite);p.ch=ch;
+  for(let i=0;i<n;i++){p.t[i*3]=(rest[i*3]-ch.boite[0])/ch.boite[2];p.t[i*3+1]=(rest[i*3+1]-ch.boite[1])/ch.boite[3];const r=Math.floor(i/NS),c=ch.cenRepos,zc=i<n-2?c[(r+1)*3+2]:0;p.t[i*3+2]=S(-(rest[i*3+2]-zc)/Math.max(2,ch.hw[Math.min(ch.n-1,r+1)]*EP)*4)}PIECES.push(p)}
+ {const P=[],I=[],n=20;for(const e of [BARRE.a,BARRE.b])for(let s=0;s<n;s++){const a=2*Math.PI*s/n;P.push(e[0]+AX[0]*BARRE.r*Math.cos(a),e[1]+AX[1]*BARRE.r*Math.cos(a),e[2]+BARRE.r*Math.sin(a))}P.push(...BARRE.a,...BARRE.b);
+  for(let s=0;s<n;s++){const b=(s+1)%n;I.push(s,b,n+s,b,n+b,n+s,2*n,b,s,2*n+1,n+s,n+b)}const p=mk("barre",7,new Uint16Array(I),new Float32Array(P),PB);p.equipement=true;PIECES.push(p)}
+ for(const p of PIECES){if(volume(p.rest,p.I)<0)for(let i=0;i<p.I.length;i+=3){const a=p.I[i+1];p.I[i+1]=p.I[i+2];p.I[i+2]=a}p.bt=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,p.bt);gl.bufferData(gl.ARRAY_BUFFER,p.t,gl.STATIC_DRAW);p.bi=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,p.bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,p.I,gl.STATIC_DRAW)}}
+function volume(P,I){let v=0;for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;v+=P[a]*(P[b+1]*P[c+2]-P[b+2]*P[c+1])+P[a+1]*(P[b+2]*P[c]-P[b]*P[c+2])+P[a+2]*(P[b]*P[c+1]-P[b+1]*P[c])}return v/6}
+function aire(P,I){let s=0;for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,x=P[b]-P[a],y=P[b+1]-P[a+1],z=P[b+2]-P[a+2],X=P[c]-P[a],Y=P[c+1]-P[a+1],Z=P[c+2]-P[a+2];s+=Math.hypot(y*Z-z*Y,z*X-x*Z,x*Y-y*X)/2}return s}
+function normales(P,I,N){N.fill(0);for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,x=P[b]-P[a],y=P[b+1]-P[a+1],z=P[b+2]-P[a+2],X=P[c]-P[a],Y=P[c+1]-P[a+1],Z=P[c+2]-P[a+2],nx=y*Z-z*Y,ny=z*X-x*Z,nz=x*Y-y*X;N[a]+=nx;N[a+1]+=ny;N[a+2]+=nz;N[b]+=nx;N[b+1]+=ny;N[b+2]+=nz;N[c]+=nx;N[c+1]+=ny;N[c+2]+=nz}
+ for(let i=0;i<N.length;i+=3){const l=Math.hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}}
+// une MAIN = une instance : sa pose, ses tampons de sommets. Les deux mains partagent la structure, les textures et les indices.
+const T={cin:0,contacts:0,deform:0,monde:0,normales:0,envoi:0,rendu:0,n:0};
+function Main(dec){const m={pose:Object.assign({},DEF),dec:dec||[0,0],monde:Monde(),P:{},rapport:{},sq:{}};
+ for(const p of PIECES)m.P[p.nom]={loc:new Float32Array(p.rest),pos:new Float32Array(p.n*3),nor:new Float32Array(p.n*3),bp:gl.createBuffer(),bn:gl.createBuffer(),cen:p.ch?new Float32Array(p.ch.n*3):null};
+ m.maj=function(){let t0=performance.now();const eff=resout(m.pose,m.rapport);let t1=performance.now();T.contacts+=t1-t0;
+  for(const p of PIECES)if(p.ch){m.sq[p.nom]=eff[p.nom].sq;tube(p.ch,eff[p.nom].sq,m.P[p.nom].loc,m.P[p.nom].cen)}let t2=performance.now();T.deform+=t2-t1;
+  m.monde.regle(m.pose);for(const p of PIECES)m.monde.applique(m.P[p.nom].loc,m.P[p.nom].pos,p.n);let t3=performance.now();T.monde+=t3-t2;
+  for(const p of PIECES)normales(m.P[p.nom].pos,p.I,m.P[p.nom].nor);let t4=performance.now();T.normales+=t4-t3;
+  for(const p of PIECES){const q=m.P[p.nom];gl.bindBuffer(gl.ARRAY_BUFFER,q.bp);gl.bufferData(gl.ARRAY_BUFFER,q.pos,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,q.bn);gl.bufferData(gl.ARRAY_BUFFER,q.nor,gl.DYNAMIC_DRAW)}T.envoi+=performance.now()-t4};
+ return m}
+let MAINS=[];
+function at(p,n,b,k){let l=p.a[n];if(l===undefined)l=p.a[n]=gl.getAttribLocation(p,n);if(l<0)return;gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,0,0)}
+function passe(mode,seule){gl.useProgram(P1);gl.uniform4f(U(P1,"vue"),VUE.x0,VUE.y0,VUE.w,VUE.h);gl.uniform1f(U(P1,"rot"),ROT*RAD);gl.uniform2f(U(P1,"pivot"),W0[0],W0[1]);gl.uniform2f(U(P1,"axe"),AX[0],AX[1]);gl.uniform1f(U(P1,"mode"),mode);
+ gl.uniform1i(U(P1,"sBase"),0);gl.uniform1i(U(P1,"sEto"),1);gl.uniform1i(U(P1,"sPeau"),2);gl.uniform4f(U(P1,"couches"),AFF.geometrie||!AFF.textures?0:1,AFF.etoiles?1:0,AFF.correctifs?1:0,0);
+ const ms=AFF.deux?MAINS:MAINS.slice(0,1);for(const m of ms){gl.uniform2f(U(P1,"dec"),m.dec[0],m.dec[1]);for(const p of PIECES){if(p.equipement&&!(AFF.equipement&&m.pose.barre>0.5))continue;if(seule&&seule!==p.nom)continue;
+   const q=m.P[p.nom],tx=TEX[p.nom]||TEX.palm;gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tx.peau);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tx.etoiles);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx.base);
+   gl.uniform1f(U(P1,"genre"),p.equipement?2:0);gl.uniform1f(U(P1,"id"),p.id);at(P1,"a",q.bp,3);at(P1,"n",q.bn,3);at(P1,"t",p.bt,3);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,p.bi);gl.drawElements(gl.TRIANGLES,p.I.length,gl.UNSIGNED_SHORT,0)}}}
+function rendu(){const t0=performance.now();gl.bindFramebuffer(gl.FRAMEBUFFER,FB.f);gl.viewport(0,0,FB.w,FB.h);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);passe(0);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.DEPTH_TEST);gl.useProgram(P2);for(let i=0;i<8;i++)gl.disableVertexAttribArray(i);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FB.t);gl.uniform1i(U(P2,"s"),0);
+ gl.uniform2f(U(P2,"px"),1/FB.w,1/FB.h);gl.uniform1f(U(P2,"ss"),SS);gl.uniform1f(U(P2,"lis"),AFF.lisere?1:0);gl.uniform1f(U(P2,"encre"),AFF.encre?1:0);const f=AFF.sombre?[.078,.075,.10]:[.96,.96,.97];gl.uniform3f(U(P2,"fond"),f[0],f[1],f[2]);
+ at(P2,"a",QB,2);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(rendu.fin){const b=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b)}T.rendu+=performance.now()-t0;T.n++;os()}
+// couche de contrôle : squelette projeté (les 15 os et leurs pivots)
+function ecran(q){const dx=q[0]-W0[0],dy=q[1]-W0[1],u=dx*AX[0]+dy*AX[1],l=-dx*AX[1]+dy*AX[0],r=ROT*RAD,l2=l*Math.cos(r)+q[2]*Math.sin(r);return [(W0[0]+u*AX[0]-l2*AX[1]-VUE.x0)/VUE.w*ov.width,(W0[1]+u*AX[1]+l2*AX[0]-VUE.y0)/VUE.h*ov.height]}
+function pivotsMonde(m){const R={};for(const nom of NOMS){const sq=m.sq[nom],src=new Float32Array(12),dst=new Float32Array(12);for(let k=0;k<4;k++){src[k*3]=sq.P[k][0];src[k*3+1]=sq.P[k][1];src[k*3+2]=sq.P[k][2]}m.monde.applique(src,dst,4);R[nom]=[0,1,2,3].map(k=>[dst[k*3],dst[k*3+1],dst[k*3+2]])}return R}
+function os(){const g=ov.getContext("2d");g.clearRect(0,0,ov.width,ov.height);if(!AFF.os||!MAINS[0].sq.index)return;const R=pivotsMonde(MAINS[0]);g.lineWidth=3;for(const nom of NOMS){g.strokeStyle="#ffd24a";g.beginPath();R[nom].forEach((q,i)=>{const e=ecran(q);i?g.lineTo(e[0],e[1]):g.moveTo(e[0],e[1])});g.stroke();g.fillStyle="#ff5a5a";for(const q of R[nom]){const e=ecran(q);g.beginPath();g.arc(e[0],e[1],5,0,7);g.fill()}}}
+
+/* =====================================================================================================
+   COUCHE 5 · CONTRÔLES : tout est MESURÉ sur la géométrie ou sur l'image ; aucune valeur n'est inscrite à la main.
+   ===================================================================================================== */
+function topologie(I,nv){const E=new Map();let bord=0,nonv=0,malo=0;for(let i=0;i<I.length;i+=3)for(let k=0;k<3;k++){const a=I[i+k],b=I[i+(k+1)%3],c=a<b?a*65536+b:b*65536+a,e=E.get(c)||[0,0];e[a<b?0:1]++;E.set(c,e)}
+ for(const e of E.values()){const n=e[0]+e[1];if(n===1)bord++;else if(n>2)nonv++;else if(e[0]!==1)malo++}return {aretes:E.size,aretes_de_bord:bord,aretes_non_varietes:nonv,aretes_mal_orientees:malo,euler:nv-E.size+I.length/3}}
+function aretes(p){if(p.E)return p.E;const s=new Set(),E=[];for(let i=0;i<p.I.length;i+=3)for(let k=0;k<3;k++){const a=p.I[i+k],b=p.I[i+(k+1)%3],c=a<b?a*65536+b:b*65536+a;if(!s.has(c)){s.add(c);E.push(a,b)}}const L=new Float32Array(E.length/2);for(let i=0;i<L.length;i++){const a=E[i*2]*3,b=E[i*2+1]*3;L[i]=Math.hypot(p.rest[a]-p.rest[b],p.rest[a+1]-p.rest[b+1],p.rest[a+2]-p.rest[b+2])}return p.E={E,L}}
+function controle(mi){const m=MAINS[mi||0],R={pieces:{},os:{},peau:{},contacts:m.rapport,intersections:{},jonctions:{}};const tmpA=new Float32Array(6),tmpB=new Float32Array(6);
+ for(const p of PIECES){if(p.equipement)continue;const q=m.P[p.nom],P=q.pos,I=p.I,r={sommets:p.n,triangles:I.length/3,topologie:topologie(I,p.n)};let deg=0,ret=0,retm=0;
+  for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,x=P[b]-P[a],y=P[b+1]-P[a+1],z=P[b+2]-P[a+2],X=P[c]-P[a],Y=P[c+1]-P[a+1],Z=P[c+2]-P[a+2],n=[y*Z-z*Y,z*X-x*Z,x*Y-y*X],ar=Math.hypot(n[0],n[1],n[2])/2;if(ar<0.02){deg++;continue}
+   // retourné (repère de la main) : la face d'un doigt regarde vers sa ligne centrale au lieu de l'extérieur
+   const L=q.loc;if(p.ch){const r0=Math.min(p.ch.n-3,Math.floor(Math.min(I[i],I[i+1],I[i+2])/NS));let gx=0,gy=0,gz=0;for(let s2=0;s2<NS;s2++){const o=(r0*NS+s2)*3;gx+=L[o];gy+=L[o+1];gz+=L[o+2]}const cx=(L[a]+L[b]+L[c])/3-gx/NS,cy=(L[a+1]+L[b+1]+L[c+1])/3-gy/NS,cz=(L[a+2]+L[b+2]+L[c+2])/3-gz/NS,lx=L[b]-L[a],ly=L[b+1]-L[a+1],lz=L[b+2]-L[a+2],LX=L[c]-L[a],LY=L[c+1]-L[a+1],LZ=L[c+2]-L[a+2];
+    if((ly*LZ-lz*LY)*cx+(lz*LX-lx*LZ)*cy+(lx*LY-ly*LX)*cz<0&&I[i]<p.n-2&&I[i+1]<p.n-2&&I[i+2]<p.n-2)ret++}
+   // retourné par le poignet ou la rotation : la normale après transformation s'oppose à la normale d'avant, transportée par différence finie
+   const lx=L[b]-L[a],ly=L[b+1]-L[a+1],lz=L[b+2]-L[a+2],LX=L[c]-L[a],LY=L[c+1]-L[a+1],LZ=L[c+2]-L[a+2],ln=nrm([ly*LZ-lz*LY,lz*LX-lx*LZ,lx*LY-ly*LX]);
+   tmpA[0]=(L[a]+L[b]+L[c])/3;tmpA[1]=(L[a+1]+L[b+1]+L[c+1])/3;tmpA[2]=(L[a+2]+L[b+2]+L[c+2])/3;tmpA[3]=tmpA[0]+ln[0]*2;tmpA[4]=tmpA[1]+ln[1]*2;tmpA[5]=tmpA[2]+ln[2]*2;m.monde.applique(tmpA,tmpB,2);
+   if((tmpB[3]-tmpB[0])*n[0]+(tmpB[4]-tmpB[1])*n[1]+(tmpB[5]-tmpB[2])*n[2]<0)retm++}
+  const e=aretes(p);let emax=0,emin=9;for(let i=0;i<e.L.length;i++){if(e.L[i]<1.5)continue;const a=e.E[i*2]*3,b=e.E[i*2+1]*3,k=Math.hypot(P[a]-P[b],P[a+1]-P[b+1],P[a+2]-P[b+2])/e.L[i];if(k>emax)emax=k;if(k<emin)emin=k}
+  r.triangles_degeneres=deg;r.triangles_retournes_doigt=ret;r.triangles_retournes_poignet=retm;r.etirement_arete_max=+emax.toFixed(3);r.etirement_arete_min=+emin.toFixed(3);
+  r.volume_rel=+(volume(P,I)/volume(p.rest,I)).toFixed(4);r.aire_rel=+(aire(P,I)/aire(p.rest,I)).toFixed(4);R.pieces[p.nom]=r}
+ // longueurs des 15 os : distance entre pivots dans la pose finale (après poignet et rotation), contre le repos
+ const PM=pivotsMonde(m);for(const nom of NOMS)for(let k=0;k<3;k++){const a=PM[nom][k],b=PM[nom][k+1],l=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);R.os[OS[nom][k]]={repos_px:+CH[nom].L[k].toFixed(2),pose_px:+l.toFixed(2),ecart_pc:+((l/CH[nom].L[k]-1)*100).toFixed(3)}}
+ // longueur de la peau : ligne centrale réelle de chaque doigt, de la racine au bout
+ for(const nom of NOMS){const ch=CH[nom],c=m.P[nom].cen,i0=Math.round(-ch.u0/ch.du);let l=0,l0=0;for(let i=i0+1;i<ch.n;i++){l+=Math.hypot(c[i*3]-c[i*3-3],c[i*3+1]-c[i*3-2],c[i*3+2]-c[i*3-1]);const r=ch.cenRepos;l0+=Math.hypot(r[i*3]-r[i*3-3],r[i*3+1]-r[i*3-2],r[i*3+2]-r[i*3-1])}R.peau[nom]={repos_px:+l0.toFixed(1),pose_px:+l.toFixed(1),ecart_pc:+((l/l0-1)*100).toFixed(2)}}
+ // intersections volume contre volume entre doigts (hors racines), en px natifs ; la valeur au repos est donnée à part par l'audit
+ const E={};for(const nom of NOMS)E[nom]=echantillons(CH[nom],m.sq[nom]);for(let i=0;i<5;i++)for(let j=i+1;j<5;j++){const p=penetration(E[NOMS[i]],false,[E[NOMS[j]]])[0];R.intersections[NOMS[i]+"/"+NOMS[j]]=+p.toFixed(2)}
+ for(const nom of NOMS)R.intersections[nom+"/paume"]=+penetration(E[nom],false,null)[0].toFixed(2);if(m.pose.barre>0.5)for(const nom of NOMS)R.intersections[nom+"/barre"]=+Math.max(0,...(()=>{const o=[];const e=E[nom];for(let i=0;i<e.length;i+=5)o.push(e[i+3]+BARRE.r-distSeg([e[i],e[i+1],e[i+2]],BARRE.a,BARRE.b));return o})()).toFixed(2);
+ // jonction doigt / paume : la racine de chaque doigt (partie avant son premier pivot) doit rester noyée dans le volume de la paume
+ for(const nom of NOMS){const ch=CH[nom],c=m.P[nom].cen;let hors=0,tot=0;for(let i=1;i<ch.n-1;i++){const u=ch.u0+i*ch.du;if(u>-ch.ZJ[0])break;tot++;const z=c[i*3+2],eP=epaisseur(D.paume.epP,c[i*3],c[i*3+1]),eD=epaisseur(D.paume.epD,c[i*3],c[i*3+1]);if(!(z>-eP&&z<eD))hors++}R.jonctions[nom]={centres_de_racine:tot,hors_de_la_paume:hors}}
+ return R}
+// occultations : pixels de chaque pièce rendue seule, et pixels réellement visibles dans la main complète
+function compte(seule){gl.bindFramebuffer(gl.FRAMEBUFFER,FB.f);gl.viewport(0,0,FB.w,FB.h);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);passe(2,seule);const px=new Uint8Array(FB.w*FB.h*4);gl.readPixels(0,0,FB.w,FB.h,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);const c=new Array(9).fill(0);for(let i=0;i<px.length;i+=4)if(px[i+3])c[Math.round(px[i]/255*16)]++;return c}
+// carte des pièces : pour chaque pixel, le numéro de la pièce visible (sert à dire si un vide de l'image est un espace ENTRE deux volumes ou un trou DANS une pièce)
+function idURL(){gl.bindFramebuffer(gl.FRAMEBUFFER,FB.f);gl.viewport(0,0,FB.w,FB.h);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);passe(2,null);const w=FB.w,h=FB.h,px=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((h-1-y)*w+x)*4,o=(y*w+x)*4,v=px[i+3]?Math.round(px[i]/255*16)*16:0;im.data[o]=im.data[o+1]=im.data[o+2]=v;im.data[o+3]=255}g.putImageData(im,0,0);rendu();return c.toDataURL("image/png")}
+function visibilite(){const tout=compte(null),R={};for(const p of PIECES){if(p.equipement&&!(MAINS[0].pose.barre>0.5))continue;R[p.nom]={seule_px:compte(p.nom)[p.id],visible_px:tout[p.id]}}rendu();return R}
+function alphaURL(){const w=FB.w,h=FB.h,px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,FB.f);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=px[((h-1-y)*w+x)*4+3]?255:0,o=(y*w+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=a;im.data[o+3]=255}g.putImageData(im,0,0);return c.toDataURL("image/png")}
+function memoire(){let geo=0,tex=0;for(const p of PIECES)geo+=p.t.byteLength+p.I.byteLength+p.rest.byteLength;const parMain=PIECES.reduce((s,p)=>s+p.n*3*4*4,0);for(const k in TEX)for(const c in TEX[k])tex+=TEX[k][c].octets;
+ return {geometrie_partagee_octets:geo,geometrie_par_main_octets:parMain,textures_octets:tex,cible_de_rendu_octets:FB.octets,tas_js_octets:(performance.memory&&performance.memory.usedJSHeapSize)||null}}
+function perf(n){n=n||120;const deux=AFF.deux;AFF.deux=true;rendu.fin=true;for(const k in T)T[k]=0;const t0=performance.now();
+ for(let i=0;i<n;i++){const t=i/(n-1),w=.5-.5*Math.cos(t*2*Math.PI);MAINS.forEach((m,j)=>{const c=CONFIG[j?"Prise d'une barre":"Poing fermé"];for(const k in DEF)m.pose[k]=(c[k]||0)*w;m.pose.barre=j?1:0;m.pose["wrist.flex"]=-30*w;m.maj()});rendu()}
+ const tot=(performance.now()-t0)/n;rendu.fin=false;AFF.deux=deux;const r={images:n,total_par_image_ms:+tot.toFixed(2)};for(const k of ["contacts","deform","monde","normales","envoi","rendu"])r[k+"_ms"]=+(T[k]/n).toFixed(2);r.cpu_ms=+((T.contacts+T.deform+T.monde+T.normales+T.envoi)/n).toFixed(2);
+ r.sommets_deux_mains=2*PIECES.reduce((s,p)=>s+p.n,0);r.triangles_deux_mains=2*PIECES.reduce((s,p)=>s+p.I.length/3,0);r.suréchantillonnage=SS;r.toile=[cv.width,cv.height];r.memoire=memoire();appliquePose();return r}
+
+/* =====================================================================================================
+   COUCHE 6 · INTERFACE DU BANC : configurations de test, transitions, vues, contrôleurs individuels.
+   ===================================================================================================== */
+const tous=(o)=>{const r={};for(const f of NOMS.slice(0,4))for(const a in o)r[f+"."+a]=o[a];return r};
+const POUCE_F={"thumb.opp":100,"thumb.abd":14,"thumb.mcp":50,"thumb.ip":60};
+const CONFIG={"Main ouverte":{},"Main semi-fermée":Object.assign(tous({mcp:35,pip:55,dip:35}),{"thumb.opp":45,"thumb.mcp":15,"thumb.ip":20}),"Poing fermé":Object.assign(tous({mcp:85,pip:105,dip:75}),POUCE_F),
+ "Index fermé seul":{"index.mcp":85,"index.pip":105,"index.dip":75},"Majeur fermé seul":{"middle.mcp":85,"middle.pip":105,"middle.dip":75},"Annulaire fermé seul":{"ring.mcp":85,"ring.pip":105,"ring.dip":75},"Auriculaire fermé seul":{"little.mcp":85,"little.pip":105,"little.dip":75},"Pouce fermé seul":POUCE_F,
+ "Index tendu":(()=>{const c=Object.assign(tous({mcp:85,pip:105,dip:75}),POUCE_F);c["index.mcp"]=c["index.pip"]=c["index.dip"]=0;return c})(),"Opposition du pouce":{"thumb.opp":100,"thumb.mcp":25,"thumb.ip":30},
+ "Écartement des doigts":{"index.abd":16,"middle.abd":4,"ring.abd":-8,"little.abd":-18,"thumb.abd":35},"Poignet en flexion":{"wrist.flex":60},"Poignet en extension":{"wrist.flex":-70},"Inclinaison radiale":{"wrist.dev":-22},"Inclinaison ulnaire":{"wrist.dev":30},
+ "Prise d'une barre":Object.assign(tous({mcp:90,pip:110,dip:80}),{"thumb.opp":100,"thumb.mcp":50,"thumb.ip":70,barre:1}),"Main à plat":{"wrist.flex":-85,"index.abd":6,"ring.abd":-3,"little.abd":-8,"thumb.abd":20},"Rotation de l'avant-bras":{"forearm.rot":80},
+ "Poing, poignet en extension, avant-bras tourné":Object.assign(tous({mcp:85,pip:105,dip:75}),POUCE_F,{"wrist.flex":-45,"forearm.rot":50}),"Index tendu, poignet incliné et fléchi":(()=>{const c=Object.assign(tous({mcp:85,pip:105,dip:75}),POUCE_F,{"wrist.flex":35,"wrist.dev":25});c["index.mcp"]=c["index.pip"]=c["index.dip"]=0;return c})(),
+ "Prise d'une barre, poignet en extension":Object.assign(tous({mcp:90,pip:110,dip:80}),{"thumb.opp":100,"thumb.mcp":50,"thumb.ip":70,barre:1,"wrist.flex":-40,"forearm.rot":-30}),"Semi-fermée, doigts écartés, rotation":Object.assign(tous({mcp:35,pip:55,dip:35}),{"index.abd":14,"little.abd":-15,"thumb.opp":40,"forearm.rot":-60,"wrist.dev":15})};
+const VUES={"Dorsale":0,"Trois-quarts côté pouce":-45,"Latérale côté pouce":-90,"Palmaire":180,"Latérale côté auriculaire":90,"Trois-quarts côté auriculaire":45};
+let cibleP=Object.assign({},DEF),etape=1;
+function appliquePose(){const m=MAINS[0];for(const k in DEF)m.pose[k]=k==="barre"?(cibleP.barre&&etape>0.02?1:0):(cibleP[k]||0)*etape;for(const k in DEF){const e=document.getElementById("r_"+k);if(e){e.value=m.pose[k];e.previousElementSibling.lastChild.textContent=Math.round(m.pose[k])}}m.maj();if(AFF.deux){MAINS[1].pose=Object.assign({},m.pose);MAINS[1].maj()}rendu();resume()}
+function resume(){const m=MAINS[0],l=[];for(const nom of NOMS){const r=m.rapport[nom];if(r&&r.demande_px>TOL)l.push(FR[nom]+" : contact avec "+(r.contre==="doigt"?"un doigt":"la "+r.contre)+", fermeture obtenue "+r.fermeture_obtenue.map(v=>Math.round(v*100)+" %").join(" / "))}
+ document.getElementById("m").textContent="Sommets par main : "+PIECES.reduce((s,p)=>s+p.n,0)+" · triangles : "+PIECES.reduce((s,p)=>s+p.I.length/3,0)+"\n"+(l.length?l.join("\n"):"Aucun contact limitant dans cette pose.")}
+function interfaceBanc(){const bp=document.getElementById("poses");for(const n in CONFIG){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{cibleP=Object.assign({},DEF,CONFIG[n]);etape=1;document.getElementById("et").value=100;document.getElementById("etv").textContent=100;appliquePose()};bp.appendChild(b)}
+ const bv=document.getElementById("vues");for(const n in VUES){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{ROT=VUES[n];rendu()};bv.appendChild(b)}
+ const lv=document.createElement("label");lv.innerHTML="Rotation libre de la vue <span>0</span>";const rv=document.createElement("input");rv.type="range";rv.min=-180;rv.max=180;rv.value=0;rv.oninput=()=>{ROT=+rv.value;lv.lastChild.textContent=rv.value;rendu()};bv.appendChild(lv);bv.appendChild(rv);
+ const bc=document.getElementById("couches"),NC={textures:"Textures manga",etoiles:"Étoiles",correctifs:"Correctifs artistiques (aucun pour l'instant)",encre:"Encre",lisere:"Liseré violet",equipement:"Équipement",os:"Squelette (15 os)",geometrie:"Géométrie seule",deux:"Deuxième main",sombre:"Fond sombre"};
+ for(const k in NC){const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.checked=AFF[k];c.onchange=()=>{AFF[k]=c.checked;appliquePose()};l.appendChild(c);l.appendChild(document.createTextNode(" "+NC[k]));bc.appendChild(l)}
+ const ct=document.getElementById("ctl"),grp=(t,L)=>{const h=document.createElement("h2");h.textContent=t;ct.appendChild(h);const g=document.createElement("div");g.className="gr";ct.appendChild(g);for(const [k,n] of L){const d=document.createElement("div"),l=document.createElement("label");l.innerHTML=n+" <span>0</span>";const r=document.createElement("input");r.type="range";r.min=lim(k)[0];r.max=lim(k)[1];r.value=0;r.id="r_"+k;r.oninput=()=>{cibleP[k]=+r.value;etape=1;document.getElementById("et").value=100;document.getElementById("etv").textContent=100;appliquePose()};d.appendChild(l);d.appendChild(r);g.appendChild(d)}};
+ for(const f of NOMS.slice(0,4))grp(FR[f],[[f+".mcp","MCP"],[f+".pip","IPP"],[f+".dip","IPD"],[f+".abd","Écartement"]]);grp("Pouce",[["thumb.abd","Écartement"],["thumb.opp","Opposition (%)"],["thumb.mcp","Flexion MCP"],["thumb.ip","Flexion IP"]]);
+ grp("Poignet et avant-bras",[["wrist.flex","Flexion (+) / extension (−)"],["wrist.dev","Inclinaison"],["forearm.rot","Rotation de l'avant-bras"],["barre","Barre (0 / 1)"]]);
+ document.getElementById("et").oninput=e=>{etape=e.target.value/100;document.getElementById("etv").textContent=e.target.value;appliquePose()};
+ document.getElementById("bperf").onclick=()=>{document.getElementById("perf").textContent="Mesure en cours…";setTimeout(()=>{const r=perf(120);document.getElementById("perf").textContent="Deux mains actives, "+r.images+" images, toile "+r.toile.join(" × ")+", suréchantillonnage ×"+r.suréchantillonnage+"\nTotal par image : "+r.total_par_image_ms+" ms\nProcesseur : "+r.cpu_ms+" ms (contacts "+r.contacts_ms+", déformation "+r.deform_ms+", poignet et rotation "+r.monde_ms+", normales "+r.normales_ms+", envoi "+r.envoi_ms+")\nRendu, attente de la carte graphique comprise : "+r.rendu_ms+" ms\nMémoire : géométrie "+Math.round((r.memoire.geometrie_partagee_octets+2*r.memoire.geometrie_par_main_octets)/1024)+" Ko, textures "+(r.memoire.textures_octets/1048576).toFixed(1)+" Mo, cible de rendu "+(r.memoire.cible_de_rendu_octets/1048576).toFixed(1)+" Mo"+(r.memoire.tas_js_octets?", mémoire JavaScript "+(r.memoire.tas_js_octets/1048576).toFixed(1)+" Mo":"")},30)};
+ document.getElementById("bctl").onclick=()=>{const c=controle(0),l=[];for(const k in c.pieces){const p=c.pieces[k],t=p.topologie;l.push(FR[k]+" : fermé "+(t.aretes_de_bord+t.aretes_non_varietes+t.aretes_mal_orientees===0?"oui":"NON")+", dégénérés "+p.triangles_degeneres+", retournés "+(p.triangles_retournes_doigt+p.triangles_retournes_poignet)+", volume ×"+p.volume_rel)}
+  let em=0;for(const k in c.os)em=Math.max(em,Math.abs(c.os[k].ecart_pc));l.push("Os : écart maximal de longueur "+em.toFixed(2)+" %");let im=0,iq="";for(const k in c.intersections)if(c.intersections[k]>im){im=c.intersections[k];iq=k}l.push("Intersection maximale : "+im+" px natifs"+(iq?" ("+iq+")":""));document.getElementById("perf").textContent=l.join("\n")}}
+(async()=>{for(const k in D.tex){TEX[k]={};for(const c in D.tex[k])TEX[k][c]=await texture(D.tex[k][c])}
+ QB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,QB);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);statique();cible();MAINS=[Main([0,0]),Main([520,0])];interfaceBanc();MAINS[1].maj();appliquePose();
+ window.__main={CONFIG,VUES,DEF,LIM,NOMS,PIECES,CH,BARRE,AFF,
+  set(p,t,rot){cibleP=Object.assign({},DEF,typeof p==="string"?CONFIG[p]:p);etape=t===undefined?1:t;if(rot!==undefined)ROT=rot;appliquePose()},
+  rot(r){ROT=r;rendu()},aff(o){Object.assign(AFF,o);appliquePose()},vue(o){Object.assign(VUE,o);rendu()},taille(w,h,ss){cv.width=ov.width=w;cv.height=ov.height=h;if(ss)SS=ss;cible();rendu()},
+  url(){return cv.toDataURL("image/png")},alphaURL,idURL,controle,visibilite,perf,memoire,rapport(){return JSON.parse(JSON.stringify(MAINS[0].rapport))},pose(){return Object.assign({},MAINS[0].pose)}};
+ window.__pret=true})().catch(e=>{document.getElementById("m").textContent="Erreur : "+e.message;console.log("ERREUR "+e.message)});
+</script></body></html>
