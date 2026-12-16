@@ -309,62 +309,62 @@
   "ecart_centre_os_px_rig": 23,
   "note": "N.44 : dans le rendu du labo (moteur inchangé), en position haute, le centre du bras dessiné est à 22,8 (bras proche) et 24,1 (bras éloigné) px du rig de l'os au niveau du coude, côté pieds ; au poignet il rejoint l'os. Le banc place donc l'os du coude à 23 px du centre de l'avant-bras dessiné.",
   "raccord": {
-   "gain": 0.38,
+   "gain": 0.567,
    "t0": 0.1,
    "t1": 0.5,
    "note": "bord du côté du pli du coude, sans halo, à 5 à 15 % de l'os : 23,0 à 23,9 px du rig dans le rendu du labo, 16,8 à 17,2 pour S06f ; bord opposé 62,4 à 63,0 contre 58,8 à 61,0 (laissé).",
    "arriere": [
     [
      50.9,
-     0.871
+     0.805
     ],
     [
      56.8,
-     0.869
+     0.794
     ],
     [
      63.0,
-     0.853
+     0.772
     ],
     [
      69.5,
-     0.789
+     0.675
     ],
     [
      76.4,
-     0.781
+     0.661
     ],
     [
      83.6,
-     0.835
+     0.745
     ],
     [
      91.3,
-     0.85
+     0.765
     ],
     [
      99.7,
-     0.873
+     0.799
     ],
     [
      108.9,
-     0.898
+     0.838
     ],
     [
      119.3,
-     0.906
+     0.852
     ],
     [
      131.6,
-     0.908
+     0.85
     ],
     [
      148.1,
-     0.906
+     0.848
     ],
     [
      176.1,
-     1.011
+     1.022
     ]
    ],
    "note_arriere": "côté olécrane : rapport du bord du bras du moteur au bord de l'avant-bras du banc, à 6 % de l'os, relevé aux 13 instants selon l'angle du coude (°). Le moteur rentre ce bord de 6 à 13 px du rig quand le coude plie ; le banc suit."

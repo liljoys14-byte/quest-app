@@ -2,12 +2,14 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 16h50, après N.44)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 17h00, après N.45)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
 
 **Éléments réellement actifs.** 236 éléments SPÉCIFIÉS dans la matrice ; **61 implémentés au moins en partie** (57 os de déformation : bassin, 24 vertèbres, crâne, par côté scapula, humérus, avant-bras, main, fémur, tibia, talus, orteils, et depuis N.29 les **15 os de la main PROCHE** : 14 phalanges + métacarpien mobile du pouce, dans la seule représentation « tranche côté pouce ») ; **59 testés** ; **33 validés par Kenny comme bases de travail** ; **aucun validé définitivement**. Non implémentés : la main éloignée, les 14 phalanges de chaque pied, mâchoire, regard, paupières, côtes, chaînes secondaires (cheveux, tissu), points d'attache, solveur de contact et préhension, représentations « dos articulé », « tranche côté auriculaire » dessinée et « paume » de la main.
+
+**Coudes, état après N.45 (16/12, 17h00).** N.44 « presque entièrement » validé par Kenny (16h52), qui a demandé une dernière correction du coude. Fait dans le banc et l'assemblage : marche derrière le coude plié ramenée de 2,5 à 5,4 px à 1,5 px au plus, modelé du bras prolongé dans l'avant-bras, liseré continu. En attente de sa validation ; ensuite raccourcissement des doigts, puis poing et préhension. Détail : §N.45.
 
 **Bras en pompe, état après N.44 (16/12, 16h50).** Kenny n'a pas validé la pompe de N.43 : les bras se lisaient comme des ressources collées. Diagnostic (§N.44) : la cause principale était dans MON ASSEMBLAGE D'ÉTUDE, pas dans le moteur (correspondance monde → écran fausse : échelle du banc 5,7 % trop grande, sol 27 px d'écran trop bas, avant-bras posé sur la silhouette). Le constat « bras dessiné décalé de 30 à 45 px de ses os » de N.41 à N.43 était une ERREUR DE MESURE : il est retiré. Causes réelles restantes, corrigées DANS LE BANC : axe de l'avant-bras dessiné différent de l'os (12,2°), avant-bras qui dépassait le coude de 32 %, avant-bras 6 px plus étroit que le bras du moteur du côté du pli. Les deux bras complets n'existent toujours que dans un assemblage (épaule et bras du moteur, avant-bras et main du banc) ; rien dans le moteur ; non validé par Kenny.
 
@@ -1416,3 +1418,21 @@ Ordre de profondeur, double contour : pas de défaut trouvé dans le moteur ; le
 **6. Intégration au moteur (SPÉCIFIÉ seulement).** Pour que les bras soient continus sans assemblage, il faudra dans le moteur : la pièce S06f / S06g comme vue « main à plat » du maillage du bras, avec la même ancre du coude (23 px) et le même raccord ; ou un avant-bras redessiné dans le style du bras de P00. À décider après validation du banc.
 
 **Fichiers.** Planches `prototypes/rig/captures/N44_1_bras_avant_apres.png`, `N44_2_chaines_masques_coudes.png`, animation `N44_personnage_pompe_bras_continus.gif`, archive `N44_bras_continus_2026-12-16.zip`. Sources et scripts : `sources/…/rig_S06f_main_a_plat/N44/` (`carte.py` = correspondance exacte, `diag2.py`, `labseq3.cjs`, `labseq4.cjs`, `pieces44.cjs`, `comp44.py`, `pl44.py`, `mesrac.py`, `tb.cjs`, découpages N44). Commande du banc inchangée (§N.43), avec les découpages N44.
+
+### N.45 Dernière correction du raccord des coudes (Kenny, 16/12 16h52) : banc et assemblage d'étude, src/ inchangé, aucune génération
+
+**Demande.** N.44 presque entièrement validé (« l'effet de collage a pratiquement disparu »). Dernière correction ciblée : décrochement derrière le coude plié (position intermédiaire surtout), transition musculaire bras / avant-bras, largeur et silhouette, alignement des textures, superposition des deux bras, contacts et os conservés, parties satisfaisantes intouchées. Vérifier que le défaut est bien dans N.44.
+
+**État : IMPLÉMENTÉ dans le banc et l'assemblage d'étude, TESTÉ sur PC, NON validé par Kenny, RIEN dans le moteur.** N.44 conservé (étiquette locale `sauvegarde-banc-deux-mains-N44`, artifact N.44 intact, images dans `/tmp` recopiées dans la planche).
+
+**Vérification.** Le décrochement est bien dans N.44 (rangées 2 à 4 de la planche N.44), pas seulement dans la rangée historique N.43 : à 6 % de l'os après le coude, le bord arrière de l'avant-bras du banc dépassait celui du bras du moteur de 2,5 à 5,4 px du rig quand le coude plie (4,0 px en position intermédiaire). Cause : le raccord de N.44 n'obtenait qu'environ la moitié de l'effet visé (table relevée appliquée une seule fois).
+
+**Corrections.** 1. Table du bord arrière et gain du côté du pli recalculés par mesure et correction successives (trois passes, `iter.py`) : gain 0,38 → 0,57 ; rapports 0,66 à 0,85 selon l'angle du coude (`convention_coude.raccord`). Écart final aux 13 instants : 0,0 à 1,5 px (1,0 px en position intermédiaire) ; bras tendu 0,0 px (arrière) et 0,1 px (pli). 2. Transition musculaire : la SILHOUETTE change toujours sur 6 % de l'os, mais la TEXTURE du bras du moteur se prolonge dans l'avant-bras du banc jusqu'à 26 % de l'os, à l'intérieur des deux silhouettes seulement (bord du moteur exclu sur 9 px d'écran : ni trait ni liseré recopiés, pas de double contour). 3. Liseré violet du bras prolongé sur le bord de l'avant-bras, éteint entre 10 et 44 % de l'os (couleur fixe 170, 105, 215 à 75 %) : c'est une retouche de RENDU dans l'assemblage, pas dans le banc. 4. Coupe le long du pli resserrée (bande de 5 px au lieu de 8). Mains, os, pivots, contacts, épaule, bras et ordre de profondeur : inchangés.
+
+**Alignement des textures.** L'axe dessiné de l'avant-bras du moteur fait 7,8° avec son os (centre à 23 px au coude, sur l'os au poignet), celui de S06f / S06g 12,2° : 4,4° d'écart, soit environ 3 px du rig à 26 % de l'os, fin du fondu de texture. Non corrigé : il faudrait déplacer le pivot du poignet du banc, réglé pour les contacts.
+
+**Contrôles (PC).** Banc, 201 pas : 9 appuis sur 9 par main, 0 triangle retourné, glissement 0,31 et 0,81 px natif, pénétration 0 (identique à N.44). Superposition : main et avant-bras éloignés toujours derrière le corps et le bras proche.
+
+**Défauts résiduels.** Petit trait pointillé sombre à la saignée du coude proche, aux positions pliées : il est DANS LE RENDU DU MOTEUR (bord de la découpe du correctif du coude S12), visible aussi dans le labo seul ; inscrit dans la matrice, non traité. Écart d'axe de 4,4° ci-dessus. Le liseré prolongé est un effet de l'assemblage. Toujours un assemblage d'images ; S06g non validé ; doigts trop longs ; aucune mesure sur téléphone.
+
+**Fichiers.** `prototypes/rig/captures/N45_coudes_avant_apres.png`, `N45_personnage_pompe.gif` (sans halo en haut, avec halo en bas), archive `N45_coudes_2026-12-16.zip`. Scripts : `sources/…/rig_S06f_main_a_plat/N45/` (`comp45.py`, `iter.py`, `mesrac.py`, `pl45.py`).
