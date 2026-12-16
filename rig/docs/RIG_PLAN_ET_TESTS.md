@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 12h45, après N.39)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 12h55, après N.40)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -1286,3 +1286,19 @@ Le rendu du banc de test passe par un moteur de rendu logiciel (165 à 190 ms pa
 | C, lointain | personnage petit ou main peu visible | dessin de pose (main à plat, poing, prise) déformé par les os, profondeur par phalange, sans tube |
 Le seuil entre niveaux sera fixé par des comparaisons d'images à taille réelle, pas à l'œil.
 **Optimisations simples identifiées (non faites).** Ne recalculer une main que si ses angles ont changé ; ne recalculer les coordonnées de texture du dos que si une articulation a bougé ; supprimer les recherches répétées dans la boucle des anneaux (`findIndex`, appels doubles à `axe()`) ; réutiliser les tableaux au lieu d'en créer à chaque image dans `courbe()` ; résoudre le contact seulement quand la somme des flexions dépasse le seuil où il peut se produire.
+
+### N.40 Audit de N.39 (Kenny, 16/12 12h49) : retouche ciblée de la main à plat — dessin seulement, banc et src/ inchangés
+
+**Décision de Kenny.** Direction artistique de l'essai 2 validée, découpage PAS validé : la main « ressemble trop à un pied » à la taille réelle. Choix « Retoucher pouce et doigts ». Les trois niveaux de détail de N.39 sont conservés tels quels (mêmes données anatomiques, mêmes contacts, mêmes mouvements ; différences surtout graphiques ; infrastructure non construite).
+
+**Fait (16/12, 12h51 à 12h55).** UNE retouche dans ChatGPT (projet Quest, registre entrée 23), essai 2 joint, « Change ONLY the hand » : pouce visible du côté éloigné (écarté d'environ 40°, deux phalanges, ongle, séparé de l'index par du blanc), auriculaire raccourci et affiné, doigts légèrement écartés, jonction paume / poignet moins « talon », jointures sans anneaux, ni sol ni ombre. Fichier : `assets/garcon_profil/S06f_main_a_plat_corrigee.png` (1024 × 1536 natif, essai 3). L'essai 2 reste `S06f_main_a_plat_candidate.png`.
+
+**Contrôles (PC, sur les images).** Avant-bras identique à l'essai 2 (bords à 0 ou 1 px près aux lignes 200, 600, 900 et 1000) ; silhouettes essai 2 / essai 3 : IoU 0,926 (la différence est la main) ; peau médiane 20, 17, 61 contre 20, 17, 64. Cinq doigts comptables, pouce distinct. Planche `captures/N40_main_a_plat_corrigee.png` : essai 2, corrigé, gros plans, taille réelle (1 et 2 px par px du rig, échelle de S06e supposée, 5,12), montage d'étude sur le personnage du labo en position haute de pompe.
+
+**Le montage d'étude est un COLLAGE, pas le rig** : avant-bras du rig effacé, dessin collé sous le coude à l'échelle du rig, bas de la main posé sur la ligne du sol. Il montre la lecture d'ensemble et la proportion, rien d'autre.
+
+**Défauts résiduels (dits à Kenny).** À 1 px par px du rig le pouce reste petit et la lecture « main » tient surtout aux doigts écartés ; le talon de la paume est atténué, pas supprimé ; l'index paraît presque aussi long que le majeur ; le relief des tendons du dos de la main est un peu plus lisse que dans l'essai 2 ; dans le montage le coude n'est pas raccordé, le bras éloigné est celui du rig (ancienne main) et la main paraît un peu grande (échelle à confirmer au découpage) ; longueurs d'os non vérifiées ; aucune mesure mobile.
+
+**Préparation des contacts (SPÉCIFIÉ, non implémenté).** Points d'appui prévus au découpage : talon de la paume (deux points, thénar et hypothénar), têtes des métacarpiens 2 à 5, pulpes des cinq doigts. La main est ancrée au sol par ces points (aucun glissement), le poignet absorbe la variation d'angle de l'avant-bras pendant la pompe (extension variable), les doigts gardent leurs trois phalanges pilotées par les 15 os existants. S06f reste une représentation pilotée par le squelette, jamais une image fixe qui le remplace.
+
+**En attente** de la validation artistique de Kenny avant découpage. Ensuite : découpage dans le banc, puis poing fermé, puis préhension. Pieds suspendus.
