@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 0h20, après N.34)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 6h30, après N.35)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -61,6 +61,8 @@ Après N.29 (15/12, 22h15) : `unit.mjs` 46 sur 46 ; `hand_check.mjs` 17 sur 17 (
 **Feuille de route de la personnalisation (gardée, non développée maintenant).** Relief anatomique séparé de la couleur de peau ; champ d'étoiles entièrement séparé ; cheveux et visage sur des calques indépendants ; chaussures interchangeables ; chaînes secondaires ; compatibilité morphologique.
 
 **État de la main au 16/12 0h20 (N.34).** Direction de N.33 validée conditionnellement par Kenny (15/12 23h59) ; corrections locales faites et BANC DE TEST INDÉPENDANT construit (`rig/banc_main/`, `dist/banc_main.html`), hors moteur. Résultat honnête : repos, écartement, pouce écarté et inclinaisons du poignet tiennent ; toute flexion hors du plan (doigts repliés, poing, prise, appui à plat, flexion du poignet) n'est PAS présentable par la seule déformation de la vue de dos et demande des dessins dédiés. Rien n'est intégré au moteur ; en attente de la décision de Kenny. Détail : §N.34.
+
+**État de la main au 16/12 6h30 (N.35).** Audit de Kenny (16/12 6h17) : fonctionnement anatomique de N.34 NON validé (repos et écartements modérés encourageants), banc indépendant approuvé. N.34 sauvegardé. Prototype 2,5D ajouté au banc (volume par phalange, profondeur, tampon de profondeur) : il supprime la coupe nette, distingue flexion et extension du poignet et gère l'occlusion, mais ne remplace pas les faces non dessinées. Méthode recommandée (solution D de §N.35) EN ATTENTE de validation ; ensuite seulement, première ressource : main à plat.
 
 **Prochaine priorité.** Main : la qualité graphique et anatomique de la main de N.29 a été REFUSÉE par Kenny le 15/12 à 22h26 (le squelette, les contrôleurs et les tests sont conservés ; version sauvegardée). Diagnostic, méthode révisée, nouvelle référence candidate S06d (main complète en trois-quarts, comparée à P00) et stratégie de réintégration : N.30. Kenny (22h39) : main meilleure, POUCE refusé ; pouce refait seul (N.31). **Kenny, 23h14 : main trois-quarts essai 2 VALIDÉE comme référence artistique maîtresse du prototype.** Découpage N.32 et tailles REFUSÉS par Kenny à 23h30 (assemblage avec P00 inacceptable). N.33 : diagnostic, pièce CONTINUE avant-bras + poignet + main redessinée d'après P00 (S06e), surfaces cachées dessinées, nouveau découpage, montage sur le personnage : **en attente de sa validation artistique**. Aucun os modifié, rien d'intégré. Tant qu'elle n'est pas donnée : aucune pièce de main, aucune modification massive du moteur, pieds SUSPENDUS, pas de S06c. Ensuite : découpe et réintégration de la main validée, dessins de poing, de main à plat et de prise, contacts, ordre de profondeur par pose (N.25), main éloignée, pieds avec la même méthode, validation globale et mesure sur le S25.
 
@@ -1084,3 +1086,61 @@ Trous : aucun trou de plus de 20 px d'écran dans la main, sauf un jour de 148 p
 9. Les amplitudes des poses sont des valeurs de TEST, pas des limites anatomiques sourcées.
 
 Planches : `captures/N34_1_repos.png`, `N34_2_ouverte_poing_prise.png`, `N34_3_appui_opposition.png`, `N34_4_doigts_independants.png`, `N34_5_poignet.png`, `N34_6_coude_personnage.png`. Mesures brutes : sources `rig_S06e_avant_bras_main_continu/banc_N34_mesures.json` ; découpage : `decoupage_N34/`.
+
+### N.35 Audit correctif du banc N.34 (Kenny, 16/12 6h17) : diagnostic architectural, solutions comparées, prototype 2,5D limité à un doigt — rien d'intégré au moteur, src/ inchangé
+
+Décision de Kenny : fonctionnement anatomique de la main NON validé ; banc indépendant approuvé ; N.34 à garder comme version expérimentale de référence (étiquette locale `sauvegarde-banc-main-N34` sur e857434, copie `prototypes/rig/sauvegardes/banc_main_N34_e857434/`). Conservés sans changement : référence artistique, 14 phalanges, métacarpien mobile du pouce, 15 os, contrôleurs, tests, moteur.
+
+**1. Diagnostic architectural.** Le banc N.34 traitait la main comme une feuille plate : une flexion hors du plan multipliait simplement la longueur par le cosinus de l'angle. Conséquences directes, toutes observées :
+- une phalange vue en bout a une longueur nulle alors qu'un doigt a une ÉPAISSEUR : d'où les doigts « amputés », le poing sans volume, la main à plat en lame ;
+- le cosinus ne connaît pas le signe : flexion et extension du poignet donnaient la même image ;
+- l'ordre de dessin était fixe par pièce (« derrière la paume » dès 90°) : pas de vraie profondeur, donc doigts à travers la barre et pouce qui disparaît d'un bloc ;
+- seule la face dorsale est dessinée : dès qu'une phalange dépasse 90°, on devrait voir sa face palmaire ou son bout, qui n'existent dans aucun dessin ;
+- la peau comprimée à quelques % de sa taille détruit l'anatomie (ce n'est pas un problème de maillage : 0 triangle retourné n'y change rien).
+Les « retournés » de N.34 (82 prise, 49 poing, 33 opposition) étaient des repliements de la feuille sur elle-même, symptôme du même défaut.
+
+**2. Solutions comparées**
+
+| | Principe | Avantages | Inconvénients | Coût mobile (ESTIMÉ, rien mesuré sur téléphone) | 8 directions, 22 morphologies |
+|---|---|---|---|---|---|
+| A | Déformation 2D du seul dessin de dos (N.34) | aucun dessin de plus | refusée : amputations, pas de profondeur | référence | un dessin par direction |
+| B | Un dessin complet par configuration, fondu entre dessins | qualité du dessin fixe | doigts fantômes et doubles contours pendant les fondus ; un doigt ne bouge plus seul ; contacts impossibles avec des objets de tailles variées | mémoire : 7 dessins × 2 mains × directions | 7 × 8 × 22 dessins par main : production massive |
+| C | 2,5D par phalange : chaque phalange est un volume simple (demi-cylindre) avec une profondeur ; projection ; tampon de profondeur (prototype ci-dessous) | supprime la coupe nette, signe de l'angle, occlusion exacte au pixel, contacts calculables, aucun dessin de plus | faces palmaires et bouts absents ; texture étirée sur les jointures pliées | +15 % de calcul sur la main (0,80 contre 0,70 ms sur PC pour la main seule au maillage du banc, très dense) ; un tampon de profondeur pour la main | une orientation de plus = un paramètre, mais seulement tant que la face dessinée reste visible |
+| **D** | **C + faces dessinées par phalange** (dos, paume, tranches) tirées de 3 références cohérentes (dos = S06e, paume, tranche), et correctifs dessinés LOCAUX pilotés par les angles (têtes de jointures doigt plié, pli de la paume, main à plat) | les articulations restent le moteur ; le dessin améliore le rendu sans le remplacer ; pas de fondu d'images entières, donc pas de doigt fantôme | 2 références de plus par main, puis des correctifs locaux un par un ; raccords entre faces à soigner | comme C + quelques textures ; négligeable devant le corps | les mêmes identifiants, longueurs et contrôleurs ; morphologies = largeur et épaisseur en paramètres ; directions intermédiaires à vérifier une par une |
+| E | Main 3D complète texturée | toutes les orientations | c'est de la 3D : arrêtée par Kenny le 13/12, rendu manga à reconstruire, hors du moteur AAE | le plus lourd | — |
+
+**Recommandation : D**, construite sur C. Ce n'est pas un moteur 3D : pas de caméra, pas de lumière, pas de maillage volumique ; seulement une profondeur et une épaisseur par phalange pour décider ce qui se voit et où. Non recommandées : A et B seules, E.
+
+**3. Prototype limité (solution C seule) : `banc_main/banc_modele.html`, bouton « Volume et profondeur (2,5D) »**, désactivable pour comparer avec N.34.
+- Volume : le dessin du dos de chaque doigt est posé sur un demi-cylindre dont la largeur est MESURÉE sur l'alpha de la pièce (épaisseur = 0,85 × largeur, valeur de test non sourcée). Quand la phalange bascule d'un angle θ, sa surface avance de h·sin θ et sa profondeur vaut h·cos θ : une phalange vue en bout garde un bout arrondi.
+- Profondeur par phalange : intégrale de −sin θ le long du doigt ; poignet : même calcul pour toute la main (épaisseur de test 42 px natifs), donc flexion (la main s'éloigne) et extension (elle passe DEVANT l'avant-bras) diffèrent.
+- Occlusion dynamique : tampon de profondeur ; chaque fragment porte la profondeur de sa phalange (cœur opaque écrit en profondeur, frange fondue ensuite). L'ordre ne dépend plus d'une liste de pièces. La barre (28 mm, placée par la géométrie au contact de la paume et des premières phalanges) est un cylindre avec sa propre profondeur.
+- Faces arrière (θ > 90°) non dessinées : écartées, pas inventées. Ombrage simple selon l'angle. Encre retracée sur les bords créés par le pli. Au repos, l'image est celle du dessin (écart moyen 0,05 / 255 ; 1 005 pixels changent de plus de 30 / 255, sur les contours : l'encre retracée épaissit un peu le trait).
+- Correctif annexe : l'influence du pouce sur la paume est limitée côté index (une déchirure apparaissait à la commissure).
+
+**4. Tests réellement exécutés** (Chromium sans tête, PC ; 134 captures, les deux modes ; rien sur téléphone). Critères séparés demandés par Kenny :
+
+| Critère | Comment il est vérifié aujourd'hui | Résultat N.35 (prototype C) |
+|---|---|---|
+| Validité du maillage | triangles retournés à l'écran | NON CONCLUANT en 2,5D : un volume qui tourne retourne légitimement des triangles à l'écran (majeur seul : 55 ; poing : 610). Critère à refaire sur l'orientation réelle des faces ; je ne présente donc pas ces chiffres comme bons |
+| Volume apparent | longueur apparente de chaque doigt (1 = repos), affichée dans le banc | majeur plié à 100 % : 0.16 (N.34 : 0.1, sans épaisseur) ; poing : 0.11 / 0.11 / 0.12 / 0.14 |
+| Continuité anatomique | à l'œil sur les planches | doigt plié : bout arrondi au lieu de la coupe ; jointure pliée encore sombre et étirée |
+| Lisibilité des cinq doigts | à l'œil | bonne au repos et doigt seul ; poing : rangée de jointures lisible, doigts non distincts dessous |
+| Profondeur et occlusions | tampon de profondeur, vue « pièces en couleur » | doigts devant la barre puis derrière, main devant l'avant-bras en extension |
+| Contacts | géométrie de la barre seulement | PAS de solveur : la pose de prise est réglée à la main |
+| Qualité artistique | jugement de Kenny | à mon avis INSUFFISANTE seule : c'est une preuve de méthode, pas un rendu final |
+| Fluidité des transitions | étapes 20 à 100 % | continue (aucun fondu d'image), saut visible quand le bout du doigt passe 90° |
+| Performances | chronomètre du banc, PC | déformation de la main : 0,80 ms (N.34 : 0,70) ; AUCUNE mesure mobile |
+
+**5. Défauts restants (non masqués)**
+1. Au-delà de 90°, la face palmaire et le bout du doigt manquent : le bout visible est anguleux vers 40 % de flexion (planche 1). C'est la raison de la solution D.
+2. Jointures pliées : texture du dos étirée et assombrie, pas de vraie tête d'os dessinée.
+3. Main à plat : toujours fausse (planche 2). Elle demande son dessin, comme prévu.
+4. Opposition du pouce : profondeur calculée, mais pouce toujours caché derrière la paume en vue de dos ; petits éclats clairs près de sa base en poing.
+5. Pronation et supination : NON traitées (changement de représentation dos / tranche / paume, spécifié seulement).
+6. Épaisseurs (0,85 ; 42 px) et amplitudes : valeurs de test, non sourcées.
+7. Le critère « maillage » est à redéfinir pour le 2,5D.
+
+**6. Suite proposée, dans l'ordre, après validation de la méthode par Kenny** : (a) main à plat pour les pompes, une seule ressource, dans le projet Quest de ChatGPT, présentée avant tout découpage ; (b) références paume et tranche cohérentes avec S06e ; (c) têtes de jointures ; pas de production en série.
+
+Planches : `captures/N35_1_un_doigt.png`, `N35_2_autres_poses.png`. Mesures brutes : sources `rig_S06e_avant_bras_main_continu/banc_N35_mesures.json`.
