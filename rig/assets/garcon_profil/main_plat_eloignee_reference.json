@@ -1,35 +1,191 @@
 {
  "_": "Repères de la main à plat ÉLOIGNÉE S06g (main droite vue du côté du pouce, 1024 x 1536 natif, même cadre et même avant-bras que S06f). Posés à l'œil sur les jointures et les plis DESSINÉS (± 8 px). Le poignet, le CMC du pouce, les MCP et tout l'auriculaire (presque entièrement caché) sont des ESTIMATIONS.",
- "source": "S06g_main_a_plat_eloignee.png",
+ "source": "S06g_main_a_plat_eloignee_doigts_courts.png",
  "px_par_px_rig": 5.12,
  "elevation_deg": 15,
  "cote": "eloigne",
  "pivots": {
-  "wrist": [750, 1150],
-  "index_mcp": [545, 1254], "index_pip": [318, 1272], "index_dip": [222, 1308], "index_tip": [126, 1326],
-  "middle_mcp": [505, 1196], "middle_pip": [292, 1203], "middle_dip": [172, 1234], "middle_tip": [72, 1256],
-  "ring_mcp": [478, 1160], "ring_pip": [342, 1156], "ring_dip": [242, 1176], "ring_tip": [168, 1196],
-  "little_mcp": [500, 1136], "little_pip": [392, 1133], "little_dip": [328, 1147], "little_tip": [262, 1157],
-  "thumb_cmc": [725, 1275], "thumb_mcp": [598, 1300], "thumb_ip": [484, 1328], "thumb_tip": [362, 1378]
+  "wrist": [
+   750,
+   1150
+  ],
+  "index_mcp": [
+   545,
+   1254
+  ],
+  "index_pip": [
+   388,
+   1266
+  ],
+  "index_dip": [
+   310,
+   1296
+  ],
+  "index_tip": [
+   225,
+   1312
+  ],
+  "middle_mcp": [
+   505,
+   1196
+  ],
+  "middle_pip": [
+   329,
+   1202
+  ],
+  "middle_dip": [
+   242,
+   1224
+  ],
+  "middle_tip": [
+   149,
+   1245
+  ],
+  "ring_mcp": [
+   478,
+   1160
+  ],
+  "ring_pip": [
+   342,
+   1156
+  ],
+  "ring_dip": [
+   242,
+   1176
+  ],
+  "ring_tip": [
+   168,
+   1196
+  ],
+  "little_mcp": [
+   500,
+   1136
+  ],
+  "little_pip": [
+   392,
+   1133
+  ],
+  "little_dip": [
+   328,
+   1147
+  ],
+  "little_tip": [
+   262,
+   1157
+  ],
+  "thumb_cmc": [
+   725,
+   1275
+  ],
+  "thumb_mcp": [
+   598,
+   1300
+  ],
+  "thumb_ip": [
+   484,
+   1328
+  ],
+  "thumb_tip": [
+   362,
+   1378
+  ]
  },
  "doigts": {
-  "index": ["index_mcp", "index_pip", "index_dip", "index_tip"],
-  "middle": ["middle_mcp", "middle_pip", "middle_dip", "middle_tip"],
-  "ring": ["ring_mcp", "ring_pip", "ring_dip", "ring_tip"],
-  "little": ["little_mcp", "little_pip", "little_dip", "little_tip"]
+  "index": [
+   "index_mcp",
+   "index_pip",
+   "index_dip",
+   "index_tip"
+  ],
+  "middle": [
+   "middle_mcp",
+   "middle_pip",
+   "middle_dip",
+   "middle_tip"
+  ],
+  "ring": [
+   "ring_mcp",
+   "ring_pip",
+   "ring_dip",
+   "ring_tip"
+  ],
+  "little": [
+   "little_mcp",
+   "little_pip",
+   "little_dip",
+   "little_tip"
+  ]
  },
- "pouce": ["thumb_cmc", "thumb_mcp", "thumb_ip", "thumb_tip"],
- "ordre_profondeur": ["little", "ring", "middle", "index", "thumb"],
- "racine": { "au_dessus": 45, "plein": 35, "pouce_debut": 0.55 },
- "ligne_poignet": [[650, 1080], [880, 1215]],
+ "pouce": [
+  "thumb_cmc",
+  "thumb_mcp",
+  "thumb_ip",
+  "thumb_tip"
+ ],
+ "ordre_profondeur": [
+  "little",
+  "ring",
+  "middle",
+  "index",
+  "thumb"
+ ],
+ "racine": {
+  "au_dessus": 45,
+  "plein": 35,
+  "pouce_debut": 0.55
+ },
+ "ligne_poignet": [
+  [
+   650,
+   1080
+  ],
+  [
+   880,
+   1215
+  ]
+ ],
  "zone_poignet_px": 220,
  "zone_poignet_main_px": 140,
  "pliage_poignet": 0.8,
  "centre_pli": 0.7,
  "zone_souple_facteur": 0.55,
  "contacts": {
-  "talon_hypothenar": [795, 1312], "talon_thenar": [700, 1336],
-  "tete_mcp_5": [505, 1150], "tete_mcp_2": [548, 1288],
-  "pulpe_auriculaire": [275, 1160], "pulpe_annulaire": [185, 1206], "pulpe_majeur": [95, 1282], "pulpe_index": [150, 1333], "pulpe_pouce": [385, 1398]
- }
+  "talon_hypothenar": [
+   795,
+   1312
+  ],
+  "talon_thenar": [
+   700,
+   1336
+  ],
+  "tete_mcp_5": [
+   505,
+   1150
+  ],
+  "tete_mcp_2": [
+   548,
+   1288
+  ],
+  "pulpe_auriculaire": [
+   275,
+   1160
+  ],
+  "pulpe_annulaire": [
+   185,
+   1206
+  ],
+  "pulpe_majeur": [
+   172,
+   1271
+  ],
+  "pulpe_index": [
+   249,
+   1319
+  ],
+  "pulpe_pouce": [
+   385,
+   1398
+  ]
+ },
+ "N46": "Doigts raccourcis (N.46) : index ÷ [1.45, 1.227, 1.124], middle ÷ [1.209, 1.375, 1.075]. Racines (MCP) inchangées ; pivots suivants et pulpes déplacés le long des directions d'origine."
 }

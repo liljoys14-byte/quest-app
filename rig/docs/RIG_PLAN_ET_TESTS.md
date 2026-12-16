@@ -2,14 +2,18 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 17h00, après N.45)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 17h25, après N.46)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
 
 **Éléments réellement actifs.** 236 éléments SPÉCIFIÉS dans la matrice ; **61 implémentés au moins en partie** (57 os de déformation : bassin, 24 vertèbres, crâne, par côté scapula, humérus, avant-bras, main, fémur, tibia, talus, orteils, et depuis N.29 les **15 os de la main PROCHE** : 14 phalanges + métacarpien mobile du pouce, dans la seule représentation « tranche côté pouce ») ; **59 testés** ; **33 validés par Kenny comme bases de travail** ; **aucun validé définitivement**. Non implémentés : la main éloignée, les 14 phalanges de chaque pied, mâchoire, regard, paupières, côtes, chaînes secondaires (cheveux, tissu), points d'attache, solveur de contact et préhension, représentations « dos articulé », « tranche côté auriculaire » dessinée et « paume » de la main.
 
-**Coudes, état après N.45 (16/12, 17h00).** N.44 « presque entièrement » validé par Kenny (16h52), qui a demandé une dernière correction du coude. Fait dans le banc et l'assemblage : marche derrière le coude plié ramenée de 2,5 à 5,4 px à 1,5 px au plus, modelé du bras prolongé dans l'avant-bras, liseré continu. En attente de sa validation ; ensuite raccourcissement des doigts, puis poing et préhension. Détail : §N.45.
+**TÂCHE OBLIGATOIRE avant toute validation définitive (Kenny, 16/12, 17h07) : transfert vers le moteur AAE.** Le raccord du coude, le fondu musculaire bras / avant-bras et le liseré continu n'existent aujourd'hui que dans le banc et dans l'ASSEMBLAGE D'ÉTUDE (`comp45.py`). Ils doivent être portés dans le moteur par une méthode GÉNÉRIQUE, réutilisable pour tous les exercices, toutes les morphologies, toutes les directions et tous les équipements. Aucun raccord manuel propre à une animation n'est accepté. État : SPÉCIFIÉ comme exigence, NON conçu, NON implémenté. Le petit trait pointillé à la saignée du coude plié est un défaut du MOTEUR (bord de la découpe du correctif S12), à traiter au même moment (matrice, défaut 15).
+
+**Doigts, état après N.46 (16/12, 17h25).** N.45 validé par Kenny comme référence intermédiaire (17h07). Les doigts trop longs des deux dessins sont raccourcis par retouche ciblée (ChatGPT, projet Quest) : main proche index, majeur, annulaire ; main éloignée index, majeur. Rapport dessin / os de ces cinq doigts : ×1,11 à ×1,31 avant, ×1,01 à ×1,02 après. Os inchangés. DESSINÉ et redécoupé, IMPLÉMENTÉ dans le banc, TESTÉ sur PC (mêmes résultats de pompe qu'en N.45), NON validé par Kenny. Ensuite, s'il valide : poing fermé puis préhension. Détail : §N.46.
+
+**Coudes, état après N.45 (16/12, 17h00).** N.44 « presque entièrement » validé par Kenny (16h52), qui a demandé une dernière correction du coude. Fait dans le banc et l'assemblage : marche derrière le coude plié ramenée de 2,5 à 5,4 px à 1,5 px au plus, modelé du bras prolongé dans l'avant-bras, liseré continu. VALIDÉ par Kenny comme référence intermédiaire le 16/12 à 17h07 (pas une validation définitive : voir la tâche obligatoire ci-dessus). Détail : §N.45.
 
 **Bras en pompe, état après N.44 (16/12, 16h50).** Kenny n'a pas validé la pompe de N.43 : les bras se lisaient comme des ressources collées. Diagnostic (§N.44) : la cause principale était dans MON ASSEMBLAGE D'ÉTUDE, pas dans le moteur (correspondance monde → écran fausse : échelle du banc 5,7 % trop grande, sol 27 px d'écran trop bas, avant-bras posé sur la silhouette). Le constat « bras dessiné décalé de 30 à 45 px de ses os » de N.41 à N.43 était une ERREUR DE MESURE : il est retiré. Causes réelles restantes, corrigées DANS LE BANC : axe de l'avant-bras dessiné différent de l'os (12,2°), avant-bras qui dépassait le coude de 32 %, avant-bras 6 px plus étroit que le bras du moteur du côté du pli. Les deux bras complets n'existent toujours que dans un assemblage (épaule et bras du moteur, avant-bras et main du banc) ; rien dans le moteur ; non validé par Kenny.
 
@@ -1436,3 +1440,34 @@ Ordre de profondeur, double contour : pas de défaut trouvé dans le moteur ; le
 **Défauts résiduels.** Petit trait pointillé sombre à la saignée du coude proche, aux positions pliées : il est DANS LE RENDU DU MOTEUR (bord de la découpe du correctif du coude S12), visible aussi dans le labo seul ; inscrit dans la matrice, non traité. Écart d'axe de 4,4° ci-dessus. Le liseré prolongé est un effet de l'assemblage. Toujours un assemblage d'images ; S06g non validé ; doigts trop longs ; aucune mesure sur téléphone.
 
 **Fichiers.** `prototypes/rig/captures/N45_coudes_avant_apres.png`, `N45_personnage_pompe.gif` (sans halo en haut, avec halo en bas), archive `N45_coudes_2026-12-16.zip`. Scripts : `sources/…/rig_S06f_main_a_plat/N45/` (`comp45.py`, `iter.py`, `mesrac.py`, `pl45.py`).
+
+### N.46 Raccourcissement ciblé des doigts des deux mains à plat (Kenny, 16/12 17h07) : dessins et banc, src/ inchangé, DEUX retouches retenues (S06f et S06g)
+
+**Demande.** N.45 validé comme référence intermédiaire. Sauvegarder N.45 ; ne plus générer de bras ni retoucher le coude ; inscrire le transfert générique du raccord vers le moteur comme tâche obligatoire (voir la synthèse) ; retoucher les deux mains dans ChatGPT (projet Quest) pour corriger doigt par doigt les écarts de longueur mesurés en N.43, en préservant paume, implantation du pouce, poignets, avant-bras, volumes, ongles, étoiles, contours, points de contact et identité ; os inchangés ; tests de non-régression.
+
+**État : DESSINÉ (deux retouches), ASSEMBLÉ (personnage complet = assemblage d'étude), IMPLÉMENTÉ dans le banc, TESTÉ sur PC, NON validé par Kenny, RIEN dans le moteur.** N.45 conservé (étiquette locale `sauvegarde-banc-deux-mains-N45`, artifact N.45 intact, `prototypes/rig/sauvegardes/banc_deux_mains_N45/`).
+
+**Méthode (réutilisable).** 1. `gabarit.py` : raccourcissement par code, phalange par phalange, des seuls doigts dont le total dessin / os dépasse 1,03 (racine du doigt fixe, directions et largeurs conservées) : gabarits `R23` (S06f) et `R24` (S06g). Ces gabarits ont des ongles écrasés et des plis comprimés : ils ne servent que de guide. 2. Retouche dans ChatGPT : redessiner proprement les doigts raccourcis en gardant exactement la silhouette du gabarit. 3. `fusion.py` : le dessin validé est conservé partout sauf dans la zone des doigts raccourcis (6,3 % de l'image pour S06f, 6,1 % pour S06g), prise dans la retouche ; hors de cette zone, 0 pixel du dessin changé (seul le fond presque blanc, loin du dessin, est remis au blanc pur). 4. `maj.py` : pivots et pulpes des doigts raccourcis déplacés dans les références, à la longueur des OS. 5. `prep_main_plat.py` puis reconstruction du banc.
+
+**Générations.** S06f : un essai, retenu (silhouette commune avec le gabarit 0,974, avant-bras 0,993 avec l'ancien). S06g : premier essai (dessin + gabarit joints) REFUSÉ, deux variantes où toute la main avait été remontée et les doigts changés (0,90 et 0,89) ; deuxième essai avec le gabarit seul, retenu (0,984, avant-bras 0,991). Registre ChatGPT : entrées 25 à 27.
+
+**Mesures (px du rig, de la racine du doigt au bout d'encre réel ; `longueurs.py`).**
+| Main | Doigt | Os | Dessin avant | Dessin après | Rapport avant | Rapport après |
+|---|---|---|---|---|---|---|
+| proche S06f | index | 64,0 | 71,2 | 64,9 | ×1,11 | ×1,01 |
+| proche S06f | majeur | 70,6 | 86,0 | 71,9 | ×1,22 | ×1,02 |
+| proche S06f | annulaire | 64,9 | 81,0 | 65,5 | ×1,25 | ×1,01 |
+| proche S06f | auriculaire | 53,9 | 50,2 | 49,9 | ×0,93 | ×0,93 (non retouché) |
+| proche S06f | pouce | 81,9 | 68,8 | 68,7 | ×0,84 | ×0,84 (non retouché) |
+| éloignée S06g | index | 64,0 | 84,1 | 64,6 | ×1,31 | ×1,01 |
+| éloignée S06g | majeur | 70,6 | 86,7 | 71,6 | ×1,23 | ×1,01 |
+| éloignée S06g | annulaire | 64,9 | 63,2 | 63,2 | ×0,97 | ×0,97 (non retouché) |
+| éloignée S06g | auriculaire | 53,9 | 47,0 | 47,0 | ×0,87 | ×0,87 (non retouché) |
+| éloignée S06g | pouce | 81,9 | 75,0 | 74,2 | ×0,92 | ×0,91 (non retouché ; 0,8 px = variation du découpage) |
+Limite de la mesure : les articulations intermédiaires sont les pivots posés d'après le plan de raccourcissement ; seule la position du bout est mesurée sur l'encre. La position des plis dessinés par rapport aux pivots est jugée à l'œil sur la planche (os en orange).
+
+**Non-régression (PC, banc N.46 comparé au banc N.45).** Pompe sur 201 pas : main proche 9 appuis sur 9, 0 triangle retourné, glissement 0,31 px natif, pénétration 0 ; main éloignée 9 sur 9, 0 retourné, glissement 0,81, pénétration 0 ; coudes 176° → 91° → 51° ; profondeurs disjointes : IDENTIQUE à N.45. Mobilité individuelle (10 poses par main) : 0 triangle retourné pour chaque doigt levé seul, l'autre main inchangée ; doigts en griffe 33 retournés (44 en N.45) pour la main proche et 5 (7) pour la main éloignée, défaut ancien non traité. Continuité des bras : écart des bords à la coupe du coude inchangé (0,0 à 1,5 px). `deforme()` des deux mains 2,4 ms. Reconstruction au repos : 830 pixels (S06f) et 240 pixels (S06g) au-delà de 8 / 255.
+
+**Défauts résiduels.** Auriculaires et pouces dessinés plus courts que leurs os (×0,84 à ×0,93), non retouchés car la demande portait sur les écarts mesurés en trop : à arbitrer. Main proche : l'index, le majeur et l'annulaire finissent presque au même niveau (éventail des bouts moins marqué qu'avant). Les ongles et les plis des doigts retouchés sont redessinés par ChatGPT : proches de l'original, pas identiques. S06g toujours non validé artistiquement. Doigts en griffe : triangles retournés. Tout ce qui concerne le personnage complet reste un assemblage d'images ; aucune mesure sur téléphone ; moteur inchangé.
+
+**Fichiers.** Dessins `assets/garcon_profil/S06f_main_a_plat_doigts_courts.png` et `S06g_main_a_plat_eloignee_doigts_courts.png` (les dessins précédents sont conservés) ; références `main_plat_reference.json` et `main_plat_eloignee_reference.json` (champ `N46`) ; gabarits `R23_…`, `R24_…`. Planche `prototypes/rig/captures/N46_doigts_avant_apres.png`, `N46_personnage_pompe.gif`, archive `N46_doigts_2026-12-16.zip`. Scripts, retouches brutes et prompts : `sources/…/rig_S06f_main_a_plat/N46/`.
