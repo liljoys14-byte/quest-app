@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 13h25, après N.41)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 16/12/2026, 13h10, après N.41)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -1309,7 +1309,7 @@ Le seuil entre niveaux sera fixé par des comparaisons d'images à taille réell
 
 **Diagnostic du montage N.40.** Trois causes, toutes dans le collage et non dans le dessin : 1. l'avant-bras du rig était incliné (coude plié vers l'arrière) alors que S06f est vertical, donc les deux axes se croisaient au coude ; 2. l'effacement de l'ancien avant-bras laissait son bord droit et son halo (la « double lecture ») ; 3. la pièce collée n'avait pas le halo violet du rendu du labo et commençait par une coupe nette.
 
-**Correction (par code, 16/12 vers 13h20, AUCUNE image générée, S06f inchangé).** 1. Pose du labo modifiée pour le test seulement (cible de la main proche placée sous l'épaule à 40 px du sol au lieu de 70) : le bras du rig est tendu et vertical, position haute réelle. 2. S06f est placé à l'échelle du rig (5,12 px natifs par px du rig), bas de la main sur le sol, centré sur l'avant-bras du rig sous le coude (largeurs mesurées : rig 109 à 115 px d'écran, S06f 93 à 113, sans mise à l'échelle). 3. Fondu vertical de 85 px d'écran sous le coude entre le bras du rig et S06f ; tout ce qui reste de l'ancien avant-bras et de l'ancienne main en dessous est retiré. 4. Halo violet reconstruit autour de la pièce. Le raccord poignet / avant-bras n'a pas de couture : c'est le dessin S06f d'un seul tenant.
+**Correction (par code, 16/12 vers 13h10, AUCUNE image générée, S06f inchangé).** 1. Pose du labo modifiée pour le test seulement (cible de la main proche placée sous l'épaule à 40 px du sol au lieu de 70) : le bras du rig est tendu et vertical, position haute réelle. 2. S06f est placé à l'échelle du rig (5,12 px natifs par px du rig), bas de la main sur le sol, centré sur l'avant-bras du rig sous le coude (largeurs mesurées : rig 109 à 115 px d'écran, S06f 93 à 113, sans mise à l'échelle). 3. Fondu vertical de 85 px d'écran sous le coude entre le bras du rig et S06f ; tout ce qui reste de l'ancien avant-bras et de l'ancienne main en dessous est retiré. 4. Halo violet reconstruit autour de la pièce. Le raccord poignet / avant-bras n'a pas de couture : c'est le dessin S06f d'un seul tenant.
 
 **Planche** `captures/N41_bras_porteur_pompe.png` : montage précédent, montage corrigé, gros plans poignet et coude, personnage complet, version réduite. Scripts : sources `rig_S06f_main_a_plat/` (lab2.cjs, m41.py, pl41.py).
 
