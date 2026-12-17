@@ -1,0 +1,4 @@
+// sauts du pouce par pas de 2 % : node saut.cjs fichier 'config' ...
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();await p.goto('file://'+process.argv[2]);await p.waitForFunction('window.__pret',{timeout:180000});
+console.log(await p.evaluate((L)=>{const o=[];for(const c of L){let mx=0,am=0,prev=null,sj=0,ts=0;for(let t=0;t<=1.0001;t+=.02){__main.set(c,t,0);const R=__main.rapport().thumb;if(R.reste_px>mx){mx=R.reste_px;am=t}const a=R.angles_deg;if(prev)for(let i=0;i<a.length;i++)if(Math.abs(a[i]-prev[i])>sj){sj=Math.abs(a[i]-prev[i]);ts=t}prev=a}o.push(c+" : reste max "+mx+" à "+am.toFixed(2)+" ; saut max "+sj.toFixed(1)+"° à "+ts.toFixed(2))}return o.join("\n")},process.argv.slice(3)));await b.close()})();

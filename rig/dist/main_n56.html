@@ -92,8 +92,8 @@ const lim=k=>LIM[k]||LIM[k.split(".")[1]];
    TR   adduction : il traverse vers les doigts
    PRO  pronation : le pouce tourne sur son axe, sa pulpe se tourne vers les doigts ; ses flexions (MCP, IP) se font alors vers la paume
    SUP  réserve d'antépulsion utilisée seulement quand un doigt replié barre le chemin (le pouce passe devant lui) */
-const OPP={AV:42*RAD,TR:20*RAD,PRO:65*RAD,SUP:22*RAD},AVX=1.6;
-function angles(nom,p,av){if(nom==="thumb"){const o=p["thumb.opp"]/100,c=CH.thumb,f1=p["thumb.mcp"]*RAD*c.kf[1],f2=p["thumb.ip"]*RAD*c.kf[2];return {yaw:[p["thumb.abd"]*RAD-o*OPP.TR,-f1,-f2],pitch:[o*OPP.AV+(av||0)*OPP.SUP,0,0],roll:[-o*OPP.PRO,0,0]}}
+const OPP={AV:42*RAD,TR:20*RAD,PRO:65*RAD,SUP:22*RAD,CR:45*RAD},AVX=1.6;function fermeIM(p){if(p.barre>.5)return 0;let c=0;for(const n of ["index","middle"])c+=(p[n+".mcp"]+p[n+".pip"])/380;return sm((c-.3)/.5)*sm((p["thumb.opp"]/100-.4)/.4)}
+function angles(nom,p,av){if(nom==="thumb"){const o=p["thumb.opp"]/100,c=CH.thumb,f1=p["thumb.mcp"]*RAD*c.kf[1],f2=p["thumb.ip"]*RAD*c.kf[2];return {yaw:[p["thumb.abd"]*RAD-o*OPP.TR-fermeIM(p)*OPP.CR,-f1,-f2],pitch:[o*OPP.AV+(av||0)*OPP.SUP,0,0],roll:[-o*OPP.PRO,0,0]}}
  return {yaw:[p[nom+".abd"]*RAD,0,0],pitch:[p[nom+".mcp"]*RAD,p[nom+".pip"]*RAD,p[nom+".dip"]*RAD],roll:[0,0,0]}}
 // cinématique directe d'une chaîne : os RIGIDES, longueurs constantes par construction (et revérifiées par les contrôles)
 function squelette(ch,an){const a0=ch.A[0],pre={T:[Math.cos(a0),Math.sin(a0),0],lat:[-Math.sin(a0),Math.cos(a0),0],dor:[0,0,1]};
@@ -385,7 +385,13 @@ function resout(pose,rap){const eff={},ech={},barre=pose.barre>0.5;if(barre)prep
   // pouce : son avance devant la paume (antépulsion supplémentaire) suit la fermeture de l'index et du majeur, qui occupent la paume : elle dépend de la POSE et non d'un essai de contact, donc elle varie sans saut
   if(ch.pouce){if(barre){const o=pose["thumb.opp"]/100,degage=a=>{const c=angles(nom,pose,a),sq=squelette(ch,{yaw:[c.yaw[0],0,0],pitch:[c.pitch[0],0,0],roll:[c.roll[0],0,0]});return penetration(echantillons(ch,sq),true,null)[0]<=TOL};
     if(o>=.5){av=o;if(!degage(o)){let lo=o,hi=AVX;if(degage(hi)){for(let it=0;it<8;it++){const q=(lo+hi)/2;if(degage(q))hi=q;else lo=q}}av=Math.min(AVX,hi+.3)}}   /* marge : le pouce passe un peu au-delà de l'objet pour pouvoir se replier autour de lui */
-    else{av=o;if(!degage(o)){let lo=-o*OPP.AV/OPP.SUP,hi=o;for(let it=0;it<8;it++){const q=(lo+hi)/2;if(degage(q))lo=q;else hi=q}av=lo}}}else av=avT;
+    else{av=o;if(!degage(o)){let lo=-o*OPP.AV/OPP.SUP,hi=o;for(let it=0;it<8;it++){const q=(lo+hi)/2;if(degage(q))lo=q;else hi=q}av=lo}}}else{av=avT;
+     /* préparation d'une prise : l'équipement n'est pas encore dans la main (pose.equip = son genre), mais le pouce s'ouvre déjà à la mesure de l'objet ; à opposition complète il a exactement l'antépulsion qu'il aura quand l'objet arrivera : aucun saut à l'arrivée */
+     if(pose.equip>0.5){const o=pose["thumb.opp"]/100;if(o>.5){prepareBarre(pose.equip);const dgb=a=>{const c=angles(nom,pose,a),sq=squelette(ch,{yaw:[c.yaw[0],0,0],pitch:[c.pitch[0],0,0],roll:[c.roll[0],0,0]});return penetration(echantillons(ch,sq),true,null)[0]<=TOL};let ab=o;if(!dgb(o)){let lo=o,hi=AVX;if(dgb(hi)){for(let it=0;it<8;it++){const q=(lo+hi)/2;if(dgb(q))hi=q;else lo=q}}ab=Math.min(AVX,hi+.3)}av=av+(ab-av)*sm((o-.5)/.5)}}
+     {const dg=a=>{const c=angles(nom,pose,a),sq=squelette(ch,{yaw:[c.yaw[0],0,0],pitch:[c.pitch[0],0,0],roll:[c.roll[0],0,0]});return penetration(echantillons(ch,sq),false,autres,false,ch)[0]<=TOL};
+     if(!dg(av)){let lo=av,hi=AVX;if(dg(hi)){for(let it=0;it<8;it++){const q=(lo+hi)/2;if(dg(q))hi=q;else lo=q}}av=Math.min(AVX,hi+0)}
+     /* le pouce fléchi qui bute contre la PAUME passe devant elle (antépulsion) au lieu de renoncer à sa flexion ; contre un doigt, ce sont toujours ses flexions qui cèdent */
+     const dp=a=>{cible=angles(nom,pose,a);const q=essai([1,1,1]).p;return q[0]<=TOL||q[1]!=="paume"};if(!dp(av)){let lo=av,hi=AVX;if(dp(hi)){for(let it=0;it<8;it++){const q=(lo+hi)/2;if(dp(q))hi=q;else lo=q}av=hi}}}}
    if(av!==0){cible=angles(nom,pose,av);r=essai([1,1,1])}}
   if(r.p[0]>TOL){const base=Math.max(TOL,essai([0,0,0]).p[0]);let fait=false;
    // contact avec la PAUME (doigts) : la base et le milieu du doigt se ferment entièrement et c'est le BOUT qui cède (la pulpe se pose à plat sur la paume) : la plus grande flexion du bout sans pénétration, par dichotomie ; essayé en premier pour que le résultat parte continûment de la pose libre
@@ -650,7 +656,7 @@ const CONFIG={"Main ouverte":{},"Main semi-fermée":Object.assign(tous({mcp:35,p
 const VUES={"Dorsale":0,"Trois-quarts côté pouce":-45,"Latérale côté pouce":-90,"Palmaire":180,"Latérale côté auriculaire":90,"Trois-quarts côté auriculaire":45};
 const MODES={squelette:"Squelette seul",geometrie:"Géométrie seule (mat)",uv:"Géométrie + grille de texture",manga:"Rendu manga actuel"};
 let cibleP=Object.assign({},DEF),etape=1,animId=0;const APPROCHE=.34;
-function appliquePose(){VOUTE.actif=!!AFF.voute;const m=MAINS[0];const pr=cibleP.barre>0.5,e1=pr?sm(etape/APPROCHE):etape,e2=pr?Math.max(0,(etape-APPROCHE)/(1-APPROCHE)):etape;for(const k in DEF)m.pose[k]=k==="barre"?(cibleP.barre&&etape>=APPROCHE?cibleP.barre:0):(cibleP[k]||0)*(k==="thumb.opp"||k==="thumb.abd"?e1:e2);for(const k in DEF){const e=document.getElementById("r_"+k);if(e){e.value=m.pose[k];e.previousElementSibling.lastChild.textContent=Math.round(m.pose[k])}}m.maj();if(AFF.deux){MAINS[1].pose=Object.assign({},m.pose);MAINS[1].maj()}rendu();resume()}
+function appliquePose(){VOUTE.actif=!!AFF.voute;const m=MAINS[0];const pr=cibleP.barre>0.5,e1=pr?sm(etape/APPROCHE):etape,e2=pr?Math.max(0,(etape-APPROCHE)/(1-APPROCHE)):etape;for(const k in DEF)m.pose[k]=k==="barre"?(cibleP.barre&&etape>=APPROCHE?cibleP.barre:0):(cibleP[k]||0)*(k==="thumb.opp"||k==="thumb.abd"?e1:e2);m.pose.equip=pr&&etape<APPROCHE?cibleP.barre:0;for(const k in DEF){const e=document.getElementById("r_"+k);if(e){e.value=m.pose[k];e.previousElementSibling.lastChild.textContent=Math.round(m.pose[k])}}m.maj();if(AFF.deux){MAINS[1].pose=Object.assign({},m.pose);MAINS[1].maj()}rendu();resume()}
 function resume(){const m=MAINS[0],l=[];for(const nom of NOMS){const r=m.rapport[nom];if(!r)continue;if(r.demande_px>TOL)l.push(FR[nom]+" : contact avec "+(r.contre==="doigt"?"un doigt":"la "+r.contre)+", fermeture obtenue "+r.fermeture_obtenue.map(v=>Math.round(v*100)+" %").join(" / ")+(r.avance_pouce?" (passe devant le doigt)":""));if(r.ecart_ajoute_deg)l.push(FR[nom]+" : écarté de "+Math.abs(r.ecart_ajoute_deg)+"° par son voisin")}
  document.getElementById("m").textContent="Peau : une seule surface fermée · sommets par main : "+MESH.nv+" · triangles : "+MESH.I.length/3+"\n"+(l.length?l.join("\n"):"Aucun contact limitant dans cette pose.")}
 function reconstruit(){geometrieRepos();chargePeau();for(const m of MAINS)m.maj();appliquePose()}
