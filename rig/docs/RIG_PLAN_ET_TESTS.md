@@ -2,7 +2,7 @@
 
 Version 0.24 du 15/12/2026 (la synthèse ci-dessous fait autorité).
 
-## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 17/12/2026, 15h20, après N.57)
+## SYNTHÈSE ACTUELLE — fait autorité (mise à jour : 17/12/2026, 16h45, après N.58 sur PC)
 Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une section plus bas, c'est elle qui compte. Les sections G à M et N.1 à N.18 sont conservées comme HISTORIQUE (elles racontent comment on est arrivé ici, avec des chiffres d'époque).
 
 **Version.** Moteur AAE, prototype 0.29 (main proche articulée, N.29 ; le 0.24 était l'état des membres éloignés), âme garçon, profil gauche. Code : dépôt `quest-app`, branche `claude/project-thread-p6maqu`, dossier `rig/`, commit `0781505` (membres éloignés) puis commits de documentation et de mesure. Laboratoire : `rig/lab.html`, version autonome vérifiée par `tools/check_standalone.cjs`, artifact privé.
@@ -10,6 +10,8 @@ Cette synthèse décrit l'état réel du prototype. En cas d'écart avec une sec
 **Éléments réellement actifs.** 236 éléments SPÉCIFIÉS dans la matrice ; **61 implémentés au moins en partie** (57 os de déformation : bassin, 24 vertèbres, crâne, par côté scapula, humérus, avant-bras, main, fémur, tibia, talus, orteils, et depuis N.29 les **15 os de la main PROCHE** : 14 phalanges + métacarpien mobile du pouce, dans la seule représentation « tranche côté pouce ») ; **59 testés** ; **33 validés par Kenny comme bases de travail** ; **aucun validé définitivement**. Non implémentés : la main éloignée, les 14 phalanges de chaque pied, mâchoire, regard, paupières, côtes, chaînes secondaires (cheveux, tissu), points d'attache, solveur de contact et préhension, représentations « dos articulé », « tranche côté auriculaire » dessinée et « paume » de la main.
 
 **TÂCHE OBLIGATOIRE avant toute validation définitive (Kenny, 16/12, 17h07) : transfert vers le moteur AAE.** Le raccord du coude, le fondu musculaire bras / avant-bras et le liseré continu n'existent aujourd'hui que dans le banc et dans l'ASSEMBLAGE D'ÉTUDE (`comp45.py`). Ils doivent être portés dans le moteur par une méthode GÉNÉRIQUE, réutilisable pour tous les exercices, toutes les morphologies, toutes les directions et tous les équipements. Aucun raccord manuel propre à une animation n'est accepté. État : SPÉCIFIÉ comme exigence, NON conçu, NON implémenté. Le petit trait pointillé à la saignée du coude plié est un défaut du MOTEUR (bord de la découpe du correctif S12), à traiter au même moment (matrice, défaut 15).
+
+**Main, état après N.58 (17/12, 16h45) : relaxation par la carte graphique implémentée à titre expérimental et contrôlée sur PC ; mesures du S25 attendues ; rien n'est validé.** Kenny (17/12, 15h44) choisit l'option A à titre expérimental. Banc indépendant et réversible `dist/main_relaxation.html` (un interrupteur ; éteint, c'est N.57 ; la relaxation du processeur reste la référence et le repli). Passes de Jacobi dans une texture partagée par toutes les mains : 1 + passes passages de rendu par image, cache quand les doigts ne bougent pas. Sur PC : portage exact (0,001 px), stable (aucune dérive, aucune déformation cumulative, pas de tremblement ajouté), volumes identiques, processeur de deux mains 6,6 → 4,7 ms. Écart avec la référence pour 6 passes poids 0,8 : 0,34 px en moyenne au pire, mais jusqu'à 7 px (1,1 % de la main) dans les commissures quand un doigt est fermé à côté d'un doigt tendu, plus que les 5 px annoncés ; la référence dépend elle-même de l'ordre des sommets. Contacts et appui restent sur le processeur. Les six défauts anatomiques de N.56 restent ouverts. Détail : §N.58.
 
 **Main, état après N.57 (17/12, 15h20) : déformation par la carte graphique démontrée sur le S25 (fidèle, stable, environ 1 ms), mais gain total faible ; rien n'est validé.** Kenny (17/12, 13h39) choisit « Prototype carte graphique d'abord ». Banc indépendant et réversible `dist/main_gpu.html` (géométrie N.55), moteur intouché, aucune génération : la carte graphique calcule attaches, plis, poignet, avant-bras et normales ; le processeur garde le squelette, les contacts et les deux correctifs locaux. Mesuré sur le S25 (15h06) : total pour deux mains 28,4 ms (référence) → 18,3 ms (processeur optimisé) → 16,7 à 17,8 ms (hybride) ; le processeur garde 10,6 à 11,5 ms, dont 5,8 à 6,6 ms de relaxation et 2,8 ms de contacts ; poignet seul 0,38 ms ; stable 10 minutes (11,6 ms, dérive 0 %) ; écart de forme ≤ 0,38 px natif. Le budget proposé (4,5 ms de processeur) n'est PAS tenu. La relaxation ne peut pas passer sur la carte graphique sans changer la forme (jusqu'à 5 px dans les plis) : décision de Kenny attendue. Études non adoptées : compression de la pulpe proportionnelle au diamètre du doigt, niveaux de détail par situation. Les six défauts anatomiques de N.56 sont reportés, aucun n'est résolu. Détail : §N.57, point 14.
 
@@ -2063,3 +2065,70 @@ Lecture :
 - Chargement sur le S25 : banc 2,2 s ; maille 1 : 1,2 s.
 
 Conclusion honnête : la faisabilité technique de la déformation par la carte graphique est démontrée sur le S25 (fidèle, stable, environ 1 ms), mais elle ne suffit pas : le coût restant est la relaxation, que le prototype a laissée sur le processeur pour ne pas changer la forme (point 4), puis le résolveur de contacts. Trois suites possibles, décision de Kenny : (a) transférer la relaxation sur la carte graphique en acceptant une forme légèrement différente (écart moyen 0,3 px, jusqu'à 5 px natifs dans les plis), à juger sur planches avant adoption ; (b) garder la forme et chercher le gain sur le processeur (gain incertain) ; (c) reprendre d'abord l'anatomie (registre du point 11), les plis et la relaxation devant de toute façon être retravaillés.
+
+---
+
+### N.58 Relaxation par la carte graphique et validation de la fidélité géométrique (Kenny, 17/12 15h44 : option A « à titre expérimental uniquement ») — banc indépendant et réversible, moteur inchangé, AUCUNE génération, RIEN validé
+
+**1. Préservation.** N.57 est archivé intégralement (commit `5cd1953`, étiquette `sauvegarde-main-N57`, `sauvegardes/main_N57/`, archive `N57_main_gpu_2026-12-17.zip`). Le banc N.58 `dist/main_relaxation.html` est fabriqué à partir du modèle N.57 par `n58_travail/rel_patch.py` ; un seul interrupteur (`OPT.relg`) : éteint, le banc est exactement N.57. La relaxation du processeur (Gauss-Seidel, 4 passes, poids 0,8) reste la référence et la solution de repli : elle est reprise automatiquement si le téléphone ne sait pas écrire dans une texture de nombres, ou si les métacarpiens mobiles sont activés. Les 15 os, la hiérarchie, les capacités articulaires, le résolveur et les contacts ne sont pas touchés. `rig/src/` est inchangé.
+
+**2. Ce qui est implémenté.** La relaxation est une suite de passes de Jacobi calculées par la carte graphique dans une texture de nombres (32 bits, repli 16 bits) : un texel par sommet de la zone relaxée (5 634 sommets par main, 6 316 avec les voisins), dix voisins au plus par sommet. Une seule texture sert à TOUTES les mains (une bande de 50 lignes par main) : le nombre de passages de rendu par image est 1 + nombre de passes, quel que soit le nombre de mains. Rien n'est relu par le processeur (aucune lecture bloquante hors des contrôles). Cache : si aucun doigt ne bouge, aucune passe n'est rejouée. Reste sur le processeur : le squelette, le résolveur de contacts, l'appui du pouce sur la paume, et une petite relaxation locale exacte (390 sommets du pouce et leurs anneaux voisins) sans laquelle l'appui partait d'une mauvaise position (écarts de 1 à 16 px corrigés).
+
+**3. Variantes comparées (PC, 56 poses, écart avec la référence en px natifs du dessin ; la main mesure 629 px du poignet au bout du majeur).**
+
+| Variante | Écart maximal | Écart moyen (zone) | Rugosité | Triangles qui se croisent | Étirement maximal | Volume |
+|---|---|---|---|---|---|---|
+| Référence processeur (Gauss-Seidel 4 passes) | 0 | 0 | 0,276 | 2 356 | 15,6 | 0,9864 |
+| Aucune relaxation | 44,9 px | | | | | |
+| Gauss-Seidel par couleurs (28 passages par main) | 5,17 | 0,303 | | | | |
+| Jacobi 4 passes, poids 1 | 5,55 | 0,489 | | | | |
+| Jacobi 5 passes, poids 1 | 7,72 | 0,343 | | | | |
+| **Jacobi 6 passes, poids 0,8 (retenue pour l'essai)** | **6,57 (1,04 % de la main)** | **0,336** | 0,273 | 2 362 | 12,0 | 0,9864 |
+| Jacobi 8 passes, poids 0,6 | 6,16 | 0,335 | | | | |
+| Jacobi 8 passes, poids 0,8 | 11,0 | 0,705 | | | | |
+| Jacobi 12 passes, poids 1 | 18,4 | | | | | |
+
+Pour 6 passes poids 0,8 : 95 % des sommets de la zone sont à moins de 0,60 px, 99 % à moins de 1,26 px. Plus de passes donne une surface plus lisse, moins d'étirement et un volume légèrement moindre, mais s'éloigne de la référence. Aucune variante parallèle ne reproduit la référence : celle-ci dépend de l'ordre de numérotation des sommets, et deux ordres différents de Gauss-Seidel s'écartent l'un de l'autre d'autant (5,2 px). La référence n'est donc pas une vérité anatomique ; l'écart mesure une différence, pas une erreur.
+- Complète ou localisée aux doigts actifs : identiques quand tous les doigts bougent ; la version complète déplace de 0,14 px des sommets qui n'ont pas à bouger au repos. Localisée retenue.
+- Hybride (N.57, relaxation par le processeur) : forme de référence exacte, mais 3,2 ms de processeur sur PC et 5,8 à 6,6 ms sur le S25.
+- Adaptative selon l'amplitude (2 à 6 passes) : n'économise des passes que sous 25 % d'amplitude et n'améliore pas la fidélité ; elle exige un nombre de passes fractionnaire (mélange de deux passes), sinon la forme saute de 2,4 à 3,9 px à chaque changement (0,39 px par dixième de passe avec le mélange). Implémentée, NON recommandée.
+- Selon le niveau de détail (6 passes, maximal / moyen) : maille 1 : 6,57 / 0,336 ; maille 1,5 : 6,63 / 0,439 ; maille 2 : 10,6 / 0,487 ; maille 3 : 5,97 / 0,705.
+
+**4. Contrôle géométrique approfondi (positions réellement calculées par la carte graphique, 28 configurations, 6 passes poids 0,8).** Les 0,3 px moyens et 5 px maximaux annoncés en N.57 ne sont PAS confirmés tels quels : le moyen est confirmé (0,34 px au pire, poing), le maximum réel est 6,6 px sur les poses du protocole et 6,96 px dans la prise de barre à 75 %, soit 1,1 % de la longueur de la main (indépendant de la résolution d'affichage).
+- Portage : la carte graphique reproduit le même calcul fait par le processeur à 0,001 px près (0,034 px avec le poignet en mouvement). L'écart vient donc du schéma (Jacobi au lieu de Gauss-Seidel), pas du portage.
+- Hors de la zone relaxée : 0,047 px au plus.
+- Par région : commissure index-majeur 6,57 px au plus (0,16 en moyenne) ; annulaire-auriculaire 6,49 (0,14) ; pouce-index 5,17 (0,23) ; majeur-annulaire 4,02 (0,14).
+- Par articulation : seules les racines des doigts (articulations métacarpo-phalangiennes) et les commissures sont dans la zone relaxée ; les deux articulations distales des doigts ne sont presque pas concernées.
+- Par niveau de flexion : l'écart croît avec la flexion (poing à 25 % : 0,66 px ; 50 % : 2,0 ; 100 % : 3,3).
+- Par configuration : poing 3,3 px ; majeur fermé seul 6,57 ; auriculaire fermé seul 6,49 ; pince pouce-majeur 5,17 ; prise de barre à 75 % : 6,96 ; haltère 4,27 ; opposition 2,06. Les plus grands écarts sont dans les poses où UN doigt est fermé à côté d'un doigt tendu.
+- Cumul sur 28 configurations : 79 sommets au-delà de 3 px, 2 852 au-delà de 1 px (sur 157 752 sommets de zone contrôlés).
+- Volumes : identiques (0,9864 au minimum dans les deux cas). Plis : 2 362 triangles qui se croisent contre 2 356 ; les plis qui se recoupent ne sont ni corrigés ni aggravés. Collisions et contacts : inchangés (résolveur sur le processeur). Raccords (poignet, bord de la zone) : continus, 0,047 px.
+- Carte thermique : planches `N58_2a_` et `N58_2b_` (échelle 0 à 4 px) et bouton « carte thermique » du banc.
+
+**5. Stabilité (PC).** Mouvements lents, rapides, répétitifs (120 cycles) et changements brusques de direction : écart ≤ 0,0011 px avec le même calcul refait de zéro à chaque image, aucune valeur invalide ; retour à la pose de départ après 300 poses : 0 px (aucune déformation cumulative, la relaxation repart toujours des attaches). Tremblement en mouvement lent : accélération moyenne des sommets 0,0060 px contre 0,0058 pour la référence, maximale 1,39 contre 1,03. Jusqu'à 60 passes : aucune divergence. Défaut d'instrument : la vérification du cache par le script `stab.cjs` était faussée et n'a pas été relancée ; le cache est vérifié par le test du banc (poignet seul en mouvement : 2 relaxations jouées, 89 évitées).
+
+**6. Performances.** PC (SwiftShader, la part de la carte graphique n'y est PAS mesurable) : processeur pour deux mains 6,6 ms (hybride N.57) → 4,7 ms ; relaxation locale 0,7 à 0,9 ms ; appui 1,0 ; contacts 1,7 à 2,1 ; envoi des passes 0,1 ms ; poignet seul 0,22 ms ; quatre mains 10,2 ms. Montée en charge sur PC (processeur seul) : 8 mains 18,9 ms contre 28,8 ms pour l'hybride N.57 (relaxation 2,7 contre 12,3 ms) ; en maille 3 : 8 mains 14,3 ms, 16 mains 30,4 ms, 32 mains 61,9 ms, dont 40,4 ms de contacts : la relaxation ne sature plus, le résolveur de contacts devient le facteur limitant et croît en proportion du nombre de mains. Le nombre de passages de rendu reste 7 de 1 à 32 mains. Mémoire ajoutée : 0,39 Mo pour deux mains. **Mesures sur le Galaxy S25 : demandées à Kenny le 17/12 à 16h20, PAS ENCORE REÇUES.** Le test « comparaison des relaxations » relève le calcul seul, le calcul pendant le rendu, le rendu attendu, le total, la cadence réelle, les centiles 95 et 99, le nombre de passages de rendu, le coût des passes (envoi, total avec synchronisation forcée, synchronisation seule), la mémoire, et la saturation (4 et 8 mains ; 8, 16 et 32 mains en maille 3). Le test de stabilité dure 20 minutes et relève 1, 5, 10 et 20 minutes ; le relevé manquant de la dixième minute de N.57 est corrigé (la dernière fenêtre est maintenant enregistrée). Limites des instruments : le navigateur ne donne ni la température ni la durée propre de la carte graphique ; les durées forcées par lecture d'un pixel sont des majorants.
+
+**7. Anticipation du corps entier (analyse, pas de mesure : aucune extrapolation linéaire).**
+- Regroupement : démontré dans le banc pour plusieurs mains (une texture, une bande par main, 1 + passes passages par image pour toutes). Le même principe vaut pour d'autres régions articulaires (une bande par région) à condition que chaque région ait sa liste de voisins ; non prototypé pour une région autre que la main.
+- Cache des déformations stables : démontré (aucune passe rejouée quand les doigts ne bougent pas ; poignet seul 0,22 ms de processeur).
+- Relaxation adaptative : mesurée, peu utile (point 3).
+- Ce qui ne se regroupe pas : le résolveur de contacts et l'appui restent sur le processeur et croissent avec le nombre de mains (12,7 ms pour 8 mains sur le S25 en N.57). C'est le prochain goulot, quelle que soit la suite.
+- Le budget de 4,5 ms de processeur pour le personnage entier reste provisoire et NON vérifié : il ne peut l'être qu'avec les mesures du S25 puis un prototype d'une deuxième région (coude ou épaule) partageant la même texture.
+
+**8. Chantier anatomique (séparé de cette expérimentation).** Les six défauts reportés de N.56 restent ouverts, aucun n'est traité ici : poing insuffisamment compact ; pouce trop allongé dans certaines prises ; plis qui se recoupent ; compression des tissus insuffisamment naturelle ; contacts des doigts avec la paume ; prises de barre et d'haltère de différents diamètres. Préparation : puisque la référence du processeur est elle-même arbitraire (ordre des sommets) et imparfaite, la future correction anatomique devra juger les deux formes sur des critères anatomiques (planches, volumes, plis), pas sur leur écart mutuel ; les mesures de rugosité, de croisements, d'étirement et de volume de `variantes.cjs` sont prêtes pour cela. Le banc porte toujours la géométrie et le résolveur N.55, pas les règles anatomiques N.56.
+
+**9. Anomalies et limites.**
+1. Écart réel jusqu'à 7 px (1,1 % de la main) dans les commissures, supérieur aux 5 px annoncés en N.57.
+2. En maille 2, l'écart maximal monte à 10,6 px.
+3. Une relaxation locale reste sur le processeur (pouce, 0,7 à 0,9 ms sur PC), ainsi que l'appui et les contacts.
+4. La forme de référence dépend de l'ordre des sommets.
+5. Le repli 16 bits n'a été essayé sur aucun appareil réel.
+6. Le cache exige l'option « cache » du banc ; le script de contrôle du cache n'a pas été relancé.
+7. Aucune mesure mobile à ce jour : le gain réel sur le S25 est inconnu.
+8. Les animations comparatives montrent la géométrie seule ; en rendu manga les différences sont peu visibles (gros plans `N58_3_`), jugement visuel de Kenny nécessaire.
+9. Les six défauts anatomiques de N.56 (point 8).
+
+**10. Recommandation provisoire (non validée, à confirmer par le S25).** Jacobi 6 passes poids 0,8, localisée aux doigts actifs, une texture partagée, cache actif, relaxation du processeur en repli. Ne rien décider avant les mesures du S25.
+
+**11. Livrables.** Banc `dist/main_relaxation.html` ; planches `N58_1_reference_et_carte_graphique_six_orientations.png`, `N58_2a_` et `N58_2b_carte_thermique_des_ecarts.png`, `N58_3_gros_plans_plis_et_articulations.png` ; animations `N58_poing_`, `N58_majeur_seul_`, `N58_pince_pouce_majeur_`, `N58_prise_barre_reference_et_carte_graphique.gif` ; mesures brutes (`variantes.json`, `variantes2.json`, `geo.json`, `geo.txt`, `stabilite.json`, `cartes.json`, `test58_pc`) ; scripts `n58_travail/` ; archive `N58_main_relaxation_2026-12-17.zip`.
