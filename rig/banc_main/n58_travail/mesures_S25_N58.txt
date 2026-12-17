@@ -1,0 +1,68 @@
+Mesures de Kenny sur Samsung Galaxy S25 (Samsung Internet 31, Adreno 830), collées dans la conversation du projet le 17/12/2026 à 21h26 (heure de Bruxelles).
+Copie mot pour mot. Dans le message d'origine, le bloc « comparaison des relaxations » figurait deux fois à l'identique : il n'est reproduit qu'une fois ici.
+
+QUEST · banc N.58 · stabilité sur 20 minutes, relaxation par la carte graphique (révision 1)
+Réglage : maille 1, déformation par la carte graphique oui, relaxation par la carte graphique oui (6 passes, poids 0.8, 7 passages de rendu par image), deux mains, animation continue ; un relevé par minute (moyenne des fenêtres de 15 secondes de la minute), plus la pire fenêtre
+minute | fenêtres | images par seconde | intervalle médian / 95e / 99e ms (pire fenêtre) | travail par image médian / 99e ms | mémoire du programme
+1 | 4 | 60.0 | 16.7 / 16.8 / 16.8 | 10.9 / 14.5 | 16.9 Mo
+2 | 4 | 57.0 | 16.7 / 16.8 / 41.7 | 8.05 / 22.5 | 22.4 Mo
+3 | 4 | 59.8 | 16.7 / 16.8 / 16.8 | 11.2 / 14.4 | 29 Mo
+4 | 4 | 57.0 | 16.7 / 16.8 / 41.7 | 11.32 / 24.9 | 43.1 Mo
+5 | 4 | 59.3 | 16.7 / 16.8 / 41.7 | 10.3 / 22.7 | 20.9 Mo
+6 | 4 | 60.0 | 16.7 / 16.7 / 16.8 | 10.95 / 13.9 | 35.9 Mo
+7 | 4 | 58.5 | 16.7 / 16.8 / 41.7 | 11.38 / 24 | 35.3 Mo
+8 | 4 | 58.8 | 16.7 / 16.8 / 41.7 | 11.32 / 24.1 | 35.4 Mo
+9 | 4 | 57.0 | 16.7 / 16.8 / 41.7 | 11.33 / 26 | 18.1 Mo
+10 | 2 | 30.7 | 41.5 / 41.7 / 33742.8 | 11.3 / 30.8 | 25.1 Mo
+11 | 2 | 60.0 | 16.7 / 16.8 / 16.8 | 11.5 / 14.5 | 28.6 Mo
+12 | 4 | 45.6 | 41.6 / 41.8 / 58.2 | 11.25 / 32 | 26.8 Mo
+13 | 4 | 54.5 | 16.7 / 41.7 / 41.7 | 11.35 / 30.2 | 23.9 Mo
+14 | 4 | 54.9 | 16.7 / 41.7 / 41.8 | 11.43 / 31.6 | 33.8 Mo
+15 | 4 | 49.0 | 16.7 / 41.7 / 41.8 | 11.6 / 31.1 | 40.8 Mo
+16 | 4 | 57.6 | 16.7 / 41.7 / 41.7 | 11.53 / 28.3 | 37 Mo
+17 | 4 | 51.6 | 16.7 / 41.7 / 41.8 | 11.57 / 31.6 | 41.5 Mo
+18 | 4 | 50.3 | 16.8 / 41.7 / 41.8 | 11.63 / 32.6 | 17.1 Mo
+19 | 4 | 51.1 | 16.7 / 41.7 / 41.7 | 10.82 / 31.8 | 20.1 Mo
+20 | 5 | 41.7 | 41.6 / 41.7 / 41.8 | 11.78 / 33.3 | 17.3 Mo
+Dérive du travail par image entre la première et la dernière fenêtre : 15.0 % ; pire fenêtre : 1.5 images par seconde vers 576 s ; 77 fenêtres relevées
+Après 1, 5, 10, 20 minutes : travail médian 11.2 / 9.2 / 11.5 / 11.5 ms ; images par seconde 60 / 57 / 60 / 52.9 ; 99e centile des intervalles 16.8 / 41.7 / 16.8 / 41.7 ms
+Le navigateur ne donne pas la température : la dérive du travail par image en tient lieu.
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/31.0 Chrome/148.0.0.0 Mobile Safari/537.36
+QUEST · banc N.58 · comparaison des relaxations : processeur / carte graphique (révision 1)
+Scène du protocole N.55 révision 2 (poing d'un côté, prise de barre de l'autre, poignet en mouvement), toile 720 × 720, suréchantillonnage 2, sauf mention contraire.
+calcul seul = processeur sans aucun rendu ; calcul = processeur pendant le rendu ; rendu attendu = jusqu'à la fin du travail de la carte graphique (il CONTIENT la déformation et les passes de relaxation faites par la carte graphique) ; passages = passages de rendu ajoutés par la relaxation, par image, pour toutes les mains ensemble.
+nom | mains | sommets | passages | calcul seul ms | calcul ms (contacts / correctifs dont relaxation et appui / poignet / envoi) | rendu attendu ms | total ms | images par seconde | intervalle médian / 95e / 99e ms | travail par image médian / 95e / 99e ms
+A processeur, référence N.55 (tout éteint) | 2 | 48136 | 0 | 28.14 | 27.36 (5.6 / 15.65 dont 6.27 et 2.59 / 2.46 / 0.09) | 4.59 | 32 | 35.7 | 28 / 33.6 / 33.7 | 27.8 / 33.3 / 33.4
+F processeur optimisé + normales par la carte graphique | 2 | 48136 | 0 | 16.78 | 16.71 (2.11 / 12.4 dont 5.64 et 1.7 / 2.15 / 0.05) | 4.52 | 21.27 | 53.3 | 18.3 / 21.4 / 22 | 18.2 / 21.2 / 21.6
+H hybride N.57 (relaxation par le processeur) | 2 | 48136 | 0 | 12.05 | 13.45 (2.33 / 10.93 dont 9.47 et 1.15 / 0.09 / 0.1) | 6.11 | 19.6 | 60 | 16.7 / 16.8 / 17 | 13.9 / 15.7 / 16
+R4 relaxation carte graphique, 4 passes poids 1 | 2 | 48136 | 5 | 4.95 | 5.8 (2.23 / 3.34 dont 1.45 et 1.43 / 0.12 / 0.09) | 5.8 | 11.65 | 60 | 16.6 / 17 / 17.3 | 10.5 / 13.1 / 13.7
+R6 relaxation carte graphique, 6 passes poids 0,8 | 2 | 48136 | 7 | 5.35 | 11.62 (4.41 / 6.88 dont 3.81 et 2.39 / 0.17 / 0.14) | 6.95 | 18.63 | 60.1 | 16.7 / 17 / 17.1 | 11.8 / 13.1 / 13.8
+R8 relaxation carte graphique, 8 passes poids 0,8 | 2 | 48136 | 9 | 6.25 | 8.88 (2.91 / 5.77 dont 3.62 et 1.68 / 0.1 / 0.1) | 6.65 | 15.58 | 33.3 | 40.8 / 42.5 / 43.2 | 13.1 / 29.7 / 33.5
+R12 relaxation carte graphique, 12 passes poids 0,8 | 2 | 48136 | 13 | 8.65 | 14.67 (4.23 / 10.2 dont 7.79 et 1.89 / 0.11 / 0.12) | 7.3 | 22.02 | 52.2 | 16.7 / 41.7 / 42.9 | 11.5 / 13.7 / 21.8
+A2 référence, deuxième passage | 2 | 48136 | 0 | 22.78 | 23.4 (5.58 / 11.77 dont 2.19 et 2.62 / 2.37 / 0.11) | 4.49 | 27.92 | 24 | 41.6 / 45.6 / 48.7 | 29.9 / 45.2 / 48.4
+H2 hybride N.57, deuxième passage | 2 | 48136 | 0 | 7.79 | 12.16 (3.14 / 8.77 dont 6.7 et 1.59 / 0.13 / 0.11) | 6.32 | 18.53 | 31.5 | 41.1 / 42.5 / 42.7 | 22.3 / 32.1 / 37.4
+R6b relaxation carte graphique 6 passes, deuxième passage | 2 | 48136 | 7 | 4.58 | 11.35 (5 / 5.99 dont 2.34 et 2.8 / 0.2 / 0.14) | 7.22 | 18.62 | 38.9 | 16.8 / 42.4 / 43.8 | 12 / 22.4 / 25.7
+I R6, maille 2 | 2 | 23640 | 7 | 4.06 | 10 (5.18 / 4.49 dont 2.33 et 1.32 / 0.19 / 0.11) | 6.44 | 16.51 | 56.6 | 16.7 / 17.4 / 42.3 | 11 / 14.1 / 15
+J R6, maille 3 | 2 | 11856 | 7 | 3.7 | 6.72 (4.01 / 2.52 dont 1.47 et 0.49 / 0.12 / 0.07) | 5.32 | 12.07 | 24 | 41.7 / 42.3 / 42.8 | 17.8 / 28.3 / 30.4
+K R6, une seule main | 1 | 24068 | 7 | 1.5 | 5.85 (1.74 / 3.82 dont 1.71 et 1.49 / 0.17 / 0.11) | 6.09 | 12 | 24 | 41.7 / 42.3 / 42.9 | 7 / 13 / 13.4
+L R6, maille 3, taille de jeu (toile 360, sans suréchantillonnage) | 2 | 11856 | 7 | 3.48 | 3.66 (2.11 / 1.45 dont 0.87 et 0.27 / 0.06 / 0.02) | 2.18 | 5.86 | 24 | 41.7 / 42.5 / 44.5 | 16.8 / 27.8 / 28.5
+M R6, doigts fixes, poignet et avant-bras en mouvement | 2 | 48136 | 7 | 0.07 | 0.38 (0 / 0.04 dont 0 et 0 / 0.24 / 0.07) | 6.1 | 6.56 | 24.7 | 41.7 / 42.1 / 42.3 | 0.8 / 1 / 1.1
+N R6, pose statique | 2 | 48136 | 7 | 0.01 | 0 (0 / 0 dont 0 et 0 / 0 / 0) | 3 | 3.09 | 24 | 41.6 / 42.3 / 42.4 | 0.3 / 0.6 / 0.6
+P R6, quatre mains | 4 | 96272 | 7 | 10.3 | 18.46 (9.06 / 8.87 dont 3.23 et 4.41 / 0.25 / 0.26) | 9.33 | 27.87 | 24 | 41.7 / 43.2 / 48.4 | 26.3 / 42.5 / 48
+Q R6, huit mains | 8 | 192544 | 7 | 22.24 | 34.64 (17.75 / 15.96 dont 5.62 et 8.28 / 0.49 / 0.4) | 11.92 | 46.67 | 41.4 | 19.1 / 37.9 / 38.3 | 19.8 / 37.7 / 38
+Qh hybride N.57, huit mains | 8 | 192544 | 0 | 35.1 | 38.81 (13.28 / 24.8 dont 18.01 et 5.47 / 0.29 / 0.41) | 9.7 | 48.6 | 27.2 | 34 / 51.9 / 54.2 | 33.8 / 51.5 / 53.8
+S R6, maille 3, huit mains | 8 | 47424 | 7 | 18.6 | 21.55 (14.31 / 6.74 dont 4.01 et 1.37 / 0.31 / 0.17) | 7.92 | 29.56 | 45.7 | 16.9 / 32.6 / 35.6 | 16.5 / 32.3 / 35.2
+T R6, maille 3, seize mains | 16 | 94848 | 7 | 38.2 | 42.76 (28.02 / 13.66 dont 8.02 et 2.69 / 0.72 / 0.32) | 10.76 | 53.65 | 19.5 | 42.9 / 67.7 / 67.7 | 44.4 / 67.3 / 67.3
+U R6, maille 3, trente-deux mains | 32 | 189696 | 7 | 77.7 | 79.82 (53.85 / 24.12 dont 14.05 et 5.02 / 1.28 / 0.49) | 16.19 | 96.2 | 15 | 51.5 / 138.8 / 141.5 | 62.6 / 138.5 / 141.1
+A3 référence, troisième passage | 2 | 48136 | 0 | 22.83 | 23.22 (5.68 / 11.68 dont 2 et 2.59 / 2.2 / 0.1) | 5.12 | 28.4 | 24 | 41.6 / 42.7 / 48 | 30.1 / 41 / 47.9
+H3 hybride N.57, troisième passage | 2 | 48136 | 0 | 7.76 | 8.16 (2.13 / 5.86 dont 4.44 et 1.11 / 0.07 / 0.08) | 5.89 | 14.06 | 40 | 16.7 / 42.2 / 42.6 | 12.1 / 29.7 / 30.3
+R6c relaxation carte graphique 6 passes, troisième passage | 2 | 48136 | 7 | 4.55 | 10.52 (4.91 / 5.3 dont 2.06 et 2.51 / 0.17 / 0.13) | 6.99 | 17.57 | 24 | 41.7 / 42.5 / 42.5 | 20 / 29.2 / 31.7
+Ralentissement de l'appareil pendant le test (total en ms) : référence 32 → 27.92 → 28.4 ; hybride N.57 19.6 → 18.53 → 14.06 ; relaxation carte graphique 6 passes 18.63 → 18.62 → 17.57
+Cache : poignet seul en mouvement : relaxations jouées 2, évitées 121 ; pose statique : jouées 2, évitées 120
+Durée des passes de relaxation seules, deux mains, jusqu'à la fin du travail de la carte graphique (envoi des commandes / total avec synchronisation forcée / synchronisation forcée seule) : 1 passe : 0.105 / 1.863 / 0.883 ms ; 6 passes : 0.15 / 2.953 / 1.142 ms ; 12 passes : 0.13 / 4.378 / 1.072 ms
+Écart de forme avec la relaxation de référence du processeur (6 passes poids 0,8, 20 poses, px natifs du dessin, main de 629 px) : maximal 6.613 px (Auriculaire fermé seul à 100 %), moyen sur la zone relaxée au pire 0.3668 px, sommets au-delà de 1 px au pire 389, au-delà de 3 px au pire 18
+Contrôle du portage (carte graphique contre le même calcul fait par le processeur ; doit être proche de 0) : écart maximal 0.6415 px
+Mémoire ajoutée par la relaxation (deux textures de nombres, deux mains) : 0.39 Mo ; texture : flottant 32 bits ; mémoire du programme 29.8 Mo
+Limites des instruments : le navigateur ne donne ni la température ni la durée réelle du travail de la carte graphique ; « rendu attendu » et la durée des passes forcent la fin de ce travail par une lecture d'un pixel, ce qui n'existe pas en jeu ; la cadence peut être abaissée par l'écran lui-même.
+Appareil : Adreno (TM) 830 ; écran 360 × 780 ; densité 3 ; cœurs 8 ; écriture dans une texture flottante 32 bits : annoncée, 16 bits : annoncée ; chargement du banc : 2030 ms
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/31.0 Chrome/148.0.0.0 Mobile Safari/537.36
