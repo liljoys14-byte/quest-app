@@ -1,0 +1,4 @@
+// lance le test comparatif N.57 dans une page neuve et écrit le texte : node t57.cjs fichier sortie.txt
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:900,height:900}});p.on('pageerror',e=>console.log('PE',String(e)));p.on('console',m=>{if(/ERREUR|ERROR|INVALID/.test(m.text()))console.log(m.text().slice(0,400))});
+await p.goto('file://'+process.argv[2]);await p.waitForFunction('window.__pret',{timeout:180000});const r=await p.evaluate(async()=>{const R=await __main.test57();return {t:__main.texte57(R),R}});fs.writeFileSync(process.argv[3],r.t);fs.writeFileSync(process.argv[3].replace(/\.txt$/,'.json'),JSON.stringify(r.R));console.log(r.t);await b.close()})();

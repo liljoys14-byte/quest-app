@@ -1,0 +1,5 @@
+// écart processeur / carte graphique : node ec.cjs fichier [maille]
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('pageerror',e=>console.log('PE',String(e)));p.on('console',m=>{if(/ERREUR|ERROR|INVALID/.test(m.text()))console.log(m.text().slice(0,500))});
+await p.addInitScript('window.__opt='+JSON.stringify({maille:+(process.argv[3]||1),tri:process.argv[4]==='tri'}));await p.goto('file://'+process.argv[2]);await p.waitForFunction('window.__pret',{timeout:180000});
+const r=await p.evaluate(()=>{const o=[];let pire=0;for(const c of Object.keys(CONFIG))for(const t of [.35,.7,1]){__main.set(c,t,0);const e=__main.ecartGPU(0);pire=Math.max(pire,e.max_px);if(t===1||e.max_px>.05)o.push(c+" "+t+" : max "+e.max_px+" moyen "+e.moyen_px+" >0,5 px : "+e.sommets_au_dela_de_0_5_px+" "+JSON.stringify(e.ou)+" cand "+e.candidats_appui+" appuis "+e.appuis+" relax "+e.relaxes+" écartés "+e.ecartes)}o.push("PIRE "+pire);return o.join("\n")});console.log(r);await b.close()})();
