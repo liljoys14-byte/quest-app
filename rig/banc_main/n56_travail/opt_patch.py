@@ -24,12 +24,12 @@ rep('const RAD=Math.PI/180,', '''/* N.56 BANC D'OPTIMISATION. Interrupteurs ind�
    maille    : finesse du maillage (1 référence … 4 grossier) ; les os, les pivots et le résolveur ne changent PAS avec la maille
    (normales par la carte graphique : interrupteur AFF.normalesGPU, déjà présent) */
 const OPT=Object.assign({rapide:false,resolveur:false,cache:false,local:false,maille:1},window.__opt||{});
-const HYR=function(a,b,c){return Math.sqrt(a*a+b*b+(c===undefined?0:c*c))};let HY=OPT.rapide?HYR:Math.hypot;const CACHE={tout:0,doigts:0,calcul:0};
+function HY(a,b,c){if(OPT.rapide)return Math.sqrt(a*a+b*b+(c===undefined?0:c*c));return c===undefined?Math.hypot(a,b):Math.hypot(a,b,c)}const CACHE={tout:0,doigts:0,calcul:0};
 const RAD=Math.PI/180,''')
 n = s.count("Math.hypot(")
 s = s.replace("Math.hypot(", "HY(")
-s = s.replace("let HY=OPT.rapide?HYR:HY;", "let HY=OPT.rapide?HYR:Math.hypot;")
-assert "let HY=OPT.rapide?HYR:Math.hypot;" in s
+s = s.replace("return c===undefined?HY(a,b):HY(a,b,c)}", "return c===undefined?Math.hypot(a,b):Math.hypot(a,b,c)}")
+assert "Math.hypot(a,b,c)}" in s
 
 # --- maille réglable
 rep("const HV=DETAIL>1?17:12;", "const MAILLES={1:12,1.5:15,2:17,3:24,4:34};let HV=MAILLES[OPT.maille]||12;")
@@ -82,7 +82,7 @@ rep("if(m.pose.barre>0.5)ecritBarre(B.loc);else B.loc.set(pb.rest);let t2=perfor
 rep("const ng=AFF.normalesGPU&&DERIV;if(!ng){normales(M.pos,MESH.I,M.nor);normales(B.pos,pb.I,B.nor)}", "if(!ng){normales(M.pos,MESH.I,M.nor);normales(B.pos,pb.I,B.nor)}")
 rep("const CACHE={tout:0,doigts:0,calcul:0};", "const CACHE={tout:0,doigts:0,calcul:0,gen:0};")
 rep("function reconstruit(){geometrieRepos();chargePeau();", "function reconstruit(){CACHE.gen++;geometrieRepos();chargePeau();")
-rep("regle(o){Object.assign(K,o);reconstruit()}", "regle(o){Object.assign(K,o);reconstruit()},opt(o){if(o.maille!==undefined&&o.maille!==OPT.maille){OPT.maille=o.maille;HV=MAILLES[o.maille];Object.assign(OPT,o);HY=OPT.rapide?HYR:Math.hypot;reconstruit()}else{Object.assign(OPT,o);HY=OPT.rapide?HYR:Math.hypot;CACHE.gen++;appliquePose()}return Object.assign({},OPT)},OPT,CACHE,MAILLES")
+rep("regle(o){Object.assign(K,o);reconstruit()}", "regle(o){Object.assign(K,o);reconstruit()},opt(o){if(o.maille!==undefined&&o.maille!==OPT.maille){OPT.maille=o.maille;HV=MAILLES[o.maille];Object.assign(OPT,o);reconstruit()}else{Object.assign(OPT,o);CACHE.gen++;appliquePose()}return Object.assign({},OPT)},OPT,CACHE,MAILLES")
 open(R + "main_optimisation_modele.html", "w", encoding="utf-8").write(s)
 print("hypot remplacés :", n, "; modèle écrit")
 
