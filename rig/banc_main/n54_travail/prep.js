@@ -1,0 +1,13 @@
+function prepareDoigt(ch){const ri=[];for(let i=1;i<ch.n-1;i+=PF)ri.push(i);if(ri[ri.length-1]!==ch.n-2){if(ch.n-2-ri[ri.length-1]<PF*.6)ri.pop();ri.push(ch.n-2)}ch.ri=ri;ch.nr=ri.length;ch.rd=new Float32Array(ch.nr);ch.rp=new Float32Array(ch.nr);ch.ur=new Float32Array(ch.nr);
+ const d=ANAT.doigt,p=ANAT.pouce;let rref=0;if(ch.pouce){const v=[];for(let i=0;i<ch.n;i++){const u=ch.u0+i*ch.du;if(u>ch.U[1]+12&&u<ch.U[2]-12)v.push(ch.hw[i])}v.sort((a,b)=>a-b);rref=v[v.length>>1]}ch.rref=rref;let hnom=0;if(!ch.pouce){const v=[];for(let i=0;i<ch.n;i++){const u=ch.u0+i*ch.du;if(u>.5*ch.L[0]&&u<.9*ch.L[0])v.push(ch.hw[i])}v.sort((a,b)=>a-b);hnom=v[v.length>>1]}ch.hnom=hnom;
+ // rayons dorsal et palmaire de CHAQUE section mesurée (tous les 3 px) : ils servent au champ de la peau continue ; les anneaux retenus (ri) ne servent plus qu'aux contacts
+ ch.RD=new Float32Array(ch.n);ch.RP=new Float32Array(ch.n);ch.uMax=ch.u0+(ch.n-1)*ch.du;let rmax=0;
+ for(let i=0;i<ch.n;i++){const u=ch.u0+i*ch.du,hc=Math.min(ch.hw[i],hnom),hw=ch.pouce?ch.hw[i]:hc+(ch.hw[i]-hc)*sm((u-.7*ch.L[0])/(.25*ch.L[0]));let rd,rp;   // racine : épaisseur d'après la largeur propre du doigt (la commissure élargit la section sans l'épaissir)
+  if(ch.pouce){const m=sm((u-ch.U[1]+ch.ZJ[1])/(2*ch.ZJ[1])),q=sm((u-ch.U[2]+ch.ZJ[2])/(2*ch.ZJ[2])),rap=p.rapport[0]+(p.rapport[1]-p.rapport[0])*q,x=cl01(u/ch.U[1]),bel=Math.sin(Math.PI*Math.pow(x,.6))*(1-.35*x);
+   const mcD=Math.min(hw,p.dos*rref),mcP=Math.min(hw*1.15,rref*(1+p.thenar*bel));rd=mcD+(hw*rap*2*d.partDos-mcD)*m;rp=mcP+(hw*rap*2*(1-d.partDos)-mcP)*m}
+  else{const q1=sm((u-ch.U[1]+ch.ZJ[1])/(2*ch.ZJ[1])),q2=sm((u-ch.U[2]+ch.ZJ[2])/(2*ch.ZJ[2])),rap=d.rapport[0]+(d.rapport[1]-d.rapport[0])*q1+(d.rapport[2]-d.rapport[1])*q2;rd=hw*rap*2*d.partDos;rp=hw*rap*2*(1-d.partDos)}
+  if(!ch.pouce&&ch.zTete!==undefined){const base=hnom*d.rapport[0]*2*d.partDos,k=Math.min(d.racine,Math.max(1,(ch.zTete-ch.z0)/Math.max(1,base)));rd*=1+(k-1)*(1-sm(u/(.5*ch.L[0])))}   // la racine du doigt rejoint la hauteur de sa tête métacarpienne
+  let nd=0;for(const k of [1,2])nd+=Math.exp(-(((u-ch.U[k])/(ch.ZJ[k]*.9))**2));rd*=1+d.noeud*nd;                          // relief dorsal discret des articulations interphalangiennes (large et bas : plus d'anneau autour du doigt)
+  rd*=1-(1-d.ongle)*sm((u-(ch.U[2]+.35*ch.L[2]))/(.5*ch.L[2]));ch.RD[i]=rd;ch.RP[i]=rp;rmax=Math.max(rmax,rd,rp,ch.hw[i]+Math.abs(ch.cen[i]))}
+ ch.rmax=rmax;for(let r=0;r<ch.nr;r++){const i=ri[r];ch.ur[r]=ch.u0+i*ch.du;ch.rd[r]=ch.RD[i];ch.rp[r]=ch.RP[i]}
+ ch.ZP=[0,1,2].map(k=>{const i=Math.max(0,Math.min(ch.n-1,Math.round((ch.U[k]-ch.u0)/ch.du)));return ch.ZJ[k]+2.2*ch.hw[i]+8})}

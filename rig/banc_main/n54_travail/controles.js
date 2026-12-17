@@ -1,0 +1,87 @@
+function aretes(p){if(p.E)return p.E;const s=new Set(),E=[];for(let i=0;i<p.I.length;i+=3)for(let k=0;k<3;k++){const a=p.I[i+k],b=p.I[i+(k+1)%3],c=a<b?a*65536+b:b*65536+a;if(!s.has(c)){s.add(c);E.push(a,b)}}const L=new Float32Array(E.length/2);for(let i=0;i<L.length;i++){const a=E[i*2]*3,b=E[i*2+1]*3;L[i]=Math.hypot(p.rest[a]-p.rest[b],p.rest[a+1]-p.rest[b+1],p.rest[a+2]-p.rest[b+2])}return p.E={E,L}}
+/* Structure de contrôle de la peau (calculée une fois par maillage) :
+   - voisinage des triangles (chaque arête et ses deux triangles) ;
+   - ZONES anatomiques de chaque doigt, d'après la position u de chaque triangle le long des os : articulation / phalange / articulation / ... ;
+     une zone est fermée par deux éventails posés sur ses bords, ce qui permet de mesurer SON volume dans n'importe quelle pose ;
+   - crêtes dorsales de chaque articulation (relief des jointures) ; arêtes des raccords (sommets partagés entre la paume et un doigt). */
+let ZN=null;const NZ=["MCP","phalange proximale","IPP","phalange moyenne","IPD","phalange distale"],NZP=["base (CMC)","métacarpien","MCP","phalange proximale","IP","phalange distale"];
+function uSommet(v,f){const B=MESH.B;return B.ch[v*2]===f?B.u[v*2]:B.ch[v*2+1]===f?B.u[v*2+1]:NaN}
+function structure(){if(ZN)return ZN;const I=MESH.I,B=MESH.B,nt=I.length/3,tz=new Int16Array(nt).fill(-1),tu=new Float32Array(nt),bornes=NOMS.map(n=>{const c=CH[n];return [-c.ZJ[0],c.ZJ[0],c.U[1]-c.ZJ[1],c.U[1]+c.ZJ[1],c.U[2]-c.ZJ[2],c.U[2]+c.ZJ[2],c.uMax+50]});
+ for(let t=0;t<nt;t++){const f=MESH.TG[t];if(f<0)continue;let s=0,n=0;for(let k=0;k<3;k++){const u=uSommet(I[t*3+k],f);if(u===u){s+=u;n++}}if(!n)continue;const u=s/n,b=bornes[f];tu[t]=u;if(u<b[0])continue;let z=0;while(z<5&&u>=b[z+1])z++;tz[t]=f*6+z}
+ const E=new Map(),vois=new Int32Array(nt*3).fill(-1);for(let t=0;t<nt;t++)for(let k=0;k<3;k++){const a=I[t*3+k],b=I[t*3+(k+1)%3],key=a<b?a*65536+b:b*65536+a,o=E.get(key);if(o===undefined)E.set(key,t*3+k);else{vois[t*3+k]=Math.floor(o/3);vois[o]=t}}
+ const zones=[];for(let f=0;f<5;f++)for(let z=0;z<6;z++)zones.push({nom:(f===4?NZP:NZ)[z],f,z,tris:[],bords:[],umid:(bornes[f][z]+Math.min(bornes[f][z+1],CH[NOMS[f]].uMax))/2});
+ for(let t=0;t<nt;t++){const q=tz[t];if(q<0)continue;const Z=zones[q],b=bornes[Z.f];Z.tris.push(t);for(let k=0;k<3;k++){const v=vois[t*3+k],qv=v<0?-1:tz[v];if(qv===q)continue;const a=I[t*3+k],c=I[t*3+(k+1)%3];let uc;
+   if(qv===q+1&&Z.z<5)uc=b[Z.z+1];else if(qv===q-1&&Z.z>0)uc=b[Z.z];else{const ua=uSommet(a,Z.f),ub=uSommet(c,Z.f),um=(ua===ua?ua:tu[t])*.5+(ub===ub?ub:tu[t])*.5,hi=Math.min(b[Z.z+1],CH[NOMS[Z.f]].uMax);uc=Math.abs(um-b[Z.z])<Math.abs(um-hi)?b[Z.z]:hi}Z.bords.push(a,c,uc)}}
+ // arêtes entre deux triangles voisins : [t1, t2, classe] ; classe 0 paume et avant-bras, 1 doigts, 2 raccords (un sommet partagé entre la paume et un doigt, ou entre deux doigts)
+ const mixte=v=>(B.wp[v]>0&&B.wp[v]<1)||(B.ch[v*2+1]>=0&&B.w[v*2+1]>.02),paires=[];for(let t=0;t<nt;t++)for(let k=0;k<3;k++){const v=vois[t*3+k];if(v>t){const a=I[t*3+k],c=I[t*3+(k+1)%3];paires.push(t,v,mixte(a)||mixte(c)?2:(MESH.TG[t]>=0?1:0))}}
+ // crêtes dorsales : sommets du dos d'un doigt autour de chaque articulation [sommet, u]
+ const cretes=NOMS.map((nom,f)=>[0,1,2].map(k=>{const ch=CH[nom],L=[];if(ch.pouce&&k===0)return L;for(let v=0;v<MESH.nv;v++){if(B.ch[v*2]!==f||B.w[v*2]<.5)continue;const u=B.u[v*2];if(Math.abs(u-ch.U[k])>ch.ZJ[k]+20)continue;sectionDoigt(ch,u);if(B.h[v*2]>0&&Math.abs(B.l[v*2]-SD[1])<.18*SD[0])L.push(v,u)}return L}));
+ const ar=aretes({I,rest:MESH.repos}),rac=[];for(let i=0;i<ar.L.length;i++)if(mixte(ar.E[i*2])||mixte(ar.E[i*2+1]))rac.push(i);
+ return ZN={tz,tu,vois,zones,paires:new Int32Array(paires),cretes,ar,rac,bornes}}
+const det3=(a,b,c,o)=>{const ax=a[0]-o[0],ay=a[1]-o[1],az=a[2]-o[2],bx=b[0]-o[0],by=b[1]-o[1],bz=b[2]-o[2],cx=c[0]-o[0],cy=c[1]-o[1],cz=c[2]-o[2];return ax*(by*cz-bz*cy)+ay*(bz*cx-bx*cz)+az*(bx*cy-by*cx)};
+// point de la ligne centrale d'un doigt dans une pose (repère de la main, voûte comprise)
+function axeDoigt(f,tab,psi,u){const nom=NOMS[f];repere(CH[nom],tab[nom],u);if(VOUTE.actif&&psi&&psi[f]){tourne(FRM[0],FRM[1],FRM[2],psi[f]);return [DP[0],DP[1],DP[2]]}return [FRM[0],FRM[1],FRM[2]]}
+// volume de chaque zone : cônes des triangles de la zone et des deux éventails de fermeture vers un point de la ligne centrale
+function volumesZones(P,tab,psi){const S=structure(),I=MESH.I,R=[],pt=v=>[P[v*3],P[v*3+1],P[v*3+2]];for(const Z of S.zones){if(!Z.tris.length){R.push(0);continue}const O=axeDoigt(Z.f,tab,psi,Z.umid);let v=0;for(const t of Z.tris)v+=det3(pt(I[t*3]),pt(I[t*3+1]),pt(I[t*3+2]),O);const caps=new Map();for(let i=0;i<Z.bords.length;i+=3){const uc=Z.bords[i+2];let C=caps.get(uc);if(!C){C=axeDoigt(Z.f,tab,psi,Math.min(uc,CH[NOMS[Z.f]].uMax));caps.set(uc,C)}v+=det3(pt(Z.bords[i+1]),pt(Z.bords[i]),C,O)}R.push(v/6)}return R}
+let VZ0=null,NR0=null;
+function normaleTri(P,t,o){const I=MESH.I,a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3,x=P[b]-P[a],y=P[b+1]-P[a+1],z=P[b+2]-P[a+2],X=P[c]-P[a],Y=P[c+1]-P[a+1],Z=P[c+2]-P[a+2];o[0]=y*Z-z*Y;o[1]=z*X-x*Z;o[2]=x*Y-y*X;const l=Math.hypot(o[0],o[1],o[2]);if(l>1e-9){o[0]/=l;o[1]/=l;o[2]/=l}return l/2}
+function controle(mi){const m=MAINS[mi||0],S=structure(),M=m.M,P=M.pos,L=M.loc,I=MESH.I,B=MESH.B,nt=I.length/3,R={pieces:{},os:{},peau:{},contacts:m.rapport,intersections:{},jonctions:{},volumes_locaux:{},jointures:{},racines:{},normales:{},paume:{}};
+ const tabs0={},pls0={};for(const n of NOMS){tabs0[n]=CH[n].tabRepos;pls0[n]=CH[n].plRepos}
+ // --- topologie, triangles dégénérés, triangles retournés ---
+ const r={sommets:MESH.nv,triangles:nt,topologie:topologie(I,MESH.nv)},tmpA=new Float32Array(6),tmpB=new Float32Array(6),n1=[0,0,0],n2=[0,0,0],n0=[0,0,0];let deg=0,ret=0,retp=0,retm=0;
+ for(let t=0;t<nt;t++){const ar=normaleTri(P,t,n1);if(ar<0.02){deg++;continue}normaleTri(L,t,n2);const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3,cx=(L[a]+L[b]+L[c])/3,cy=(L[a+1]+L[b+1]+L[c+1])/3,cz=(L[a+2]+L[b+2]+L[c+2])/3;
+  // doigts (au-delà de l'articulation MCP) : la face doit regarder à l'opposé de la ligne centrale du doigt ; paume, avant-bras et racines : la face ne doit pas s'être retournée par rapport au repos
+  if(S.tz[t]>=0){const f=MESH.TG[t],O=axeDoigt(f,m.tab,m.psi,S.tu[t]);if(n2[0]*(cx-O[0])+n2[1]*(cy-O[1])+n2[2]*(cz-O[2])<0)ret++}else{normaleTri(MESH.repos,t,n0);if(n0[0]*n2[0]+n0[1]*n2[1]+n0[2]*n2[2]<0)retp++}
+  // retourné par le poignet ou la rotation : la normale après transformation s'oppose à la normale d'avant, transportée par différence finie
+  tmpA[0]=cx;tmpA[1]=cy;tmpA[2]=cz;tmpA[3]=cx+n2[0]*2;tmpA[4]=cy+n2[1]*2;tmpA[5]=cz+n2[2]*2;m.monde.applique(tmpA,tmpB,2);if((tmpB[3]-tmpB[0])*n1[0]+(tmpB[4]-tmpB[1])*n1[1]+(tmpB[5]-tmpB[2])*n1[2]<0)retm++}
+ const e=S.ar,RP=MESH.repos;let emax=0,emin=9;const lg=i=>{const a=e.E[i*2]*3,b=e.E[i*2+1]*3;return Math.hypot(L[a]-L[b],L[a+1]-L[b+1],L[a+2]-L[b+2])/e.L[i]};for(let i=0;i<e.L.length;i++){if(e.L[i]<1.5)continue;const k=lg(i);if(k>emax)emax=k;if(k<emin)emin=k}
+ r.triangles_degeneres=deg;r.triangles_retournes_doigt=ret;r.triangles_retournes_paume=retp;r.triangles_retournes_poignet=retm;r.etirement_arete_max=+emax.toFixed(3);r.etirement_arete_min=+emin.toFixed(3);
+ r.volume_rel=+(volume(P,I)/volume(RP,I)).toFixed(4);r.aire_rel=+(aire(P,I)/aire(RP,I)).toFixed(4);R.pieces.main=r;
+ // --- déformation des racines des doigts : arêtes dont un sommet est partagé entre la paume et un doigt (ou entre deux doigts) ---
+ {const v=[];for(const i of S.rac)if(e.L[i]>=1.5)v.push(lg(i));v.sort((a,b)=>a-b);R.racines={aretes:v.length,etirement_min:+(v[0]||0).toFixed(3),etirement_median:+(v[v.length>>1]||0).toFixed(3),etirement_p99:+(v[Math.floor(v.length*.99)]||0).toFixed(3),etirement_max:+(v[v.length-1]||0).toFixed(3)}}
+ // --- volumes : chaque phalange et chaque articulation, puis chaque doigt entier ---
+ if(!VZ0||VZ0.m!==MESH)VZ0={m:MESH,v:volumesZones(RP,tabs0,null)};const vz=volumesZones(L,m.tab,m.psi);
+ NOMS.forEach((nom,f)=>{const o={};let s0=0,s1=0;for(let z=0;z<6;z++){const Z=S.zones[f*6+z],v0=VZ0.v[f*6+z];if(!Z.tris.length||v0<50)continue;o[Z.nom]={repos_px3:Math.round(v0),rel:+(vz[f*6+z]/v0).toFixed(4)};if(!(f===4&&z===0)){s0+=v0;s1+=vz[f*6+z]}}o.ensemble={repos_px3:Math.round(s0),rel:+(s1/s0).toFixed(4)};R.volumes_locaux[nom]=o});
+ // --- continuité des normales : angle entre deux triangles voisins, au repos et dans la pose ---
+ {if(!NR0||NR0.m!==MESH){const a=new Float32Array(S.paires.length/3);for(let i=0;i<a.length;i++){normaleTri(RP,S.paires[i*3],n1);normaleTri(RP,S.paires[i*3+1],n2);a[i]=Math.acos(Math.max(-1,Math.min(1,n1[0]*n2[0]+n1[1]*n2[1]+n1[2]*n2[2])))}NR0={m:MESH,a}}
+  const C=[[],[],[]],nomC=["paume_et_avant_bras","doigts","raccords"],dm=[0,0,0],n60=[0,0,0],n60r=[0,0,0];for(let i=0;i<NR0.a.length;i++){const a1=normaleTri(L,S.paires[i*3],n1),a2=normaleTri(L,S.paires[i*3+1],n2);if(a1<.02||a2<.02)continue;const c=S.paires[i*3+2],an=Math.acos(Math.max(-1,Math.min(1,n1[0]*n2[0]+n1[1]*n2[1]+n1[2]*n2[2])))/RAD;C[c].push(an);if(an>60)n60[c]++;if(NR0.a[i]/RAD>60)n60r[c]++;dm[c]=Math.max(dm[c],an-NR0.a[i]/RAD)}
+  for(let c=0;c<3;c++){const v=C[c].sort((a,b)=>a-b);R.normales[nomC[c]]={aretes:v.length,angle_median_deg:+(v[v.length>>1]||0).toFixed(1),angle_p99_deg:+(v[Math.floor(v.length*.99)]||0).toFixed(1),angle_max_deg:+(v[v.length-1]||0).toFixed(1),aretes_a_plus_de_60_deg:n60[c],dont_deja_au_repos:n60r[c],hausse_max_deg:+dm[c].toFixed(1)}}}
+ // --- relief des jointures : hauteur de la crête dorsale au-dessus de la corde tendue entre les deux os voisins ---
+ NOMS.forEach((nom,f)=>{const ch=CH[nom],o={};let PJ=m.sq[nom].P;if(VOUTE.actif&&m.psi[f])PJ=PJ.map(q=>{tourne(q[0],q[1],q[2],m.psi[f]);return [DP[0],DP[1],DP[2]]});
+  if(ch.pouce){R.jointures[nom]="non mesuré : le pouce plie dans le plan de sa largeur, sa crête dorsale ne porte pas le relief du pli";return}
+  for(let k=0;k<3;k++){const Lc=S.cretes[f][k];if(!Lc.length)continue;const A=[0,0,0],Bq=[0,0,0];let na=0,nb=0;for(let i=0;i<Lc.length;i+=2){const v=Lc[i]*3,u=Lc[i+1];if(u<ch.U[k]-ch.ZJ[k]-6){A[0]+=L[v];A[1]+=L[v+1];A[2]+=L[v+2];na++}else if(u>ch.U[k]+ch.ZJ[k]+6){Bq[0]+=L[v];Bq[1]+=L[v+1];Bq[2]+=L[v+2];nb++}}
+   // MCP : l'appui proximal de la corde est le dos de la paume au-dessus du métacarpien (la peau y appartient à la paume)
+   if(k===0){const sq=ch.sqRepos,x=sq.P[0][0]-sq.pre.T[0]*(ch.ZJ[0]+12),y=sq.P[0][1]-sq.pre.T[1]*(ch.ZJ[0]+12);if(!paumeZ(x,y))continue;A[0]=x;A[1]=y;A[2]=PZ[1];if(VOUTE.actif&&m.psi[f]){paumeMobile(x,y,PZ[1],m.psi);A[0]=DP[0];A[1]=DP[1];A[2]=DP[2]}na=1}else if(na)for(let j=0;j<3;j++)A[j]/=na;
+   if(!na||!nb)continue;for(let j=0;j<3;j++)Bq[j]/=nb;
+   // direction de la saillie : à l'opposé du centre de courbure du pli ; doigt tendu : direction dorsale
+   repere(ch,m.tab[nom],ch.U[k]);let out=Math.hypot(FRM[9],FRM[10],FRM[11])>.5?[-FRM[9],-FRM[10],-FRM[11]]:[FRM[6],FRM[7],FRM[8]];if(VOUTE.actif&&m.psi[f]){const a=m.psi[f],c2=Math.cos(a),s2=Math.sin(a),ou=out[0]*AX[0]+out[1]*AX[1],ol=out[0]*LATM[0]+out[1]*LATM[1],oz=out[2],u2=ou*c2+oz*s2,z2=-ou*s2+oz*c2;out=[AX[0]*u2+LATM[0]*ol,AX[1]*u2+LATM[1]*ol,z2]}
+   const ed=nrm([Bq[0]-A[0],Bq[1]-A[1],Bq[2]-A[2]]);out=nrm(add(out,ed,-dot(out,ed)));let mx=-1e9;for(let i=0;i<Lc.length;i+=2){const v=Lc[i]*3,u=Lc[i+1];if(Math.abs(u-ch.U[k])>ch.ZJ[k]+6)continue;mx=Math.max(mx,(L[v]-A[0])*out[0]+(L[v+1]-A[1])*out[1]+(L[v+2]-A[2])*out[2])}
+   const an=m.sq[nom].an;o[["MCP","IPP","IPD"][k]]={flexion_deg:+(an.pitch[k]/RAD).toFixed(1),relief_px:+mx.toFixed(1)}}R.jointures[nom]=o});
+ // --- déformation de la paume : déplacement des sommets de la paume (repère de la main), largeur de la main aux têtes métacarpiennes ---
+ {let d1=0,d2=0,n1v=0,n2v=0;for(let v=0;v<MESH.nv;v++){const d=Math.hypot(L[v*3]-RP[v*3],L[v*3+1]-RP[v*3+1],L[v*3+2]-RP[v*3+2]);if(B.wp[v]>=1){if(d>d1)d1=d;if(d>.5)n1v++}else if(B.wp[v]>0){if(d>d2)d2=d;n2v++}}
+  const tete=f=>{const q=CH[NOMS[f]].sqRepos.P[0];if(VOUTE.actif&&m.psi[f]){tourne(q[0],q[1],q[2],m.psi[f]);return [DP[0],DP[1],DP[2]]}return q},a=tete(0),b=tete(3),a0=CH.index.sqRepos.P[0],b0=CH.little.sqRepos.P[0];
+  R.paume={option_metacarpiens_mobiles:VOUTE.actif,angle_metacarpien_annulaire_deg:+(m.psi[2]/RAD).toFixed(1),angle_metacarpien_auriculaire_deg:+(m.psi[3]/RAD).toFixed(1),deplacement_max_paume_px:+d1.toFixed(1),sommets_de_paume_deplaces:n1v,deplacement_max_raccords_px:+d2.toFixed(1),sommets_de_raccord:n2v,
+   largeur_aux_tetes_repos_px:+Math.hypot(a0[0]-b0[0],a0[1]-b0[1],a0[2]-b0[2]).toFixed(1),largeur_aux_tetes_pose_px:+Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]).toFixed(1),descente_tete_auriculaire_px:+(b0[2]-b[2]).toFixed(1)}}
+ // --- longueurs des 15 os : distance entre pivots dans la pose finale (après poignet et rotation), contre le repos ---
+ const PM=pivotsMonde(m);for(const nom of NOMS)for(let k=0;k<3;k++){const a=PM[nom][k],b=PM[nom][k+1],l=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);R.os[OS[nom][k]]={repos_px:+CH[nom].L[k].toFixed(2),pose_px:+l.toFixed(2),ecart_pc:+((l/CH[nom].L[k]-1)*100).toFixed(3)}}
+ // --- longueur de la peau : ligne centrale réelle de chaque doigt, de son premier pivot au bout ---
+ for(const nom of NOMS){const ch=CH[nom],c=m.tab[nom],rr=ch.tabRepos;let l=0,l0=0;for(let i=1;i<ch.n;i++){if(ch.u0+(i-1)*ch.du<0)continue;const o=i*TC,p=o-TC;l+=Math.hypot(c[o]-c[p],c[o+1]-c[p+1],c[o+2]-c[p+2]);l0+=Math.hypot(rr[o]-rr[p],rr[o+1]-rr[p+1],rr[o+2]-rr[p+2])}R.peau[nom]={repos_px:+l0.toFixed(1),pose_px:+l.toFixed(1),ecart_pc:+((l/l0-1)*100).toFixed(2)}}
+ // --- enfoncement volume contre volume (échantillons des sections), en px natifs : jusqu'à TOL = appui normal de deux chairs souples, au-delà = pénétration ---
+ const E={};for(const nom of NOMS)E[nom]=echantillons(CH[nom],m.sq[nom]);for(let i=0;i<5;i++)for(let j=i+1;j<5;j++){const th=NOMS[i]==="thumb"||NOMS[j]==="thumb",p=penetration(E[NOMS[i]],false,[E[NOMS[j]]],!th)[0];R.intersections[NOMS[i]+"/"+NOMS[j]]=+p.toFixed(2)}
+ for(const nom of NOMS)R.intersections[nom+"/paume"]=+penetration(E[nom],false,null)[0].toFixed(2);if(m.pose.barre>0.5)for(const nom of NOMS){let mx=0;const ee=E[nom];for(let i=0;i<ee.length;i+=6)mx=Math.max(mx,ee[i+3]+BARRE.r-distSeg([ee[i],ee[i+1],ee[i+2]],BARRE.a,BARRE.b));R.intersections[nom+"/barre"]=+mx.toFixed(2)}
+ R.seuil_appui_px=TOL;
+ // --- marche dorsale entre la tête métacarpienne et la racine du doigt, au repos (hypothèses de section) ---
+ for(const nom of NOMS){const ch=CH[nom];let marche=null;if(!ch.pouce){const x=ch.J[0][0]-STt[NST-1][0]*4,y=ch.J[0][1]-STt[NST-1][1]*4;if(paumeZ(x,y)){const i=Math.max(0,Math.min(ch.n-1,Math.round((LC-ch.u0)/ch.du)));marche=+(PZ[1]-(ch.z0+ch.RD[i])).toFixed(1)}}R.jonctions[nom]={marche_dorsale_px:marche}}
+ return R}
+// --- intersections RÉELLES de la surface avec elle-même : triangle contre triangle (arête d'un triangle traversant l'autre), dans la pose.
+//     La peau est un seul maillage : toute paire de triangles sans sommet commun est testée, puis classée d'après les régions qu'elle met en jeu. ---
+function segTri(p,q,a,b,c){const e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],h=cross(d,e2),det=dot(e1,h);if(Math.abs(det)<1e-9)return false;const f=1/det,s=[p[0]-a[0],p[1]-a[1],p[2]-a[2]],u=f*dot(s,h);if(u<1e-6||u>1-1e-6)return false;const qv=cross(s,e1),v=f*dot(d,qv);if(v<1e-6||u+v>1-1e-6)return false;const t=f*dot(e2,qv);return t>1e-6&&t<1-1e-6}
+function intersectionsSurfaces(mi){const m=MAINS[mi||0],S=structure(),P=m.M.pos,I=MESH.I,nt=I.length/3,CELL=26,G=new Map(),bb=new Float32Array(nt*6),reg=t=>S.tz[t]>=0?MESH.TG[t]:-1;
+ for(let t=0;t<nt;t++){const o=t*6;for(let k=0;k<3;k++){let lo=1e9,hi=-1e9;for(let j=0;j<3;j++){const v=P[I[t*3+j]*3+k];if(v<lo)lo=v;if(v>hi)hi=v}bb[o+k]=lo;bb[o+3+k]=hi}
+  for(let x=Math.floor(bb[o]/CELL);x<=Math.floor(bb[o+3]/CELL);x++)for(let y=Math.floor(bb[o+1]/CELL);y<=Math.floor(bb[o+4]/CELL);y++)for(let z=Math.floor(bb[o+2]/CELL);z<=Math.floor(bb[o+5]/CELL);z++){const key=(x+2048)+(y+2048)*4096+(z+2048)*16777216;let g=G.get(key);if(!g){g=[];G.set(key,g)}g.push(t)}}
+ const vu=new Set(),R={dans_un_doigt:{},entre_doigts:{},doigt_contre_paume:{},dans_la_paume_ou_l_avant_bras:0,triangles_en_cause:0},pt=v=>[P[v*3],P[v*3+1],P[v*3+2]],touche=new Uint8Array(nt);let tests=0;
+ for(const g of G.values())for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){const a=g[i],b=g[j],oa=a*6,ob=b*6;if(bb[oa]>bb[ob+3]||bb[ob]>bb[oa+3]||bb[oa+1]>bb[ob+4]||bb[ob+1]>bb[oa+4]||bb[oa+2]>bb[ob+5]||bb[ob+2]>bb[oa+5])continue;
+   const a0=I[a*3],a1=I[a*3+1],a2=I[a*3+2],b0=I[b*3],b1=I[b*3+1],b2=I[b*3+2];if(a0===b0||a0===b1||a0===b2||a1===b0||a1===b1||a1===b2||a2===b0||a2===b1||a2===b2)continue;const key=a<b?a*nt+b:b*nt+a;if(vu.has(key))continue;vu.add(key);tests++;
+   const pa=[pt(a0),pt(a1),pt(a2)],pb=[pt(b0),pt(b1),pt(b2)];let x=false;for(let e=0;e<3&&!x;e++)x=segTri(pa[e],pa[(e+1)%3],pb[0],pb[1],pb[2])||segTri(pb[e],pb[(e+1)%3],pa[0],pa[1],pa[2]);if(!x)continue;touche[a]=touche[b]=1;
+   const ra=reg(a),rb=reg(b);if(ra<0&&rb<0)R.dans_la_paume_ou_l_avant_bras++;else if(ra<0||rb<0){const n=NOMS[Math.max(ra,rb)];R.doigt_contre_paume[n]=(R.doigt_contre_paume[n]||0)+1}else if(ra===rb){const n=NOMS[ra];R.dans_un_doigt[n]=(R.dans_un_doigt[n]||0)+1}else{const n=[NOMS[ra],NOMS[rb]].sort().join("/");R.entre_doigts[n]=(R.entre_doigts[n]||0)+1}}
+ for(let t=0;t<nt;t++)R.triangles_en_cause+=touche[t];R.paires_testees=tests;return R}
