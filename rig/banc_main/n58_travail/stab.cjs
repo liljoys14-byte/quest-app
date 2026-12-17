@@ -1,0 +1,30 @@
+// N.58 : stabilité de la relaxation par la carte graphique. Positions lues sur la carte graphique à chaque image.
+// 1 mouvements lents, rapides, répétitifs, changements brusques : à chaque image, comparaison avec le même calcul refait de zéro par le processeur (aucune mémoire d'une image à l'autre => aucune dérive possible) ;
+// 2 retour à la même pose après 300 poses quelconques ; 3 tremblement : accélération image à image des sommets relaxés pendant un mouvement lent, comparée à la référence ;
+// 4 stabilité numérique : rugosité et amplitude selon le nombre de passes (jusqu'à 60) ; 5 continuité du nombre de passes fractionnaire ; 6 cache : poignet seul en mouvement.
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('pageerror',e=>console.log('PE',String(e)));
+await p.goto('file://'+process.argv[2]);await p.waitForFunction('window.__pret',{timeout:180000});
+const r=await p.evaluate(()=>{const m=MAINS[0],Z=MESH.RZ,nv=MESH.nv,base={rapide:true,resolveur:true,cache:false,local:true,tri:true,maille:1};REL.it=6;REL.w=.8;RELAX.itJ=6;const R={};
+ const G=()=>{__main.opt(Object.assign({},base,{gpu:true,relg:true,jacobi:false}));m.cleD=m.cleM="";m.maj();return positionsGPU(m)},C=(jac)=>{__main.opt(Object.assign({},base,{gpu:false,relg:false,jacobi:jac}));m.cleD=m.cleM="";m.maj();return Float32Array.from(m.M.pos)};
+ const ec=(A,B)=>{let x=0;for(let i=0;i<Z.n;i++){const q=Z.idx[i]*3,e=Math.hypot(A[q]-B[q],A[q+1]-B[q+1],A[q+2]-B[q+2]);if(e>x)x=e}return x};
+ // 1
+ const seq={"lent (poing, 60 images)":Array.from({length:60},(_,i)=>["Poing fermé",i/59]),"rapide (poing, 6 images)":Array.from({length:6},(_,i)=>["Poing fermé",i/5]),
+  "répétitif (30 allers-retours de la prise de barre)":Array.from({length:120},(_,i)=>["Prise d'une barre",[0,.5,1,.5][i%4]]),
+  "changements brusques (poing, pince, opposition, barre, sens inversés)":[["Poing fermé",1],["Pince pouce-index",1],["Poing fermé",.3],["Opposition du pouce",1],["Prise d'une barre",1],["Main ouverte",1],["Poing fermé",1],["Poing fermé",.9],["Poing fermé",1],["Pince pouce-majeur",.6],["Prise d'un haltère",1],["Index fermé seul",1],["Poing fermé",1]]};
+ R.sequences={};for(const k in seq){let mx=0,nan=0;__main.set("Main ouverte",1,0);for(const [c,t] of seq[k]){__main.opt(Object.assign({},base,{gpu:true,relg:true,jacobi:false}));__main.set(c,t,0);const g=G(),cj=C(true);for(let i=0;i<g.length;i++)if(g[i]!==g[i])nan++;mx=Math.max(mx,ec(g,cj))}R.sequences[k]={images:seq[k].length,ecart_max_avec_le_meme_calcul_refait_px:+mx.toFixed(4),valeurs_invalides:nan}}
+ // 2
+ {__main.opt(Object.assign({},base,{gpu:true,relg:true,jacobi:false}));__main.set("Main ouverte",1,0);__main.set("Poing fermé",.8,0);const a=G();const cf=Object.keys(CONFIG);let s=7;for(let i=0;i<300;i++){s=(s*1103515245+12345)%2147483648;__main.set(cf[s%cf.length],((s>>8)%101)/100,0);rendu()}__main.set("Main ouverte",1,0);__main.set("Poing fermé",.8,0);R.retour_apres_300_poses_px=+ec(a,G()).toFixed(5)}
+ // 3
+ {const tr=(gpu)=>{const P=[];__main.opt(Object.assign({},base,gpu?{gpu:true,relg:true,jacobi:false}:{gpu:false,relg:false,jacobi:false}));__main.set("Main ouverte",1,0);for(let i=0;i<=40;i++){__main.set("Poing fermé",.4+i*.005,0);m.cleD=m.cleM="";m.maj();P.push(gpu?positionsGPU(m):Float32Array.from(m.M.pos))}let amx=0,as=0,vmx=0,n=0;for(let i=1;i<40;i++)for(let k=0;k<Z.n;k++){const q=Z.idx[k]*3;const a=Math.hypot(P[i+1][q]-2*P[i][q]+P[i-1][q],P[i+1][q+1]-2*P[i][q+1]+P[i-1][q+1],P[i+1][q+2]-2*P[i][q+2]+P[i-1][q+2]),v=Math.hypot(P[i+1][q]-P[i][q],P[i+1][q+1]-P[i][q+1],P[i+1][q+2]-P[i][q+2]);if(a>amx)amx=a;as+=a;if(v>vmx)vmx=v;n++}return {pas_max_px:+vmx.toFixed(3),acceleration_max_px:+amx.toFixed(4),acceleration_moyenne_px:+(as/n).toFixed(5)}};
+  R.tremblement_mouvement_lent={carte_graphique:tr(true),reference_processeur:tr(false)}}
+ // 4
+ {R.stabilite_numerique=[];__main.opt(Object.assign({},base,{gpu:true,relg:true,jacobi:false}));__main.set("Main ouverte",1,0);__main.set("Poing fermé",1,0);const A=MESH.anc;for(const w of [.8,1])for(const it of [1,2,4,6,8,12,20,40,60]){REL.it=it;REL.w=w;const g=G();/* rugosité en coordonnées du monde, approximative */let s=0,mx=0,nan=0;for(let i=0;i<Z.n;i++){const o=Z.idx[i]*3,a=Z.off[i],bb=Z.off[i+1];let sx=0,sy=0,sz=0;for(let k=a;k<bb;k++){const q=Z.nb[k]*3;sx+=g[q];sy+=g[q+1];sz+=g[q+2]}const n=bb-a,e=Math.hypot(sx/n-g[o],sy/n-g[o+1],sz/n-g[o+2]);if(e!==e)nan++;s+=e;if(e>mx)mx=e}R.stabilite_numerique.push({poids:w,passes:it,ecart_moyen_aux_voisins_px:+(s/Z.n).toFixed(4),ecart_max_aux_voisins_px:+mx.toFixed(3),valeurs_invalides:nan})}REL.it=6;REL.w=.8}
+ // 5
+ {__main.opt(Object.assign({},base,{gpu:true,relg:true,jacobi:false}));__main.set("Main ouverte",1,0);__main.set("Poing fermé",1,0);let prev=null,mx=0;for(let k=0;k<=40;k++){REL.it=2+k*.1;m.cleD=m.cleM="";const g=G();if(prev)mx=Math.max(mx,ec(prev,g));prev=g}R.saut_max_par_dixieme_de_passe_px=+mx.toFixed(3);REL.it=2;const a=G();REL.it=3;const c=G();R.saut_d_une_passe_entiere_2_vers_3_px=+ec(a,c).toFixed(3);REL.it=5;const d=G();REL.it=6;const e=G();R.saut_d_une_passe_entiere_5_vers_6_px=+ec(d,e).toFixed(3)}
+ // 6
+ {__main.opt(Object.assign({},base,{gpu:true,relg:true,jacobi:false,cache:true}));__main.set("Main ouverte",1,0);const P=Object.assign({},CONFIG["Poing fermé"]);__main.set(P,1,0);rendu();const r0=REL.rejoue,s0=REL.saute,GP=[];for(let i=0;i<20;i++){P["wrist.flex"]=-30+i*3;P["forearm.rot"]=i*4;__main.set(P,1,0);GP.push(positionsGPU(m))}const rj=REL.rejoue-r0,sa=REL.saute-s0;
+  __main.opt({gpu:false,relg:false,jacobi:true,cache:false});let mx=0;for(let i=0;i<20;i++){P["wrist.flex"]=-30+i*3;P["forearm.rot"]=i*4;__main.set(P,1,0);mx=Math.max(mx,ec(GP[i],m.M.pos))}
+  R.cache_poignet_seul={images:20,relaxations_rejouees:rj,relaxations_evitees:sa,ecart_max_px:+mx.toFixed(4)}}
+ return R});
+fs.writeFileSync(process.argv[3],JSON.stringify(r,null,1));console.log(JSON.stringify(r,null,1));await b.close()})();

@@ -1,0 +1,17 @@
+// N.58 : variantes « complète / localisée », « adaptative » et niveaux de détail, mesurées sur les positions de la carte graphique contre la référence du processeur de la même maille. node var2.cjs fichier sortie.json
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('pageerror',e=>console.log('PE',String(e)));
+await p.goto('file://'+process.argv[2]);await p.waitForFunction('window.__pret',{timeout:180000});
+const r=await p.evaluate(()=>{const m=MAINS[0],base={rapide:true,resolveur:true,cache:false,local:true,tri:true,jacobi:false};const R={};
+ const ecart=(c,t)=>{const Z=MESH.RZ;__main.opt({gpu:false,relg:false});__main.set("Main ouverte",1,0);__main.set(c,t,0);m.cleD=m.cleM="";m.maj();const A=Float32Array.from(m.M.pos);__main.opt({gpu:true,relg:true});__main.set("Main ouverte",1,0);__main.set(c,t,0);m.cleD=m.cleM="";m.maj();const G=positionsGPU(m);let x=0,s=0;for(let i=0;i<Z.n;i++){const q=Z.idx[i]*3,e=Math.hypot(A[q]-G[q],A[q+1]-G[q+1],A[q+2]-G[q+2]);s+=e;if(e>x)x=e}return [x,s/Z.n]};
+ const P=["Main ouverte","Main détendue","Poing fermé","Index fermé seul","Majeur fermé seul","Auriculaire fermé seul","Pince pouce-majeur","Prise d'une barre","Opposition du pouce","Prise d'un haltère"];
+ const bilan=(L)=>{let mx=0,mo=0,ou="";for(const [c,t] of L){const e=ecart(c,t);if(e[0]>mx){mx=e[0];ou=c+" "+t}mo=Math.max(mo,e[1])}return {ecart_max_px:+mx.toFixed(2),ou,ecart_moyen_pire_px:+mo.toFixed(3),passages_de_rendu:REL.passes}};
+ const T1=P.map(c=>[c,1]),TF=[];for(const c of ["Poing fermé","Majeur fermé seul","Prise d'une barre","Pince pouce-majeur"])for(const t of [.1,.25,.5,.75,1])TF.push([c,t]);
+ __main.opt(Object.assign({maille:1},base));REL.w=.8;REL.it=6;REL.adapt=false;
+ REL.local=true;R["localisée aux doigts qui bougent, 6 passes"]=bilan(T1);REL.local=false;R["complète (toute la zone à chaque image), 6 passes"]=bilan(T1);{const e=ecart("Main ouverte",1);R["complète : écart au repos (main ouverte)"]={ecart_max_px:+e[0].toFixed(2),ecart_moyen_px:+e[1].toFixed(3)}}REL.local=true;
+ // adaptative : nombre de passes selon l'amplitude (fractionnaire, donc continu)
+ R.adaptative={};for(const [mn,mxp] of [[6,6],[2,6],[3,6],[4,8]]){REL.itMin=mn;REL.it=mxp;REL.adapt=mn!==mxp;const o={};for(const t of [.1,.25,.5,.75,1]){let x=0,s=0,np=0;for(const c of ["Poing fermé","Majeur fermé seul","Prise d'une barre","Pince pouce-majeur"]){const e=ecart(c,t);x=Math.max(x,e[0]);s=Math.max(s,e[1]);np=Math.max(np,m.G.itf)}o[Math.round(t*100)+" %"]={max:+x.toFixed(2),moyen:+s.toFixed(3),passes:+np.toFixed(2),amplitude:+m.G.amp.toFixed(3)}}R.adaptative[(REL.adapt?"de "+mn+" à "+mxp+" passes selon l'amplitude":mxp+" passes fixes")]=o}REL.adapt=false;REL.it=6;
+ // niveaux de détail
+ R.niveaux_de_detail={};for(const ma of [1,1.5,2,3]){__main.opt(Object.assign({},base,{maille:ma,gpu:true,relg:true}));const e=__main.relEtat(),o={sommets:MESH.nv,sommets_relaxes:e.sommets_relaxes,degre:e.degre,possible:!e.trop&&e.ok,octets_texture_deux_mains:e.octets};if(o.possible)for(const it of [3,4,5,6,8]){REL.it=it;const q=bilan(T1);o[it+" passes"]=q.ecart_max_px+" / "+q.ecart_moyen_pire_px}R.niveaux_de_detail["maille "+ma]=o}
+ REL.it=6;__main.opt(Object.assign({},base,{maille:1}));return R});
+fs.writeFileSync(process.argv[3],JSON.stringify(r,null,1));console.log(JSON.stringify(r,null,1));await b.close()})();
