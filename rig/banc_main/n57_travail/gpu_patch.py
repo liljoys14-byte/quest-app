@@ -9,7 +9,7 @@ def rep(a, b, n=1):
     assert s.count(a) == n, (s.count(a), a[:90])
     s = s.replace(a, b)
 # réglages
-s = s.replace("{rapide:false,resolveur:false,cache:false,local:false,maille:1}", "{rapide:false,resolveur:false,cache:false,local:false,maille:1,gpu:false,tri:false}")
+s = s.replace("{rapide:false,resolveur:false,cache:false,local:false,maille:1}", "{rapide:false,resolveur:false,cache:false,local:false,maille:1,gpu:false,tri:false,jacobi:false,relg:false}")
 # le programme de fragments de la peau devient une constante partagée par les deux programmes de sommets (processeur et carte graphique)
 i = s.index("const P1=prog(`"); j = s.index("`,\n(DERIV?", i); k = s.index("`);\nconst P2=prog(", j)
 vs, fs = s[i + len("const P1=prog(`"):j], s[j + 3:k + 1]
@@ -29,6 +29,12 @@ rep("for(const q of [M,B]){gl.bindBuffer(gl.ARRAY_BUFFER,q.bp);gl.bufferData(gl.
 # passe de dessin
 rep("function passe(mode,seule){gl.useProgram(P1);", "function passe(mode,seule){if(gpuActif()){passeGPU(mode,seule);return}gl.useProgram(P1);")
 rep("Object.assign(window.__main,{testOpt,", "Object.assign(window.__main,{ecartGPU,positionsGPU,GPU_OK,NCG,testOpt,")
+# relaxation de Jacobi (toutes les moyennes d'une passe sont prises sur l'état de la passe précédente) : c'est la forme que peut calculer une carte graphique ; l'interrupteur OPT.jacobi la donne aussi au processeur, pour comparer
+rep("function relaxe(out,bouge){const Z=MESH.RZ;if(!Z||RELAX.it<=0)return;const R=MESH.anc,d=DSP,n3=MESH.nv*3;", """function relaxe(out,bouge){const Z=MESH.RZ;if(!Z||RELAX.it<=0)return;const R=MESH.anc,d=DSP,n3=MESH.nv*3;
+ if(OPT.jacobi){const T2=Z.tous;let a=d,b=DSJ||(DSJ=new Float32Array(n3));if(b.length!==n3)b=DSJ=new Float32Array(n3);for(let i=0;i<T2.length;i++){const o=T2[i]*3;a[o]=b[o]=out[o]-R[o];a[o+1]=b[o+1]=out[o+1]-R[o+1];a[o+2]=b[o+2]=out[o+2]-R[o+2]}
+  for(let it=0;it<RELAX.itJ;it++){for(let i=0;i<Z.n;i++){const p=Z.off[i],q=Z.off[i+1];let sx=0,sy=0,sz=0;for(let k=p;k<q;k++){const w=Z.nb[k]*3;sx+=a[w];sy+=a[w+1];sz+=a[w+2]}const n=q-p,l=Z.lam[i]*RELAX.w,o=Z.idx[i]*3;b[o]=a[o]+(sx/n-a[o])*l;b[o+1]=a[o+1]+(sy/n-a[o+1])*l;b[o+2]=a[o+2]+(sz/n-a[o+2])*l}const t=a;a=b;b=t}
+  for(let i=0;i<Z.n;i++){const o=Z.idx[i]*3;out[o]=R[o]+a[o];out[o+1]=R[o+1]+a[o+1];out[o+2]=R[o+2]+a[o+2]}return}""")
+rep("const RELAX={it:4,w:.8,anneaux:3}", "let DSJ=null;const RELAX={it:4,itJ:6,w:.8,anneaux:3}")
 # tests et interface
 rep("const ms=AFF.deux?MAINS:MAINS.slice(0,1),sc=SCENES[c.scene||\"anime\"]", "const ms=(AFF.deux?MAINS:MAINS.slice(0,1)).concat(FOULE),sc=SCENES[c.scene||\"anime\"]")
 rep("const tot=(performance.now()-t0)/N;rendu.fin=false;", "const tot=(performance.now()-t0)/N;rendu.fin=false;const tdr=TD.relax/N,tda=TD.appui/N;")
