@@ -47,7 +47,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-16 · lot 1B protection des données, audit de la clôture (branche de test, non déployée)';
+const APPV='2026-12-17 · lot 1B protection des données, arbitrages finaux (branche de test, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -434,9 +434,13 @@ function askFinish(auto){const A=S.active,dispo=A.items.filter(it=>EXI[it.ex]),n
  *           classement). Chaque abonné ne compte une séance qu'UNE fois (moteur.js range sa contribution sous l'identifiant de la
  *           séance, arbitrage A1 ; la file ne garde que la meilleure série par exercice) : ils peuvent être redonnés sans risque.
  *           La ligne ne passe à « effets » que si le journal du corps a CONFIRMÉ l'enregistrement.
- * Une transaction IndexedDB ne couvre pas localStorage. Coupure entre A et C : la séance est encore « en cours » avec sa ligne,
- * reprendreFin() la termine au démarrage (même heure de fin). Coupure entre C et B, ou journal refusé : la séance est dans
+ * Une transaction IndexedDB ne couvre pas localStorage. Coupure entre C et B, ou journal refusé : la séance est dans
  * l'historique avec une ligne « debut », reprendreEffets() donne ses effets au démarrage suivant.
+ * ARBITRAGE FINAL (décision 2, double panne). Une séance encore « en cours » avec une ligne « debut » peut venir de deux histoires que
+ * rien ne distingue : une coupure entre A et C (le joueur avait demandé la fin), ou un refus de la phase C suivi d'un refus du retrait de
+ * la ligne (le joueur a lu « elle reste ouverte »). Elle n'est donc JAMAIS terminée d'office : au démarrage, reprendreFin() pose la
+ * question (« La garder ouverte » / « Terminer la séance », même heure de fin que la demande d'origine). Tant que l'app reste ouverte,
+ * le retrait de la ligne est réessayé (retirerLigne). Un nouvel essai demandé par le joueur ne reprend jamais une ligne « debut ».
  * CHAQUE écriture est vérifiée. Registre refusé : la séance n'est pas terminée, elle reste ouverte. Le barème d'XP est inchangé. */
 const REPRISE=Symbol('reprise au démarrage'),REG_K='quest_fin_seances',APRES_K='quest_apres_recharge',CONNUS_A=['id','nom','modeleId','debut','cur','items','restEnd','restTot','work','infos'],CONNUS_IT=['ex','rest','tempo','sets'];
 const regLire=()=>{try{const r=JSON.parse(localStorage.getItem(REG_K)||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
@@ -456,7 +460,8 @@ function finish(reprise){reprise=reprise===REPRISE;const A=S.active;if(!A||finEn
   if(!(await store.aJour())){if(!reprise)try{sessionStorage.setItem(APRES_K,JSON.stringify({fin:A.id}))}catch(e){}return false}
   return finir(A,reprise)}).catch(e=>{console.error(e);return false}).finally(()=>{finEnCours=false;store.occuper(-1)})}
 async function finir(A,reprise){
- const reg=regLire(),ligne=reg[A.id]||null,fin=ligne&&Number.isFinite(ligne.fin)?ligne.fin:Date.now(); // reprise : même heure de fin, donc même séance
+ const reg=regLire(),l0=reg[A.id]||null,ligne=l0&&(reprise||l0.e!=='debut')?l0:null, // une ligne « debut » laissée par un essai refusé n'est pas reprise par un nouvel essai du joueur : il repart de zéro
+  fin=ligne&&Number.isFinite(ligne.fin)?ligne.fin:Date.now(); // reprise : même heure de fin, donc même séance
  let xp=0,nb=0,vol=0,bonusG=0;const xpM={},records=[],det=[];
  for(const it of A.items){const e=exo(it.ex,it);if(e.inconnu)continue; // exercice indisponible : séries gardées, aucune XP ni record inventés
   const d=it.sets.filter(s=>s.done);if(!d.length)continue;const z=zonesOf(e);
@@ -486,7 +491,7 @@ async function finir(A,reprise){
   return{seances:H.concat([se]),active:lu.active&&lu.active.id!==se.id?lu.active:null,profil:p}});
  if(r.ok&&!r.persiste){ // ni IndexedDB ni le secours n'ont pris la séance : elle n'est PAS annoncée comme enregistrée, elle reste ouverte
   S.seances=S.seances.filter(s=>s!==se);S.active=A;if(eveil)q.faite=false;wakeOn();
-  if(premiere){const rg=regLire();delete rg[A.id];regEcrire(rg)} // rien n'a été produit : l'intention est retirée, un nouvel essai repartira de la séance telle qu'elle sera alors
+  if(premiere)retirerLigne(A.id,fin); // rien n'a été produit : l'intention est retirée (vérifié, réessayé si le téléphone refuse aussi cela) ; un nouvel essai repartira de la séance telle qu'elle sera alors
   echecFin(A,'Le téléphone a refusé d\'enregistrer la séance (stockage plein ou indisponible).');return false}
  const E=r.ecrit||r.lu;if(Array.isArray(E.seances))S.seances=E.seances;if(E.profil&&typeof E.profil==='object')adopter(S.profil,E.profil);S.active=r.ecrit?r.ecrit.active:null;
  // Phase B, seulement maintenant. Première fois, ou reprise d'une ligne restée à « debut » : les effets sont donnés à tous les abonnés,
@@ -519,11 +524,28 @@ function echecFin(A,cause){if(screen!=='run'){screen='run';tab='train'}render();
 // corps n'avait pas confirmé). Sans risque de double compte : chaque abonné ne compte une séance qu'une fois.
 function reprendreEffets(){const reg=regLire();for(const[id,l]of Object.entries(reg)){if(!l||l.e!=='debut')continue;const se=S.seances.find(s=>String(s.id)===id);if(!se)continue;
   donnerEffets(se,l.fin)}}
-// Au démarrage : termine une fin de séance interrompue, ou retire une séance « en cours » qui est déjà dans l'historique.
+// Retire du registre la ligne « debut » d'une fin de séance refusée, et VÉRIFIE qu'elle n'y est plus. Si le téléphone refuse aussi cette
+// écriture (double panne), le retrait est réessayé tant que l'app reste ouverte. Rend true quand la ligne n'y est plus.
+function retirerLigne(id,fin,n=0){const rg=regLire(),l=rg[id];
+ if(!l||l.e!=='debut'||l.fin!==fin||S.seances.some(s=>s.id===id))return true; // déjà retirée, remplacée par un nouvel essai, ou séance enregistrée depuis
+ delete rg[id];if(regEcrire(rg)&&!regLire()[id])return true;
+ if(n<40)setTimeout(()=>retirerLigne(id,fin,n+1),Math.min(30000,2000*(n+1)));return false}
+// Au démarrage : retire une séance « en cours » qui est déjà dans l'historique ; termine celle dont les effets étaient déjà donnés (état
+// laissé par l'ordre d'avant l'audit de clôture) ; pour une ligne restée à « debut », pose la question (jamais de fin d'office).
 function reprendreFin(){const A=S.active;if(!A)return false;
  if(S.seances.some(s=>s.id===A.id)){S.active=null;save('active');wakeOff();if(screen==='run')go('home','train');return true}
- if(regLire()[A.id]){finish(REPRISE);return true}
- return false}
+ const l=regLire()[A.id];if(!l)return false;
+ if(l.e!=='debut'){finish(REPRISE);return true}
+ demanderFinAmbigue(A.id);return true}
+// La question n'est posée qu'une fois le verrou obtenu (aucune fin de séance en cours dans un autre onglet) et l'onglet à jour.
+function demanderFinAmbigue(id){sousVerrou('quest-fin-seance',async()=>{if(!(await store.aJour()))return; // un autre onglet vient d'écrire : celui-ci se recharge, et reposera la question s'il le faut
+  const A=S.active,l=regLire()[id];if(!A||A.id!==id||!l||l.e!=='debut'||S.seances.some(s=>s.id===id)||document.getElementById('findoute'))return;
+  modal(`<h3>Séance à confirmer</h3><p class="small" style="margin-top:6px">Quest s'est fermé, ou le téléphone a refusé d'écrire, pendant l'enregistrement de « ${esc(A.nom||'ta séance')} ». Elle n'a <b>pas été enregistrée</b> : elle est toujours ouverte, avec toutes tes séries.</p><p class="small" style="margin-top:6px">Que veux-tu faire ?</p>
+  <div class="row" style="margin-top:16px"><button class="btn ghost grow" id="fingarder">La garder ouverte</button><button class="btn p grow" id="finterminer">Terminer la séance</button></div>`,(m,c)=>{m.id='findoute';
+   m.querySelector('#fingarder').onclick=()=>{c();retirerLigne(id,l.fin)};
+   m.querySelector('#finterminer').onclick=()=>{c();const a=S.active;if(!a||a.id!==id)return;
+    const apres=a.items.some(it=>it.sets.some(s=>s.done&&s.ts>l.fin)); // des séries validées après la demande d'origine : c'est un nouvel essai, avec l'heure de maintenant
+    finish(apres?undefined:REPRISE)}})}).catch(e=>console.error(e))}
 // Après le rechargement d'un onglet périmé : reprend la fin de séance demandée, ou réaffiche le résumé qui était à l'écran.
 function apresRecharge(){let ap=null;try{ap=JSON.parse(sessionStorage.getItem(APRES_K)||'null');sessionStorage.removeItem(APRES_K)}catch(e){}if(!ap)return;
  const id=ap.fin||ap.resume;if(ap.fin&&S.active&&S.active.id===ap.fin)return void finish();

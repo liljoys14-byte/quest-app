@@ -25,6 +25,17 @@
  *    secours n'est tenu pour plus récent que si IndexedDB contient encore cette valeur ; sinon les deux versions sont gardées (conflit).
  *  - Quarantaine : plus de plafond qui efface en silence. Elle ne se vide que sur demande explicite du joueur.
  *  - Fichier importé : ses valeurs sont assainies avant tout usage (assainir), ses performances ne vont jamais au classement.
+ *
+ * ARBITRAGES FINAUX DU LOT 1B (17/12)
+ *  - Secours, lot de plusieurs clés : s'il est impossible de noter d'abord l'état d'avant (marqueur refusé), le lot est REFUSÉ en entier,
+ *    dans les deux modes. Plus aucun lot n'est commencé sans pouvoir être défait.
+ *  - Concurrence dans le secours : toute opération sur le secours (écriture, lot interrompu, récupération au démarrage) se fait sous le
+ *    verrou « quest-secours » (Web Locks), partagé par les onglets. Secours complet (IndexedDB absent) : le marqueur porte un compteur
+ *    (g) ; l'écriture d'un objet entier par un onglet qui n'a pas vu la dernière écriture d'un autre est refusée (comme la génération
+ *    d'IndexedDB), et l'onglet se recharge. Secours partiel : un onglet dont la copie à l'abri est remplacée par celle d'un autre
+ *    garde la sienne dans les données mises de côté. La récupération ne retire du secours que ce qu'elle y a lu.
+ *    Limite : localStorage n'est pas transactionnel entre processus ; un navigateur sans Web Locks garde l'ancien comportement.
+ *  - Restauration interrompue : une copie entrante qui ne dit pas « origine interne » est traitée comme un fichier importé.
  */
 (function () {
 'use strict';
@@ -66,6 +77,11 @@ let db = null; const mem = {};
 const GEN = 'gen', GEN_LS = 'quest_gen', MOTEUR_LS = 'quest_moteur';
 let genConnu = null, perime = false, surPerime = null, occupe = 0, perimeEnAttente = null, surEchec = null, surRefus = null;
 // Aucun magasin n'a confirmé l'écriture de ces clés : l'app doit le dire au joueur (jamais de réussite annoncée sans persistance).
+let genSec = null;          // secours COMPLET : compteur du marqueur (m.g) connu de cet onglet ; null tant que le démarrage ne l'a pas lu
+// Verrou commun aux onglets pour tout ce qui touche au secours. Le même onglet ne le redemande pas quand il le tient déjà.
+let jeTiens = 0;
+const sousVerrouSecours = fn => { if (!jeTiens) { try { if (navigator.locks && navigator.locks.request) return navigator.locks.request('quest-secours', async () => { jeTiens++; try { return await fn(); } finally { jeTiens--; } }); } catch (e) {} }
+  return Promise.resolve().then(fn); };
 const aLAbri = new Map();   // clé -> texte exact que CET onglet a mis dans le secours partiel : il ne retire que cette copie-là (audit B01)
 let marqueurAMoi = null;    // dernier texte du marqueur de secours écrit par cet onglet (un autre texte = un autre onglet a mis des données à l'abri)
 const signalerEchec = cles => { if (surEchec) { try { surEchec({ cles: cles.slice() }); } catch (e) { console.error(e); } } };
@@ -81,7 +97,9 @@ const miennes = new Set(), aMoi = g => genConnu == null || g === genConnu || mie
 const jEcris = g => { miennes.add(g); if (miennes.size > 64) miennes.delete(miennes.values().next().value); };
 try { window.addEventListener('storage', e => { if (e.storageArea !== localStorage) return;
   if (e.key === GEN_LS && e.newValue != null && genConnu != null && !aMoi(+e.newValue)) devenirPerime('données');
-  else if (e.key === K.secours && e.newValue != null && e.newValue !== marqueurAMoi && genConnu != null) devenirPerime('données');   // audit B01 : un autre onglet vient de mettre une écriture à l'abri ; celui-ci ne l'a pas : il se met à jour avant d'écrire à son tour
+  else if (e.key === K.secours && e.newValue != null && e.newValue !== marqueurAMoi && (genConnu != null || genSec != null)) {   // audit B01 : un autre onglet vient d'écrire dans le secours ; celui-ci ne l'a pas : il se met à jour avant d'écrire à son tour
+    if (aLAbri.size) { occuper(1); setTimeout(() => { sousVerrouSecours(mesCopiesRemplacees).catch(() => {}).then(() => occuper(-1)); }, 300); }   // avant de se recharger, il garde ce qu'il avait mis à l'abri et qu'un autre vient de remplacer
+    devenirPerime('données'); }
   else if (e.key === MOTEUR_LS && e.newValue !== moteurAuChargement) devenirPerime('journal du corps'); }); } catch (e) {}
 const moteurAuChargement = lsGet(MOTEUR_LS);   // ce que le moteur du corps de cet onglet a lu : un avis tardif pour cette même valeur ne rend pas l'onglet périmé
 const ouvrir = () => new Promise(res => { try { const r = indexedDB.open('quest', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv');
@@ -97,10 +115,17 @@ const ouvrir = () => new Promise(res => { try { const r = indexedDB.open('quest'
 //    appliqué à moitié. Si le téléphone n'a pas la place de noter les valeurs d'avant, le lot est annoncé sans elles.
 //  - Mode partiel, deux onglets sur la même clé : une copie déjà présente qui n'est pas celle de cet onglet n'est jamais écrasée en
 //    silence ; elle est d'abord gardée dans les données mises de côté. Si cela même est refusé, l'écriture rend false.
-function secoursEcrire(obj, bases) { const mode = db ? 'partiel' : 'complet', cles = Object.keys(obj);
+//  - ARBITRAGES FINAUX. Si le marqueur qui annonce le lot (avec les valeurs d'avant) est refusé, le lot est refusé : rien n'est posé.
+//    Secours complet : o.entier = l'appelant écrit des objets entiers depuis sa mémoire ; si un autre onglet a écrit depuis (compteur g
+//    du marqueur), l'écriture rend 'perime' et rien n'est posé. Sans o.entier (modifier : lecture puis écriture sous le verrou),
+//    l'écriture est faite puis l'onglet se met à jour. À appeler sous le verrou du secours.
+function secoursEcrire(obj, bases, o) { const mode = db ? 'partiel' : 'complet', cles = Object.keys(obj);
   const coupe = secoursLotInterrompu(); if (coupe === false) return false;   // un lot laissé incomplet par une coupure doit être défait avant toute nouvelle écriture
   if (coupe) lsSet('quest_avis_reprise', coupe);   // le joueur en sera prévenu au prochain démarrage
   const brutM = lsGet(K.secours), lu = lsJson(K.secours, null), m = estObjet(lu) ? lu : {};
+  const gLu = genDe(m.g), vieux = mode === 'complet' && genSec != null && gLu !== genSec;   // un autre onglet a écrit dans le secours complet depuis la dernière lecture de celui-ci
+  if (vieux && o && o.entier) return 'perime';
+  if (mode === 'complet') m.g = gLu + 1;
   const textes = {}, avant = {}; for (const k of cles) { textes[k] = JSON.stringify(obj[k] === undefined ? null : obj[k]); avant[k] = lsGet('quest_' + k); }
   if (mode === 'partiel') { const autres = cles.filter(k => avant[k] != null && avant[k] !== textes[k] && aLAbri.get(k) !== avant[k]);
     if (autres.length && !lsSet('quest_quarantaine', JSON.stringify(quarLs().concat(autres.map(k => ({ le: Date.now(), cle: 'secours.' + k, raison: 'copie de secours d\'un autre onglet, remplacée par une écriture plus récente : gardée ici', valeur: avant[k] })))))) return false; }
@@ -110,12 +135,19 @@ function secoursEcrire(obj, bases) { const mode = db ? 'partiel' : 'complet', cl
   const poser = () => { const t = JSON.stringify(m); if (!lsSet(K.secours, t)) return false; marqueurAMoi = t; return true; };
   const remettre = faites => { let ok = true; for (const k of faites) { if (avant[k] == null) lsDel('quest_' + k); else ok = lsSet('quest_' + k, avant[k]) && ok; }
     if (ok) { if (brutM == null) lsDel(K.secours); else if (lsSet(K.secours, brutM)) marqueurAMoi = brutM; } return ok; };   // si la remise échoue, le lot annoncé reste dans le marqueur : il sera défait au démarrage
-  if (cles.length > 1) { m.lot = { cles, avant, bases: basesAvant }; if (!poser()) { m.lot = { cles, avant: null, bases: basesAvant }; if (!poser()) return false; } }
-  else if (!poser()) return false;
+  if (cles.length > 1) m.lot = { cles, avant, bases: basesAvant };   // l'état d'avant est noté AVANT la première clé
+  if (!poser()) return false;                                        // impossible de le noter (ou d'écrire le marqueur) : refus, rien n'est posé
   const faites = []; for (const k of cles) { if (!lsSet('quest_' + k, textes[k])) { remettre(faites); return false; } faites.push(k); }
   if (m.lot) { delete m.lot; if (!poser()) { remettre(faites); return false; } }
   if (mode === 'partiel') for (const k of cles) aLAbri.set(k, textes[k]);
+  else { genSec = gLu + 1; if (vieux) devenirPerime('données'); }
   return true; }
+// Secours partiel : un autre onglet vient d'écrire dans le secours. Si l'une des copies que CET onglet y avait mises (et annoncées
+// « enregistrées ») n'y est plus telle quelle, elle est gardée dans les données mises de côté. Sous le verrou du secours.
+function mesCopiesRemplacees() { const Q = quarLs(), gardees = [];
+  for (const [k, mienne] of [...aLAbri]) { const cur = lsGet('quest_' + k); if (cur === mienne) continue; aLAbri.delete(k); if (cur == null) continue;   // retirée après récupération par un autre onglet : rien à garder
+    if (!Q.some(x => estObjet(x) && x.cle === 'secours.' + k && x.valeur === mienne)) gardees.push({ le: Date.now(), cle: 'secours.' + k, raison: 'copie de secours remplacée par celle d\'un autre onglet : gardée ici', valeur: mienne }); }
+  if (gardees.length) lsSet('quest_quarantaine', JSON.stringify(Q.concat(gardees))); }
 // Au démarrage, et avant toute écriture de secours : un lot annoncé dans le marqueur et jamais terminé (coupure entre deux clés).
 // Ce qu'il avait commencé à écrire est d'abord gardé dans les données mises de côté, puis chaque clé retrouve sa valeur d'avant.
 // Rend null (rien à faire), false (impossible pour l'instant : rien n'est touché) ou le message pour le joueur.
@@ -133,12 +165,12 @@ function secoursLotInterrompu() { const m = lsJson(K.secours, null); if (!estObj
   return message; }
 // Cet onglet a réussi à écrire la clé dans IndexedDB : sa propre copie de secours est dépassée. Il ne retire qu'elle : si un autre
 // onglet l'a remplacée entre-temps par la sienne, celle-là reste (audit B01).
-const retirerMaCopie = k => { if (!aLAbri.has(k)) return; const mienne = aLAbri.get(k); aLAbri.delete(k); if (lsGet('quest_' + k) === mienne) lsDel('quest_' + k); };
+const retirerMaCopie = k => { if (!aLAbri.has(k)) return; const mienne = aLAbri.get(k); aLAbri.delete(k); sousVerrouSecours(() => { if (lsGet('quest_' + k) === mienne && !aLAbri.has(k)) lsDel('quest_' + k); }).catch(() => {}); };
 // Après une écriture mise à l'abri : relit dans IndexedDB la valeur restée en place. Elle n'est retenue comme base que si personne
 // n'a écrit entre l'échec et cette lecture (même génération) ; sinon la base reste inconnue.
-function basesApres(cles, g) { if (!db) return; lirePlusieurs(cles.concat([GEN])).then(v => { if (genDe(v[GEN]) !== g) return;
+function basesApres(cles, g) { if (!db) return; lirePlusieurs(cles.concat([GEN])).then(v => sousVerrouSecours(() => { if (genDe(v[GEN]) !== g) return;
   const m = lsJson(K.secours, null); if (!estObjet(m) || m.mode !== 'partiel' || !estObjet(m.bases)) return;
-  for (const k of cles) if (m.bases[k] === '?' && lsGet('quest_' + k) != null) m.bases[k] = court(v[k]); const t = JSON.stringify(m); if (lsSet(K.secours, t)) marqueurAMoi = t; }).catch(() => {}); }
+  for (const k of cles) if (m.bases[k] === '?' && lsGet('quest_' + k) != null) m.bases[k] = court(v[k]); const t = JSON.stringify(m); if (lsSet(K.secours, t)) marqueurAMoi = t; })).catch(() => {}); }
 const lire = k => new Promise(res => { if (db) { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(mem[k]); return; } catch (e) {} }
   try { const v = localStorage.getItem('quest_' + k); res(v ? JSON.parse(v) : mem[k]); } catch (e) { res(mem[k]); } });
 // Écrit une ou plusieurs clés EN ENTIER. Dans IndexedDB : UNE transaction (tout ou rien), qui vérifie d'abord que cet onglet est à jour.
@@ -147,8 +179,10 @@ const lire = k => new Promise(res => { if (db) { try { const q = db.transaction(
 // Si rien n'a confirmé, surEchec() est appelé. lot() rend seulement « idb », comme avant.
 function lotR(obj, o) { const sansSecours = o && o.sansSecours, cles = Object.keys(obj);   // sansSecours : en cas d'échec, ne rien écrire ailleurs (copies techniques volumineuses)
   for (const k of cles) mem[k] = obj[k];
-  const abri = () => { const r = { idb: false, secours: false, persiste: false, perime: false }; if (sansSecours) return r;
-    r.secours = secoursEcrire(obj); r.persiste = r.secours; if (!r.persiste) signalerEchec(cles); return r; };
+  const abri = () => { const r = { idb: false, secours: false, persiste: false, perime: false }; if (sansSecours) return Promise.resolve(r);
+    return sousVerrouSecours(() => { const s = secoursEcrire(obj, null, { entier: true });
+      if (s === 'perime') { r.perime = true; signalerRefus(obj); devenirPerime('données'); return r; }   // secours complet : un autre onglet a écrit entre-temps ; rien n'est posé, l'onglet se recharge
+      r.secours = s === true; r.persiste = r.secours; if (!r.persiste) signalerEchec(cles); return r; }).catch(e => { console.error(e); signalerEchec(cles); return r; }); };
   if (db) { try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); let g = null, refus = false;
     const q = st.get(GEN); q.onsuccess = () => { g = genDe(q.result);
       if (!aMoi(g)) { refus = true; try { tx.abort(); } catch (e) {} return; }
@@ -157,8 +191,8 @@ function lotR(obj, o) { const sansSecours = o && o.sansSecours, cles = Object.ke
       for (const k of cles) retirerMaCopie(k);   // sa propre copie de secours est dépassée ; celle d'un autre onglet n'est pas touchée
       if (estObjet(obj.profil) && obj.profil.onboard) lsSet(K.vu, '1'); res({ idb: true, secours: false, persiste: true, perime: false }); };
       tx.onabort = () => { if (refus) { signalerRefus(obj); devenirPerime('données'); return res({ idb: false, secours: false, persiste: false, perime: true }); }
-        miennes.delete(g + 1); const r = abri(); if (r.secours && g != null) basesApres(cles, g); res(r); }; }); } catch (e) {} }
-  return Promise.resolve(abri());
+        miennes.delete(g + 1); abri().then(r => { if (r.secours && g != null) basesApres(cles, g); res(r); }); }; }); } catch (e) {} }
+  return abri();
 }
 const lot = (obj, o) => lotR(obj, o).then(r => r.idb);
 const ecrire = (k, v, o) => lot({ [k]: v }, o);
@@ -177,11 +211,14 @@ function modifier(cles, fn) {
     return new Promise(res => { tx.oncomplete = () => { if (w) { for (const k of Object.keys(w)) { mem[k] = w[k]; retirerMaCopie(k); } if (vieux) lsSet(GEN_LS, String(g + 1)); else genEcrite(g + 1); }
         if (vieux) devenirPerime('données'); res({ ok: !!w, lu, ecrit: w, perime: vieux, persiste: true }); };
       tx.onabort = () => { miennes.delete(g + 1); let p = true;
-        if (w) { const bases = {}; for (const k of Object.keys(w)) bases[k] = k in lu ? court(lu[k]) : '?'; p = secoursEcrire(w, bases); }   // échec complet : l'appelant le lit dans « persiste » et le dit au joueur
-        res({ ok: !!w, lu, ecrit: w, perime: vieux, secours: true, persiste: p }); }; }); } catch (e) {} }
-  const lu = {}; for (const k of cles) { try { const s = localStorage.getItem('quest_' + k); lu[k] = s ? JSON.parse(s) : copie(mem[k]); } catch (e) { lu[k] = copie(mem[k]); } }
-  const w = appliquer(lu); let p = true; if (w) { for (const k of Object.keys(w)) mem[k] = w[k]; p = secoursEcrire(w); }
-  return Promise.resolve({ ok: !!w, lu, ecrit: w, perime: false, persiste: p });
+        const fin = p => res({ ok: !!w, lu, ecrit: w, perime: vieux, secours: true, persiste: p });
+        if (!w) return fin(true);
+        const bases = {}; for (const k of Object.keys(w)) bases[k] = k in lu ? court(lu[k]) : '?';
+        sousVerrouSecours(() => secoursEcrire(w, bases) === true).then(fin, e => { console.error(e); fin(false); }); }; }); } catch (e) {} }   // échec complet : l'appelant le lit dans « persiste » et le dit au joueur
+  // Sans IndexedDB : lecture, calcul et écriture se font sous le verrou du secours, pour qu'un autre onglet ne s'intercale pas.
+  return sousVerrouSecours(() => { const lu = {}; for (const k of cles) { try { const s = localStorage.getItem('quest_' + k); lu[k] = s ? JSON.parse(s) : copie(mem[k]); } catch (e) { lu[k] = copie(mem[k]); } }
+    const w = appliquer(lu); let p = true; if (w) { for (const k of Object.keys(w)) mem[k] = w[k]; p = secoursEcrire(w) === true; }
+    return { ok: !!w, lu, ecrit: w, perime: false, persiste: p }; });
 }
 // L'onglet est-il à jour ? Compare la génération enregistrée à celle que cet onglet connaît (lecture seule).
 function aJour() { if (!db || genConnu == null) return Promise.resolve(!perime); return lire(GEN).then(g => { if (!aMoi(genDe(g))) { devenirPerime('données'); return false; } return !perime; }); }
@@ -203,7 +240,10 @@ function lsMonde() { const o = {}; for (const k of CLES_LS) { const v = lsGet(k)
 function lsMondeRemettre(av) { for (const k of CLES_LS) { if (typeof av[k] === 'string') lsSet(k, av[k]); else lsDel(k); } lsDel(K.avantPanne); journalRemplace(); }
 // Le journal du corps vient d'être remplacé en bloc : moteur.js ne doit pas y refaire les actions notées avant (audit B05).
 const journalRemplace = () => lsSet('quest_moteur_remplace', Date.now().toString(36) + '.' + Math.random().toString(36).slice(2, 8));
-function secoursEffacer() { for (const k of CLES) lsDel('quest_' + k); lsDel(K.secours); }
+// Vide le secours après récupération. vus (clé -> texte lu au début de la récupération) : une copie qui n'est plus celle qui a été lue
+// (un autre onglet vient d'y mettre une écriture) reste en place, avec le marqueur ; elle sera récupérée au démarrage suivant.
+function secoursEffacer(vus) { let reste = false; for (const k of CLES) { const cur = lsGet('quest_' + k); if (cur == null) continue; if (!vus || cur === vus[k]) lsDel('quest_' + k); else reste = true; }
+  if (!reste) lsDel(K.secours); }
 const stockage = { open: ouvrir, get: lire, set: ecrire, lot, lotR, modifier, lirePlusieurs, effacer, aJour, occuper, get idb() { return !!db; }, get perime() { return perime; },
   surPerime(f) { surPerime = f; if (perime && !occupe) devenirPerime('données'); }, surEchec(f) { surEchec = f; }, surRefus(f) { surRefus = f; } };
 
@@ -479,7 +519,7 @@ async function appliquer(contenu, o) { o = o || {};
 function marquerImport(idb, id) { if (Array.isArray(idb.seances)) for (const se of idb.seances) if (estObjet(se) && !se.importe) se.importe = id;
   const a = idb.active; if (estObjet(a) && Array.isArray(a.items)) for (const it of a.items) if (estObjet(it) && Array.isArray(it.sets)) for (const x of it.sets) if (estObjet(x) && x.done && !x.importe) x.importe = id; }
 // defaire (facultatif) : reçoit de quoi remettre localStorage comme avant si une écriture échoue. Lève une erreur au premier échec.
-async function finirRestauration(entrante, defaire) { const c = entrante.contenu, ls = c.ls || {}, fichier = entrante.origine === 'fichier';
+async function finirRestauration(entrante, defaire) { const c = entrante.contenu, ls = c.ls || {}, fichier = entrante.origine !== 'interne';   // arbitrage final 7 : dans le doute (origine absente ou inconnue), la copie est traitée comme un fichier importé
   const CL = ['quest_moteur', 'quest_quetes_ok', 'quest_fin_seances'], touchees = CL.concat([K.retenue, K.attente, 'quest_quetes_en_cours']), avant = {};
   for (const k of touchees) avant[k] = lsGet(k);
   if (defaire) defaire.push(() => { let ok = true; for (const k of touchees) { if (lsGet(k) === avant[k]) continue;   // déjà comme avant : rien à réécrire
@@ -508,12 +548,13 @@ async function finirRestauration(entrante, defaire) { const c = entrante.contenu
  * app.js recharge la page une fois, pour que tout reparte du même état. */
 async function charger() { const R = { etat: {}, avis: [], conflit: null, indisponible: false, format: FORMAT, recharger: false };
   const ok = await ouvrir();
-  const lotCoupe = secoursLotInterrompu();   // audit B01 : un lot de secours coupé entre deux clés est défait avant toute lecture
+  const lotCoupe = await sousVerrouSecours(secoursLotInterrompu);   // audit B01 : un lot de secours coupé entre deux clés est défait avant toute lecture
   if (lotCoupe) R.avis.push(lotCoupe); else if (lotCoupe === false) R.avis.push('Une écriture interrompue n\'a pas pu être annulée (téléphone plein) : libère de la place puis rouvre Quest. Rien n\'est effacé.');
   if (!ok) { // IndexedDB ne répond pas : l'app tourne sur le secours. Si IndexedDB contenait un profil, il faut le DIRE au joueur.
+    genSec = genDe((lsJson(K.secours, null) || {}).g);
     R.indisponible = lsGet(K.vu) === '1'; const brut = await lirePlusieurs(CLES), n = normaliser(brut);
     R.etat = n.etat; if (n.quarantaine.length) { // la donnée d'origine n'est réécrite que si sa copie a bien été mise de côté ; sinon elle reste en place, telle quelle
-      if (lsSet('quest_quarantaine', JSON.stringify(quarLs().concat(n.quarantaine)))) { R.avis.push(avisQuarantaine(n.quarantaine)); const o = {}; for (const k of n.change) o[k] = n.etat[k] === undefined ? null : n.etat[k]; secoursEcrire(o); }
+      if (lsSet('quest_quarantaine', JSON.stringify(quarLs().concat(n.quarantaine)))) { R.avis.push(avisQuarantaine(n.quarantaine)); const o = {}; for (const k of n.change) o[k] = n.etat[k] === undefined ? null : n.etat[k]; await sousVerrouSecours(() => secoursEcrire(o)); }
       else R.avis.push(n.quarantaine.length + ' donnée' + (n.quarantaine.length > 1 ? 's' : '') + ' illisible' + (n.quarantaine.length > 1 ? 's' : '') + ' : le téléphone n\'a plus de place pour les mettre de côté. Elles sont laissées à leur place, rien n\'est effacé.'); }
     return R; }
   // 1. restauration interrompue : on la termine avant de lire quoi que ce soit
@@ -524,7 +565,9 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
   // 2. stockage de secours (C17)
   const lireTout = async () => { const r = await lirePlusieurs(CLES.concat([K.meta, K.quar, K.conflit, GEN])); genConnu = genDe(r[GEN]); return r; };   // l'état lu et sa génération : même transaction
   let brut = await lireTout();
-  const illis = [], sec = secoursLire(illis);
+  await sousVerrouSecours(async () => {   // arbitrages finaux : la récupération tient le verrou du secours ; un autre onglet ne peut pas y écrire au milieu
+  const illis = [], sec = secoursLire(illis), vus = {}; for (const k of CLES) vus[k] = lsGet('quest_' + k);
+  const secoursEffacerLu = () => secoursEffacer(vus);
   if (illis.length) { const quar = Array.isArray(brut[K.quar]) ? brut[K.quar] : []; if (await ecrire(K.quar, quar.concat(illis), { sansSecours: true })) { for (const x of illis) lsDel('quest_' + x.cle.slice(8)); R.avis.push(avisQuarantaine(illis)); brut[K.quar] = quar.concat(illis); } }
   if (Object.keys(sec).length) { const metaSec = lsJson(K.secours, null) || {}, mode = metaSec.mode || 'complet', idbEtat = {}; for (const k of CLES) idbEtat[k] = brut[k];
     // Deux états différents : on garde les deux et le joueur décidera. partiel = seules quelques clés diffèrent, les autres restent celles d'IndexedDB.
@@ -533,23 +576,24 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
       if (estObjet(av)) c.ls = lsMonde();      // localStorage tel que l'a laissé la période de panne : il voyage avec les données gardées à part
       const entier = partiel ? { ...idbEtat, ...donnees } : donnees; for (const k of Object.keys(entier)) if (entier[k] === undefined) delete entier[k];
       const garde = anciens ? !!(await pointCreer('données de secours (second conflit)', { idb: entier, ls: c.ls || (partiel ? lsMonde() : {}) })) : await ecrire(K.conflit, c, { sansSecours: true });
-      if (garde) { secoursEffacer(); if (estObjet(av)) { lsMondeRemettre(av); R.recharger = true; } } };
+      if (garde) { secoursEffacerLu(); if (estObjet(av)) { lsMondeRemettre(av); R.recharger = true; } } };
     if (mode === 'partiel') { // IndexedDB répondait, quelques écritures ont été rattrapées dans le secours.
       // On NE PRÉSUME PAS qu'elles sont les plus récentes : une clé du secours n'est reprise que si IndexedDB contient encore la valeur
       // qu'il avait quand l'écriture a échoué (même empreinte). Si IndexedDB a changé depuis (autre onglet, restauration), ou si
       // cette valeur d'origine est inconnue, les deux versions sont gardées et le joueur choisit.
       const bases = estObjet(metaSec.bases) ? metaSec.bases : {}, diff = Object.keys(sec).filter(k => !egal(sec[k], idbEtat[k]));
       const sures = diff.filter(k => typeof bases[k] === 'string' && bases[k] !== '?' && bases[k] === court(idbEtat[k]));
-      if (!diff.length) secoursEffacer();                                   // identiques : rien à récupérer
+      if (!diff.length) secoursEffacerLu();                                   // identiques : rien à récupérer
       else if (sures.length === diff.length) { const o = {}; for (const k of diff) o[k] = sec[k];
-        if (await lot(o, { sansSecours: true })) { secoursEffacer(); R.avis.push('Des données mises à l\'abri pendant une panne d\'écriture ont été récupérées.'); } }
+        if (await lot(o, { sansSecours: true })) { secoursEffacerLu(); R.avis.push('Des données mises à l\'abri pendant une panne d\'écriture ont été récupérées.'); } }
       else { const d = {}; for (const k of diff) d[k] = sec[k]; await garderLesDeux(d, true); } }
-    else if (CLES.every(k => sec[k] === undefined || egal(sec[k], idbEtat[k]))) { secoursEffacer(); lsDel(K.avantPanne); }   // identiques : rien à récupérer
-    else if (!significatif(sec)) { const quar = Array.isArray(brut[K.quar]) ? brut[K.quar] : []; if (await ecrire(K.quar, quar.concat([{ le: Date.now(), cle: 'secours', raison: 'stockage de secours sans contenu significatif, mis de côté', valeur: sec }]), { sansSecours: true })) secoursEffacer(); }
+    else if (CLES.every(k => sec[k] === undefined || egal(sec[k], idbEtat[k]))) { secoursEffacerLu(); lsDel(K.avantPanne); }   // identiques : rien à récupérer
+    else if (!significatif(sec)) { const quar = Array.isArray(brut[K.quar]) ? brut[K.quar] : []; if (await ecrire(K.quar, quar.concat([{ le: Date.now(), cle: 'secours', raison: 'stockage de secours sans contenu significatif, mis de côté', valeur: sec }]), { sansSecours: true })) secoursEffacerLu(); }
     else if (!significatif(idbEtat)) { // IndexedDB est vide : adoption sans conflit, en une transaction, puis vérification avant nettoyage
-      if (await lot(sec, { sansSecours: true })) { const relu = await lirePlusieurs(CLES); if (Object.keys(sec).every(k => egal(relu[k], sec[k]))) { secoursEffacer(); lsDel(K.avantPanne); R.avis.push('Tes données gardées en secours ont été récupérées.'); } } }
+      if (await lot(sec, { sansSecours: true })) { const relu = await lirePlusieurs(CLES); if (Object.keys(sec).every(k => egal(relu[k], sec[k]))) { secoursEffacerLu(); lsDel(K.avantPanne); R.avis.push('Tes données gardées en secours ont été récupérées.'); } } }
     else await garderLesDeux(sec, false);
     brut = await lireTout(); }
+  });
   if (brut[K.conflit] && estObjet(brut[K.conflit].donnees)) { const a = {}, d = brut[K.conflit].donnees; for (const k of CLES) a[k] = brut[k];
     const b = brut[K.conflit].partiel ? { ...a, ...d } : d;   // conflit partiel : les clés qui ne diffèrent pas sont celles d'aujourd'hui
     R.conflit = { le: brut[K.conflit].le, partiel: !!brut[K.conflit].partiel, actuel: resume({ idb: a, ls: {} }), secours: resume({ idb: b, ls: {} }) }; }
