@@ -14,7 +14,7 @@ cor = os.path.join(ICI, 'coude_n62_correctifs.js')
 jc = open(cor, encoding='utf-8').read() if os.path.exists(cor) else ''
 ui = open(os.path.join(ICI, 'coude_n62_ui.js'), encoding='utf-8').read()
 html = f'''<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Banc N.62 : coude (preuve de concept)</title>
+<title>Banc N.62 : coude (preuve de concept)</title><meta name="claude:search" content="Banc d'essai interactif d'un coude anatomique en 2,5D : un bras et un avant-bras à peau continue, avec curseurs de flexion, de rotation de l'avant-bras et d'orientation de la vue. Positions sportives, animations, cases de correctifs, mesures géométriques et test de performances.">
 <style>body{{margin:0;background:#1b1830;color:#e9e6f5;font:13px system-ui,sans-serif}}#scene{{position:relative;width:520px;height:760px;max-width:100vw;background:#2a2547;margin:0 auto}}
 #scene canvas{{position:absolute;left:0;top:0;width:100%;height:100%}}#pan{{max-width:640px;margin:6px auto;padding:0 8px}}button{{margin:2px;padding:5px 8px;background:#3d3570;color:#fff;border:0;border-radius:4px}}
 input[type=range]{{width:100%}}pre{{white-space:pre-wrap;background:#120f22;padding:6px;font-size:12px}}label{{margin-right:10px;display:inline-block}}h3{{margin:8px 0 2px;font-size:13px;color:#b9b0ff}}</style></head><body>
