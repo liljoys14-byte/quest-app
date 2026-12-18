@@ -1,0 +1,10 @@
+lignes totales (somme sur 72 mesures, % de la main) : 2454.4 -> 2241.4
+  part classée contact (profondeur <= 5 % du demi-diamètre, 2 px) : 310.0 -> 319.4
+  part classée contact (profondeur <= 10 % du demi-diamètre, 4 px) : 797.2 -> 785.2
+  part classée contact (profondeur <= 20 % du demi-diamètre, 8 px) : 1766.1 -> 1693.5
+profondeur max : 27.5 -> 27.3 px
+mieux 24, égales 44, pires 4 ; plus grand écart d angle 20.0° (Prise d'une poignée épaisse | 100 % thumb2)
+  PIRE Prise d'une poignée épaisse | 50 % : 8.9 -> 20.8 % (profondeur 3.1 -> 3.8 px)
+  PIRE Prise d'une poignée épaisse | 100 % : 48.1 -> 54.9 % (profondeur 3.7 -> 4.7 px)
+  PIRE Index tendu, poignet incliné et fléchi | 100 % : 105.2 -> 106.6 % (profondeur 21.2 -> 21.2 px)
+  PIRE Index tendu | 100 % : 105.2 -> 106.6 % (profondeur 21.2 -> 21.2 px)

@@ -1,0 +1,12 @@
+N.61, étape 3a (18/12 ~12h20, PC) : cohérence entre les volumes de contact et la peau réellement déformée
+INSTRUMENTS : coherence_paume.cjs (de combien la peau portée par la paume sort du modèle de contact de la paume, par configuration, par part de paume, pouce / doigts),
+coherence_doigts.cjs (de combien la peau de chaque doigt sort de ses sphères de contact, par côté : paume, dos, flanc, bout), registre_geo.cjs + compare_reg.py (toutes les configurations à 50 et 100 %, mesures brutes conservées en JSON).
+1. PAUME (coherence_paume_N60.txt) : le modèle colle à la peau de la paume seule (médiane 0, 95 % à moins de 1,3 px) sauf (a) l'ÉMINENCE THÉNAR (base du pouce, station ~123) : peau jusqu'à 26 px (paume seule) et 41 px (paume dominante) au-delà du modèle ;
+   (b) la RACINE DES DOIGTS (stations 149 à 160) : peau portée en partie par les doigts jusqu'à 24 à 34 px au-delà, même main ouverte. Raison : le modèle est construit par stations ENTRE le poignet et les têtes métacarpiennes et ne contient ni le relief thénar ni les coussinets de la racine des doigts ; il est fixe dans la main alors que cette peau suit en partie les doigts.
+   Une enveloppe tirée de la peau au repos (proto_enveloppe_paume.js) ne change rien aux résultats : ce n'est pas elle qui laisse entrer le bout de l'index.
+2. DOIGTS (coherence_doigts_N60.txt) : la peau dépasse les sphères de contact de 3 à 5 px en médiane côté paume et sur les flancs (jusqu'à 8 à 12 px), le pouce jusqu'à 19 px sur le flanc (toile) ; côté dos et bout, coïncidence à 1 px près.
+   Deux doigts qui se touchent peuvent donc se recouvrir de la somme de ces écarts, plus la tolérance (3 px) et la souplesse de la pulpe (10 px).
+3. ESSAI : volumes de contact tirés de la peau (épaisseurs dos et paume mesurées sur la vraie peau, CX.rpeau) + volumes orientés (largeur des flancs, CX.ell), options déjà présentes depuis N.59 :
+   toutes les configurations à 50 et 100 % (compare_N60_N61a.txt) : ligne d'intersection totale −8,7 % ; 24 mesures meilleures, 44 égales, 4 PIRES (prise d'une poignée épaisse 8,9 → 20,8 % à mi-prise et 48,1 → 54,9 %, pouce changé de 20° ; index tendu 105,2 → 106,6 %).
+   Profondeur maximale inchangée (27 px) : c'est le bout de l'index pris en SANDWICH entre la paume et le pouce (pouce résolu après l'index) dans le poing, et le repli de l'éminence thénar sur elle-même dans les pinces (paume / paume, 19 px).
+SUITE : sandwich bout de l'index / pouce / paume ; éminence thénar (contact et repli) ; poignée épaisse ; puis compression à mi-flexion par doigt.

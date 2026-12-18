@@ -1,0 +1,21 @@
+# compare deux registres géométriques (registre_geo.cjs) : ligne totale, profondeur, part en contact selon les seuils, configurations dégradées, écarts d'angles
+import json,sys
+A=json.load(open(sys.argv[1]));B=json.load(open(sys.argv[2]));R=40.0
+def contact(e,s): return sum(v for v,d in e['cats'].values() if d<=s*R)
+S=[.05,.1,.2]
+tl={k:[0,0] for k in ('ligne',)};pire=[];mieux=0;eg=0;mxa=(0,'')
+for k in A:
+    a,b=A[k],B[k];tl['ligne'][0]+=a['ligne'];tl['ligne'][1]+=b['ligne']
+    d=b['ligne']-a['ligne']
+    if d>.01: pire.append((d,k,a['ligne'],b['ligne'],a['prof'],b['prof']))
+    elif d<-.01: mieux+=1
+    else: eg+=1
+    for n in a['ang']:
+        for i in range(3):
+            x=abs(a['ang'][n][i]-b['ang'][n][i])
+            if x>mxa[0]: mxa=(x,k+' '+n+str(i))
+print('lignes totales (somme sur %d mesures, %% de la main) : %.1f -> %.1f'%(len(A),tl['ligne'][0]*100,tl['ligne'][1]*100))
+for s in S: print('  part classée contact (profondeur <= %d %% du demi-diamètre, %.0f px) : %.1f -> %.1f'%(s*100,s*R,sum(contact(A[k],s) for k in A)*100,sum(contact(B[k],s) for k in B)*100))
+print('profondeur max : %.1f -> %.1f px'%(max(A[k]['prof'] for k in A),max(B[k]['prof'] for k in B)))
+print('mieux %d, égales %d, pires %d ; plus grand écart d angle %.1f° (%s)'%(mieux,eg,len(pire),mxa[0],mxa[1]))
+for d,k,x,y,p,q in sorted(pire,reverse=True): print('  PIRE %s : %.1f -> %.1f %% (profondeur %.1f -> %.1f px)'%(k,x*100,y*100,p,q))
