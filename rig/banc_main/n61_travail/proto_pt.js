@@ -1,0 +1,17 @@
+// N.61 étape 6 (PROTOTYPE) : le POUCE teste aussi la peau de la paume déformée (côté paume de l'éminence), pas seulement le plan fixe de la paume.
+// Surface : sommets à dominante paume (poids du pouce <= PT.wmax), placés avec la base du pouce de la pose, plus basse valeur de z par case (comme le volume thénar mobile).
+// Seuls les échantillons du pouce au-delà de PT.u0·L0 la testent (le métacarpien est DANS l'éminence). La réponse existante du résolveur s'applique :
+// « le pouce qui bute contre la paume passe devant elle (antépulsion) ».
+(function(){window.PT=Object.assign({on:false,tete:true,fr:[.6,.7,.8,.9,1],cmc:null,wmax:.4,u0:.6,k:0,dbg:null},window.PT||{});let F=null;
+function construit(sq){const B=MESH.B,R=MESH.anc,ch=CH.thumb,T=TH61;if(!F||F.nv!==MESH.nv||F.key!==PT.wmax){const V=[];for(let v=0;v<MESH.nv;v++){let w=0;for(let s=0;s<2;s++)if(B.ch[v*2+s]===4)w+=B.w[v*2+s];if(w>1e-4&&w<=PT.wmax&&B.wp[v]>.02)V.push(v)}F={nv:MESH.nv,key:PT.wmax,V,lo:new Float32Array(T.nx*T.ny),sq:null}}
+ F.lo.fill(1e9);const tab=new Float32Array(T.tab.length),pl=plisDe(ch,sq);tableChaine(ch,sq,tab);
+ for(const v of F.V){const wp=B.wp[v];let x=R[v*3]*wp,y=R[v*3+1]*wp,z=R[v*3+2]*wp;for(let s=0;s<2;s++){const f=B.ch[v*2+s];if(f<0)continue;const w=B.w[v*2+s];if(f===4){pointDoigt(ch,tab,pl,B.u[v*2+s],B.l[v*2+s],B.h[v*2+s]);x+=DP[0]*w;y+=DP[1]*w;z+=DP[2]*w}else{x+=R[v*3]*w;y+=R[v*3+1]*w;z+=R[v*3+2]*w}}
+  const i=Math.floor((x-T.x0)/T.c),j=Math.floor((y-T.y0)/T.c);if(i<1||j<1||i>=T.nx-1||j>=T.ny-1)continue;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const k=i+di+(j+dj)*T.nx;if(z<F.lo[k])F.lo[k]=z}}F.sq=sq;window.PTF=F}
+const p0=window.penetration;window.penetration=function(E,barre,autres,lateral,chm){const r=p0(E,barre,autres,lateral,chm);if(!PT.on||!chm||!chm.pouce||lateral||barre||!TH61.sqA)return r;if(!TH61.V||TH61.nv!==MESH.nv)prepTH61();if(!F||F.sq!==TH61.sqA||F.nv!==MESH.nv||F.key!==PT.wmax)construit(TH61.sqA);
+ let m=r[0],ou=r[1];const T=TH61,u0=PT.u0*chm.L[0];
+ // TÊTE DU MÉTACARPIEN : pas d'échantillon du pouce avant sa première phalange ; on la reconstitue (pivot fixe → MCP déduite des deux premiers échantillons), rayons des échantillons EM
+ if(PT.tete){let i0=-1,i1=-1;for(let i=0;i<E.length;i+=6){if(i0<0||E[i+4]<E[i0+4]){i1=i0;i0=i}else if(i1<0||E[i+4]<E[i1+4])i1=i}
+  if(i0>=0&&i1>=0&&E[i1+4]>E[i0+4]){const du=E[i1+4]-E[i0+4],dx=(E[i1]-E[i0])/du,dy=(E[i1+1]-E[i0+1])/du,dz=(E[i1+2]-E[i0+2])/du,U1=chm.U[1],k=E[i0+4]-U1,M=[E[i0]-dx*k,E[i0+1]-dy*k,E[i0+2]-dz*k],C=PT.cmc||(PT.cmc=squelette(chm,REPOS).P[0]),EM=TH61.EM;
+   for(const f of PT.fr){const u=f*U1,x=C[0]+(M[0]-C[0])*f,y=C[1]+(M[1]-C[1])*f,z=C[2]+(M[2]-C[2])*f;let rr=20,bu=1e9;if(EM)for(let j=0;j<EM.length;j+=6){const d=Math.abs(EM[j+4]-u);if(d<bu){bu=d;rr=EM[j+3]}}rr*=1+PT.k;
+    if(paumeZ(x,y)){const p=Math.min(z+rr-PZ[0],PZ[1]-(z-rr));if(p>m){m=p;ou="paume"}}const a=Math.floor((x-T.x0)/T.c),b=Math.floor((y-T.y0)/T.c);if(a>=0&&b>=0&&a<T.nx&&b<T.ny){const lo=F.lo[a+b*T.nx];if(lo<1e8&&z<=lo){const p=z+rr-lo;if(p>m){m=p;ou="paume"}}}}
+   PT.dbg={M:M.map(Math.round),m:+m.toFixed(1)}}}for(let i=0;i<E.length;i+=6){if(E[i+4]<=u0)continue;const x=E[i],y=E[i+1],z=E[i+2],rr=E[i+3]*(1+PT.k),a=Math.floor((x-T.x0)/T.c),b=Math.floor((y-T.y0)/T.c);if(a<0||b<0||a>=T.nx||b>=T.ny)continue;const lo=F.lo[a+b*T.nx];if(lo>1e8)continue;if(z>lo)continue;const p=z+rr-lo;if(p>m){m=p;ou="paume"}}return [m,ou]}})();

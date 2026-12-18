@@ -1,0 +1,23 @@
+lignes totales (somme sur 72 mesures, % de la main) : 2424.2 -> 2212.3
+  part classée contact (profondeur <= 5 % du demi-diamètre, 2 px) : 307.1 -> 325.4
+  part classée contact (profondeur <= 10 % du demi-diamètre, 4 px) : 816.2 -> 824.4
+  part classée contact (profondeur <= 20 % du demi-diamètre, 8 px) : 1810.0 -> 1742.4
+profondeur max : 23.3 -> 26.2 px
+mieux 16, égales 44, pires 12 ; plus grand écart d angle 33.3° (Pince pouce-auriculaire | 100 % thumb0)
+  PIRE Pince pouce-auriculaire | 50 % : 55.8 -> 61.2 % (profondeur 21.3 -> 26.2 px)
+  PIRE Prise sphérique (balle) | 100 % : 20.0 -> 23.2 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'un haltère, avant-bras tourné | 100 % : 97.5 -> 100.5 % (profondeur 7.2 -> 7.2 px)
+  PIRE Prise d'un haltère | 100 % : 97.5 -> 100.5 % (profondeur 7.2 -> 7.2 px)
+  PIRE Prise d'une poignée épaisse | 50 % : 8.9 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'une poignée épaisse | 100 % : 48.1 -> 50.2 % (profondeur 3.7 -> 3.7 px)
+  PIRE Prise sphérique (balle) | 50 % : 9.6 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'une barre, poignet en extension | 50 % : 10.0 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'une barre | 50 % : 10.0 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'un haltère, avant-bras tourné | 50 % : 10.0 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'un haltère | 50 % : 10.0 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'une barre fine | 50 % : 10.1 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+profondeur aggravée de plus de 1 px : 2 configuration(s)
+  PROFONDEUR PIRE Pince pouce-auriculaire | 50 % : 21.3 -> 26.2 px
+  PROFONDEUR PIRE Pince pouce-annulaire | 50 % : 19.0 -> 22.7 px
+volume de la main (% du repos) : écart de -0.00 à 0.94 points ; plus grands : Appui de pompe | 100 % -0.00; Écartement des doigts | 100 % -0.00; Prise d'une poignée épaisse | 50 % +0.69; Pince pouce-auriculaire | 100 % +0.94
+angles changés de plus de 2° : 3 configuration(s) Pince pouce-auriculaire | 100 % 33.3°; Pince pouce-annulaire | 100 % 17.7°; Pince pouce-majeur | 100 % 2.9°

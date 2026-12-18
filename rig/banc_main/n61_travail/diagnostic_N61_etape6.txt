@@ -1,0 +1,79 @@
+N.61 ÉTAPE 6 : CONTACT POUCE / ÉMINENCE, RÉGRESSIONS, VOLUMES, TEST S25 (demande de Kenny du 18/12 à 14h09)
+Banc indépendant dist/main_n61.html ; moteur AAE inchangé ; aucune génération ; RIEN validé. Mesures sur PC (SwiftShader), non représentatives du mobile.
+
+1. PRÉSERVATION
+- Étape 5 archivée : /mnt/project-files/sauvegardes/main_N61_5/ (banc, modèle, scripts, mesures, captures) ; étiquette locale sauvegarde-main-N61-5.
+- 15 os principaux, os d'aide automatique, volume thénar mobile, chemins CPU et GPU conservés. Chaque correctif reste une option séparée et éteinte par défaut :
+  N61.th (volume thénar), N61.aide (os d'aide), N61.aideY (effacement selon l'abduction), N61.aideT (nouveau : influence selon l'amplitude), N61.cmc (nouveau : couplage de la base du pouce).
+
+2. CONTACT POUCE / ÉMINENCE DANS LES PINCES ANNULAIRE ET AURICULAIRE : NON RÉSOLU (analyse comparative)
+Cause mesurée (diag_pouce_eminence.txt, repère local du métacarpien du pouce) : le contact se fait à la TÊTE du métacarpien du pouce (u ≈ 100 à 120 sur 156), face DORSALE du pouce,
+qui en opposition se tourne vers la paume. Le squelette n'est PAS en cause : l'axe du pouce reste 30 à 60 px devant la face de la paume, et le résolveur ne détecte aucune
+pénétration même avec des échantillons ajoutés sur la tête du métacarpien. Le défaut vient de la PEAU : la peau du pouce à cet endroit garde 12 à 35 % de poids de paume ;
+quand le métacarpien balaie la paume (adduction jusqu'à −80°, déplacement ≈ 110 px), ce reste de poids la retient en arrière, vers la paume, de ≈ 25 px, alors que l'écart
+disponible entre la peau du pouce et la paume fixe n'est que de 6 à 8 px.
+Méthodes essayées (essai_rev.cjs, profondeur / ligne pince annulaire et auriculaire ; référence 21,9 px / 94 et 84 %) :
+  a. poussée de la peau de paume hors d'un modèle du pouce tiré de sa peau (proto_cpe.js mode rayon) : 40 et 48 px, pire (le modèle par tranche est trop gros près de la toile).
+  b. même poussée, test par la normale du sommet de pouce le plus proche (proto_cpe.js) : 38 et 41 px, pire (plis paume / paume créés autour).
+  c. même détection, retour de la peau de paume vers sa position de repos (proto_cpe.js mode 1) : 38 et 33 px, pire.
+  d. transfert de poids : la peau à dominante paume cesse de suivre le pouce (proto_tr.js) : 24 à 45 px, pire.
+  e. transfert inverse : la peau du pouce qui garde un poids de paume suit davantage le pouce (proto_tp.js) : 28 à 35 px, pire.
+  f. volume du pouce agrandi face à la paume seulement (proto_pp.js) : aucun effet jusqu'à +60 %, puis 39 px.
+  g. le pouce teste la peau déformée de la paume, avec la tête du métacarpien (proto_pt.js) : aucun effet (aucune pénétration au niveau du squelette).
+  h. retenue de la peau devant la face palmaire fixe étendue à la face dorsale du pouce (proto_plx.js, règle 9 élargie) : 23 à 53 px, pire.
+  i. COUPLAGE BIOMÉCANIQUE de la trapézo-métacarpienne (règle 15, N61.cmc) : au-delà de −30 à −40° d'adduction, le métacarpien gagne de l'antépulsion
+     (il passe devant la paume) ; rien n'est limité. Résultat mixte : ligne d'intersection −45 % (94 → 50 %, 84 → 45 %), profondeur ≈ identique (19 à 23 px),
+     MAIS défauts VISIBLES en hausse (349 → 403 et 369 → 547 pixels : le pouce passe devant, le défaut restant est plus exposé) et la pose change (antépulsion +10 à +33°).
+     Laissé en option éteinte, documenté, non retenu.
+Conclusion : toutes les corrections de la PEAU déplacent le recouvrement (vers un pli paume / paume ou un pli propre au pouce) ; aucune ne le supprime. La limite est
+le mélange linéaire paume / pouce sur une bande étroite quand la base du pouce se déplace de plus de 100 px. Pistes restantes, plus lourdes (décision de Kenny) :
+  A. refaire les POIDS de la peau de la base du pouce (la peau de la tête du métacarpien ne devrait plus porter de poids de paume ; nouvelle répartition lissée, mesurée sur tout le registre) ;
+  B. contact peau contre peau résolu des DEUX côtés à la fois dans cette seule zone (coût à mesurer) ;
+  C. geler le défaut au registre et passer à la consolidation puis à la preuve de concept du coude.
+- REGISTRE LE LONG DES TRANSITIONS (nouvel outil trajet_geo.cjs, pas de 10 %) : le registre à 50 / 100 % cachait des états intermédiaires plus profonds, DÉJÀ présents dans le candidat :
+  pince auriculaire 42,6 px à 80 % (candidat), 42,7 (étape 6) ; pince annulaire 28,0 px à 60 % (candidat), 22,4 à 80 % (étape 6) ; poing 21,5 px à 90 % (candidat), 12,9 (étape 6).
+  trajets_N61_e6.txt.
+
+3. RÉGRESSIONS DE L'ÉTAPE 5
+- Index fermé seul 9,0 → 12,1 px : CORRIGÉ (9,2 px au point final ; 11,2 px au pire du trajet, comme le candidat) par N61.aideT = [10°, 40°] : l'influence de l'aide croît avec
+  l'amplitude RÉELLE de la rotation du métacarpien (nulle sous 10°, pleine au-delà de 40°). Dans l'index fermé seul le pouce ne tourne que de 14° : l'aide n'y a plus d'effet.
+- Main semi-fermée 12,3 → 13,6 px : NON CORRIGÉ. Réglages qui la corrigent (aideT [30°, 70°] : 11,9 px) créent un pli de 45,7 px à mi-trajet de la pince auriculaire
+  (un poids d'aide partiel en cours de mouvement replie la peau de la MCP du pouce) : rejetés. Défaut visible pourtant en baisse (115 → 98 pixels). Reste au registre.
+- Autres hausses le long des trajets, signalées (trajets_N61_e6.txt) : opposition et pouce seul 11,6 → 13,3 px (à 90 %) ; prises au moment où le pouce s'ouvre (20 %) :
+  barre 15,5 → 17,1, barre fine 11,2 → 15,4, balle 8,0 → 12,8. Baisses : poing 21,5 → 12,9, index tendu 21,2 → 15,3, haltère et poignée 14,6 → 10,8 / 10,3, semi-fermée écartée 14,2 → 9,4.
+
+4. VOLUMES (volume_aide_N61_e6.txt)
+- Volume de la main : l'aide RAPPROCHE du repos (poing 98,9 → 99,5 % ; index tendu 99,2 → 99,7 %) ; poignée épaisse 100,2 → 100,8 % (léger gonflement).
+- Épaisseur des tissus (distance à l'axe du métacarpien rapportée au repos) : médiane conservée (0,99 à 1,01) ; minimum inchangé (pas d'écrasement ajouté) ;
+  maximum en hausse (poing 1,84 → 2,16, poignée 1,82 → 2,15) : quelques sommets de la toile s'écartent de l'axe. À surveiller ; pas de bosse visible sur les rendus mats.
+- Déplacement dû à l'aide : poing 36,9 px au maximum, 28,3 au 95e centile ; ce n'est pas une compression mais le retour de la peau vers sa forme quand le mélange
+  linéaire l'aplatissait (le volume remonte). Nul dans les pinces cubitales (aide effacée).
+
+5. RÉGLAGE ÉTAPE 6 (candidat expérimental) et registres
+- {th, thLazy, thPas 2, aide, aideP 1, aideA .35, aideY [−40, −65], aideT [10, 40]}.
+- Registre 72 mesures : voir compare_cand_e6T.txt (réglage sans couplage) et compare_cand_e6.txt (avec couplage). Défauts visibles 100 % : candidat 2 777 → étape 6 2 333
+  (poing 189 → 99, poing tourné 240 → 148, index tendu 99 → 58, pince majeur 92 → 38 ; aucune configuration pire) ; visibles_N61_e6.txt.
+- Continuité articulaire inchangée (l'aide ne modifie pas les angles ; écart max 1,7°).
+
+6. TEST S25 (bouton « N.61 : sans / avec os d'aide thénar sur cet appareil », règle 16, n61_ui.js, environ 3 minutes)
+- Artifact N.61 créé : https://claude.ai/artifact/SDmRcapPs9d9Zg5uPmJ3Sd (slug cc3cc4ec-513b-45bf-a297-04956f39cd3e).
+- Mesure : résolveur seul (candidat / aide) ; puis candidat GPU et aide GPU en trois passages alternés ; candidat CPU et aide CPU en deux passages alternés ; huit mains
+  candidat / aide en deux passages (ordre inversé). Pour chacun : mesure synchronisée (calcul seul, contacts, déformation, relaxation, appui, rendu attendu, total) et
+  mesure de jeu (travail par image médian / 95e / 99e, intervalle entre images, images par seconde), plus la passe d'aide par appel. Essai PC : le test fonctionne.
+- Le temps GPU lui-même n'est pas lisible depuis la page (pas d'horloge GPU fiable dans le navigateur) : « rendu attendu » = attente de la lecture d'un pixel.
+
+7. RENDUS (/mnt/project-files/prototypes/rig/captures/)
+- N61_6_geometrie_mate.png : géométrie MATE sans annotation, 11 configurations, 4 orientations, candidat / étape 6.
+- N61_6_diagnostic.png : mêmes vues, auto-intersections réelles en rouge.
+- N61_6_gros_plans.png : 22 gros plans recadrés sur les défauts (doigts, commissures, plis), mate et diagnostic côte à côte.
+- Le rendu mat montre ce que le diagnostic cachait : dans les pinces cubitales, vue de profil côté pouce, de fines arêtes sombres (lames de peau) au pli thénar.
+
+8. REGISTRE DES DÉFAUTS (rien retiré)
+- Pinces annulaire / auriculaire : pli thénar 21,9 px au point final, 42,7 px à 80 % du trajet de la pince auriculaire, lames visibles. OUVERT.
+- Main semi-fermée : +1,3 px. Opposition / pouce seul : +1,7 px à 90 %. Prises à 20 % : +1,6 à +4,8 px.
+- Commissure annulaire-auriculaire 23,3 px ; 8 sauts articulaires > 5° (poignée épaisse 10,7°) : inchangés.
+
+9. SUITE
+- Mesure S25 par Kenny (bouton N.61 de l'artifact).
+- Décision de Kenny sur les pinces cubitales (A poids de la base du pouce, B contact peau contre peau bilatéral local, C geler et passer au coude).
+- Preuve de concept du coude après consolidation de la main, sans ajouter d'os auxiliaire si une correction locale suffit.

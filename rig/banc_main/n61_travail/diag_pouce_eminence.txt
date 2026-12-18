@@ -1,0 +1,9 @@
+== Pince pouce-annulaire pouce P (CMC, MCP, IP, bout) : 330,800,-31 | 372,899,-144 | 446,1011,-205 | 510,1101,-243
+  paume / thumb [296 paires]
+     paume : n 150 wt 0.18 wp 0.81 repos (330,907,-70) dépl 26 u 67
+     pouce : n 132 wt 0.78 wp 0.22 repos (286,900,-42) dépl 89 u 111
+== Pince pouce-auriculaire pouce P (CMC, MCP, IP, bout) : 330,800,-31 | 401,891,-135 | 511,983,-173 | 608,1037,-140
+  paume / thumb [370 paires]
+     paume : n 190 wt 0.19 wp 0.81 repos (338,905,-70) dépl 32 u 70
+     pouce : n 170 wt 0.78 wp 0.22 repos (279,907,-38) dépl 110 u 121
+repos pouce P : 330,800,-31 | 226,915,-31 | 177,1055,-31 | 150,1168,-31 ; PZ[0] -78.65916031467627

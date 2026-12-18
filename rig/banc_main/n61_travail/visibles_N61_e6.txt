@@ -1,0 +1,69 @@
+pixels rouges VISIBLES (auto-intersections réelles, six vues, rendu 330 px)
+
+== 100 % des transitions : candidat étape 4 -> étape 6 : total 2777 -> 2452
+  Main semi-fermée: 115 -> 98 mieux
+  Poing fermé: 189 -> 61 mieux
+  Pouce fermé seul: 13 -> 3 mieux
+  Index tendu: 99 -> 58 mieux
+  Opposition du pouce: 13 -> 3 mieux
+  Prise d'une barre: 119 -> 110 
+  Poing, poignet en extension, avant-bras tourné: 240 -> 85 mieux
+  Index tendu, poignet incliné et fléchi: 156 -> 102 mieux
+  Prise d'une barre, poignet en extension: 130 -> 114 
+  Semi-fermée, doigts écartés, rotation: 155 -> 154 
+  Pince pouce-index: 24 -> 17 
+  Pince pouce-majeur: 92 -> 26 mieux
+  Prise d'un haltère: 95 -> 89 
+  Prise d'un haltère, avant-bras tourné: 101 -> 97 
+  Pince pouce-annulaire: 349 -> 403 PIRE
+  Pince pouce-auriculaire: 369 -> 547 PIRE
+  Prise d'une barre fine: 114 -> 96 mieux
+  Prise d'une poignée épaisse: 26 -> 17 mieux
+  Prise sphérique (balle): 13 -> 7 
+
+== 100 % : étape 5 -> étape 6 : total 2316 -> 2452
+  Main semi-fermée: 95 -> 98 
+  Poing fermé: 99 -> 61 mieux
+  Index fermé seul: 86 -> 95 
+  Pouce fermé seul: 2 -> 3 
+  Opposition du pouce: 2 -> 3 
+  Poing, poignet en extension, avant-bras tourné: 148 -> 85 mieux
+  Semi-fermée, doigts écartés, rotation: 152 -> 154 
+  Pince pouce-index: 15 -> 17 
+  Pince pouce-majeur: 37 -> 26 mieux
+  Pince pouce-annulaire: 349 -> 403 PIRE
+  Pince pouce-auriculaire: 369 -> 547 PIRE
+  Index : MCP seule: 64 -> 62 
+
+== 50 % des transitions : candidat -> étape 6 : total 315 -> 387
+  Pince pouce-annulaire: 68 -> 82 PIRE
+  Pince pouce-auriculaire: 54 -> 112 PIRE
+
+== 100 % : candidat étape 4 -> étape 6 SANS couplage (aide + amplitude) : total 2777 -> 2333
+  Main semi-fermée: 115 -> 98 mieux
+  Poing fermé: 189 -> 99 mieux
+  Pouce fermé seul: 13 -> 3 mieux
+  Index tendu: 99 -> 58 mieux
+  Opposition du pouce: 13 -> 3 mieux
+  Prise d'une barre: 119 -> 110 
+  Poing, poignet en extension, avant-bras tourné: 240 -> 148 mieux
+  Index tendu, poignet incliné et fléchi: 156 -> 102 mieux
+  Prise d'une barre, poignet en extension: 130 -> 114 
+  Semi-fermée, doigts écartés, rotation: 155 -> 154 
+  Pince pouce-index: 24 -> 17 
+  Pince pouce-majeur: 92 -> 38 mieux
+  Prise d'un haltère: 95 -> 89 
+  Prise d'un haltère, avant-bras tourné: 101 -> 97 
+  Prise d'une barre fine: 114 -> 96 mieux
+  Prise d'une poignée épaisse: 26 -> 17 mieux
+  Prise sphérique (balle): 13 -> 7 
+
+== 100 % : étape 5 -> étape 6 SANS couplage (aide + amplitude) : total 2316 -> 2333
+  Main semi-fermée: 95 -> 98 
+  Index fermé seul: 86 -> 95 
+  Pouce fermé seul: 2 -> 3 
+  Opposition du pouce: 2 -> 3 
+  Semi-fermée, doigts écartés, rotation: 152 -> 154 
+  Pince pouce-index: 15 -> 17 
+  Pince pouce-majeur: 37 -> 38 
+  Index : MCP seule: 64 -> 62 

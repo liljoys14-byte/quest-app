@@ -1,0 +1,37 @@
+configuration                                           candidat            etape5            etape6
+Main ouverte                                           1 px @10%         1 px @10%         1 px @10%
+Main semi-fermée                                   12.3 px @100%     13.6 px @100%     13.6 px @100%
+Poing fermé                                         21.5 px @90%      12.7 px @40%      12.9 px @40%
+Index fermé seul                                    11.2 px @90%     12.1 px @100%      11.2 px @90%
+Majeur fermé seul                                   12.8 px @70%      12.8 px @70%      12.8 px @70%
+Annulaire fermé seul                               23.3 px @100%     23.3 px @100%     23.3 px @100%
+Auriculaire fermé seul                              8.4 px @100%      8.4 px @100%      8.4 px @100%
+Pouce fermé seul                                   11.6 px @100%      13.3 px @90%      13.3 px @90%
+Index tendu                                        21.2 px @100%      15.3 px @70%      15.3 px @70%
+Opposition du pouce                                11.6 px @100%      13.3 px @90%      13.3 px @90%
+Écartement des doigts                                   0 px @0%          0 px @0%          0 px @0%
+Poignet en flexion                                     1 px @10%         1 px @10%         1 px @10%
+Poignet en extension                                   1 px @10%         1 px @10%         1 px @10%
+Inclinaison radiale                                    1 px @10%         1 px @10%         1 px @10%
+Inclinaison ulnaire                                    1 px @10%         1 px @10%         1 px @10%
+Prise d'une barre                                   15.5 px @20%      17.1 px @20%      17.1 px @20%
+Main à plat                                             0 px @0%          0 px @0%          0 px @0%
+Rotation de l'avant-bras                               1 px @10%         1 px @10%         1 px @10%
+Poing, poignet en extension, avant-bras tourn       21.5 px @90%      12.7 px @40%      12.9 px @40%
+Index tendu, poignet incliné et fléchi             21.2 px @100%      15.3 px @70%      15.3 px @70%
+Prise d'une barre, poignet en extension             15.5 px @20%      17.1 px @20%      17.1 px @20%
+Semi-fermée, doigts écartés, rotation              14.2 px @100%       9.4 px @90%       9.4 px @90%
+Main détendue                                         7 px @100%        7 px @100%        7 px @100%
+Pince pouce-index                                  17.3 px @100%     16.8 px @100%     16.8 px @100%
+Pince pouce-majeur                                 19.5 px @100%       18 px @100%       18 px @100%
+Prise d'un haltère                                  14.6 px @20%      10.8 px @20%      10.8 px @20%
+Prise d'un haltère, avant-bras tourné               14.6 px @20%      10.8 px @20%      10.8 px @20%
+Pince pouce-annulaire                                 28 px @60%      22.4 px @80%      22.4 px @80%
+Pince pouce-auriculaire                             42.6 px @80%      42.7 px @80%      42.7 px @80%
+Prise d'une barre fine                              11.2 px @20%      15.4 px @20%      15.4 px @20%
+Prise d'une poignée épaisse                         14.6 px @20%      10.3 px @20%      10.3 px @20%
+Prise sphérique (balle)                                8 px @20%      12.8 px @20%      12.8 px @20%
+Index : IPD seule                                      1 px @10%         1 px @10%         1 px @10%
+Index : IPP seule                                    5.1 px @80%       5.1 px @80%       5.1 px @80%
+Index : MCP seule                                   11.2 px @90%      11.2 px @90%      11.2 px @90%
+Appui de pompe                                          0 px @0%          0 px @0%          0 px @0%

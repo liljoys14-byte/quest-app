@@ -1,0 +1,21 @@
+lignes totales (somme sur 72 mesures, % de la main) : 2308.2 -> 2328.3
+  part classée contact (profondeur <= 5 % du demi-diamètre, 2 px) : 315.6 -> 314.5
+  part classée contact (profondeur <= 10 % du demi-diamètre, 4 px) : 821.1 -> 832.9
+  part classée contact (profondeur <= 20 % du demi-diamètre, 8 px) : 1820.7 -> 1837.0
+profondeur max : 23.3 -> 45.6 px
+mieux 5, égales 58, pires 9 ; plus grand écart d angle 0.0° ()
+  PIRE Pince pouce-auriculaire | 50 % : 46.7 -> 59.8 % (profondeur 19.8 -> 45.6 px)
+  PIRE Index fermé seul | 100 % : 50.7 -> 55.7 % (profondeur 12.1 -> 9.0 px)
+  PIRE Pince pouce-majeur | 50 % : 24.4 -> 27.3 % (profondeur 12.8 -> 13.0 px)
+  PIRE Pince pouce-index | 50 % : 16.6 -> 18.6 % (profondeur 11.8 -> 11.6 px)
+  PIRE Pince pouce-index | 100 % : 10.3 -> 11.8 % (profondeur 16.8 -> 16.7 px)
+  PIRE Index tendu, poignet incliné et fléchi | 50 % : 23.8 -> 25.2 % (profondeur 8.8 -> 7.9 px)
+  PIRE Index tendu | 50 % : 23.8 -> 25.2 % (profondeur 8.8 -> 7.9 px)
+  PIRE Pouce fermé seul | 50 % : 29.3 -> 30.7 % (profondeur 8.7 -> 8.0 px)
+  PIRE Opposition du pouce | 50 % : 29.3 -> 30.7 % (profondeur 8.7 -> 8.0 px)
+profondeur aggravée de plus de 1 px : 3 configuration(s)
+  PROFONDEUR PIRE Pince pouce-auriculaire | 50 % : 19.8 -> 45.6 px
+  PROFONDEUR PIRE Pince pouce-annulaire | 50 % : 17.9 -> 22.7 px
+  PROFONDEUR PIRE Semi-fermée, doigts écartés, rotation | 100 % : 8.6 -> 12.2 px
+volume de la main (% du repos) : écart de -0.06 à 0.03 points ; plus grands : Semi-fermée, doigts écartés, rotation | 100 % -0.06; Poing fermé | 50 % -0.06; Écartement des doigts | 50 % +0.03; Main à plat | 100 % +0.03
+angles changés de plus de 2° : 0 configuration(s) 

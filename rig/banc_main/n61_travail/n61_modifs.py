@@ -152,7 +152,7 @@ rep("let ab=o;if(!dgb(o)){", "let ab=o;if(OPT.n61&&N61.margeC)ab=marge61(o,dgb,M
 # (la somme des poids reste 1 ; un sommet porté par un seul des deux maîtres n'est pas touché ; transition continue).
 # Position : x = (wp − wa/2)·R + (wt − wa/2)·T + wa·Aide(R), R = position de repos, T = position portée par le pouce, Aide = rotation partielle.
 # Système générique (OA61) : une entrée = {maître, fraction, pivot, sommets, poids} ; seule l'aide thénar est définie ici.
-rep("const N61={margeC:false,", "const N61={aide:false,aideA:.5,aideK:1,aideC:null,aideP:0,aideFace:0,aideH:15,aideG:null,aideY:null,aide_ms:0,aide_n:0,margeC:false,")
+rep("const N61={margeC:false,", "const N61={aide:false,aideA:.5,aideK:1,aideC:null,aideP:0,aideFace:0,aideH:15,aideG:null,aideY:null,aideT:null,cmc:0,cmcY:-40,aide_ms:0,aide_n:0,margeC:false,")
 rep("function penAutres(E,A,ch){", r"""const OA61={thenar:null,g:1};
 // rotation partielle : matrice de rotation du métacarpien (repère courant × repère de repos transposé), puis quaternion, puis fraction a de l'angle
 function rotPart(F,F0,a){const B=[F.T,F.lat,F.dor],B0=[F0.T,F0.lat,F0.dor],M=[[0,0,0],[0,0,0],[0,0,0]];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=B[k][i]*B0[k][j];M[i][j]=s}
@@ -171,7 +171,10 @@ function aideMat(sq){if(!OA61.thenar||OA61.thenar.nv!==MESH.nv||OA61.thenar.cle!
  if(N61.aideC){const an=sq.an,C=N61.aideC,a2={yaw:[an.yaw[0]*C[0],0,0],pitch:[an.pitch[0]*C[1],0,0],roll:[(an.roll?an.roll[0]:0)*C[2],0,0]};return rotPart(squelette(CH.thumb,a2).F[0],OA61.thenar.F0,1)}
  // N61.aideY = [y0, y1] en degrés (abduction du métacarpien, négative = vers le bord cubital) : l'aide s'efface quand le pouce traverse la paume vers les doigts cubitaux,
  // car sa première phalange se pose alors sur l'éminence (correctif dépendant de l'angle, défini sur l'articulation, pas sur une configuration)
- OA61.g=1;if(N61.aideY){const y=sq.an.yaw[0]*180/Math.PI,g=Math.min(1,Math.max(0,(y-N61.aideY[1])/(N61.aideY[0]-N61.aideY[1])));OA61.g=g*g*(3-2*g)}
+ OA61.g=1;
+ // N61.aideT = [t0, t1] degrés : l'influence de l'aide croît avec l'amplitude réelle de la rotation du métacarpien (nulle sous t0, pleine au-delà de t1)
+ if(N61.aideT){const M0=rotPart(sq.F[0],OA61.thenar.F0,1),th=Math.acos(Math.max(-1,Math.min(1,(M0[0]+M0[4]+M0[8]-1)/2)))*180/Math.PI,g=Math.min(1,Math.max(0,(th-N61.aideT[0])/(N61.aideT[1]-N61.aideT[0])));OA61.g*=g*g*(3-2*g)}
+ if(N61.aideY){const y=sq.an.yaw[0]*180/Math.PI,g=Math.min(1,Math.max(0,(y-N61.aideY[1])/(N61.aideY[0]-N61.aideY[1])));OA61.g*=g*g*(3-2*g)}
  return rotPart(sq.F[0],OA61.thenar.F0,N61.aideA)}
 // applique l'aide à un sommet : x0 = position de repos, T = position portée par le pouce, renvoie la position finale dans DA
 const DA=[0,0,0];
@@ -199,3 +202,16 @@ rep("att[o]=x;att[o+1]=y;att[o+2]=z;out[o]=x;out[o+1]=y;out[o+2]=z};",
 rep("if(rel[v]!==st||RG)S.push(v);NCG.appui++", "if(rel[v]!==st||RG)S.push(v);if(G.ap)G.ap[v]=st;NCG.appui++")
 rep("G.envoiDelta=S.length>0||avant>0;TD.relax+=c1-c0;",
     "if(AG&&!RG){const t0=performance.now(),O=OA61.thenar;if(!G.ap||G.ap.length!==MESH.nv)G.ap=new Uint32Array(MESH.nv);for(let i=0;i<O.V.length;i++){const v=O.V[i],o=v*3;attache(v);if(rel[v]===st||G.ap[v]===st)continue;D[o]=out[o]-att[o];D[o+1]=out[o+1]-att[o+1];D[o+2]=out[o+2]-att[o+2];S.push(v)}N61.aide_n++;N61.aide_ms+=performance.now()-t0}G.envoiDelta=S.length>0||avant>0;TD.relax+=c1-c0;")
+
+# ===== RÈGLE 15 · COUPLAGE BIOMÉCANIQUE DE LA TRAPÉZO-MÉTACARPIENNE (étape 6, option N61.cmc = pente, éteinte à 0) =====
+# Le métacarpien du pouce ne traverse pas la paume vers les doigts cubitaux en restant dans son plan : au-delà d'une adduction N61.cmcY (degrés),
+# chaque degré d'adduction supplémentaire s'accompagne de N61.cmc degré d'antépulsion (il passe devant la paume ; entrée douce e²/(e+10)).
+# Rien n'est limité : l'adduction demandée est entièrement conservée, seule la trajectoire du métacarpien change. Règle articulaire (toute pose, toute animation).
+rep("function angles(nom,p,av){if(nom===\"thumb\"){", "function angles(nom,p,av){if(nom===\"thumb\"&&OPT.n61&&N61.cmc>0){const r=angles0(nom,p,av),y=r.yaw[0]*180/Math.PI,ex=N61.cmcY-y;if(ex>0)r.pitch[0]+=N61.cmc*ex*ex/(ex+10)*Math.PI/180;return r}return angles0(nom,p,av)}\nfunction angles0(nom,p,av){if(nom===\"thumb\"){")
+
+# ===== RÈGLE 16 · TEST SUR APPAREIL N.61 (étape 6) : candidat sans / avec os d'aide, GPU / CPU, deux et huit mains (n61_ui.js, dérivé du protocole N.60) =====
+rep(" Object.assign(window.__main,{test58,", open(R + "n61_travail/n61_ui.js", encoding="utf-8").read() + " Object.assign(window.__main,{test58,")
+rep('<button id="b60">', '<button id="b61">N.61 : sans / avec os d\'aide thénar sur cet appareil (environ 3 minutes)</button> <button id="b60">')
+
+# ===== RÈGLE 17 · description de la page pour l'artifact (balise claude:search) =====
+rep("<title>Quest · Banc N.61 : main, région MCP et contacts</title>", "<title>Quest · Banc N.61 : main, région MCP et contacts</title>\n<meta name=\"claude:search\" content=\"Banc d'essai d'une main 2D articulée rendue en volume : quinze os, peau continue, contacts entre doigts, pouce et paume. On choisit une configuration (poing, pinces, prises d'équipements), on tourne la main et on lance un test de performances sur l'appareil. Outil de mise au point d'un squelette d'animation.\">")
