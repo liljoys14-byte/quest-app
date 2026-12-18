@@ -97,3 +97,26 @@ rep("autres=ch.pouce?NOMS.slice(0,4).map(n=>ech[n]):[EM]", "autres=ch.pouce?NOMS
 
 # 7. pli de la MCP des deux côtés après la relaxation (CX.biss2)
 rep("if(OPT.cx&&CX.mc)contactMaille(out);const c3", "if(OPT.cx&&CX.biss2)bissMCP2(pl,out);if(OPT.cx&&CX.mc)contactMaille(out);const c3")
+
+# 8. COMPRESSION ANATOMIQUE (CX.comp) : la souplesse de la pulpe n'est plus 10 px natifs mais ANAT.pulpeK × plus grand demi-diamètre de la dernière phalange du doigt (étude N.57) ;
+#    la tolérance de contact TOL (3 px) devient une fraction de la longueur de la main (CX.tolK × LMAIN, même valeur pour cette main) : les deux suivent l'échelle et la morphologie.
+rep("const mou=(ch,u)=>{if(!ch||!ANAT.pulpe)return 0;const a=Math.abs(u);return ANAT.pulpe*(", "const mou=(ch,u)=>{if(!ch||!ANAT.pulpe)return 0;const a=Math.abs(u);return (OPT.cx&&CX.comp?ANAT.pulpeK*rPulpe(ch):ANAT.pulpe)*(")
+rep("const TOL=3;", "let TOL=3;const rPulpe=ch=>{if(ch._rP===undefined){let m=0;for(let r=0;r<ch.nr;r++)if(ch.ur[r]>ch.U[2]){const q=(ch.rd[r]+ch.rp[r])/2;if(q>m)m=q}ch._rP=m}return ch._rP};")
+rep("function resout(pose,rap){", "function resout(pose,rap){TOL=OPT.cx&&CX.comp&&window.__main?CX.tolK*window.__main.LMAIN:3;")
+
+# 9. BIBLIOTHÈQUE DE MOUVEMENTS : prises cylindriques de trois diamètres, prise sphérique, pinces pouce-annulaire et pouce-auriculaire, flexion de chaque phalange seule.
+#    L'équipement est désormais une CAPSULE (deux demi-sphères et un cylindre ; une balle = capsule de longueur nulle), même maillage pour tous.
+rep('const EQUIP={1:{r:RBARRE,demi:340,nom:"barre de musculation"},2:{r:54,demi:185,nom:"poignée d\'haltère"}};', 'const EQUIP={1:{r:RBARRE,demi:340,nom:"barre de musculation"},2:{r:54,demi:185,nom:"poignée d\'haltère"},3:{r:30,demi:200,nom:"barre fine"},4:{r:75,demi:200,nom:"poignée épaisse"},5:{r:115,demi:.5,nom:"balle"}};')
+rep("function prepareBarre(g){g=g>1.5?2:1;", "function prepareBarre(g){g=Math.max(1,Math.min(5,Math.round(g)||1));")
+rep("function ecritBarre(dst){let o=0;const n=20;for(const e of [BARRE.a,BARRE.b])for(let s=0;s<n;s++){const a=2*Math.PI*s/n;dst[o++]=e[0]+AX[0]*BARRE.r*Math.cos(a);dst[o++]=e[1]+AX[1]*BARRE.r*Math.cos(a);dst[o++]=e[2]+BARRE.r*Math.sin(a)}for(const e of [BARRE.a,BARRE.b]){dst[o++]=e[0];dst[o++]=e[1];dst[o++]=e[2]}}",
+    "function ecritBarre(dst){let o=0;const n=20,r=BARRE.r,a=BARRE.a,b=BARRE.b;let ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];const ul=Math.hypot(ux,uy,uz);if(ul>1e-6){ux/=ul;uy/=ul;uz/=ul}else{ux=LATM[0];uy=LATM[1];uz=0}\n for(let k=0;k<NBA;k++){const deb=k<NBA/2,ph=deb?-Math.PI/2+Math.PI/2*k/(NBA/2-1):Math.PI/2*(k-NBA/2)/(NBA/2-1),e=deb?a:b,cx=e[0]+ux*r*Math.sin(ph),cy=e[1]+uy*r*Math.sin(ph),cz=e[2]+uz*r*Math.sin(ph),rr=r*Math.cos(ph);for(let s=0;s<n;s++){const t=2*Math.PI*s/n;dst[o++]=cx+AX[0]*rr*Math.cos(t);dst[o++]=cy+AX[1]*rr*Math.cos(t);dst[o++]=cz+rr*Math.sin(t)}}}const NBA=14;")
+rep("{const I=[],n=20;for(let s=0;s<n;s++){const b=(s+1)%n;I.push(s,b,n+s,b,n+b,n+s,2*n,b,s,2*n+1,n+s,n+b)}const nn=2*n+2;", "{const I=[],n=20;for(let k=0;k<NBA-1;k++)for(let s=0;s<n;s++){const b=(s+1)%n,p=k*n,q=(k+1)*n;I.push(p+s,p+b,q+s,p+b,q+b,q+s)}const nn=NBA*n;")
+rep(''' "Appui de pompe":''', ''' "Pince pouce-annulaire":{"thumb.opp":100,"thumb.abd":-45,"thumb.mcp":10,"thumb.ip":10,"ring.mcp":50,"ring.pip":60,"ring.dip":30,"middle.mcp":10,"middle.pip":45,"middle.dip":22,"index.mcp":4,"index.pip":22,"index.dip":10,"little.mcp":12,"little.pip":60,"little.dip":30},
+ "Pince pouce-auriculaire":{"thumb.opp":100,"thumb.abd":-60,"thumb.mcp":10,"thumb.ip":10,"little.mcp":30,"little.pip":85,"little.dip":42,"ring.mcp":14,"ring.pip":55,"ring.dip":28,"middle.mcp":8,"middle.pip":35,"middle.dip":18,"index.mcp":4,"index.pip":20,"index.dip":10},
+ "Prise d'une barre fine":Object.assign(tous({mcp:95,pip:115,dip:85}),{"thumb.opp":100,"thumb.mcp":55,"thumb.ip":75,barre:3}),
+ "Prise d'une poignée épaisse":Object.assign(tous({mcp:75,pip:90,dip:65}),{"thumb.opp":100,"thumb.mcp":35,"thumb.ip":45,barre:4}),
+ "Prise sphérique (balle)":Object.assign(tous({mcp:55,pip:65,dip:45}),{"index.abd":10,"middle.abd":2,"ring.abd":-6,"little.abd":-14,"thumb.opp":100,"thumb.mcp":20,"thumb.ip":30,barre:5}),
+ "Index : IPD seule":{"index.dip":75},
+ "Index : IPP seule":{"index.pip":105},
+ "Index : MCP seule":{"index.mcp":85},
+ "Appui de pompe":''')

@@ -488,9 +488,10 @@ function deforme(tab,pl,psi,out,act,sqs,bouge){const c0=performance.now(),B=MESH
    ===================================================================================================== */
 const RBARRE=42,UBARRE=0.80*HY(PV.middle_mcp[0]-W0[0],PV.middle_mcp[1]-W0[1]);let BARRE=null;
 // N.55 : deux équipements cylindriques. 1 = barre de musculation (rayon 42 px natifs, longue) ; 2 = poignée d'haltère (plus épaisse : rayon 54 px natifs, courte). Même axe, posé contre la paume.
-const EQUIP={1:{r:RBARRE,demi:340,nom:"barre de musculation"},2:{r:54,demi:185,nom:"poignée d'haltère"}};let GENRE_BARRE=1;
-function prepareBarre(g){g=g>1.5?2:1;if(BARRE&&g===GENRE_BARRE)return;GENRE_BARRE=g;const q=EQUIP[g],c=[W0[0]+UBARRE*AX[0],W0[1]+UBARRE*AX[1]];paumeZ(c[0],c[1]);const z=PZ[0]-q.r-2;BARRE={a:[c[0]-LATM[0]*q.demi,c[1]-LATM[1]*q.demi,z],b:[c[0]+LATM[0]*q.demi,c[1]+LATM[1]*q.demi,z],r:q.r,genre:g}}
-function ecritBarre(dst){let o=0;const n=20;for(const e of [BARRE.a,BARRE.b])for(let s=0;s<n;s++){const a=2*Math.PI*s/n;dst[o++]=e[0]+AX[0]*BARRE.r*Math.cos(a);dst[o++]=e[1]+AX[1]*BARRE.r*Math.cos(a);dst[o++]=e[2]+BARRE.r*Math.sin(a)}for(const e of [BARRE.a,BARRE.b]){dst[o++]=e[0];dst[o++]=e[1];dst[o++]=e[2]}}
+const EQUIP={1:{r:RBARRE,demi:340,nom:"barre de musculation"},2:{r:54,demi:185,nom:"poignée d'haltère"},3:{r:30,demi:200,nom:"barre fine"},4:{r:75,demi:200,nom:"poignée épaisse"},5:{r:115,demi:.5,nom:"balle"}};let GENRE_BARRE=1;
+function prepareBarre(g){g=Math.max(1,Math.min(5,Math.round(g)||1));if(BARRE&&g===GENRE_BARRE)return;GENRE_BARRE=g;const q=EQUIP[g],c=[W0[0]+UBARRE*AX[0],W0[1]+UBARRE*AX[1]];paumeZ(c[0],c[1]);const z=PZ[0]-q.r-2;BARRE={a:[c[0]-LATM[0]*q.demi,c[1]-LATM[1]*q.demi,z],b:[c[0]+LATM[0]*q.demi,c[1]+LATM[1]*q.demi,z],r:q.r,genre:g}}
+function ecritBarre(dst){let o=0;const n=20,r=BARRE.r,a=BARRE.a,b=BARRE.b;let ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];const ul=Math.hypot(ux,uy,uz);if(ul>1e-6){ux/=ul;uy/=ul;uz/=ul}else{ux=LATM[0];uy=LATM[1];uz=0}
+ for(let k=0;k<NBA;k++){const deb=k<NBA/2,ph=deb?-Math.PI/2+Math.PI/2*k/(NBA/2-1):Math.PI/2*(k-NBA/2)/(NBA/2-1),e=deb?a:b,cx=e[0]+ux*r*Math.sin(ph),cy=e[1]+uy*r*Math.sin(ph),cz=e[2]+uz*r*Math.sin(ph),rr=r*Math.cos(ph);for(let s=0;s<n;s++){const t=2*Math.PI*s/n;dst[o++]=cx+AX[0]*rr*Math.cos(t);dst[o++]=cy+AX[1]*rr*Math.cos(t);dst[o++]=cz+rr*Math.sin(t)}}}const NBA=14;
 // échantillons d'un doigt : centre, rayon en épaisseur, abscisse (négative dans la partie libre de test contre la paume), rayon en largeur
 const N59={essais:0,tests:0,partiels:0};function echantillons(ch,sq){N59.essais++;const E=[];for(let r=0;r<ch.nr;r+=2){const u=ch.ur[r];if(u<ch.L[0]*0.5)continue;const c=centre(ch,sq,u),i=ch.ri[r];const o=ch.pouce?0:ch.cen[i],rr=(ch.rd[r]+ch.rp[r])/2;E.push(c.pos[0]+c.lat[0]*o,c.pos[1]+c.lat[1]*o,c.pos[2]+c.lat[2]*o,ch.pouce&&u<ch.U[1]?Math.min(rr,ch.rref):rr,u<ch.uLibre?-u:u,ch.pouce&&u<ch.U[1]?Math.min(ch.hw[i],ch.rref):ch.hw[i])   /* N.55 : rayon réel du pouce au-delà de son articulation MCP (il n'était borné que pour sa base noyée dans la paume) */}return E}
 function distSeg(p,a,b){const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],t=Math.max(0,Math.min(1,((p[0]-a[0])*ab[0]+(p[1]-a[1])*ab[1]+(p[2]-a[2])*ab[2])/dot(ab,ab)));return HY(p[0]-a[0]-ab[0]*t,p[1]-a[1]-ab[1]*t,p[2]-a[2]-ab[2]*t)}
@@ -501,14 +502,14 @@ function penetration(E,barre,autres,lateral,chm){let m=0,ou="";for(let i=0;i<E.l
    if(barre){const db=OPT.resolveur?distSeg3(x,y,z,BARRE.a,BARRE.b):distSeg([x,y,z],BARRE.a,BARRE.b);let rr=r;if(EL){const a=BARRE.a,b=BARRE.b,abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2];let t=((x-a[0])*abx+(y-a[1])*aby+(z-a[2])*abz)/(abx*abx+aby*aby+abz*abz);t=t<0?0:t>1?1:t;const nx=a[0]+abx*t-x,ny=a[1]+aby*t-y,nz=a[2]+abz*t-z,nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;rr=rDir(E,i,nx/nl,ny/nl,nz/nl)}const p=rr+BARRE.r-db;if(p>m){m=p;ou="barre"}}}
   if(autres)for(const A of autres){if(OPT.cx&&CX.hier&&A.bs){const B=A.bs,dx=x-B[0],dy=y-B[1],dz=z-B[2],q=(lateral||EL?Math.max(r,E[i+5],EL?Math.max(E.ex[(i/6)*5+3],E.ex[(i/6)*5+4]):0):r)+B[4]+B[3]-m;N59.tests++;if(q<=0||dx*dx+dy*dy+dz*dz>=q*q)continue}for(let j=0;j<A.length;j+=6){let sr=(lateral?E[i+5]+A[j+5]:r+A[j+3]);if(EL&&A.ex&&!lateral){const dx=A[j]-x,dy=A[j+1]-y,dz=A[j+2]-z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1;if(d>sr+40-m)continue;sr=rDir(E,i,dx/d,dy/d,dz/d)+rDir(A,j,-dx/d,-dy/d,-dz/d);const p=sr-d;if(p>m){m=p;ou="doigt"}continue}if(OPT.resolveur){const dx=x-A[j],dy=A[j+1]-y,dz=z-A[j+2],d2=dx*dx+dy*dy+dz*dz,q=sr-m;if(q<=0||d2>=q*q)continue;m=sr-Math.sqrt(d2);ou="doigt";continue}const p=sr-HY(x-A[j],y-A[j+1],z-A[j+2]);if(p>m){m=p;ou="doigt"}}}}
  return [m,ou]}
-const TOL=3;const mou=(ch,u)=>{if(!ch||!ANAT.pulpe)return 0;const a=Math.abs(u);return ANAT.pulpe*(ch.pouce?sm((a-ch.U[2])/(.3*ch.L[2])):.5*sm((a-ch.U[1])/(.3*ch.L[1]))+.5*sm((a-ch.U[2])/(.3*ch.L[2])))};                 // la pulpe est souple : un enfoncement de 3 px natifs (0,6 px du rig) est accepté comme un appui, au-delà c'est une pénétration (seuil de N.52, inchangé)
+let TOL=3;const rPulpe=ch=>{if(ch._rP===undefined){let m=0;for(let r=0;r<ch.nr;r++)if(ch.ur[r]>ch.U[2]){const q=(ch.rd[r]+ch.rp[r])/2;if(q>m)m=q}ch._rP=m}return ch._rP};const mou=(ch,u)=>{if(!ch||!ANAT.pulpe)return 0;const a=Math.abs(u);return (OPT.cx&&CX.comp?ANAT.pulpeK*rPulpe(ch):ANAT.pulpe)*(ch.pouce?sm((a-ch.U[2])/(.3*ch.L[2])):.5*sm((a-ch.U[1])/(.3*ch.L[1]))+.5*sm((a-ch.U[2])/(.3*ch.L[2])))};                 // la pulpe est souple : un enfoncement de 3 px natifs (0,6 px du rig) est accepté comme un appui, au-delà c'est une pénétration (seuil de N.52, inchangé)
 /* ===== N.59 · REFONTE DES CONTACTS (options OPT.cx, toutes réversibles : OPT.cx éteint = résolveur N.56 inchangé) =====
    CX.rapide   essai allégé : les mêmes échantillons, calculés sans objets intermédiaires (résultat identique)
    CX.cache    réutilisation par doigt : un doigt dont ni la consigne ni les obstacles n'ont changé garde son résultat (résultat identique)
    CX.pas      un échantillon tous les « pas » anneaux (2 = N.56 ; 4 = volumes de collision simplifiés)
    CX.moins    itérations retirées à chaque recherche (0 = N.56 ; calcul adaptatif : précision moindre quand la main est petite à l'écran)
    CX.appui    appui hiérarchique : les sommets d'un doigt ne sont comparés à la paume que si le doigt, puis l'anneau, en sont assez près (résultat identique) */
-const CX={biss2:false,jeuBiss:.02,margeP:0,mc:false,mcT:.04,mcH:.016,mcIt:3,mcOpp:.2,mcSoi:0,mcLisse:2,decale:false,ell:false,biss:false,rBiss:1.5,peau:false,appuiTout:false,uAppui:0,rapide:true,cache:true,hier:true,partiel:true,seq:false,prec:.25,marche:6,bloque:0,repli:0,repli2:0,pas:2,moins:0,appui:true,v:0,reutil:0,calc:0,ann:0,annTot:0},CXM=new WeakMap();
+const CX={comp:false,tolK:3/629,biss2:false,jeuBiss:.02,margeP:0,mc:false,mcT:.04,mcH:.016,mcIt:3,mcOpp:.2,mcSoi:0,mcLisse:2,decale:false,ell:false,biss:false,rBiss:1.5,peau:false,appuiTout:false,uAppui:0,rapide:true,cache:true,hier:true,partiel:true,seq:false,prec:.25,marche:6,bloque:0,repli:0,repli2:0,pas:2,moins:0,appui:true,v:0,reutil:0,calc:0,ann:0,annTot:0},CXM=new WeakMap();
 function echPrep(ch,pas){const S=[];for(let r=0;r<ch.nr;r+=pas){const u=ch.ur[r];if(u<ch.L[0]*0.5)continue;const i=ch.ri[r],rr=(ch.rd[r]+ch.rp[r])/2;let z=-1,k=u<ch.U[1]?0:u<ch.U[2]?1:2,s=0;
    for(let q=0;q<3;q++){const Z=ch.ZJ[q],du=u-ch.U[q];if(du>-Z&&du<Z){z=q;s=(du+Z)/(2*Z);break}}
    S.push(z,k,s,u-ch.U[k],ch.pouce?0:ch.cen[i],ch.pouce&&u<ch.U[1]?Math.min(rr,ch.rref):rr,u<ch.uLibre?-u:u,ch.pouce&&u<ch.U[1]?Math.min(ch.hw[i],ch.rref):ch.hw[i])}
@@ -561,8 +562,9 @@ function decaleEch(E){if(!E||!E.length)return E;const D=Float64Array.from(E);if(
 
 // MARGE DU POUCE (option CX.margeP, fraction du rayon local de chaque échantillon) : le pouce s'arrête plus tôt contre les doigts, pour mesurer l'écart entre les échantillons du résolveur et la vraie peau.
 function gonfle(E,m){if(!E||!E.length||!m)return E;const D=Float64Array.from(E);if(E.ex)D.ex=E.ex;for(let i=0;i<D.length;i+=6)D[i+3]*=1+m;bsDe(D);return D}
+ANAT.pulpeK=.35;
 const ORDRE_R=["middle","index","ring","little","thumb"],VOISIN={index:["middle",1],ring:["middle",-1],little:["ring",-1]},ECART_MAX=8*RAD,LATREPOS={};
-function resout(pose,rap){const eff={},ech={},barre=pose.barre>0.5;if(barre)prepareBarre(pose.barre);
+function resout(pose,rap){TOL=OPT.cx&&CX.comp&&window.__main?CX.tolK*window.__main.LMAIN:3;const eff={},ech={},barre=pose.barre>0.5;if(barre)prepareBarre(pose.barre);
  /* N.55 : la BASE du pouce (métacarpien, éminence thénar) est un obstacle pour les doigts qui se ferment. Sa position ne dépend que de la pose demandée (opposition, et avance liée à la fermeture
     DEMANDÉE de l'index et du majeur) : elle est donc connue avant les doigts, qui cèdent devant elle comme devant la paume ; le pouce règle ensuite ses deux flexions sur les doigts, comme avant. */
  let avT=0;if(!barre){let c=0;for(const n of ["index","middle"]){const a=angles(n,pose,0);c+=(a.pitch[0]+a.pitch[1])/(2*190*RAD)}avT=sm((c-.2)/.5)}
@@ -886,7 +888,7 @@ function chargePeau(){for(const p of PIECES){if(p.equipement){ecritBarre(p.rest)
   p.I=MESH.G[p.nom];p.n=MESH.nv;p.rest=MESH.repos;p.t=MESH.t;p.E=null;gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,p.bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,p.I,gl.STATIC_DRAW)}
  gl.bindBuffer(gl.ARRAY_BUFFER,BT);gl.bufferData(gl.ARRAY_BUFFER,MESH.t,gl.STATIC_DRAW);chargeMailleGPU()}
 function statique(){BT=gl.createBuffer();geometrieRepos();ORDRE.forEach((nom,i)=>PIECES.push({nom,id:i+1,groupe:true,ch:CH[nom]||null,boite:nom==="palm"?BOP:CH[nom].boite,bt:BT,bi:gl.createBuffer()}));
- {const I=[],n=20;for(let s=0;s<n;s++){const b=(s+1)%n;I.push(s,b,n+s,b,n+b,n+s,2*n,b,s,2*n+1,n+s,n+b)}const nn=2*n+2;PIECES.push({nom:"barre",id:7,I:new Uint16Array(I),n:nn,rest:new Float32Array(nn*3),t:new Float32Array(nn*3),boite:BOP,bt:gl.createBuffer(),bi:gl.createBuffer(),equipement:true})}
+ {const I=[],n=20;for(let k=0;k<NBA-1;k++)for(let s=0;s<n;s++){const b=(s+1)%n,p=k*n,q=(k+1)*n;I.push(p+s,p+b,q+s,p+b,q+b,q+s)}const nn=NBA*n;PIECES.push({nom:"barre",id:7,I:new Uint16Array(I),n:nn,rest:new Float32Array(nn*3),t:new Float32Array(nn*3),boite:BOP,bt:gl.createBuffer(),bi:gl.createBuffer(),equipement:true})}
  chargePeau()}
 // une MAIN = une instance : sa pose, ses tampons de sommets. Les deux mains partagent la structure, les textures, les attaches et les indices.
 const T={contacts:0,deform:0,monde:0,normales:0,envoi:0,rendu:0,n:0};
@@ -1059,6 +1061,14 @@ const CONFIG={"Main ouverte":{},"Main semi-fermée":Object.assign(tous({mcp:35,p
  "Pince pouce-majeur":{"thumb.opp":100,"thumb.abd":-18,"thumb.mcp":4,"thumb.ip":13,"middle.mcp":10,"middle.pip":71,"middle.dip":39,"index.mcp":2,"index.pip":20,"index.dip":10,"ring.mcp":8,"ring.pip":43,"ring.dip":21,"little.mcp":9,"little.pip":51,"little.dip":26},
  "Prise d'un haltère":Object.assign(tous({mcp:90,pip:110,dip:80}),{"thumb.opp":100,"thumb.mcp":50,"thumb.ip":70,barre:2}),
  "Prise d'un haltère, avant-bras tourné":Object.assign(tous({mcp:90,pip:110,dip:80}),{"thumb.opp":100,"thumb.mcp":50,"thumb.ip":70,barre:2,"forearm.rot":-90,"wrist.flex":-10}),
+ "Pince pouce-annulaire":{"thumb.opp":100,"thumb.abd":-45,"thumb.mcp":10,"thumb.ip":10,"ring.mcp":50,"ring.pip":60,"ring.dip":30,"middle.mcp":10,"middle.pip":45,"middle.dip":22,"index.mcp":4,"index.pip":22,"index.dip":10,"little.mcp":12,"little.pip":60,"little.dip":30},
+ "Pince pouce-auriculaire":{"thumb.opp":100,"thumb.abd":-60,"thumb.mcp":10,"thumb.ip":10,"little.mcp":30,"little.pip":85,"little.dip":42,"ring.mcp":14,"ring.pip":55,"ring.dip":28,"middle.mcp":8,"middle.pip":35,"middle.dip":18,"index.mcp":4,"index.pip":20,"index.dip":10},
+ "Prise d'une barre fine":Object.assign(tous({mcp:95,pip:115,dip:85}),{"thumb.opp":100,"thumb.mcp":55,"thumb.ip":75,barre:3}),
+ "Prise d'une poignée épaisse":Object.assign(tous({mcp:75,pip:90,dip:65}),{"thumb.opp":100,"thumb.mcp":35,"thumb.ip":45,barre:4}),
+ "Prise sphérique (balle)":Object.assign(tous({mcp:55,pip:65,dip:45}),{"index.abd":10,"middle.abd":2,"ring.abd":-6,"little.abd":-14,"thumb.opp":100,"thumb.mcp":20,"thumb.ip":30,barre:5}),
+ "Index : IPD seule":{"index.dip":75},
+ "Index : IPP seule":{"index.pip":105},
+ "Index : MCP seule":{"index.mcp":85},
  "Appui de pompe":Object.assign(tous({mcp:-6}),{"wrist.flex":-80,"index.abd":10,"middle.abd":2,"ring.abd":-6,"little.abd":-14,"thumb.abd":30})};
 const VUES={"Dorsale":0,"Trois-quarts côté pouce":-45,"Latérale côté pouce":-90,"Palmaire":180,"Latérale côté auriculaire":90,"Trois-quarts côté auriculaire":45};
 const MODES={squelette:"Squelette seul",geometrie:"Géométrie seule (mat)",uv:"Géométrie + grille de texture",manga:"Rendu manga actuel"};

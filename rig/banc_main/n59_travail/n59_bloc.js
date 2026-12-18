@@ -4,7 +4,7 @@
    CX.pas      un échantillon tous les « pas » anneaux (2 = N.56 ; 4 = volumes de collision simplifiés)
    CX.moins    itérations retirées à chaque recherche (0 = N.56 ; calcul adaptatif : précision moindre quand la main est petite à l'écran)
    CX.appui    appui hiérarchique : les sommets d'un doigt ne sont comparés à la paume que si le doigt, puis l'anneau, en sont assez près (résultat identique) */
-const CX={biss2:false,jeuBiss:.02,margeP:0,mc:false,mcT:.04,mcH:.016,mcIt:3,mcOpp:.2,mcSoi:0,mcLisse:2,decale:false,ell:false,biss:false,rBiss:1.5,peau:false,appuiTout:false,uAppui:0,rapide:true,cache:true,hier:true,partiel:true,seq:false,prec:.25,marche:6,bloque:0,repli:0,repli2:0,pas:2,moins:0,appui:true,v:0,reutil:0,calc:0,ann:0,annTot:0},CXM=new WeakMap();
+const CX={comp:false,tolK:3/629,biss2:false,jeuBiss:.02,margeP:0,mc:false,mcT:.04,mcH:.016,mcIt:3,mcOpp:.2,mcSoi:0,mcLisse:2,decale:false,ell:false,biss:false,rBiss:1.5,peau:false,appuiTout:false,uAppui:0,rapide:true,cache:true,hier:true,partiel:true,seq:false,prec:.25,marche:6,bloque:0,repli:0,repli2:0,pas:2,moins:0,appui:true,v:0,reutil:0,calc:0,ann:0,annTot:0},CXM=new WeakMap();
 function echPrep(ch,pas){const S=[];for(let r=0;r<ch.nr;r+=pas){const u=ch.ur[r];if(u<ch.L[0]*0.5)continue;const i=ch.ri[r],rr=(ch.rd[r]+ch.rp[r])/2;let z=-1,k=u<ch.U[1]?0:u<ch.U[2]?1:2,s=0;
    for(let q=0;q<3;q++){const Z=ch.ZJ[q],du=u-ch.U[q];if(du>-Z&&du<Z){z=q;s=(du+Z)/(2*Z);break}}
    S.push(z,k,s,u-ch.U[k],ch.pouce?0:ch.cen[i],ch.pouce&&u<ch.U[1]?Math.min(rr,ch.rref):rr,u<ch.uLibre?-u:u,ch.pouce&&u<ch.U[1]?Math.min(ch.hw[i],ch.rref):ch.hw[i])}
@@ -57,3 +57,4 @@ function decaleEch(E){if(!E||!E.length)return E;const D=Float64Array.from(E);if(
 
 // MARGE DU POUCE (option CX.margeP, fraction du rayon local de chaque échantillon) : le pouce s'arrête plus tôt contre les doigts, pour mesurer l'écart entre les échantillons du résolveur et la vraie peau.
 function gonfle(E,m){if(!E||!E.length||!m)return E;const D=Float64Array.from(E);if(E.ex)D.ex=E.ex;for(let i=0;i<D.length;i+=6)D[i+3]*=1+m;bsDe(D);return D}
+ANAT.pulpeK=.35;
