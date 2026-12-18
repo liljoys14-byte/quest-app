@@ -69,3 +69,20 @@ rep("contactsPeau(tab,sqs,out,act);const c3=performance.now();", "contactsPeau(t
 rep("window.__main={CX,N59,", "window.__main={CP,contactsDoigts,CX,N59,")
 rep("if(OPT.local&&act){for(let f=0;f<5;f++){if(!act[f])continue;const L=MESH.libres[f];", "if(OPT.local&&act){for(let f=0;f<5;f++){if(!act[f])continue;const L=OPT.cx&&CX.appuiTout?listesAppui()[f]:MESH.libres[f];")
 rep("if(OPT.cx&&CX.peau)contactsDoigts(tab,sqs,out,bouge);", "if(OPT.cx&&CX.biss)bissMCP(pl,out,bouge);if(OPT.cx&&CX.peau)contactsDoigts(tab,sqs,out,bouge);")
+# 3. volumes de collision anatomiques dans la mesure de pénétration (CX.ell)
+rep("if(!lateral){if(E[i+4]>0&&paumeZ(x,y)){const p=Math.min(z+r-PZ[0],PZ[1]-(z-r))-so;", "const EL=OPT.cx&&CX.ell&&E.ex;if(!lateral){if(E[i+4]>0&&paumeZ(x,y)){const p=EL?Math.min(z+rDir(E,i,0,0,1)-PZ[0],PZ[1]-(z-rDir(E,i,0,0,-1)))-so:Math.min(z+r-PZ[0],PZ[1]-(z-r))-so;")
+rep("if(barre){const p=r+BARRE.r-(OPT.resolveur?distSeg3(x,y,z,BARRE.a,BARRE.b):distSeg([x,y,z],BARRE.a,BARRE.b));", "if(barre){const db=OPT.resolveur?distSeg3(x,y,z,BARRE.a,BARRE.b):distSeg([x,y,z],BARRE.a,BARRE.b);let rr=r;if(EL){const a=BARRE.a,b=BARRE.b,abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2];let t=((x-a[0])*abx+(y-a[1])*aby+(z-a[2])*abz)/(abx*abx+aby*aby+abz*abz);t=t<0?0:t>1?1:t;const nx=a[0]+abx*t-x,ny=a[1]+aby*t-y,nz=a[2]+abz*t-z,nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;rr=rDir(E,i,nx/nl,ny/nl,nz/nl)}const p=rr+BARRE.r-db;")
+rep("const sr=(lateral?E[i+5]+A[j+5]:r+A[j+3]);if(OPT.resolveur){const dx=x-A[j],dy=y-A[j+1],dz=z-A[j+2],d2=dx*dx+dy*dy+dz*dz,q=sr-m;if(q<=0||d2>=q*q)continue;m=sr-Math.sqrt(d2);ou=\"doigt\";continue}", "let sr=(lateral?E[i+5]+A[j+5]:r+A[j+3]);if(EL&&A.ex&&!lateral){const dx=A[j]-x,dy=A[j+1]-y,dz=A[j+2]-z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1;if(d>sr+40-m)continue;sr=rDir(E,i,dx/d,dy/d,dz/d)+rDir(A,j,-dx/d,-dy/d,-dz/d);const p=sr-d;if(p>m){m=p;ou=\"doigt\"}continue}if(OPT.resolveur){const dx=x-A[j],dy=A[j+1]-y,dz=z-A[j+2],d2=dx*dx+dy*dy+dz*dz,q=sr-m;if(q<=0||d2>=q*q)continue;m=sr-Math.sqrt(d2);ou=\"doigt\";continue}")
+# copier aussi les données d'orientation quand le résultat d'un doigt est conservé
+a = s.index("function resout("); b = s.index("\n return eff}", a); corps = s[a:b]
+x = "if(OPT.cx&&CX.rapide)r.E=Float64Array.from(r.E);"
+assert corps.count(x) == 1
+corps = corps.replace(x, "if(OPT.cx&&CX.rapide){const ex=r.E.ex;r.E=Float64Array.from(r.E);if(ex)r.E.ex=Float64Array.from(ex)}")
+s = s[:a] + corps + s[b:]
+rep("if(autres)for(const A of autres){if(OPT.cx&&CX.hier&&A.bs){const B=A.bs,dx=x-B[0],dy=y-B[1],dz=z-B[2],q=(lateral?E[i+5]:r)+B[4]+B[3]-m;", "if(autres)for(const A of autres){if(OPT.cx&&CX.hier&&A.bs){const B=A.bs,dx=x-B[0],dy=y-B[1],dz=z-B[2],q=(lateral||EL?Math.max(r,E[i+5],EL?Math.max(E.ex[(i/6)*5+3],E.ex[(i/6)*5+4]):0):r)+B[4]+B[3]-m;")
+# 4. compression vue par les autres contacts (CX.decale)
+a = s.index("function resout("); b = s.index("\n return eff}", a); corps = s[a:b]
+x = "eff[nom]=r;ech[nom]=OPT.cx?bsDe(r.E):r.E;"
+assert corps.count(x) == 1
+corps = corps.replace(x, "eff[nom]=r;ech[nom]=OPT.cx?bsDe(r.E):r.E;if(OPT.cx&&CX.decale&&!ch.pouce)ech[nom]=decaleEch(ech[nom]);")
+s = s[:a] + corps + s[b:]
