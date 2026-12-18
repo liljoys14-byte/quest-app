@@ -185,3 +185,14 @@ rep("if(OPT.n61&&(N61.pli&1))pli61(out);", "if(OPT.n61&&N61.aide)aide61(out,sqs)
 rep("for(let iv=0;iv<T.V.length;iv+=N61.thPas){const v=T.V[iv],wp=B.wp[v];let x=R[v*3]*wp,y=R[v*3+1]*wp,z=R[v*3+2]*wp;for(let s=0;s<2;s++){const f=B.ch[v*2+s];if(f<0)continue;const w=B.w[v*2+s];if(f===4){pointDoigt(ch,T.tab,pl,B.u[v*2+s],B.l[v*2+s],B.h[v*2+s]);x+=DP[0]*w;y+=DP[1]*w;z+=DP[2]*w}else{x+=R[v*3]*w;y+=R[v*3+1]*w;z+=R[v*3+2]*w}}",
     "const AM=OPT.n61&&N61.aide?aideMat(sq):null;for(let iv=0;iv<T.V.length;iv+=N61.thPas){const v=T.V[iv],wp=B.wp[v];let x=R[v*3]*wp,y=R[v*3+1]*wp,z=R[v*3+2]*wp,wt=0,Tx=0,Ty=0,Tz=0;for(let s=0;s<2;s++){const f=B.ch[v*2+s];if(f<0)continue;const w=B.w[v*2+s];if(f===4){pointDoigt(ch,T.tab,pl,B.u[v*2+s],B.l[v*2+s],B.h[v*2+s]);x+=DP[0]*w;y+=DP[1]*w;z+=DP[2]*w;wt+=w;Tx+=DP[0]*w;Ty+=DP[1]*w;Tz+=DP[2]*w}else{x+=R[v*3]*w;y+=R[v*3+1]*w;z+=R[v*3+2]*w}}if(AM&&wt>1e-4&&wp>1e-4&&OA61.idx[v]>=0){const wa=OA61.thenar.W[OA61.idx[v]*3];aideSommet(AM,sq.P[0],R,v*3,wp,wt,wa,Tx/wt,Ty/wt,Tz/wt);x=DA[0];y=DA[1];z=DA[2]}")
 rep("window.__main={N61,", "window.__main={OA61,N61,")
+
+# ===== RÈGLE 14 · OS D'AIDE SUR LE CHEMIN CARTE GRAPHIQUE (étape 5) =====
+# La carte graphique calcule les attaches LINÉAIRES (inchangées) ; le processeur ajoute, pour les sommets de l'os d'aide, le décalage (aide − linéaire)
+# dans le tampon de correctifs déjà existant (un décalage par sommet). La relaxation locale et l'appui sur la paume partent de la position avec aide,
+# exactement comme sur le chemin processeur. Limite : relaxation par la carte graphique (OPT.relg, expérimentale, éteinte) non prise en charge.
+rep("function correctifsGPU(m,bouge){const G=m.G,", "function correctifsGPU(m,bouge){const AG=OPT.n61&&N61.aide&&(bouge&16)&&m.sq&&m.sq.thumb?aideMat(m.sq.thumb):null,G=m.G,")
+rep("att[o]=x;att[o+1]=y;att[o+2]=z;out[o]=x;out[o+1]=y;out[o+2]=z};",
+    "att[o]=x;att[o+1]=y;att[o+2]=z;const ia=AG?OA61.idx[v]:-1;if(ia>=0){const W=OA61.thenar.W,wa=W[ia*3],wp2=W[ia*3+1],wt=W[ia*3+2];aideSommet(AG,m.sq.thumb.P[0],R,o,wp2,wt,wa,(x-wp2*R[o])/wt,(y-wp2*R[o+1])/wt,(z-wp2*R[o+2])/wt);out[o]=DA[0];out[o+1]=DA[1];out[o+2]=DA[2]}else{out[o]=x;out[o+1]=y;out[o+2]=z}};")
+rep("if(rel[v]!==st||RG)S.push(v);NCG.appui++", "if(rel[v]!==st||RG)S.push(v);if(G.ap)G.ap[v]=st;NCG.appui++")
+rep("G.envoiDelta=S.length>0||avant>0;TD.relax+=c1-c0;",
+    "if(AG&&!RG){const t0=performance.now(),O=OA61.thenar;if(!G.ap||G.ap.length!==MESH.nv)G.ap=new Uint32Array(MESH.nv);for(let i=0;i<O.V.length;i++){const v=O.V[i],o=v*3;attache(v);if(rel[v]===st||G.ap[v]===st)continue;D[o]=out[o]-att[o];D[o+1]=out[o+1]-att[o+1];D[o+2]=out[o+2]-att[o+2];S.push(v)}N61.aide_n++;N61.aide_ms+=performance.now()-t0}G.envoiDelta=S.length>0||avant>0;TD.relax+=c1-c0;")

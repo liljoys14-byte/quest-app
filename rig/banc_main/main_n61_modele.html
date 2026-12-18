@@ -864,14 +864,14 @@ function alloueG(m){REL.sale=true;const o=m.G,nv=MESH.nv;if(o){gl.deleteBuffer(o
  m.G={nv,tex,data,delta,bd,sales:[],propre:true,out:new Float32Array(nv*3),att:new Float32Array(nv*3),fait:new Uint32Array(nv),rel:new Uint32Array(nv),tampon:0,plM:new Float32Array(60),plW:new Float32Array(15),poi:new Float32Array(4),octets:data.byteLength+delta.byteLength,envoiDelta:false}}
 const NCG={relax:0,appui:0,candidats:0,ecartes:0};
 // CORRECTIFS calculés par le processeur, pour les seuls sommets concernés ; résultat : un décalage par sommet, ajouté par la carte graphique à la position donnée par les attaches
-function correctifsGPU(m,bouge){const G=m.G,B=MESH.B,R=MESH.anc,Z=MESH.RZ,d=DSP,out=G.out,att=G.att,fait=G.fait,rel=G.rel,D=G.delta,D0=GST.d0,A0=MESH.att0,Q=MESH.repos,MQ=MESH.mq,st=++G.tampon,S=G.sales,c0=performance.now(),RG=relActif();if(RG&&!REL.local)bouge=31;G.bouge=bouge;
+function correctifsGPU(m,bouge){const AG=OPT.n61&&N61.aide&&(bouge&16)&&m.sq&&m.sq.thumb?aideMat(m.sq.thumb):null,G=m.G,B=MESH.B,R=MESH.anc,Z=MESH.RZ,d=DSP,out=G.out,att=G.att,fait=G.fait,rel=G.rel,D=G.delta,D0=GST.d0,A0=MESH.att0,Q=MESH.repos,MQ=MESH.mq,st=++G.tampon,S=G.sales,c0=performance.now(),RG=relActif();if(RG&&!REL.local)bouge=31;G.bouge=bouge;
  {let a=0;for(let f=0;f<5;f++){const ch=CH[NOMS[f]],t=m.tab[NOMS[f]],b=ch.tabRepos,o=(ch.n-1)*TC;a=Math.max(a,Math.hypot(t[o]-b[o],t[o+1]-b[o+1],t[o+2]-b[o+2])/(2*(ch.L[0]+ch.L[1]+ch.L[2])))}G.amp=a}
  if(G.modeRel!==RG){G.modeRel=RG;D.set(D0);S.length=0;G.envoiDelta=true}
  for(let i=0;i<S.length;i++){const o=S[i]*3;D[o]=D0[o];D[o+1]=D0[o+1];D[o+2]=D0[o+2]}let avant=S.length;S.length=0;
  if(RG){const mz=RST.mz;for(let i=0;i<Z.n;i++){const v=Z.idx[i],o=v*3;if(mz[v]&bouge){D[o]=0;D[o+1]=0;D[o+2]=0}else{D[o]=D0[o];D[o+1]=D0[o+1];D[o+2]=D0[o+2]}}avant=1;REL.sale=true;G.itf=relPasses(m);G.np=Math.ceil(G.itf-1e-6);G.frac=G.np-G.itf>1e-6?1-(G.np-G.itf):0;}NCG.relax=NCG.appui=NCG.candidats=NCG.ecartes=0;
  const attache=v=>{if(fait[v]===st)return;fait[v]=st;const wp=B.wp[v],o=v*3;let x=R[o],y=R[o+1],z=R[o+2];
   if(wp<1&&!(MQ[v]&bouge)){x=A0[o];y=A0[o+1];z=A0[o+2]}else if(wp<1){x*=wp;y*=wp;z*=wp;for(let s=0;s<2;s++){const f=B.ch[v*2+s];if(f<0)continue;const nom=NOMS[f],w=B.w[v*2+s];pointDoigt(CH[nom],m.tab[nom],m.pl[nom],B.u[v*2+s],B.l[v*2+s],B.h[v*2+s]);x+=DP[0]*w;y+=DP[1]*w;z+=DP[2]*w}}
-  att[o]=x;att[o+1]=y;att[o+2]=z;out[o]=x;out[o+1]=y;out[o+2]=z};
+  att[o]=x;att[o+1]=y;att[o+2]=z;const ia=AG?OA61.idx[v]:-1;if(ia>=0){const W=OA61.thenar.W,wa=W[ia*3],wp2=W[ia*3+1],wt=W[ia*3+2];aideSommet(AG,m.sq.thumb.P[0],R,o,wp2,wt,wa,(x-wp2*R[o])/wt,(y-wp2*R[o+1])/wt,(z-wp2*R[o+2])/wt);out[o]=DA[0];out[o+1]=DA[1];out[o+2]=DA[2]}else{out[o]=x;out[o+1]=y;out[o+2]=z}};
  // 1 relaxation des raccords, limitée aux doigts qui ont bougé (mêmes règles que l'interrupteur « local »)
 
  // position relaxée (mêmes passes de Jacobi que la carte graphique) des seuls sommets libres de la zone, calculée sur leur voisinage, pour l'appui
@@ -886,10 +886,10 @@ function correctifsGPU(m,bouge){const G=m.G,B=MESH.B,R=MESH.anc,Z=MESH.RZ,d=DSP,
  // 2 appui de la peau sur la paume, pour la partie libre des doigts repliés (et du pouce)
  if(CONTACT.actif&&MESH.DRp){const DRp=MESH.DRp,e=2,j=JEU/2,inZ=GST.inZ;for(let f=0;f<5;f++){if(!m.act[f])continue;const L=MESH.libres[f],ch=CH[NOMS[f]],tab=m.tab[NOMS[f]],GR=OPT.tri?MESH.groupes[f]:null;
    const un=(v)=>{const o=v*3;if(RG&&(RST.mz[v]&bouge)){if(rel[v]!==st)attache(v)}else if(rel[v]!==st){if(inZ[v]){att[o]=A0[o];att[o+1]=A0[o+1];att[o+2]=A0[o+2];out[o]=Q[o];out[o+1]=Q[o+1];out[o+2]=Q[o+2];fait[v]=st}else attache(v)}
-    const x=out[o],y=out[o+1],z=out[o+2],lim=Math.min(DRp[v],j),dd=dPaume(x,y,z);NCG.candidats++;if(dd<lim){const gx=dPaume(x+e,y,z)-dPaume(x-e,y,z),gy=dPaume(x,y+e,z)-dPaume(x,y-e,z),gz=dPaume(x,y,z+e)-dPaume(x,y,z-e),l=HY(gx,gy,gz);if(l>1e-6){const k=(lim-dd)/l;D[o]=x+gx*k-att[o];D[o+1]=y+gy*k-att[o+1];D[o+2]=z+gz*k-att[o+2];if(rel[v]!==st||RG)S.push(v);NCG.appui++}}};
+    const x=out[o],y=out[o+1],z=out[o+2],lim=Math.min(DRp[v],j),dd=dPaume(x,y,z);NCG.candidats++;if(dd<lim){const gx=dPaume(x+e,y,z)-dPaume(x-e,y,z),gy=dPaume(x,y+e,z)-dPaume(x,y-e,z),gz=dPaume(x,y,z+e)-dPaume(x,y,z-e),l=HY(gx,gy,gz);if(l>1e-6){const k=(lim-dd)/l;D[o]=x+gx*k-att[o];D[o+1]=y+gy*k-att[o+1];D[o+2]=z+gz*k-att[o+2];if(rel[v]!==st||RG)S.push(v);if(G.ap)G.ap[v]=st;NCG.appui++}}};
    if(GR){for(let g=0;g<GR.n;g++){repere(ch,tab,GR.u[g]);if(dPaume(FRM[0],FRM[1],FRM[2])>GR.r[g]+j){NCG.ecartes+=GR.off[g+1]-GR.off[g];continue}for(let i=GR.off[g];i<GR.off[g+1];i++)un(GR.v[i])}}
    else for(let i=0;i<L.length;i++)un(L[i])}}
- G.envoiDelta=S.length>0||avant>0;TD.relax+=c1-c0;TD.appui+=performance.now()-c1}
+ if(AG&&!RG){const t0=performance.now(),O=OA61.thenar;if(!G.ap||G.ap.length!==MESH.nv)G.ap=new Uint32Array(MESH.nv);for(let i=0;i<O.V.length;i++){const v=O.V[i],o=v*3;attache(v);if(rel[v]===st||G.ap[v]===st)continue;D[o]=out[o]-att[o];D[o+1]=out[o+1]-att[o+1];D[o+2]=out[o+2]-att[o+2];S.push(v)}N61.aide_n++;N61.aide_ms+=performance.now()-t0}G.envoiDelta=S.length>0||avant>0;TD.relax+=c1-c0;TD.appui+=performance.now()-c1}
 // table des repères des cinq doigts + table du poignet : une petite texture de nombres par main, envoyée une fois par image
 function tableGPU(m,memes){const G=m.G,W=GST.W,T4=G.data;if(!memes)REL.sale=true;if(!memes)NOMS.forEach((nom,f)=>{const tab=m.tab[nom],n=CH[nom].n,b=f*W*4,pl=m.pl[nom];for(let i=0;i<n;i++){const o=i*TC,q=b+i*16;T4[q]=tab[o];T4[q+1]=tab[o+1];T4[q+2]=tab[o+2];T4[q+3]=tab[o+13];T4[q+4]=tab[o+3];T4[q+5]=tab[o+4];T4[q+6]=tab[o+5];T4[q+7]=tab[o+12];T4[q+8]=tab[o+6];T4[q+9]=tab[o+7];T4[q+10]=tab[o+8];T4[q+11]=f===4?CH[nom].hw[i]:0;T4[q+12]=tab[o+9];T4[q+13]=tab[o+10];T4[q+14]=tab[o+11]}
    for(let k=0;k<3;k++){const j=f*3+k,mk=pl.m[k];G.plW[j]=mk?pl.mw[k]:0;if(mk){G.plM[j*4]=mk[0];G.plM[j*4+1]=mk[1];G.plM[j*4+2]=mk[2];G.plM[j*4+3]=pl.mp[k]}}});
