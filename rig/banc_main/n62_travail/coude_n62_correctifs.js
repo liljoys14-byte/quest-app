@@ -5,13 +5,15 @@
 // C4 axePS : pronosupination autour de l'axe anatomique (tête radiale → tête ulnaire), ulna non tordue      ← D6 tête ulnaire déplacée par la torsion autour de l'os
 "use strict";
 (function(){const K=window.__coude,N=K.N62,A=K.ANAT,D2R=Math.PI/180;
-Object.assign(N,{poidsAnat:false,rotInterp:false,contactPli:false,axePS:false,pliMarge:.6,pC:38,pB:24,pliRenfl:.45,pliBande:18,
+Object.assign(N,{poidsAnat:false,rotInterp:false,contactPli:false,axePS:false,pliMarge:.6,pliSn:.25,pliFondu:12,pliTors:true,rotPost:false,pC:38,pB:24,pliRenfl:.45,pliBande:18,
  liste:[{cle:"poidsAnat",nom:"C1 poids anatomiques (olécrane avec l'ulna)"},{cle:"rotInterp",nom:"C2 interpolation de l'angle"},{cle:"contactPli",nom:"C3 contact du pli antérieur"},{cle:"axePS",nom:"C4 axe anatomique de pronosupination"}],
  stats:{pli_n:0,pli_ms:0}});
-function poids(M){const L1=A.L1,L2=A.L2;for(let v=0;v<M.nv;v++){const x=M.P[v*3],y=M.P[v*3+1],z=M.P[v*3+2];
-  if(!N.poidsAnat){M.W[v]=M.Wb[v];}else{const i=K.st(x),yy=y-K.TC[i],r=Math.hypot(yy,z)||1,sn=yy/r,c2=(z/r)**2,q=Math.max(0,-sn),a=Math.max(0,sn);
+function poids(M){const L1=A.L1,L2=A.L2;N.Q=N.rotPost?new Float32Array(M.nv):null;N.ANT=new Uint8Array(M.nv);N.DC=new Float32Array(M.nv);N.TH=new Float32Array(M.nv);for(let v=0;v<M.nv;v++){const x=M.P[v*3],y=M.P[v*3+1],z=M.P[v*3+2];
+  if(!N.poidsAnat){M.W[v]=M.Wb[v];N.DC[v]=0;}else{const i=K.st(x),yy=y-K.TC[i],r=Math.hypot(yy,z)||1,sn=yy/r,c2=(z/r)**2,q=Math.max(0,-sn),a=Math.max(0,sn);
    // centre et largeur de la transition selon la direction dans la section : antérieur = pli (pivot), postérieur = au-dessus de l'olécrane, côtés = sous les épicondyles
-   const c=L1-N.pC*q*q+14*c2,b=22*a*a+N.pB*q*q+11*c2,t=Math.max(0,Math.min(1,(x-(c-b))/(2*b)));M.W[v]=t*t*(3-2*t)}
+   const c=L1-N.pC*q*q+14*c2,b=22*a*a+N.pB*q*q+11*c2,t=Math.max(0,Math.min(1,(x-(c-b))/(2*b)));M.W[v]=t*t*(3-2*t);N.DC[v]=c-L1}
+  {const i=K.st(x),yy=y-K.TC[i],r=Math.hypot(yy,z)||1;N.ANT[v]=yy/r>N.pliSn?1:0;N.TH[v]=Math.atan2(yy,z)}
+  if(N.Q){const i=K.st(x),yy=y-K.TC[i],r=Math.hypot(yy,z)||1,t=Math.max(0,Math.min(1,(-yy/r+.3)/.6));N.Q[v]=t*t*(3-2*t)}
   if(!N.axePS)M.S[v]=M.Sb[v];else{ // part de torsion : nulle sur la crête ulnaire et l'olécrane, pleine côté radial au poignet
    const i=K.st(x),yy=y-K.TC[i],r=Math.hypot(yy,z)||1,u=Math.max(0,Math.min(1,(x-L1)/L2));M.S[v]=u}}}
 N.prepare=function(M){poids(M);prepPS(M)};
@@ -30,8 +32,8 @@ let CMP=null;
 N.apres=function(pose,out){if(!N.contactPli||pose.f<8)return;const t0=performance.now(),M=K.MESH,L1=A.L1,f=pose.f*D2R,ux=-1,uy=0,fx=Math.cos(f),fy=Math.sin(f);
  let mx=ux+fx,my=uy+fy;const ml=Math.hypot(mx,my);mx/=ml;my/=ml;let nx=fx-ux,ny=fy-uy;const nl=Math.hypot(nx,ny);nx/=nl;ny/=nl;
  if(!CMP||CMP.length!==M.nv)CMP=new Float32Array(M.nv);CMP.fill(0);let n=0;const W=M.W,mg=N.pliMarge;
- for(let v=0;v<M.nv;v++){const o=v*3,dx=out[o]-L1,dy=out[o+1];if(dx*mx+dy*my<=0)continue;const s=dx*nx+dy*ny;
-  if(W[v]>=.5&&s<mg){const d=mg-s;out[o]+=nx*d;out[o+1]+=ny*d;CMP[v]=d;n++}else if(W[v]<.5&&s>-mg){const d=s+mg;out[o]-=nx*d;out[o+1]-=ny*d;CMP[v]=d;n++}}
+ for(let v=0;v<M.nv;v++){if(W[v]>=.5&&N.pliTors){if(Math.sin(N.TH[v]+pose.p*D2R*M.S[v])<=N.pliSn)continue}else if(!N.ANT[v])continue;const o=v*3,dx=out[o]-L1,dy=out[o+1],tm=dx*mx+dy*my;if(tm<=0)continue;const s=dx*nx+dy*ny,fd=Math.min(1,tm/N.pliFondu),fe=fd*fd*(3-2*fd);
+  const sc=N.DC[v]*Math.cos(f/2);if(W[v]>=.5&&s<sc+mg){const d=(sc+mg-s)*fe;out[o]+=nx*d;out[o+1]+=ny*d;CMP[v]=d;n++}else if(W[v]<.5&&s>sc-mg){const d=(s-sc+mg)*fe;out[o]-=nx*d;out[o+1]-=ny*d;CMP[v]=d;n++}}
  // renflement : chaque sommet de la bande prend l'écrasement moyen de sa tranche (distance à la bissectrice le long de m) et s'élargit en z
  if(N.pliRenfl>0&&n){const B=N.pliBande,NB=64,acc=new Float32Array(NB),cnt=new Float32Array(NB),RM=new Float32Array(NB);
   for(let v=0;v<M.nv;v++){if(!CMP[v])continue;const o=v*3,dx=out[o]-L1,dy=out[o+1],k=Math.floor((dx*mx+dy*my)/4);if(k<0||k>=NB)continue;acc[k]+=CMP[v];cnt[k]++;RM[k]=Math.max(RM[k],Math.abs(out[o+2]))}

@@ -1,0 +1,6 @@
+minimal rotation 0° : plus grand déplacement d'un sommet par pas de 0,25° = 0.74 px (à 78.5°) ; écart aller / retour 0.0000 px
+minimal rotation 80° : plus grand déplacement d'un sommet par pas de 0,25° = 0.73 px (à 83.75°) ; écart aller / retour 0.0000 px
+minimal rotation -85° : plus grand déplacement d'un sommet par pas de 0,25° = 0.73 px (à 84.25°) ; écart aller / retour 0.0000 px
+C1+C3 rotation 0° : plus grand déplacement d'un sommet par pas de 0,25° = 0.74 px (à 78.5°) ; écart aller / retour 0.0000 px
+C1+C3 rotation 80° : plus grand déplacement d'un sommet par pas de 0,25° = 0.73 px (à 83.75°) ; écart aller / retour 0.0000 px
+C1+C3 rotation -85° : plus grand déplacement d'un sommet par pas de 0,25° = 0.73 px (à 84.25°) ; écart aller / retour 0.0000 px

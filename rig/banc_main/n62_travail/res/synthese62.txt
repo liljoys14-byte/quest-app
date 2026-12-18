@@ -1,0 +1,15 @@
+== flexion
+min      n=31 | lignes somme    2846 max  351.7 | prof max  4.4 | pénétr max  38.9 | olécrane max  66.4 | épiM max  5.4 | tête ulnaire max   0.0 | vol coude  -12.1..  9.1 tot  -1.5.. 1.2 | arêtes   1..  358 %
+c1       n=31 | lignes somme    3179 max  387.3 | prof max  4.5 | pénétr max  38.9 | olécrane max   0.0 | épiM max  0.0 | tête ulnaire max   0.0 | vol coude   -7.2.. 11.2 tot  -0.6.. 2.4 | arêtes   1..  579 %
+cand     n=31 | lignes somme    1271 max  133.9 | prof max  3.6 | pénétr max  26.0 | olécrane max   0.0 | épiM max  0.0 | tête ulnaire max   0.0 | vol coude  -27.1.. 11.0 tot -12.1.. 2.3 | arêtes   0..  579 %
+c1c3c4   n=31 | lignes somme    1050 max   99.1 | prof max  5.0 | pénétr max  26.0 | olécrane max   0.0 | épiM max  0.0 | tête ulnaire max   0.0 | vol coude  -27.6.. 11.0 tot -12.1.. 2.3 | arêtes   0.. 1201 %
+== grille
+min      n=25 | lignes somme    2936 max  351.7 | prof max  4.7 | pénétr max  39.6 | olécrane max  66.4 | épiM max  5.4 | tête ulnaire max  30.3 | vol coude  -12.1..  8.7 tot  -1.5.. 1.1 | arêtes   1..  358 %
+c1       n=25 | lignes somme    3233 max  387.3 | prof max  4.7 | pénétr max  39.6 | olécrane max   0.0 | épiM max  0.0 | tête ulnaire max  30.3 | vol coude   -7.2.. 10.1 tot  -0.6.. 2.1 | arêtes   3..  579 %
+cand     n=25 | lignes somme    1334 max  140.3 | prof max  4.6 | pénétr max  26.0 | olécrane max   0.0 | épiM max  0.0 | tête ulnaire max  30.3 | vol coude  -27.1.. 10.1 tot -12.2.. 2.0 | arêtes   1..  579 %
+c1c3c4   n=25 | lignes somme    1102 max  274.9 | prof max 10.3 | pénétr max  26.0 | olécrane max   0.0 | épiM max  0.0 | tête ulnaire max  15.5 | vol coude  -29.7.. 10.6 tot -13.2.. 2.1 | arêtes   1.. 2615 %
+== sport
+min      n=18 | lignes somme    1706 max  351.7 | prof max  4.3 | pénétr max  38.9 | olécrane max  66.4 | épiM max  5.4 | tête ulnaire max  30.3 | vol coude  -12.1..  7.5 tot  -1.5.. 1.0 | arêtes   5..  358 %
+c1       n=18 | lignes somme    1866 max  387.3 | prof max  4.3 | pénétr max  38.9 | olécrane max   0.0 | épiM max  0.0 | tête ulnaire max  30.3 | vol coude   -7.2.. 10.5 tot  -0.6.. 2.3 | arêtes   2..  579 %
+cand     n=18 | lignes somme     726 max  132.9 | prof max  4.2 | pénétr max  26.0 | olécrane max   0.0 | épiM max  0.0 | tête ulnaire max  30.3 | vol coude  -27.1..  8.2 tot -12.1.. 2.0 | arêtes   1..  579 %
+c1c3c4   n=18 | lignes somme     570 max  150.9 | prof max  5.0 | pénétr max  26.0 | olécrane max   0.0 | épiM max  0.0 | tête ulnaire max  15.5 | vol coude  -27.6..  6.9 tot -12.1.. 2.0 | arêtes   1..  779 %

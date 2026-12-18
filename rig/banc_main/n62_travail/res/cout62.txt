@@ -1,0 +1,15 @@
+cellule 3 px, 51988 sommets, 103972 triangles | minimal      déformation 1.00 ms (95 % 1.30) + monde et normales 3.50 ms
+cellule 3 px, 51988 sommets, 103972 triangles | C1           déformation 1.10 ms (95 % 1.40) + monde et normales 3.70 ms
+cellule 3 px, 51988 sommets, 103972 triangles | C1+C3        déformation 1.80 ms (95 % 2.90) + monde et normales 3.50 ms
+cellule 3 px, 51988 sommets, 103972 triangles | C1+C3+renfl  déformation 2.30 ms (95 % 3.60) + monde et normales 3.30 ms
+cellule 3 px, 51988 sommets, 103972 triangles | C1+C3+C4     déformation 3.20 ms (95 % 3.80) + monde et normales 5.10 ms
+cellule 4.5 px, 23192 sommets, 46380 triangles | minimal      déformation 0.50 ms (95 % 0.70) + monde et normales 1.90 ms
+cellule 4.5 px, 23192 sommets, 46380 triangles | C1           déformation 0.60 ms (95 % 0.80) + monde et normales 2.20 ms
+cellule 4.5 px, 23192 sommets, 46380 triangles | C1+C3        déformation 0.80 ms (95 % 1.10) + monde et normales 1.50 ms
+cellule 4.5 px, 23192 sommets, 46380 triangles | C1+C3+renfl  déformation 1.00 ms (95 % 1.40) + monde et normales 1.50 ms
+cellule 4.5 px, 23192 sommets, 46380 triangles | C1+C3+C4     déformation 1.10 ms (95 % 1.50) + monde et normales 1.70 ms
+cellule 6 px, 12912 sommets, 25820 triangles | minimal      déformation 0.30 ms (95 % 0.40) + monde et normales 1.30 ms
+cellule 6 px, 12912 sommets, 25820 triangles | C1           déformation 0.30 ms (95 % 0.40) + monde et normales 1.30 ms
+cellule 6 px, 12912 sommets, 25820 triangles | C1+C3        déformation 0.40 ms (95 % 0.50) + monde et normales 0.80 ms
+cellule 6 px, 12912 sommets, 25820 triangles | C1+C3+renfl  déformation 0.60 ms (95 % 0.90) + monde et normales 0.90 ms
+cellule 6 px, 12912 sommets, 25820 triangles | C1+C3+C4     déformation 0.70 ms (95 % 0.90) + monde et normales 1.10 ms

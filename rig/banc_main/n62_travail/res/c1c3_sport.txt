@@ -1,0 +1,18 @@
+Tendu (neutre)             f     0 p    0 | ligne    0.0 prof   0.0 | vol coude    0.0 tot   0.0 | pénétr 0.0 ( 0 ) | olé 50.4 | olécrane 0.0 épiM 0.0 | arêtes 100 100 | 2291 ms
+Repos du moteur            f   4.5 p    0 | ligne    0.0 prof   0.0 | vol coude    1.4 tot   0.3 | pénétr 0.0 ( 0 ) | olé 51.1 | olécrane 0.0 épiM 0.0 | arêtes 92 119 | 2348 ms
+Pompes haut                f     8 p   75 | ligne    0.0 prof   0.0 | vol coude    2.4 tot   0.5 | pénétr 0.0 ( 0 ) | olé 51.5 | olécrane 0.0 épiM 0.0 | arêtes 24 205 | 1699 ms
+Pompes bas                 f    95 p   75 | ligne   50.6 prof   2.7 | vol coude    2.1 tot   1.2 | pénétr 12.7 ( 954 ) | olé 45.9 | olécrane 0.0 épiM 0.0 | arêtes 1 480 | 2857 ms
+Tractions bas              f     5 p   80 | ligne    0.0 prof   0.0 | vol coude    1.5 tot   0.3 | pénétr 0.0 ( 0 ) | olé 51.1 | olécrane 0.0 épiM 0.0 | arêtes 69 139 | 2352 ms
+Tractions haut             f   125 p   80 | ligne   73.0 prof   2.7 | vol coude  -13.0 tot  -2.5 | pénétr 18.5 ( 3005 ) | olé 33.4 | olécrane 0.0 épiM 0.0 | arêtes 0 549 | 2832 ms
+Traction supination haut   f   130 p  -80 | ligne  144.4 prof   3.0 | vol coude  -16.0 tot  -3.6 | pénétr 18.3 ( 3159 ) | olé 30.6 | olécrane 0.0 épiM 0.0 | arêtes 4 557 | 2770 ms
+Curl bas                   f     5 p  -80 | ligne    0.0 prof   0.0 | vol coude    1.5 tot   0.3 | pénétr 0.0 ( 0 ) | olé 51.1 | olécrane 0.0 épiM 0.0 | arêtes 68 140 | 2515 ms
+Curl milieu                f    80 p  -80 | ligne   38.4 prof   2.4 | vol coude    8.2 tot   2.0 | pénétr 6.6 ( 482 ) | olé 49.3 | olécrane 0.0 épiM 0.0 | arêtes 3 433 | 2752 ms
+Curl haut                  f   140 p  -80 | ligne  140.5 prof   3.5 | vol coude  -21.7 tot  -6.8 | pénétr 20.7 ( 4619 ) | olé 24.3 | olécrane 0.0 épiM 0.0 | arêtes 2 1204 | 2809 ms
+Curl marteau haut          f   140 p    0 | ligne   66.5 prof   3.0 | vol coude  -21.7 tot  -6.6 | pénétr 20.6 ( 5058 ) | olé 24.3 | olécrane 0.0 épiM 0.0 | arêtes 1 570 | 2358 ms
+Développé bas              f   100 p   80 | ligne   53.1 prof   2.6 | vol coude   -0.4 tot   0.8 | pénétr 14.1 ( 1174 ) | olé 44.0 | olécrane 0.0 épiM 0.0 | arêtes 2 494 | 2431 ms
+Développé haut             f    10 p   80 | ligne    0.0 prof   0.0 | vol coude    3.0 tot   0.6 | pénétr 0.0 ( 0 ) | olé 51.5 | olécrane 0.0 épiM 0.0 | arêtes 22 205 | 2004 ms
+Tirage départ              f     5 p    0 | ligne    0.0 prof   0.0 | vol coude    1.5 tot   0.3 | pénétr 0.0 ( 0 ) | olé 51.1 | olécrane 0.0 épiM 0.0 | arêtes 91 121 | 1873 ms
+Tirage fin                 f   110 p    0 | ligne   46.9 prof   1.2 | vol coude   -5.5 tot   0.0 | pénétr 14.2 ( 1601 ) | olé 38.8 | olécrane 0.0 épiM 0.0 | arêtes 2 519 | 2506 ms
+Flexion profonde           f   150 p    0 | ligne   99.1 prof   5.0 | vol coude  -27.6 tot -12.1 | pénétr 26.0 ( 7717 ) | olé 20.2 | olécrane 0.0 épiM 0.0 | arêtes 1 579 | 3243 ms
+Pronation seule            f   4.5 p   80 | ligne    0.0 prof   0.0 | vol coude    1.4 tot   0.3 | pénétr 0.0 ( 0 ) | olé 51.1 | olécrane 0.0 épiM 0.0 | arêtes 69 139 | 1973 ms
+Supination seule           f   4.5 p  -85 | ligne    0.0 prof   0.0 | vol coude    1.3 tot   0.3 | pénétr 0.0 ( 0 ) | olé 51.1 | olécrane 0.0 épiM 0.0 | arêtes 67 142 | 2116 ms

@@ -108,7 +108,7 @@ function deformeLocal(pose,out){if(N62.avant)N62.avant(pose);const M=MESH,P=N62.
  for(let v=0;v<nv;v++){const o=v*3,x=P[o],y=P[o+1],z=P[o+2],w=W[v];if(w<=0){out[o]=x;out[o+1]=y;out[o+2]=z;continue}
   // avant-bras : torsion autour de l'axe de l'os, puis flexion autour du pivot (axe z)
   const a=pr*S[v],ca=Math.cos(a),sa=Math.sin(a),y1=y*ca-z*sa,z1=y*sa+z*ca,dx=x-L1;
-  if(N62.rotInterp){const g=pose.f*D2R*w,cg=Math.cos(g),sg=Math.sin(g);out[o]=L1+dx*cg-y1*sg;out[o+1]=dx*sg+y1*cg;out[o+2]=z1;continue} // correctif C2 : interpolation de l'ANGLE (distance au pivot conservée)
+  if(N62.rotInterp){const g=pose.f*D2R*w,cg=Math.cos(g),sg=Math.sin(g),h=N62.Q?N62.Q[v]:1;if(h>=1){out[o]=L1+dx*cg-y1*sg;out[o+1]=dx*sg+y1*cg;out[o+2]=z1;continue}const qx=L1+dx*cf-y1*sf,qy=dx*sf+y1*cf,lx=x+(qx-x)*w,ly=y+(qy-y)*w,lz=z+(z1-z)*w;out[o]=lx+(L1+dx*cg-y1*sg-lx)*h;out[o+1]=ly+(dx*sg+y1*cg-ly)*h;out[o+2]=lz+(z1-lz)*h;continue} // correctif C2 : interpolation de l'ANGLE (distance au pivot conservée)
   const qx=L1+dx*cf-y1*sf,qy=dx*sf+y1*cf;
   out[o]=x+(qx-x)*w;out[o+1]=y+(qy-y)*w;out[o+2]=z+(z1-z)*w}
  if(N62.apres)N62.apres(pose,out);return out}

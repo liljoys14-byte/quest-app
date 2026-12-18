@@ -1,0 +1,70 @@
+QUEST — N.62 — PREUVE DE CONCEPT ANATOMIQUE DU COUDE — DIAGNOSTIC (18/12/2026, ~17h40 Bruxelles)
+Banc : dist/coude_n62.html (source banc_main/n62_travail/, construit par construire_coude_n62.py). Indépendant du moteur AAE (rig/src intouché).
+Rien n'est validé. Mesures sur PC (SwiftShader) : ce ne sont PAS des mesures mobiles. Aucune génération artistique.
+
+1. CONSTRUCTION (version minimale)
+- Ancres N.45 : pivots du moteur épaule [565,335], coude [563,532], poignet [548,700] (P00) ; longueurs 197,0 et 168,7 px, inchangées.
+- Largeurs mesurées perpendiculairement aux os sur assets/garcon_profil/arm.png (18 stations, avant / arrière séparés) ; profondeur = rapport anatomique par station (0,92 bras, 1,15 coude, 0,62 poignet) : HYPOTHÈSE à valider.
+- Une seule peau fermée (52 000 sommets en détail fin) : manchon à 86 % du contour + 11 volumes musculaires (deltoïde, biceps et tendon, brachial, triceps long, latéral et tendon, brachio-radial, extenseurs, fléchisseurs, crête ulnaire) + 3 reliefs osseux (épicondyles, olécrane). Pas de tube : le contour vient des muscles.
+- Deux os (humérus, avant-bras) ; flexion autour d'un axe perpendiculaire au plan de profil ; pronosupination DISTINCTE (torsion répartie du coude au poignet).
+- Poids minimaux : projection sur l'axe, transition de ±22 px autour du pivot. Aucun correctif.
+- Superposition possible du dessin du moteur (case « référence N.45 ») : le contour au repos suit le dessin.
+
+2. DÉFAUTS RÉELS DE LA VERSION MINIMALE (31 flexions, grille 25 flexion × rotation, 18 positions sportives)
+D1 Olécrane décroché de l'ulna : jusqu'à 66 px à 150° (il est au-dessus du pivot, donc porté par l'humérus).
+D2 Pointe du coude écrasée (50 → 13 px du pivot sur la bissectrice) ; arêtes écrasées à 1 % et étirées à 358 %.
+D3 Volume de la zone du coude +9 % à 55°, −12 % à 150°.
+D4 Pli antérieur : auto-intersections dès 60° (lignes 40 → 352 px à 150°) ; avant-bras jusqu'à 39 px dans le volume du bras.
+D5 Épicondyles entraînés par l'avant-bras (5,4 px).
+D6 Rotation autour de l'axe de l'os : la tête ulnaire bouge de 30 px (anatomiquement l'ulna ne tourne pas).
+Rotation seule : propre (arêtes 80-132 %, aucune intersection).
+
+3. CORRECTIFS ESSAYÉS (chacun lié à un défaut mesuré ; tous désactivables dans le banc)
+C1 poids anatomiques (olécrane et tendon du triceps sur l'ulna, épicondyles sur l'humérus) → D1 et D5 à 0 px. RETENU.
+C2 interpolation de l'angle (distance au pivot conservée) → pointe tenue mais coude bombé (+46 à +60 % de volume), aussi en version arrière seule. REJETÉ. Avec C1, la mesure D2 n'a plus de sens : la pointe du coude est l'olécrane rigide, qui n'est plus sur la bissectrice.
+C3 contact du pli : la peau antérieure de chaque segment est ramenée sur le plan bissecteur (marge 0,6 px), seuil propre à chaque sommet (ligne de transition des poids), orientation suivie pendant la rotation, fondu près de l'axe. RETENU.
+   Trois versions intermédiaires corrigées en route : seuil au pivot (collait les côtés dès 8°, intersections × 3), étiquette « antérieur » fixe (pire cas 231 px en rotation extrême), saut de 5 px par quart de degré vers 146° (supprimé par le fondu).
+C3b renflement latéral (conservation du volume) → récupère 3 % de volume sur 27, double les intersections. REJETÉ sous cette forme.
+C4 axe anatomique de pronosupination (tête radiale → tête ulnaire) → tête ulnaire 30 → 15,5 px, mais pire cas de la grille 140 → 275 px et étirement 2 615 %. NON RETENU (mesuré avant les dernières corrections de C3).
+
+4. CANDIDAT N.62 = C1 + C3 (renflement 0), comparé au minimal
+                      flexion          grille            sport
+lignes (somme)      2 846 → 1 271    2 936 → 1 334     1 706 → 726
+pire pose (px)        352 → 134        352 → 140         352 → 133
+olécrane / épicondyle  66 / 5,4 → 0 / 0 partout
+étirement max        358 → 579 %  (peau tendue derrière le coude)
+continuité : 0,74 px par pas de 0,25° (identique au minimal), aller = retour (écart 0 : calcul sans état).
+
+5. DÉFAUTS QUI RESTENT (registre)
+R1 Flexion profonde : volume de la zone du coude −27 % à 150° (la matière comprimée disparaît au lieu de gonfler ailleurs) ; « pénétration » des volumes au repos 26 px = zone comprimée.
+R2 Lignes d'intersection restantes : 134 px à 150°, ~50 px vers 90-100°, dans le pli lui-même.
+R3 Épicondyles trop ronds (« billes » visibles de face et de dos) : relief à reprendre (donnée de modélisation, pas déformation).
+R4 Biceps inchangé en flexion (pas de contraction) ; triceps non étiré : non corrigé, faute de défaut mesurable ; à juger visuellement.
+R5 Tête ulnaire déplacée de 30 px par la rotation (C4 non retenu).
+R6 Étirement 579 % derrière le coude (transition étroite des poids côté olécrane).
+R7 Pli de flexion = ligne droite sur le plan bissecteur : crédible à 120-150°, trop géométrique vers 60-90° (à juger).
+R8 Extrémités : coupe plate à l'épaule et au poignet (raccords futurs non faits).
+
+6. COÛT DU COUDE SEUL (PC, 200 poses variées, médiane ; précision du minuteur 0,1 ms)
+détail fin 3 px (52 000 sommets) : minimal 1,0 ms, candidat 1,8 ms ; + monde et normales 3,5 ms
+détail moyen 4,5 px (23 200)   : minimal 0,5 ms, candidat 0,8 ms ; + 1,5 ms
+détail léger 6 px (12 900)     : minimal 0,3 ms, candidat 0,4 ms ; + 0,8 ms
+Le comportement géométrique du candidat est le même aux trois niveaux (lignes 82-88 px à 150°, pénétration 26 px).
+Recommandation provisoire : détail moyen ou léger à la taille réelle du jeu. Le bouton « Test S25 » du banc mesure 1, 2, 4 et 8 coudes et la cadence : à lancer sur le téléphone, non fait.
+
+7. DEUX COUDES + DEUX MAINS : PRÉPARÉ, PAS ASSEMBLÉ
+Les deux bancs sont séparés (main N.61, coude N.62). L'assemblage demande le raccord du poignet (axe de rotation de l'avant-bras partagé avec la main) : prochaine étape si Kenny la retient. Aucune extrapolation au personnage complet.
+
+8. COMMUN / SPÉCIFIQUE
+Commun (réutilisable tel quel) : peau continue par champ implicite ; mesures (auto-intersections, pénétration volumique, volumes par région, marqueurs anatomiques, arêtes, continuité, aller / retour) ; contact par plan avec seuil par sommet et fondu ; niveaux de détail ; bouton S25.
+Spécifique au coude : olécrane porté par l'ulna (transition des poids selon la direction dans la section) ; pronosupination distincte de la flexion ; plan bissecteur d'une charnière simple.
+Morphologies, vêtements, accessoires : le banc est paramétré par stations et volumes (ANAT) ; changer une morphologie = changer ces tables, les correctifs n'ont pas de valeur en pixels fixe sauf la marge de 0,6 px et le fondu de 12 px (à rendre proportionnels). Non testé sur les 22 morphologies.
+
+9. MÉCANISMES DE LA MAIN : CE QUI A SERVI AU COUDE
+Servi : peau continue, poids par région, contact par plan (idée de N.61 étape 8 : correction seulement quand le contact est réel, seuil par sommet), mesures et registre.
+Pas nécessaire ici : os d'aide (aucun défaut ne le demandait), résolveur de contacts doigt par doigt, relaxation, correctifs de pli MCP.
+Essayé et rejeté : interpolation de rotation (déjà ambiguë sur la main, ici elle gonfle le coude).
+
+10. DÉCISIONS À PRENDRE PAR KENNY
+- Juger visuellement le candidat (planches, gif) et le pli en ligne droite.
+- Priorité suivante parmi : volume comprimé à 150° (R1), reliefs des épicondyles (R3), contraction du biceps (R4), raccord poignet + test deux coudes et deux mains.
