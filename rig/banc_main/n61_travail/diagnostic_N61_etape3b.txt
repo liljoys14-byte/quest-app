@@ -25,7 +25,7 @@ Contrôle : options éteintes = N.60 à l'identique sur les 72 mesures (reg_N61_
    Poing : profondeur 27,5 → 11,7 px, ligne 192,3 → 177,2 %.
    CONTREPARTIE À SIGNALER : l'index se ferme moins dans le poing (MCP 82,9 → 72,5°, IPP 98,4 → 66,5°, IPD 70,3 → 47,5°) parce qu'il se pose sur l'éminence au lieu d'y entrer.
    Silhouette du poing : reste compacte sur les gros plans (captures N61_3b_poing_thenar_mobile_avant_apres.png, en haut N.60, en bas N.61 ; vues palmaire, latérale pouce, trois-quarts pouce).
-   Coût : environ 0,2 à 0,3 ms de plus par résolution sur PC (placement de ~1 000 sommets et grille) ; à confirmer par mesure répétée.
+   Coût : PAS ENCORE MESURÉ PROPREMENT (les chronométrages rapides varient de 0,5 à 1,2 ms par résolution d'un essai à l'autre, plus que l'effet) ; mesure répétée à faire.
    Combiné avec rpeau + ell : ligne 2 174 %, 24 mieux, 4 pires (les mêmes qu'à l'étape 3a : poignée épaisse, index tendu) : la poignée épaisse reste à corriger à part.
 
 4. REPLI DE L'ÉMINENCE THÉNAR SUR ELLE-MÊME (pinces, index tendu, opposition : 11,6 à 21,9 px, « paume / paume »).
