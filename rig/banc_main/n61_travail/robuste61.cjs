@@ -1,0 +1,11 @@
+// N.61 étape 4 : robustesse du calcul adaptatif du volume thénar. Pour chaque configuration, trajet fin (pas de 1 %) aller, retour partiel (100 → 40 %), puis nouvel aller,
+// avec trois réglages : complet sans cache (référence), adaptatif sans cache, adaptatif AVEC cache par doigt. Écart d'angle maximal avec la référence, activations du volume, coût par pas (max, médiane).
+const {ouvre}=require('../n59_travail/lib.cjs');
+(async()=>{const {b,p}=await ouvre(process.argv[2]);const r=await p.evaluate(()=>{__main.opt({gpu:false});const CX0=Object.assign({},__main.CX);const trajet=[];for(let i=0;i<=100;i++)trajet.push(i/100);for(let i=99;i>=40;i--)trajet.push(i/100);for(let i=41;i<=100;i++)trajet.push(i/100);
+ const V=[["complet",{th:true,thLazy:false,thPas:1},false],["adaptatif",{th:true,thLazy:true,thPas:2},false],["adaptatif+cache",{th:true,thLazy:true,thPas:2},true]];const out=[];let pire=0;
+ for(const c of Object.keys(__main.CONFIG)){const A={},act={},T={};for(const [nom,o,cache] of V){Object.assign(__main.N61,o);Object.assign(__main.CX,CX0,{cache});TH61.V=null;const ang=[],ms=[];let n0=__main.N61.th_n,trans=0,prev=null;
+   for(const t of trajet){const pose=poseT(c,t);const a=performance.now();const e=__main.resout(pose,null);ms.push(performance.now()-a);const v=[];for(const n of NOMS)v.push(...e[n].an.pitch,...e[n].an.yaw);ang.push(v);const on=__main.N61.th_n>n0;if(prev!==null&&on!==prev)trans++;prev=on;n0=__main.N61.th_n}
+   A[nom]=ang;act[nom]=trans;ms.sort((x,y)=>x-y);T[nom]=[ms[ms.length>>1],ms[ms.length-1]]}
+  const ec=k=>{let m=0;for(let i=0;i<trajet.length;i++)for(let j=0;j<A.complet[i].length;j++)m=Math.max(m,Math.abs(A[k][i][j]-A.complet[i][j])*180/Math.PI);return m};
+  const e1=ec("adaptatif"),e2=ec("adaptatif+cache");pire=Math.max(pire,e1,e2);out.push([c,e1.toFixed(3),e2.toFixed(3),act.complet,act.adaptatif,T.complet.map(x=>x.toFixed(2)).join("/"),T.adaptatif.map(x=>x.toFixed(2)).join("/"),T["adaptatif+cache"].map(x=>x.toFixed(2)).join("/")].join(" | "))}
+ return {out,pire}});console.log("configuration | écart max adaptatif (°) | écart max adaptatif+cache (°) | bascules complet | bascules adaptatif | ms médiane/max complet | adaptatif | adaptatif+cache");for(const l of r.out)console.log(l);console.log("PIRE ÉCART :",r.pire.toFixed(3),"°");await b.close()})().catch(e=>{console.error(e);process.exit(1)});

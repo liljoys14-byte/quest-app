@@ -87,3 +87,60 @@ rep("const N61={thU:99,", "const N61={thK:3,thU:99,")
 rep("if(TH61.attente){const T=TH61;if(x<T.bx0||x>T.bx1||y<T.by0||y>T.by1)return r;if(r&&z+rr-PZ[0]<-N61.thMarge*629)return r;",
     "if(TH61.attente){const M=TH61.EM;let pres=false;for(let j=0;j<M.length;j+=6){const dx=x-M[j],dy=y-M[j+1],dz=z-M[j+2],q=rr+N61.thK*M[j+3];if(dx*dx+dy*dy+dz*dz<q*q){pres=true;break}}if(!pres)return r;")
 rep("TH61.sqA=sqA;TH61.attente=true;", "TH61.sqA=sqA;TH61.EM=EM;TH61.attente=true;")
+
+# RÈGLE 9 · PLI THÉNAR (N61.pli : 0 éteint, 1 avant la relaxation, 2 après, 3 les deux). Constat étape 4 : quand le pouce s'oppose, la peau palmaire
+# partagée paume / pouce (éminence) glisse vers le centre de la paume et passe DERRIÈRE la peau fixe de la paume (repli de 11 à 22 px).
+# Correctif localisé : la face palmaire de la paume fixe (sommets portés à 100 % par la paume) forme une surface de référence (grille du plan de la main) ;
+# un sommet partagé paume / pouce, côté paume, qui arrive au-dessus de cette surface ne peut pas passer derrière elle : il est posé dessus, à N61.pliJeu × LMAIN,
+# avec une transition douce sur N61.pliDoux × LMAIN (compression : la peau s'empile au lieu de se traverser). L'éminence elle-même n'est pas touchée
+# (aucune référence sous elle : seule la peau fixe en sert), donc son volume est conservé.
+rep("const N61={thK:3,", "const N61={pli:0,pliJeu:.001,pliDoux:.012,pliCase:6,pli_n:0,thK:3,")
+rep("function penAutres(E,A,ch){",
+"""const PL61={};
+function prepPL61(){const B=MESH.B,nv=MESH.nv,R=MESH.anc,c=N61.pliCase;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let v=0;v<nv;v++){x0=Math.min(x0,R[v*3]);x1=Math.max(x1,R[v*3]);y0=Math.min(y0,R[v*3+1]);y1=Math.max(y1,R[v*3+1])}
+ const nx=Math.ceil((x1-x0)/c)+2,ny=Math.ceil((y1-y0)/c)+2,H=new Float32Array(nx*ny).fill(1e9),V=[];
+ for(let v=0;v<nv;v++){if(B.wp[v]>=.999&&B.ch[v*2]<0&&B.ch[v*2+1]<0){const i=Math.floor((R[v*3]-x0)/c),j=Math.floor((R[v*3+1]-y0)/c),k=i+j*nx;if(R[v*3+2]<H[k])H[k]=R[v*3+2]}
+  let w=0,h=0;for(let s=0;s<2;s++)if(B.ch[v*2+s]===4){w+=B.w[v*2+s];h=B.h[v*2+s]}if(w>.02&&B.wp[v]>.02&&h<0)V.push(v)}
+ // seules les cases où la paume fixe a une face PALMAIRE (z sous le plan médian) servent de référence
+ Object.assign(PL61,{x0,y0,c,nx,ny,H,V:Uint32Array.from(V),nv})}
+function pli61(out){if(!PL61.H||PL61.nv!==MESH.nv)prepPL61();const T=PL61,jeu=N61.pliJeu*629,dx=N61.pliDoux*629;
+ for(const v of T.V){const x=out[v*3],y=out[v*3+1],z=out[v*3+2],i=Math.floor((x-T.x0)/T.c),j=Math.floor((y-T.y0)/T.c);if(i<0||j<0||i>=T.nx||j>=T.ny)continue;const Hs=T.H[i+j*T.nx];if(Hs>1e8||Hs>0)continue;
+  const lim=Hs-jeu,e=z-lim+dx;if(e<=0)continue;   // e = avancée au-delà du début de la transition
+  // transition douce : z' = lim − dx·exp(−e/dx) (vaut z loin devant, tend vers lim derrière, sans cassure)
+  out[v*3+2]=lim-dx*Math.exp(-e/dx);N61.pli_n++}}
+function penAutres(E,A,ch){""")
+rep("const c1=performance.now();if(OPT.cx&&CX.biss2av)bissMCP2(pl,out);relaxe(out,bouge);",
+    "if(OPT.n61&&(N61.pli&1))pli61(out);const c1=performance.now();if(OPT.cx&&CX.biss2av)bissMCP2(pl,out);relaxe(out,bouge);if(OPT.n61&&(N61.pli&2))pli61(out);")
+
+# RÈGLE 9b · même contrainte, mais la correction est un CHAMP LISSE : la poussée de chaque sommet contraint est diffusée à ses voisins de la bande thénar
+# (N61.pliIt passes, atténuation N61.pliAtt), pour ne pas créer de nouveaux plis en déplaçant des sommets isolés (leçon de N.59). N61.pli = 4 (avant relaxation) ou 8 (après).
+rep("const N61={pli:0,", "const N61={pliIt:6,pliAtt:.8,pli:0,")
+rep("Object.assign(PL61,{x0,y0,c,nx,ny,H,V:Uint32Array.from(V),nv})}",
+"""const VV=Uint32Array.from(V),pos=new Int32Array(nv).fill(-1);VV.forEach((v,i)=>pos[v]=i);const nb=VV.length,ad=Array.from({length:nb},()=>new Set()),I=MESH.I;
+ for(let t=0;t<I.length;t+=3)for(let a=0;a<3;a++){const p=pos[I[t+a]],q=pos[I[t+(a+1)%3]];if(p>=0&&q>=0){ad[p].add(q);ad[q].add(p)}}
+ Object.assign(PL61,{x0,y0,c,nx,ny,H,V:VV,nv,ad:ad.map(s=>Int32Array.from(s)),d:new Float32Array(nb),d2:new Float32Array(nb)})}
+function pli61b(out){if(!PL61.H||PL61.nv!==MESH.nv)prepPL61();const T=PL61,jeu=N61.pliJeu*629,V=T.V,d=T.d,d2=T.d2;let k=0;
+ for(let i=0;i<V.length;i++){const v=V[i],x=out[v*3],y=out[v*3+1],z=out[v*3+2],ci=Math.floor((x-T.x0)/T.c),cj=Math.floor((y-T.y0)/T.c);d[i]=0;if(ci<0||cj<0||ci>=T.nx||cj>=T.ny)continue;const Hs=T.H[ci+cj*T.nx];if(Hs>1e8||Hs>0)continue;const e=z-(Hs-jeu);if(e>0){d[i]=e;k++}}
+ if(!k)return;for(let it=0;it<N61.pliIt;it++){for(let i=0;i<V.length;i++){const A=T.ad[i];let m=0;for(let j=0;j<A.length;j++)m+=d[A[j]];m=A.length?m/A.length*N61.pliAtt:0;d2[i]=Math.max(d[i],m)}d.set(d2)}
+ for(let i=0;i<V.length;i++)if(d[i]>0){out[V[i]*3+2]-=d[i];N61.pli_n++}}""")
+rep("if(OPT.n61&&(N61.pli&1))pli61(out);", "if(OPT.n61&&(N61.pli&1))pli61(out);if(OPT.n61&&(N61.pli&4))pli61b(out);")
+rep("if(OPT.n61&&(N61.pli&2))pli61(out);", "if(OPT.n61&&(N61.pli&2))pli61(out);if(OPT.n61&&(N61.pli&8))pli61b(out);")
+
+# RÈGLE 10 · essai : échantillons de contact depuis u ≥ N61.uEch × L0 (0,5 = N.60) : la région MCP n'a aucun échantillon, donc les contacts
+# entre doigts voisins à la base (commissure annulaire / auriculaire : 23 px) sont invisibles au résolveur.
+rep("const N61={pliIt:6,", "const N61={uEch:.5,pliIt:6,")
+s=s.replace("if(u<ch.L[0]*0.5)continue;","if(u<ch.L[0]*(OPT.n61?N61.uEch:.5))continue;").replace("if(ch.ur[r]<ch.L[0]*0.5)continue;","if(ch.ur[r]<ch.L[0]*(OPT.n61?N61.uEch:.5))continue;")
+rep("Q=ch.ech59=echPrep(ch,CX.pas);", "Q=ch.ech59=echPrep(ch,CX.pas);Q.ue=N61.uEch;")
+rep("if(!Q||Q.pas!==CX.pas||Q.rp!==CX.rpeau)", "if(!Q||Q.pas!==CX.pas||Q.rp!==CX.rpeau||Q.ue!==N61.uEch)")
+
+# RÈGLE 11 · la clé du cache par doigt (CX.cache) inclut les réglages N61 qui changent les obstacles (volume thénar, échantillons) : pas de résultat périmé quand on bascule une option.
+rep("function cleDoigt(nom,pose,cc){let k=CACHE.gen+\"|\"", "function cleDoigt(nom,pose,cc){let k=(OPT.n61?[N61.th,N61.thLazy,N61.thPas,N61.thK,N61.uEch,N61.rev].join(\":\"):\"-\")+\"|\"+CACHE.gen+\"|\"")
+
+# RÈGLE 12 · MARGE CONTINUE du pouce autour d'un équipement (N61.margeC). Autopsie du saut de 10,7° (poignée épaisse à 33 %) : la marge de 0,3
+# (« le pouce passe un peu au-delà de l'objet ») n'était ajoutée que si l'opposition demandée ne dégageait pas l'objet ; quand elle le dégage, la marge disparaît d'un coup.
+# Version continue : av = max(o, h0 + 0,3), h0 = plus petite avance qui dégage l'objet (cherchée dans [o − 0,3, AVX]) : même résultat loin du seuil, sans saut au seuil.
+rep("const N61={uEch:.5,", "const N61={margeC:false,uEch:.5,")
+rep("function penAutres(E,A,ch){", """function marge61(o,dg,MOINS){if(dg(o-.3))return o;let lo=o-.3,hi=dg(o)?o:AVX;if(!dg(hi))return Math.min(AVX,hi+.3);for(let it=0;it<9-MOINS;it++){const q=(lo+hi)/2;if(dg(q))hi=q;else lo=q}return Math.min(AVX,Math.max(o,hi+.3))}
+function penAutres(E,A,ch){""")
+rep("if(o>=.5){av=o;if(!degage(o)){", "if(o>=.5){av=o;if(OPT.n61&&N61.margeC)av=marge61(o,degage,MOINS);else if(!degage(o)){")
+rep("let ab=o;if(!dgb(o)){", "let ab=o;if(OPT.n61&&N61.margeC)ab=marge61(o,dgb,MOINS);else if(!dgb(o)){")

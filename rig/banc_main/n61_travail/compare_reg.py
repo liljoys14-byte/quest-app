@@ -23,3 +23,13 @@ for d,k,x,y,p,q in sorted(pire,reverse=True): print('  PIRE %s : %.1f -> %.1f %%
 pp=[(B[k]['prof']-A[k]['prof'],k) for k in A if B[k]['prof']-A[k]['prof']>1]
 print('profondeur aggravée de plus de 1 px : %d configuration(s)'%len(pp))
 for d,k in sorted(pp,reverse=True): print('  PROFONDEUR PIRE %s : %.1f -> %.1f px'%(k,A[k]['prof'],B[k]['prof']))
+# volume enfermé par la peau (rapport au repos) : écarts entre les deux registres
+if all('volume_rel' in A[k] and 'volume_rel' in B[k] for k in A):
+    dv=sorted(((B[k]['volume_rel']-A[k]['volume_rel'])*100,k) for k in A)
+    print('volume de la main (%% du repos) : écart de %.2f à %.2f points ; plus grands : %s'%(dv[0][0],dv[-1][0],'; '.join('%s %+.2f'%(k,d) for d,k in (dv[:2]+dv[-2:]))))
+# angles : liste des configurations où un angle change de plus de 2°
+ch=[]
+for k in A:
+    m=max(abs(A[k]['ang'][n][i]-B[k]['ang'][n][i]) for n in A[k]['ang'] for i in range(3))
+    if m>2: ch.append((m,k))
+print('angles changés de plus de 2° : %d configuration(s) %s'%(len(ch),'; '.join('%s %.1f°'%(k,m) for m,k in sorted(ch,reverse=True))))
