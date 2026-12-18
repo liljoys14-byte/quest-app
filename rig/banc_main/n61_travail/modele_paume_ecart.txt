@@ -1,0 +1,4 @@
+sommets 100 % paume 10322, hors du modèle 273
+face PZ0 (dépassement de la peau hors du modèle, px ; positif = peau au-delà du modèle) : n 4699 p5 -2.8 med 0.0 p95 1.3 max 26.0
+face PZ1 : n 5350 p5 -4.5 med 0.0 p95 1.0 max 3.2
+PZ ordre exemple -92,80

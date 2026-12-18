@@ -1,0 +1,7 @@
+const {ouvre}=require('/home/user/quest-app/rig/banc_main/n59_travail/lib.cjs');const fs=require('fs');
+(async()=>{const {b,p}=await ouvre('/home/user/quest-app/rig/dist/main_n60.html');await p.addScriptTag({content:fs.readFileSync('/home/user/quest-app/rig/banc_main/n59_travail/autoint.js','utf8')});
+console.log(await p.evaluate(()=>{const P=MESH.repos,B=MESH.B,nv=MESH.nv;const L=[];
+ for(let v=0;v<nv;v++){if(B.wp[v]<.99)continue;const x=P[v*3],y=P[v*3+1],z=P[v*3+2];if(!paumeZ(x,y))continue;const lo=PZ[0],hi=PZ[1];const d=z<(lo+hi)/2?lo-z:z-hi;if(d>8)L.push([d,x,y,z,stationDe(x,y)])}
+ L.sort((a,b)=>b[0]-a[0]);let o="sommets de paume à plus de 8 px hors du modèle : "+L.length+"\n"+L.filter((_,i)=>i%Math.max(1,Math.floor(L.length/12))===0).map(q=>q.map(x=>x.toFixed(1)).join(" ")).join("\n");
+ __main.CX.cache=false;__main.opt({gpu:false});__main.set("Poing fermé",1,0);const pc={};const Q=MAINS[0].M.loc;autoInter(Q,{detail:true,parCat:pc});const T=pc["index bout paume / paume paume"]||[];const I=MESH.I;let sx=0,sy=0,sz=0,n=0,ss=0;for(const t of T){if(MESH.TG[t]<0){for(let j=0;j<3;j++){const v=I[t*3+j];sx+=MESH.repos[v*3];sy+=MESH.repos[v*3+1];sz+=MESH.repos[v*3+2];n++}}}
+ o+="\ntriangles de paume touchés par le bout de l'index dans le poing (position au repos) : centre "+[sx/n,sy/n,sz/n].map(x=>x.toFixed(0))+" station "+stationDe(sx/n,sy/n).toFixed(2)+" modèle "+(paumeZ(sx/n,sy/n)?PZ.map(x=>x.toFixed(0)):"hors");return o}));await b.close()})();
