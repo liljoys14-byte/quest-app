@@ -1,0 +1,21 @@
+maillage 16 × 32 | écart des centres 0 | paires 0 | longueur mesurée 0.0 | attendue 0.0 | erreur —
+maillage 16 × 32 | écart des centres 50 | paires 238 | longueur mesurée 605.6 | attendue 608.4 | erreur -0.4 %
+maillage 16 × 32 | écart des centres 100 | paires 302 | longueur mesurée 541.4 | attendue 544.1 | erreur -0.5 %
+maillage 16 × 32 | écart des centres 150 | paires 126 | longueur mesurée 410.8 | attendue 415.6 | erreur -1.1 %
+maillage 16 × 32 | écart des centres 199 | paires 14 | longueur mesurée 28.7 | attendue 62.8 | erreur -54.2 %
+maillage 16 × 32 | écart des centres 200 | paires 2 | longueur mesurée 0.0 | attendue 0.0 | erreur —
+maillage 16 × 32 | écart des centres 250 | paires 0 | longueur mesurée 0.0 | attendue 0.0 | erreur —
+maillage 32 × 64 | écart des centres 0 | paires 0 | longueur mesurée 0.0 | attendue 0.0 | erreur —
+maillage 32 × 64 | écart des centres 50 | paires 494 | longueur mesurée 607.8 | attendue 608.4 | erreur -0.1 %
+maillage 32 × 64 | écart des centres 100 | paires 486 | longueur mesurée 543.4 | attendue 544.1 | erreur -0.1 %
+maillage 32 × 64 | écart des centres 150 | paires 262 | longueur mesurée 414.5 | attendue 415.6 | erreur -0.3 %
+maillage 32 × 64 | écart des centres 199 | paires 46 | longueur mesurée 56.5 | attendue 62.8 | erreur -10.0 %
+maillage 32 × 64 | écart des centres 200 | paires 0 | longueur mesurée 0.0 | attendue 0.0 | erreur —
+maillage 32 × 64 | écart des centres 250 | paires 0 | longueur mesurée 0.0 | attendue 0.0 | erreur —
+maillage 64 × 128 | écart des centres 0 | paires 0 | longueur mesurée 0.0 | attendue 0.0 | erreur —
+maillage 64 × 128 | écart des centres 50 | paires 974 | longueur mesurée 608.2 | attendue 608.4 | erreur -0.0 %
+maillage 64 × 128 | écart des centres 100 | paires 876 | longueur mesurée 544.0 | attendue 544.1 | erreur -0.0 %
+maillage 64 × 128 | écart des centres 150 | paires 518 | longueur mesurée 415.3 | attendue 415.6 | erreur -0.1 %
+maillage 64 × 128 | écart des centres 199 | paires 78 | longueur mesurée 61.0 | attendue 62.8 | erreur -2.8 %
+maillage 64 × 128 | écart des centres 200 | paires 0 | longueur mesurée 0.0 | attendue 0.0 | erreur —
+maillage 64 × 128 | écart des centres 250 | paires 0 | longueur mesurée 0.0 | attendue 0.0 | erreur —
