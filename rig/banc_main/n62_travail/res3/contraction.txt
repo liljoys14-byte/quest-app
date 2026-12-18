@@ -1,0 +1,24 @@
+Contraction des antérieurs (biceps, brachial, brachio-radial, fléchisseurs) × flexion × rotation, athlétique, corrigé + butée
+activation   0 | demandé 90° rot -80° → atteint 90.0° | lignes 43 px prof 2.0 | vol boule +6.0 % bras +3.8 % | biceps 1.8 px | étir 99,9e 342 %
+activation   0 | demandé 140° rot -80° → atteint 136.9° | lignes 160 px prof 3.4 | vol boule -12.8 % bras -4.5 % | biceps 15.5 px | étir 99,9e 402 %
+activation   0 | demandé 140° rot +80° → atteint 136.9° | lignes 98 px prof 3.6 | vol boule -11.1 % bras -6.0 % | biceps 15.5 px | étir 99,9e 402 %
+activation 0.5 | demandé 90° rot -80° → atteint 90.0° | lignes 43 px prof 2.0 | vol boule +6.7 % bras +4.5 % | biceps 4.3 px | étir 99,9e 342 %
+activation 0.5 | demandé 140° rot -80° → atteint 136.1° | lignes 168 px prof 3.4 | vol boule -12.2 % bras -4.2 % | biceps 14.8 px | étir 99,9e 401 %
+activation 0.5 | demandé 140° rot +80° → atteint 136.1° | lignes 91 px prof 3.6 | vol boule -10.5 % bras -5.7 % | biceps 14.8 px | étir 99,9e 401 %
+activation   1 | demandé 90° rot -80° → atteint 90.0° | lignes 44 px prof 2.0 | vol boule +7.5 % bras +5.4 % | biceps 6.8 px | étir 99,9e 342 %
+activation   1 | demandé 140° rot -80° → atteint 135.5° | lignes 165 px prof 3.4 | vol boule -11.6 % bras -3.8 % | biceps 14.3 px | étir 99,9e 401 %
+activation   1 | demandé 140° rot +80° → atteint 135.5° | lignes 91 px prof 3.5 | vol boule -9.9 % bras -5.3 % | biceps 14.3 px | étir 99,9e 401 %
+
+Déplacement du poignet dû à la butée (risque de décollement de la main si la prise est imposée) : 2·L2·sin((fR − fE)/2)
+mince      demandé 120° → 120.0° : poignet décalé de 0.0 px (P00)
+mince      demandé 135° → 134.1° : poignet décalé de 2.5 px (P00)
+mince      demandé 140° → 138.2° : poignet décalé de 5.3 px (P00)
+mince      demandé 150° → 144.9° : poignet décalé de 14.9 px (P00)
+athletique demandé 120° → 119.9° : poignet décalé de 0.2 px (P00)
+athletique demandé 135° → 133.2° : poignet décalé de 5.3 px (P00)
+athletique demandé 140° → 136.9° : poignet décalé de 9.1 px (P00)
+athletique demandé 150° → 143.0° : poignet décalé de 20.6 px (P00)
+massif     demandé 120° → 119.6° : poignet décalé de 1.3 px (P00)
+massif     demandé 135° → 131.8° : poignet décalé de 9.4 px (P00)
+massif     demandé 140° → 135.2° : poignet décalé de 14.2 px (P00)
+massif     demandé 150° → 140.7° : poignet décalé de 27.3 px (P00)

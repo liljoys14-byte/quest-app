@@ -1,0 +1,10 @@
+// coût par ÉTAPE (PC, CPU ; pas un résultat mobile) : C4 (copie tordue), os (mélange), contact + ventres, pointe, monde + normales ; 3 niveaux de détail ; variantes
+const L=require('./lib62.cjs');(async()=>{const {b,p}=await L.ouvre();const r=await p.evaluate(()=>{const K=__coude,N=K.N62,out=[];const q=(T,f)=>{T=T.slice().sort((a,b)=>a-b);return T[Math.floor(f*(T.length-1))]};
+ const V={"minimal":{poidsAnat:false,contactPli:false,axePS:false,muscles:false,butee:false},"C1+C3":{poidsAnat:true,contactPli:true,axePS:false,muscles:false,butee:false},"corrigé sans activation (adaptatif)":{poidsAnat:true,contactPli:true,axePS:true,muscles:true,butee:true,_a:0},"corrigé activation 0,5":{poidsAnat:true,contactPli:true,axePS:true,muscles:true,butee:true,_a:.5},"corrigé sans C4":{poidsAnat:true,contactPli:true,axePS:false,muscles:true,butee:true,_a:0}};
+ for(const cell of [3,4.5,6]){K.changeDetail(cell);for(const [nom,c] of Object.entries(V)){const cc={...c};const a=cc._a||0;delete cc._a;Object.assign(N,cc);N.reprepare();for(const k in N.act)N.act[k]=a;
+  const M=K.MESH,loc=new Float32Array(M.nv*3),w=new Float32Array(M.nv*3),Nn=new Float32Array(M.nv*3),E={tot:[],avant:[],base:[],apres:[],ventres:[],monde:[]};
+  for(let r=0;r<260;r++){const pose=K.poseEff({f:75+70*Math.sin(r*.21),p:75*Math.sin(r*.13)});N.stats.ventres_ms=0;const t0=performance.now();K.deformeLocal(pose,loc);const t1=performance.now();K.versMonde(loc,w,0,K.ANAT.coude);K.normales(w,M.I,Nn);const t2=performance.now();
+   if(r>=60){E.tot.push(t1-t0);E.avant.push(K.TEMPS.avant);E.base.push(K.TEMPS.base);E.apres.push(K.TEMPS.apres);E.ventres.push(N.stats.ventres_ms);E.monde.push(t2-t1)}}
+  out.push({cell,nv:M.nv,nom,...Object.fromEntries(Object.entries(E).map(([k,T])=>[k,+q(T,.5).toFixed(2)])),p95:+q(E.tot,.95).toFixed(2)})}}
+ for(const k in N.act)N.act[k]=0;return out});
+ console.log("détail | sommets | variante | déformation méd. (95e) | C4 | os | contact+ventres (dont ventres) | monde+normales  [ms, PC]");for(const x of r)console.log(`${x.cell} | ${x.nv} | ${x.nom} | ${x.tot} (${x.p95}) | ${x.avant} | ${x.base} | ${x.apres} (${x.ventres}) | ${x.monde}`);await b.close()})();

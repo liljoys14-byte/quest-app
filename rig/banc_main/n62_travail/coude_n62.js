@@ -38,6 +38,13 @@ const ANAT={
   {nom:"olécrane",os:2,x:191,th:-92,at:1.0,ax:17,r:11},
  ],
 };
+// MORPHOLOGIES (N.62 butée) : dérivées des paramètres du moteur de l'app (moteur.js, MORPHO.garcon : ffmi 21 = référence athlétique, puissant 22,5, massif 24 ; CRANS : mince = FMI 3 à 4,5).
+// HYPOTHÈSE documentée : demi-largeur des stations × fh = 0,30 + 0,70·FFMI/21 + 0,02·(FMI − 5) (part osseuse fixe 30 %, tissus mous proportionnels à la masse maigre ; tour de bras ≈ 30 / 35 / 41 cm),
+// atténuée de 60 % vers le poignet (os et tendons) pour garder le raccord de la main ; épaisseur relative des ventres × √(FFMI/21). Os, longueurs, pivots et reliefs osseux INCHANGÉS.
+const MORPHOS={mince:{nom:"mince",ffmi:18,fmi:3.75},athletique:{nom:"athlétique (référence P00)",ffmi:21,fmi:5},massif:{nom:"fortement musclée",ffmi:25,fmi:5}};
+const BASE_ANAT={ST:ANAT.ST.map(s=>s.slice()),ep:ANAT.M.map(m=>m.ep)};ANAT.morpho="athletique";
+function appliqueMorpho(nom){const m=MORPHOS[nom];ANAT.morpho=nom;const fh=.30+.70*m.ffmi/21+.02*(m.fmi-5),km=Math.sqrt(m.ffmi/21);
+ ANAT.ST=BASE_ANAT.ST.map(([x,c,h,r])=>{const u=Math.max(0,Math.min(1,(x-290)/76)),g=1+(fh-1)*(1-.6*u*u*(3-2*u));return [x,c*g,h*g,r]});ANAT.M.forEach((mu,i)=>{mu.ep=BASE_ANAT.ep[i]*km});return {fh,km}}
 const N62={}; // correctifs (tous éteints dans la version minimale) ; complétés plus bas
 window.N62=N62;
 
@@ -54,7 +61,7 @@ const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-
 let PRIMS=[];
 function preparePrims(){PRIMS=ANAT.M.map(m=>{const th=m.th*D2R;return {...m,t:th,cy:Math.sin(th),cz:Math.cos(th),len:m.xb-m.xa}});if(ANAT.fosse){const e=ANAT.fosse,th=e.th*D2R,R=rayonContour(e.x,th)*ANAT.kS*1.02,i=st(e.x);PRIMS.fosse={...e,py:TC[i]+Math.sin(th)*(R+e.r-e.prof),pz:Math.cos(th)*(R+e.r-e.prof)}}PRIMS.E=ANAT.E.map(e=>{const th=e.th*D2R,R=rayonContour(e.x,th)*e.at;const i=st(e.x);return {...e,py:TC[i]+Math.sin(th)*(R-e.r),pz:Math.cos(th)*(R-e.r)}})}
 function manchon(x,y,z){const i=st(x),Ay=TH[i]*ANAT.kS,Az=TH[i]*TR[i]*ANAT.kS,yy=y-TC[i];const k0=Math.hypot(yy/Ay,z/Az),k1=Math.hypot(yy/(Ay*Ay),z/(Az*Az));return k1>1e-9?k0*(k0-1)/k1:-Math.min(Ay,Az)}
-function muscle(m,x,y,z){const s=(x-m.xa)/m.len,sc=s<0?0:s>1?1:s,pr=Math.pow(Math.sin(Math.PI*sc),m.pw||.7),xs=m.xa+sc*m.len,R=rayonContour(xs,m.t),rmax=R*m.ep,rm=Math.max(.5,rmax*pr),d=R*m.at-rmax,i=st(xs),py=TC[i]+m.cy*d,pz=m.cz*d,dx=(s-sc)*m.len;return Math.sqrt(dx*dx+(y-py)**2+(z-pz)**2)-rm}
+function muscle(m,x,y,z){const s=(x-m.xa)/m.len,sc=s<0?0:s>1?1:s,pr=Math.pow(Math.sin(Math.PI*sc),m.pw||.7),xs=m.xa+sc*m.len,R=rayonContour(xs,m.t),rmax=R*m.ep,rm=Math.max(.5,rmax*pr)*(1+(m.gonfle||0)),d=R*m.at-rmax,i=st(xs),py=TC[i]+m.cy*d,pz=m.cz*d,dx=(s-sc)*m.len;return Math.sqrt(dx*dx+(y-py)**2+(z-pz)**2)-rm}
 function relief(e,x,y,z){const qx=(x-e.x)/e.ax,qy=(y-e.py)/e.r,qz=(z-e.pz)/e.r,k0=Math.hypot(qx,qy,qz),k1=Math.hypot(qx/e.ax,qy/e.r,qz/e.r);return k1>1e-9?k0*(k0-1)/k1:-e.r}
 function champ(x,y,z){let F=manchon(x,y,z);for(const m of PRIMS){if(x<m.xa-30||x>m.xb+30)continue;F=smin(F,muscle(m,x,y,z),ANAT.kU)}for(const e of PRIMS.E){if(Math.abs(x-e.x)>40)continue;F=smin(F,relief(e,x,y,z),ANAT.kU*2.2)}if(ANAT.fosse&&Math.abs(x-ANAT.fosse.x)<40){const e=PRIMS.fosse;if(e){const d=relief(e,x,y,z),k=ANAT.kU;const h=Math.max(k-Math.abs(-d-F),0)/k;F=Math.max(F,-d)+h*h*k*.25}}return Math.max(F,ANAT.x0-x,x-ANAT.x1)}
 
@@ -105,14 +112,17 @@ function marqueurs(M){const R={};const proche=(x,y,z)=>{let b=-1,d=1e9;for(let v
 // ---------- déformation ----------
 // pose : f flexion du coude (°, 0 = tendu), p pronation (°, + pronation, − supination, 0 = neutre pouce en avant)
 const ROT=(a)=>[Math.cos(a),Math.sin(a)];
-function deformeLocal(pose,out){if(N62.avant)N62.avant(pose);const M=MESH,P=N62.Ptw||M.P,nv=M.nv,L1=ANAT.L1,[cf,sf]=ROT(pose.f*D2R),pr=N62.Ptw?0:-pose.p*D2R,W=M.W,S=M.S;
+const TEMPS={avant:0,base:0,apres:0};
+function deformeLocal(pose,out){const t0=performance.now();if(N62.avant)N62.avant(pose);const t1=performance.now();const M=MESH,P=N62.Ptw||M.P,nv=M.nv,L1=ANAT.L1,[cf,sf]=ROT(pose.f*D2R),pr=N62.Ptw?0:-pose.p*D2R,W=M.W,S=M.S;
  for(let v=0;v<nv;v++){const o=v*3,x=P[o],y=P[o+1],z=P[o+2],w=W[v];if(w<=0){out[o]=x;out[o+1]=y;out[o+2]=z;continue}
   // avant-bras : torsion autour de l'axe de l'os, puis flexion autour du pivot (axe z)
   const a=pr*S[v],ca=Math.cos(a),sa=Math.sin(a),y1=y*ca-z*sa,z1=y*sa+z*ca,dx=x-L1;
   if(N62.rotInterp){const g=pose.f*D2R*w,cg=Math.cos(g),sg=Math.sin(g),h=N62.Q?N62.Q[v]:1;if(h>=1){out[o]=L1+dx*cg-y1*sg;out[o+1]=dx*sg+y1*cg;out[o+2]=z1;continue}const qx=L1+dx*cf-y1*sf,qy=dx*sf+y1*cf,lx=x+(qx-x)*w,ly=y+(qy-y)*w,lz=z+(z1-z)*w;out[o]=lx+(L1+dx*cg-y1*sg-lx)*h;out[o+1]=ly+(dx*sg+y1*cg-ly)*h;out[o+2]=lz+(z1-lz)*h;continue} // correctif C2 : interpolation de l'ANGLE (distance au pivot conservée)
   const qx=L1+dx*cf-y1*sf,qy=dx*sf+y1*cf;
   out[o]=x+(qx-x)*w;out[o+1]=y+(qy-y)*w;out[o+2]=z+(z1-z)*w}
- if(N62.apres)N62.apres(pose,out);return out}
+ const t2=performance.now();if(N62.apres)N62.apres(pose,out);TEMPS.avant=t1-t0;TEMPS.base=t2-t1;TEMPS.apres=performance.now()-t2;return out}
+// BUTÉE : angle atteint à partir de l'angle demandé (voir coude_n62_correctifs.js, N62.angleAtteint) ; sans butée, angle atteint = angle demandé
+function poseEff(p){if(N62.butee&&N62.angleAtteint){const r=N62.angleAtteint(p.f);return {...p,fR:p.f,f:r.f,comp:r.comp}}return {...p,fR:p.f,comp:0}}
 // passage repère local → monde (écran P00) + orientation de la vue (rotation autour de la verticale de l'écran)
 function repere(){const [ex,ey]=ANAT.epaule,[cx,cy]=ANAT.coude,L=Math.hypot(cx-ex,cy-ey),dx=(cx-ex)/L,dy=(cy-ey)/L;return {o:[ex,ey],d:[dx,dy],a:[-dy,dx]}}
 function versMonde(loc,out,yaw,pivotMonde){const R=repere(),n=loc.length/3,cy_=Math.cos(yaw*D2R),sy_=Math.sin(yaw*D2R),px=pivotMonde[0];
@@ -173,7 +183,7 @@ function volumeUnion(P,R,h,filtre){const M=MESH,I=M.I,cx=ANAT.L1,n=Math.ceil(2*R
   for(let q=0;q<cr.length;q++){const wp=w;w+=cr[q][1];if(q+1<cr.length&&(w!==0)){const z0=Math.max(cr[q][0],-zm),z1=Math.min(cr[q+1][0],zm);if(z1>z0&&(!filtre||filtre(px,py)))V+=(z1-z0)*h*h}}}
  return V}
 let V0=null,VU0=null;
-function mesure(pose){const M=MESH,P=deformeLocal(pose,new Float32Array(M.nv*3));if(!V0)V0=volumes(M.P);const V=volumes(P),ai=autoInter(P),ep=epaisseurCoude(P,pose.f),ep0=epaisseurCoude(M.P,0);
+function mesure(pose){pose=poseEff(pose);const M=MESH,P=deformeLocal(pose,new Float32Array(M.nv*3));if(!V0)V0=volumes(M.P);const V=volumes(P),ai=autoInter(P),ep=epaisseurCoude(P,pose.f),ep0=epaisseurCoude(M.P,0);
  if(!VU0)VU0=[volumeUnion(M.P,85,2),volumeUnion(M.P,420,3)];const VU=volumeUnion(P,85,2),VG=volumeUnion(P,420,3);
  return {pose,volume_union:(VU/VU0[0]-1)*100,volume_union_total:(VG/VU0[1]-1)*100,autoint:ai,volumes:V.map((v,i)=>(v/V0[i]-1)*100),volume_total:((V[0]+V[1]+V[2])/(V0[0]+V0[1]+V0[2])-1)*100,epaisseur:ep,epaisseur_repos:ep0,marqueurs:ecartMarqueurs(P,pose),aretes:aretes(P),etirement:etirements(P),penetration:penetration(P,pose)}}
 
@@ -195,15 +205,15 @@ function dessine(P,N){const M=MESH;gl.viewport(0,0,CV.width,CV.height);gl.clearC
 
 // ---------- état du banc ----------
 const ETAT={f:4.5,p:0,yaw:0,mode:"mat",diag:false,squelette:true,ref:false,cell:3};
-window.__coude={ANAT,N62,ETAT,VUE,champ,muscle,get PRIMS(){return PRIMS},extrait,prepareMaillage,deformeLocal,versMonde,normales,autoInter,volumes,epaisseurCoude,ecartMarqueurs,mesure,aretes,etirements,repere,penetration,volumeUnion,get MESH(){return MESH},prepareStations,preparePrims,couleurs,dessine,rayonContour,TC,TH,TR,st};
+window.__coude={ANAT,N62,ETAT,VUE,champ,muscle,get PRIMS(){return PRIMS},extrait,prepareMaillage,deformeLocal,versMonde,normales,autoInter,volumes,epaisseurCoude,ecartMarqueurs,mesure,aretes,etirements,repere,penetration,volumeUnion,get MESH(){return MESH},prepareStations,preparePrims,couleurs,dessine,rayonContour,TC,TH,TR,st,MORPHOS,appliqueMorpho,poseEff,TEMPS};
 
 function pivotsMonde(pose,yaw){const L1=ANAT.L1,L2=ANAT.L2,[cf,sf]=ROT(pose.f*D2R),loc=new Float32Array([0,0,0,L1,0,0,L1+L2*cf,L2*sf,0]),out=new Float32Array(9);return versMonde(loc,out,yaw,ANAT.coude)}
 let DERN={P:null,N:null,ms:0,msN:0};
-function rendu(){const M=MESH,t0=performance.now();deformeLocal(ETAT,M.loc);const t1=performance.now();versMonde(M.loc,M.out,ETAT.yaw,ANAT.coude);normales(M.out,M.I,M.N);const t2=performance.now();
- let diag=null;if(ETAT.diag){const L=[];autoInter(M.loc,{liste:L});diag=L}couleurs(ETAT.mode,diag);dessine(M.out,M.N);DERN={ms:t1-t0,msN:t2-t1};
+function rendu(){const M=MESH,PE=poseEff(ETAT),t0=performance.now();deformeLocal(PE,M.loc);const t1=performance.now();versMonde(M.loc,M.out,ETAT.yaw,ANAT.coude);normales(M.out,M.I,M.N);const t2=performance.now();
+ let diag=null;if(ETAT.diag){const L=[];autoInter(M.loc,{liste:L});diag=L}couleurs(ETAT.mode,diag);const t3=performance.now();dessine(M.out,M.N);DERN={ms:t1-t0,msN:t2-t1,msC:t3-t2,msR:performance.now()-t3,pose:PE,T:{...TEMPS}};
  if(ctx){ctx.clearRect(0,0,OV.width,OV.height);const tr=(X,Y)=>[(X-VUE.x)*VUE.s,(Y-VUE.y)*VUE.s];
   if(ETAT.ref&&window.__refImg&&window.__refImg.complete){ctx.globalAlpha=.38;const [x,y]=tr(window.__refPos[0],window.__refPos[1]);ctx.drawImage(window.__refImg,x,y,window.__refImg.width*VUE.s,window.__refImg.height*VUE.s);ctx.globalAlpha=1}
-  if(ETAT.squelette){const q=pivotsMonde(ETAT,ETAT.yaw);ctx.strokeStyle="rgba(40,30,120,.85)";ctx.lineWidth=2;ctx.beginPath();let [x,y]=tr(q[0],q[1]);ctx.moveTo(x,y);for(let i=1;i<3;i++){[x,y]=tr(q[i*3],q[i*3+1]);ctx.lineTo(x,y)}ctx.stroke();ctx.fillStyle="rgba(40,30,120,.9)";for(let i=0;i<3;i++){[x,y]=tr(q[i*3],q[i*3+1]);ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fill()}}}
+  if(ETAT.squelette){const q=pivotsMonde(PE,ETAT.yaw);ctx.strokeStyle="rgba(40,30,120,.85)";ctx.lineWidth=2;ctx.beginPath();let [x,y]=tr(q[0],q[1]);ctx.moveTo(x,y);for(let i=1;i<3;i++){[x,y]=tr(q[i*3],q[i*3+1]);ctx.lineTo(x,y)}ctx.stroke();ctx.fillStyle="rgba(40,30,120,.9)";for(let i=0;i<3;i++){[x,y]=tr(q[i*3],q[i*3+1]);ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fill()}}}
  return DERN}
 window.__coude.rendu=rendu;window.__coude.pivotsMonde=pivotsMonde;
 
@@ -211,4 +221,5 @@ function init(){prepareStations();preparePrims();const t0=performance.now();prep
  const c=document.getElementById("gl");initGL(c);OV=document.getElementById("ov");ctx=OV.getContext("2d");chargeGL();rendu();if(window.interfaceBanc)window.interfaceBanc();window.__pret=true}
 window.__coude.init=init;window.__coude.changeDetail=function(cell){ETAT.cell=cell;V0=null;prepareMaillage(cell);chargeGL();rendu();return MESH.nv};
 window.__coude.resetV0=()=>{V0=null;VU0=null};
+window.__coude.changeMorpho=function(nom){appliqueMorpho(nom);prepareStations();preparePrims();V0=null;VU0=null;prepareMaillage(ETAT.cell);chargeGL();if(N62.apresMorpho)N62.apresMorpho();rendu();return MESH.nv};
 })();

@@ -1,0 +1,54 @@
+N.62 : BUTÉE ANATOMIQUE DYNAMIQUE ET CONSERVATION DES VOLUMES (18/12, demande de Kenny de 20h43, option « Butée naturelle par contact », expérimentale)
+Banc indépendant du moteur AAE (rig/src intouché). Aucune génération. Rien de validé. Mesures géométriques sur PC ; les temps PC ne sont pas des temps mobiles.
+
+1. ANGLES DISTINGUÉS
+   Amplitude théorique du squelette = 150° (anatomy.js, inchangée, aucune limite fixe ajoutée). Angle DEMANDÉ = consigne de l'animation (curseur).
+   Angle ATTEINT = résultat de la butée C7. Compression = recouvrement des volumes / capacité. Le squelette dessiné suit l'angle atteint.
+2. LA BUTÉE VIENT DE LA GÉOMÉTRIE
+   Au chargement (0,5 à 0,7 s sur PC, une fois par morphologie), on mesure sur la peau de la morphologie le recouvrement rigide avant-bras / bras
+   (part du volume de l'avant-bras qui entrerait dans le bras, en % du bras ; zone articulaire ±12 px exclue), pour les muscles détendus et contractés.
+   Deux seuils seulement, tous deux justifiés :
+   - Ω1 = 2 % : recouvrement où le transfert musculaire C6 sature. MESURÉ, et quasi identique pour les trois morphologies (1,9 à 2,1 %).
+     Sous Ω1 les tissus absorbent tout : angle atteint = angle demandé.
+   - Ω2 = 17,9 % : tassement complet. Étalonné UNE fois sur la morphologie de référence (athlétique : environ 143° atteints pour 150° demandés,
+     ordre de grandeur de la flexion active d'un homme jeune, Soucie et al. 2011, CDC ; valeur exacte de la table non relue).
+   Au-delà de Ω1 : fE = f1 + Δ·tanh((fR − f1)/Δ), Δ = f* − f1. Pente 1 au début de la résistance, aucun arrêt brusque, tend vers f*.
+3. RÉSULTATS PAR MORPHOLOGIE (muscles détendus ; tirets = antérieurs contractés)
+   mince : premier contact 72°, résistance 118°, f* 159° ; 150° demandés → 144,9° (contracté 143,5°)
+   athlétique : premier contact 65°, résistance 112°, f* 157° ; 150° demandés → 143,0° (contracté 141,0°)
+   fortement musclée : premier contact 60°, résistance 105°, f* 155° ; 150° demandés → 140,7° (contracté 138,4°)
+   L'écart entre morphologies est modeste (4°) : une morphologie plus large PARTOUT garde à peu près la même proportion de recouvrement ;
+   c'est le rapport épaisseur / longueur des os qui compte, et les os ne changent pas. Courbe : N62c_courbe_angle_demande_atteint.png.
+4. MORPHOLOGIES (hypothèse documentée, depuis moteur.js MORPHO / CRANS)
+   mince FFMI 18 / FMI 3,75 ; athlétique FFMI 21 / FMI 5 (= P00) ; fortement musclée FFMI 25 / FMI 5 (au-delà de « massif » 24).
+   Demi-largeurs × (0,30 + 0,70·FFMI/21 + 0,02·(FMI − 5)), atténuées vers le poignet ; ventres × √(FFMI/21). Os, pivots, longueurs, reliefs osseux inchangés.
+   Mêmes six commandes musculaires ; la peau est reconstruite (45 / 52 / 60 mille sommets en détail fin).
+5. VOLUMES ET INTERSECTIONS À L'ANGLE ATTEINT (corrigé C1 + C3 + C4 + C6, 90 poses : res3/synthese_butee.txt)
+   Pire perte locale (boule de 85 px) : mince −18,2 → −14,7 %, athlétique −20,0 → −15,3 %, musclée −21,6 → −15,5 % ; bras entier −11,3 → −7,3 % (athlétique).
+   Lignes d'intersection, pire pose : musclée 330 → 215 px ; athlétique 190 → 193 px (inchangé) ; profondeur ≤ 5 px partout.
+   LIMITE HONNÊTE : la butée réduit la perte mais NE la supprime PAS. La matière disparaît dès que le transfert musculaire sature (Ω1, vers 105-118°).
+   Conserver tout le volume imposerait d'arrêter le coude vers 110-118°, anatomiquement trop tôt pour un curl. La perte restante est une limite
+   du modèle de déplacement (projection C3 + gonflement plafonné C6), pas de la butée.
+6. CONTRACTION × FLEXION × ROTATION (res3/contraction.txt)
+   Contracter les antérieurs avance la résistance de 4-5° et retire 1,4 à 2,3° à l'angle atteint : la contraction est prise en compte par une table
+   interpolée, sans boucle, donc stable. Intersections, profondeur et étirement inchangés par l'activation ; pronation et supination changent
+   les lignes (supination pire : 160-193 px contre 91-146) mais pas l'angle atteint (la table est calculée en rotation neutre : limite connue).
+7. EXERCICES ET MAIN
+   Pompes, développés, tirages et tractions (95-125°) : angle atteint = demandé à 1,3° près. Curl haut : 140° → 136,9° (athlétique).
+   Si la main tient une barre, l'écart se paie au poignet : 9 px au curl haut, 20,6 px à 150° (27 px pour la musclée). Pour ne pas décoller la main,
+   la future coordination épaule-coude-poignet devra reporter cet écart sur l'épaule (cinématique inverse) au lieu de forcer le coude : à prévoir dans le banc combiné.
+8. QUALITÉ VISUELLE
+   C8 pointe adoucie (lissage de Taubin sans perte de volume, côté postérieur, dosé par la flexion) : effet visible mais faible (gros plans), mesures
+   inchangées (étirement 99,9e +14 points). Laissé en option, éteint. C9 pli intérieur arqué : REJETÉ (lignes d'intersection ×2,7).
+   Le pli intérieur reste une ligne droite en profil : c'est la trace du plan de contact. Le courber proprement demande une surface de contact
+   qui suive les deux peaux, pas un décalage fixe (piste, non faite). Gain de volume de +6 % vers 60° (déjà présent avant, transition C1) : au registre.
+9. COÛT (PC, CPU, médiane ; res3/cout_etapes*.txt)
+   Origine du ×2,4 : en détail fin, contact du pli 1,4 ms, ventres 1,2 ms, axe de pronosupination C4 0,9 ms, os 0,5 ms.
+   Mais MONDE + NORMALES = 3,2 ms, plus que toute la déformation. Optimisations sans changement de géométrie (empreintes identiques) :
+   ventres sautés quand rien ne gonfle, C4 limité aux sommets tordus, test de demi-espace avant la sélection : gains faibles (≤ 0,4 ms).
+   Le vrai gain est ailleurs : normales sur la carte graphique, et détail moyen (4,5 px : 1,7 + 1,2 ms) ou léger (6 px : 1,0 + 0,8 ms).
+   Test S25 v3 dans le banc : temps par étape (C4, os, contact + ventres, monde + normales), trois niveaux, 1/2/4/8 coudes, 10 s de rendu.
+10. REGISTRE DES ANOMALIES RESTANTES
+   perte locale −15 % à la butée ; pli intérieur droit ; épicondyle médial encore visible de dos ; gain +6 % vers 60° ; supination à 150° : 190-215 px de lignes ;
+   table de butée en rotation neutre ; coût des normales ; morphologies = hypothèse de mise à l'échelle, pas des dessins ; Ω2 étalonné sur une référence.
+   SUITE PROPOSÉE : raccord poignet-main et banc combiné (deux bras, deux coudes, deux mains N.61) avec report de la butée sur l'épaule.

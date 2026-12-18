@@ -1,0 +1,16 @@
+détail | sommets | variante | déformation méd. (95e) | C4 | os | contact+ventres (dont ventres) | monde+normales  [ms, PC]
+3 | 52138 | minimal | 1.1 (1.2) | 0 | 1.1 | 0 (0) | 3.2
+3 | 52138 | C1+C3 | 2.4 (3.1) | 0 | 1.1 | 1.4 (0) | 3.2
+3 | 52138 | corrigé sans activation (adaptatif) | 4 (4.6) | 0.9 | 0.5 | 2.7 (1.2) | 3.2
+3 | 52138 | corrigé activation 0,5 | 3.9 (4.8) | 0.8 | 0.4 | 2.7 (1.2) | 3.1
+3 | 52138 | corrigé sans C4 | 3.3 (4.1) | 0 | 1 | 2.4 (1) | 3.2
+4.5 | 23296 | minimal | 0.3 (0.4) | 0 | 0.3 | 0 (0) | 1.2
+4.5 | 23296 | C1+C3 | 1 (1.3) | 0 | 0.3 | 0.7 (0) | 1.2
+4.5 | 23296 | corrigé sans activation (adaptatif) | 1.7 (1.9) | 0.3 | 0.1 | 1.3 (0.5) | 1.2
+4.5 | 23296 | corrigé activation 0,5 | 2.2 (2.7) | 0.4 | 0.2 | 1.6 (0.6) | 1.5
+4.5 | 23296 | corrigé sans C4 | 1.6 (1.9) | 0 | 0.4 | 1.1 (0.5) | 1.4
+6 | 12936 | minimal | 0.2 (0.3) | 0 | 0.2 | 0 (0) | 0.8
+6 | 12936 | C1+C3 | 0.6 (0.8) | 0 | 0.2 | 0.4 (0) | 0.8
+6 | 12936 | corrigé sans activation (adaptatif) | 1 (1.1) | 0.2 | 0.1 | 0.7 (0.3) | 0.8
+6 | 12936 | corrigé activation 0,5 | 1 (1.2) | 0.2 | 0.1 | 0.7 (0.3) | 0.8
+6 | 12936 | corrigé sans C4 | 0.9 (1) | 0 | 0.2 | 0.6 (0.3) | 0.8
