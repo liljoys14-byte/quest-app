@@ -120,3 +120,8 @@ rep(''' "Appui de pompe":''', ''' "Pince pouce-annulaire":{"thumb.opp":100,"thum
  "Index : IPP seule":{"index.pip":105},
  "Index : MCP seule":{"index.mcp":85},
  "Appui de pompe":''')
+# 10. pli de la MCP des deux côtés AVANT la relaxation (CX.biss2av) : la relaxation lisse ensuite le résultat
+rep("const c1=performance.now();relaxe(out,bouge);", "const c1=performance.now();if(OPT.cx&&CX.biss2av)bissMCP2(pl,out);relaxe(out,bouge);")
+# 11. TEST SUR APPAREIL DES CONTACTS N.56 / N.59 (n59_ui.js), bouton dans la zone des tests
+rep(" Object.assign(window.__main,{test58,", open(R + "n59_travail/n59_ui.js", encoding="utf-8").read() + " Object.assign(window.__main,{test58,")
+rep('<button id="bcopie">', '<br><button id="b59">N.59 : contacts N.56 / N.59 (environ 3 minutes)</button> <button id="bcopie">')
