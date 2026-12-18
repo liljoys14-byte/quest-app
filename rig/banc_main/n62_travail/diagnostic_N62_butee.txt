@@ -11,9 +11,12 @@ Banc indépendant du moteur AAE (rig/src intouché). Aucune génération. Rien d
    - Ω1 = 2 % : recouvrement où le transfert musculaire C6 sature. MESURÉ, et quasi identique pour les trois morphologies (1,9 à 2,1 %).
      Sous Ω1 les tissus absorbent tout : angle atteint = angle demandé.
    - Ω2 = 17,9 % : tassement complet. Étalonné UNE fois sur la morphologie de référence (athlétique : environ 143° atteints pour 150° demandés,
-     ordre de grandeur de la flexion active d'un homme jeune, Soucie et al. 2011, CDC ; valeur exacte de la table non relue).
+     CORRECTION 18/12 21h51 (vérification de Kenny) : Soucie et al. 2011 (https://pubmed.ncbi.nlm.nih.gov/21070485/) mesure des amplitudes PASSIVES ;
+     la référence CDC pour la flexion du coude des hommes de 20 à 44 ans est 144,6°. La phrase « flexion active » était fausse.
+     Ω2 = 17,9 % reste un PARAMÈTRE EXPÉRIMENTAL ÉTALONNÉ sur la référence (143° atteints pour 150° demandés), pas une constante anatomique démontrée.
+     La courbe n'est PAS retouchée pour viser 144,6°).
    Au-delà de Ω1 : fE = f1 + Δ·tanh((fR − f1)/Δ), Δ = f* − f1. Pente 1 au début de la résistance, aucun arrêt brusque, tend vers f*.
-3. RÉSULTATS PAR MORPHOLOGIE (muscles détendus ; tirets = antérieurs contractés)
+3. RÉSULTATS PAR MORPHOLOGIE (C7 = CANDIDATE EXPÉRIMENTALE retenue par Kenny le 18/12 21h51, activable / désactivable ; C8 éteint ; C9 rejeté) (muscles détendus ; tirets = antérieurs contractés)
    mince : premier contact 72°, résistance 118°, f* 159° ; 150° demandés → 144,9° (contracté 143,5°)
    athlétique : premier contact 65°, résistance 112°, f* 157° ; 150° demandés → 143,0° (contracté 141,0°)
    fortement musclée : premier contact 60°, résistance 105°, f* 155° ; 150° demandés → 140,7° (contracté 138,4°)
@@ -44,7 +47,8 @@ Banc indépendant du moteur AAE (rig/src intouché). Aucune génération. Rien d
    qui suive les deux peaux, pas un décalage fixe (piste, non faite). Gain de volume de +6 % vers 60° (déjà présent avant, transition C1) : au registre.
 9. COÛT (PC, CPU, médiane ; res3/cout_etapes*.txt)
    Origine du ×2,4 : en détail fin, contact du pli 1,4 ms, ventres 1,2 ms, axe de pronosupination C4 0,9 ms, os 0,5 ms.
-   Mais MONDE + NORMALES = 3,2 ms, plus que toute la déformation. Optimisations sans changement de géométrie (empreintes identiques) :
+   Total de la déformation corrigée : 4,0 à 4,3 ms (= C4 + os + contact + ventres, vérifié par le tableau). MONDE + NORMALES = 3,2 ms en plus :
+   CORRECTION 21h51 (relevée par Kenny) : ce n'est PAS « plus que toute la déformation » (3,2 < 4,0), c'est la plus grosse étape isolée, environ 80 % de la déformation. Optimisations sans changement de géométrie (empreintes identiques) :
    ventres sautés quand rien ne gonfle, C4 limité aux sommets tordus, test de demi-espace avant la sélection : gains faibles (≤ 0,4 ms).
    Le vrai gain est ailleurs : normales sur la carte graphique, et détail moyen (4,5 px : 1,7 + 1,2 ms) ou léger (6 px : 1,0 + 0,8 ms).
    Test S25 v3 dans le banc : temps par étape (C4, os, contact + ventres, monde + normales), trois niveaux, 1/2/4/8 coudes, 10 s de rendu.
