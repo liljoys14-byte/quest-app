@@ -1,0 +1,36 @@
+N.61 ÉTAPE 3b : CONTACTS SIMULTANÉS INDEX / POUCE / PAUME (18/12, banc dist/main_n61.html, PC, SwiftShader ; rien validé)
+
+Banc N.61 : n61_patch.py + n61_modifs.py sur le modèle N.60, construit par b61.sh. Interrupteur OPT.n61 ; options N61 toutes ÉTEINTES par défaut.
+Contrôle : options éteintes = N.60 à l'identique sur les 72 mesures (reg_N61_rev0.json : mêmes lignes, profondeurs, angles).
+
+1. ORDRE DE RÉSOLUTION : INNOCENTÉ, MESURES À L'APPUI.
+   Règle 1 : le corps de la boucle du résolveur devient UN(nom, extra) (on peut résoudre un doigt à nouveau avec des obstacles en plus).
+   Règle 2 (N61.rev) : après le pouce, tout doigt qui pénètre le pouce de plus de TOL est résolu à nouveau contre lui, puis le pouce à nouveau (1 à 3 itérations).
+   Résultat : AUCUN effet sur les 72 mesures (reg_N61_rev1.json, reg_N61_rev3.json identiques à N.60). Raison mesurée dans le poing :
+   dans les VOLUMES DE CONTACT, aucun doigt ne touche le pouce (pénétration 0 px pour les quatre doigts). Le « sandwich » de 27 px n'existe que dans la PEAU.
+   Changer l'ordre, résoudre conjointement ou itérer ne peut donc rien corriger : les volumes ne voient pas le conflit.
+
+2. CAUSE DU POING (27,5 px) : L'ÉMINENCE THÉNAR DÉFORMÉE SORT DU MODÈLE DE LA PAUME.
+   - La peau touchée par le bout de l'index est pour 56 % de la peau partagée paume / pouce (poids du pouce 0,2 à 0,6), le reste paume pure.
+   - Au point de contact, la peau déformée de l'éminence thénar descend à z = −109 alors que le modèle fixe de la paume s'arrête à −77 : 32 px que les contacts ignorent.
+   - Essai témoin (oracle_paume.cjs) : contact sur la VRAIE peau déformée de l'éminence → poing 27,5 → 11,8 px, ligne 192 → 163 %.
+     Avec toute la peau de la paume (racine des doigts comprise) : sans effet (27,8 px), car la peau de la racine des doigts recouvre aussi les doigts tendus.
+
+3. CORRECTION (règle 3, N61.th) : VOLUME DE CONTACT THÉNAR MOBILE.
+   À chaque pose, avant les doigts, les sommets partagés paume / pouce sont placés avec le squelette de la base du pouce (le même que l'obstacle EM du résolveur)
+   et rangés dans une grille du plan de la main (cases de 6 px) ; le contact des doigts avec la paume prend la plus basse des deux surfaces. Le pouce n'est pas concerné.
+   Option de compression proportionnelle N61.thC (fraction de l'avancée du renflement) ; essayée 0,25 et 0,5 : moins bon (19,5 et 22,6 px), gardée à 0.
+   Registre complet (reg_N61_th.json, 72 mesures) : 2 MIEUX (poing, poing tourné), 70 ÉGALES, 0 PIRE ; profondeur max de l'ensemble 27,5 → 23,3 px
+   (ce n'est plus le poing : c'est l'annulaire fermé seul, peau de la commissure annulaire / auriculaire) ; ligne totale 2 454 → 2 424 %.
+   Poing : profondeur 27,5 → 11,7 px, ligne 192,3 → 177,2 %.
+   CONTREPARTIE À SIGNALER : l'index se ferme moins dans le poing (MCP 82,9 → 72,5°, IPP 98,4 → 66,5°, IPD 70,3 → 47,5°) parce qu'il se pose sur l'éminence au lieu d'y entrer.
+   Silhouette du poing : reste compacte sur les gros plans (captures N61_3b_poing_thenar_mobile_avant_apres.png, en haut N.60, en bas N.61 ; vues palmaire, latérale pouce, trois-quarts pouce).
+   Coût : environ 0,2 à 0,3 ms de plus par résolution sur PC (placement de ~1 000 sommets et grille) ; à confirmer par mesure répétée.
+   Combiné avec rpeau + ell : ligne 2 174 %, 24 mieux, 4 pires (les mêmes qu'à l'étape 3a : poignée épaisse, index tendu) : la poignée épaisse reste à corriger à part.
+
+4. REPLI DE L'ÉMINENCE THÉNAR SUR ELLE-MÊME (pinces, index tendu, opposition : 11,6 à 21,9 px, « paume / paume »).
+   - Ce n'est PAS un contact : le repli existe dans le mélange des poids lui-même (présent sans relaxation : 23,1 px dans la pince pouce-majeur).
+   - Il se trouve le long du métacarpien du pouce et juste après sa MCP, côté paume (h < 0), là où la peau est partagée entre paume fixe et pouce qui tourne (opposition).
+   - La relaxation l'aggrave dans l'opposition seule (3,6 → 11,6 px) mais le réduit ailleurs.
+   - Essais rejetés : mélange sphérique autour du pivot (N60.sph : majeur 19,5 → 18,3 mais annulaire 21,9 → 25,0) ; compression selon la flexion de la MCP du pouce (aucun effet : dans ces poses la MCP du pouce est presque tendue, c'est la base du pouce qui tourne).
+   Piste suivante : correctif de la peau thénar selon l'opposition de la base du pouce (pli thénar = contact peau contre peau à transformer en compression, relatif à l'épaisseur).

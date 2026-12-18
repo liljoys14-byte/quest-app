@@ -1,0 +1,9 @@
+// N.61 étape 3b : test « oracle » : le contact de la paume utilise la VRAIE peau déformée de la pose (enveloppe de la peau portée par la paume, recalculée après chaque résolution).
+// Si la pénétration du poing disparaît, la cause est l'écart entre le modèle fixe de la paume et la peau qui suit les doigts (racine des doigts, éminence thénar).
+const {ouvre}=require('../n59_travail/lib.cjs');const fs=require('fs');
+(async()=>{const {b,p}=await ouvre(process.argv[2]);for(const f of ['/../n59_travail/autoint.js','/proto_enveloppe_paume.js'])await p.addScriptTag({content:fs.readFileSync(__dirname+f,'utf8')});
+const r=await p.evaluate(([C,wp,MODE])=>{__main.opt({gpu:false});Object.assign(__main.CX,{cache:false});ENV.wp=wp;if(MODE==='thenar')ENV.filtre=v=>{const B=MESH.B;let w=0;for(let s=0;s<2;s++)if(B.ch[v*2+s]===4)w+=B.w[v*2+s];return w>.05&&B.wp[v]>.05};const out=[];
+ for(const c of C){ENV.on=false;__main.set("Main ouverte",1,0);__main.set(c,1,0);let X=autoInter(MAINS[0].M.loc,{detail:true,parCat:{}});const ligne=[X.longueur_rel],prof=[X.profondeur_px];const ang=[__main.rapport().index.angles_deg.slice(0,3)];
+  for(let it=0;it<3;it++){envPrep(Float32Array.from(MAINS[0].M.loc));ENV.on=true;__main.set("Main ouverte",1,0);__main.set(c,1,0);X=autoInter(MAINS[0].M.loc,{detail:true,parCat:{}});ligne.push(X.longueur_rel);prof.push(X.profondeur_px);ang.push(__main.rapport().index.angles_deg.slice(0,3))}
+  out.push({c,ligne:ligne.map(x=>+(x*100).toFixed(1)),prof:prof.map(x=>+x.toFixed(1)),index:ang.map(a=>a.map(x=>Math.round(x))),top:Object.entries(X.profondeurs).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,d])=>k+" "+(d*629).toFixed(1))})}
+ return out},[process.argv[3].split(','),+(process.argv[4]||.5),process.argv[5]||'']);for(const x of r)console.log(JSON.stringify(x));await b.close()})().catch(e=>{console.error(e);process.exit(1)});

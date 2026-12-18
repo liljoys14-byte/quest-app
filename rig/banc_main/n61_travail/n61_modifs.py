@@ -1,0 +1,51 @@
+# N.61 · modifications du modèle N.60 (exécuté par n61_patch.py ; s = texte du modèle, rep = remplacement unique vérifié)
+
+# RÈGLE 1 · le corps de la boucle du résolveur devient une fonction UN(nom, extra) : on peut résoudre à nouveau un doigt
+# avec des obstacles supplémentaires (extra), sans rien changer au premier passage (même code, même ordre).
+rep("for(const nom of ORDRE_R){const ck=cc?cleDoigt(nom,pose,cc):null;", "const UN=(nom,extra)=>{const ck=cc&&!extra?cleDoigt(nom,pose,cc):null;")
+rep("h.rap;CX.reutil++;continue}}CX.calc++;", "h.rap;CX.reutil++;return}}CX.calc++;")
+rep(":ech[n]):[EM];let av=0,ec=0,cible=angles(nom,pose,0);", ":ech[n]):(extra?[EM].concat(extra):[EM]);let av=0,ec=0,cible=angles(nom,pose,0);")
+rep("if(cc)cc[nom]={k:ck,r,rap:rap?rap[nom]:null,v:++CX.v}}\n return eff}",
+    "if(cc&&!extra)cc[nom]={k:ck,r,rap:rap?rap[nom]:null,v:++CX.v}};\n for(const nom of ORDRE_R)UN(nom);if(OPT.n61)rev61(UN,eff,ech,barre);\n return eff}")
+
+# RÈGLE 2 · contacts simultanés index / pouce / paume. Au premier passage, les doigts ne connaissent que la base du pouce (EM),
+# puis le pouce se règle sur eux. N61.rev : après le pouce, chaque doigt qui pénètre le pouce au-delà de TOL est résolu à nouveau
+# avec le pouce comme obstacle, puis le pouce est résolu à nouveau (N61.it itérations au plus ; arrêt dès qu'aucun doigt ne change).
+rep("function penetration(E,barre,autres,lateral,chm){",
+"""const N61={rev:false,it:1,seuil:0,n:0,iters:0,pouce2:true,dernier:null};
+function penAutres(E,A,ch){const pz=paumeZ;paumeZ=()=>false;try{return penetration(E,false,A,false,ch)[0]}finally{paumeZ=pz}}
+function rev61(UN,eff,ech,barre){if(!N61.rev||barre||!eff.thumb)return;const d=N61.dernier={avant:{},apres:{},refaits:[],iters:0};
+ for(const n of NOMS.slice(0,4))d.avant[n]=+penAutres(eff[n].E,[ech.thumb],CH[n]).toFixed(2);
+ for(let it=0;it<N61.it;it++){let chg=false;for(const n of NOMS.slice(0,4)){const p=penAutres(eff[n].E,[ech.thumb],CH[n]);if(p>TOL+N61.seuil){UN(n,[ech.thumb]);chg=true;N61.n++;d.refaits.push(n)}}d.iters++;N61.iters++;if(!chg)break;if(N61.pouce2)UN("thumb")}
+ for(const n of NOMS.slice(0,4))d.apres[n]=+penAutres(eff[n].E,[ech.thumb],CH[n]).toFixed(2)}
+function penetration(E,barre,autres,lateral,chm){""")
+
+# interrupteur et accès
+rep("relg:false,cx:false,n60:true}", "relg:false,cx:false,n60:true,n61:true}")
+rep("window.__main={OPP,", "window.__main={N61,OPP,")
+
+# RÈGLE 3 · VOLUME DE CONTACT THÉNAR MOBILE (N61.th). Constat (étape 3b) : la peau de l'éminence thénar, portée en partie par le métacarpien du pouce,
+# avance jusqu'à 32 px devant le modèle fixe de la paume quand le pouce s'oppose ; les doigts (bout de l'index dans le poing) y entrent sans que les contacts le voient.
+# À chaque pose, AVANT les doigts, les sommets partagés paume / pouce sont placés avec le squelette de la base du pouce (le même que l'obstacle EM)
+# et rangés dans une grille du plan de la main (hauteur côté paume par case) ; le contact des doigts avec la paume utilise la plus basse des deux surfaces.
+# Le pouce lui-même n'est pas concerné (c'est sa propre peau). Compression admise : N61.thC × épaisseur locale du renflement (proportionnelle, pas en pixels).
+rep("const N61={rev:false,", "const N61={th:false,thC:0,thW:.05,thCase:6,th_n:0,th_ms:0,rev:false,")
+rep("function penAutres(E,A,ch){",
+"""const TH61={on:false};
+function prepTH61(){const B=MESH.B,nv=MESH.nv,R=MESH.anc,L=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let v=0;v<nv;v++){let w=0;for(let s=0;s<2;s++)if(B.ch[v*2+s]===4)w+=B.w[v*2+s];if(w>N61.thW&&B.wp[v]>.02){L.push(v);x0=Math.min(x0,R[v*3]);x1=Math.max(x1,R[v*3]);y0=Math.min(y0,R[v*3+1]);y1=Math.max(y1,R[v*3+1])}}
+ const c=N61.thCase,m=200;x0-=m;y0-=m;x1+=m;y1+=m;const nx=Math.ceil((x1-x0)/c)+2,ny=Math.ceil((y1-y0)/c)+2;
+ Object.assign(TH61,{V:Uint32Array.from(L),x0,y0,c,nx,ny,lo:new Float32Array(nx*ny).fill(1e9),ref:new Float32Array(nx*ny),tab:new Float32Array(CH.thumb.n*TC),touche:[],nv})}
+function majTH61(sq){const t0=performance.now();if(!TH61.V||TH61.nv!==MESH.nv)prepTH61();const T=TH61,B=MESH.B,R=MESH.anc,ch=CH.thumb;for(const k of T.touche)T.lo[k]=1e9;T.touche.length=0;
+ tableChaine(ch,sq,T.tab);const pl=plisDe(ch,sq);
+ for(const v of T.V){const wp=B.wp[v];let x=R[v*3]*wp,y=R[v*3+1]*wp,z=R[v*3+2]*wp;for(let s=0;s<2;s++){const f=B.ch[v*2+s];if(f<0)continue;const w=B.w[v*2+s];if(f===4){pointDoigt(ch,T.tab,pl,B.u[v*2+s],B.l[v*2+s],B.h[v*2+s]);x+=DP[0]*w;y+=DP[1]*w;z+=DP[2]*w}else{x+=R[v*3]*w;y+=R[v*3+1]*w;z+=R[v*3+2]*w}}
+  const i=Math.floor((x-T.x0)/T.c),j=Math.floor((y-T.y0)/T.c);if(i<1||j<1||i>=T.nx-1||j>=T.ny-1)continue;
+  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const k=i+di+(j+dj)*T.nx;if(T.lo[k]>1e8){T.touche.push(k);T.lo[k]=z;T.ref[k]=R[v*3+2]}else if(z<T.lo[k]){T.lo[k]=z;T.ref[k]=R[v*3+2]}}}
+ T.on=true;N61.th_n++;N61.th_ms+=performance.now()-t0}
+function pz61(x,y,chm){const r=paumeZ(x,y);if(!TH61.on||(chm&&chm.pouce))return r;const T=TH61,i=Math.floor((x-T.x0)/T.c),j=Math.floor((y-T.y0)/T.c);if(i<0||j<0||i>=T.nx||j>=T.ny)return r;const k=i+j*T.nx,lo=T.lo[k];if(lo>1e8)return r;
+ // la surface du renflement, moins la compression admise (fraction de son avancée devant la paume au repos)
+ const a=lo+N61.thC*Math.max(0,T.ref[k]-lo);if(!r){PZ[0]=a;PZ[1]=a+1;return true}if(PZ[0]<=PZ[1]){if(a<PZ[0])PZ[0]=a}else{if(a>PZ[0])PZ[0]=a}return true}
+function penAutres(E,A,ch){""")
+rep("if(!lateral){if(E[i+4]>0&&paumeZ(x,y)){", "if(!lateral){if(E[i+4]>0&&pz61(x,y,chm)){")
+rep("const MOINS=OPT.cx?CX.moins:0,cc=", "TH61.on=false;if(OPT.n61&&N61.th&&!barre){const ch=CH.thumb,c=angles(\"thumb\",pose,avT);majTH61(squelette(ch,{yaw:[c.yaw[0],0,0],pitch:[c.pitch[0],0,0],roll:[c.roll[0],0,0]}))}\n const MOINS=OPT.cx?CX.moins:0,cc=")
+# le contact est coupé après la résolution (aucun autre usage de paumeZ n'est modifié)
+rep("for(const nom of ORDRE_R)UN(nom);if(OPT.n61)rev61(UN,eff,ech,barre);", "for(const nom of ORDRE_R)UN(nom);if(OPT.n61)rev61(UN,eff,ech,barre);TH61.on=false;")
