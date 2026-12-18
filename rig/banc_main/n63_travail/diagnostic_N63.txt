@@ -1,0 +1,75 @@
+QUEST — AAE — N.63 : banc combiné deux bras, deux coudes, deux avant-bras, deux poignets, deux mains N.61
+18/12/2026. Banc expérimental INDÉPENDANT (dist/membres_n63.html). Rien n'est validé. Moteur AAE (rig/src) intouché. Aucune génération.
+Mesures PC (Chromium sans tête, SwiftShader) : AUCUNE n'est un résultat mobile. Unités : px du modèle P00 sauf mention.
+
+1. Ce qui est assemblé (et dans quel état)
+- Coude : candidat expérimental N.62 C7 = C1 poids anatomiques + C3 contact du pli + C4 axe de pronosupination + C6 six commandes musculaires + C7 butée par contact (Ω1 2 %, Ω2 17,9 % = paramètre expérimental étalonné sur la morphologie athlétique, pas une constante anatomique). C8 éteint, C9 rejeté. Détail du maillage 4,5 px (3 / 4,5 / 6 au choix).
+- Main : référence expérimentale provisoire N.61 « étape 6 + contrainte », non validée.
+  Options actives : OPT {rapide, resolveur, cx, n60, n61}, GPU éteint ; N61 {th, thLazy, thPas 2, aide, aideP 1, aideA .35, aideY [-40,-65], aideT [10,40], base}.
+  Défauts connus repris tels quels : pics des pinces cubitales 42,7 / 37,9 px, pli de la MCP du pouce dû à aideY, main semi-fermée 13,6 px, commissure annulaire-auriculaire 23,3 px, 8 sauts > 5°, plis de la base des doigts, index du poing à 66° (IPP).
+- Dessin de la main : découpage S06e (doigts NON raccourcis : N.46 ne concernait que S06f) ; l'avant-bras du découpage est plus fin que celui du coude (demi-largeur 17-22 px contre 23-33 px au point de coupe).
+- Bras éloigné : image miroir du bras proche (z → −z − 240). Contraction réglable par bras.
+
+2. Raccord avant-bras / main
+- Position : la main est posée sur l'os (poignet du moteur [548,700], 5,12 px de découpage par px P00, axe du découpage recalé sur l'axe de l'avant-bras). Longueurs d'os conservées à 1e-13 px près, aucun pivot déplacé, aucune longueur modifiée.
+- Coupe : le coude garde son avant-bras jusqu'à 40 px avant le poignet ; la main commence 8 px sous la peau du coude et se raccorde sur 30 px en épousant la section du coude par direction (48 secteurs).
+- Pronosupination : la main tourne de toute la rotation de l'avant-bras autour de l'axe C4 ; dans la bande de raccord, la part de torsion passe de celle du coude (C4) à 1. La main N.61 reçoit "forearm.rot" = 0 (sinon double torsion).
+- Mesures (3 morphologies, 6 exercices, 2 contractions) : écart de section au raccord ≤ 3,9 px (moyenne 1-2 px) ; lignes d'intersection du raccord 57-94 px de longueur (enfoncement de la main sous la peau du coude, voulu).
+- DÉFAUT VISIBLE : en gros plan, le bord de la peau du coude forme un rebord autour du poignet (deux peaux superposées, pas une seule peau). Visible sur N63_gros_poignet_*. Il faut une vraie couture (sommets partagés) ou un avant-bras de main de même section : non fait.
+- Correction de mesure : la première campagne donnait un écart de 140 px ; c'était une erreur de MA mesure (sommets du bras pris dans la bande après dépliage en forte flexion). Filtrage sur la position au repos : corrigé, aucune géométrie changée.
+
+3. Coordination épaule / ceinture / tronc (hypothèses du banc)
+- Épaule = rotule idéale sans limite ; rotation humérale non modélisée à part (le pivotement ψ du plan du bras, ±40°, la remplace).
+- Ceinture scapulaire = translation de l'épaule ≤ 20 px ; au-delà, le tronc (corps rigide) recule. Largeur d'épaules 240 px.
+- Résolution : bras à deux segments exact (longueurs fixes), puis descente par coordonnées sur flexion / inclinaison du poignet (bornes N.61), rotation de l'avant-bras (plage par exercice) et ψ, avec une petite régularisation quadratique (solution unique, sans dépendre de l'historique).
+- Butée C7 : si le coude ne peut pas atteindre l'angle voulu, l'épaule est repoussée (ceinture puis tronc) ; l'écart résiduel est mesuré, jamais masqué.
+- Barre à deux mains : le bras qui plie le plus abaisse sa demande pour rejoindre l'autre (contraction asymétrique : écart d'angle atteint ≤ 0,005°, demande réduite de 1,1 / 2,0 / 2,7°).
+
+4. Exercices et résultats (côté proche ; mince / athlétique / fortement musclée ; contraction 0 / 1)
+- Curl haltère (charge mobile, avant-bras en supination −80°) : demandé 140°, atteint 138,2/137,3 · 136,9/135,5 · 135,2/133,4°. Orientation de l'haltère libre : 10,5-10,7° (non contrainte).
+- Curl barre (deux mains) : mêmes angles ; orientation 5,5-5,8° ; rotation de l'avant-bras en butée de plage (−85°).
+- Traction pronation (appui fixe) : 140° atteints (musclée contractée 138,4°, ceinture 7,4 px) ; prise ≤ 0,15 px ; orientation 0,2°.
+- Traction supination (appui fixe, 145° voulus) : 144,9/143,5 · 143,0/141,0 · 140,7/138,4° ; ceinture 0,3/6,3 · 8,6/16,1 · 17,4/20 px ; tronc 5,4 px pour la musclée contractée. Rotation de l'avant-bras en butée (−85°).
+- Pompe (paumes ancrées) : 95° atteints partout ; glissement ≤ 0,11 px ; orientation ≈ 6° ; poignet en extension à −85° (BORNE du banc N.61) en haut du mouvement ; rotation de l'avant-bras en butée (80°).
+- Développé couché (barre guidée) : coude 104,4-104,6° pour 100° visés (géométrie de la prise large) ; prise ≤ 0,13 px ; orientation ≤ 7,8° ; inclinaison du poignet en butée (−25°).
+- Aller = retour à 1,1° près ; 0 saut après raffinement sauf développé couché athlétique (1 bascule de ψ près de 30 % : 15,3 px).
+- Corrections faites pendant la campagne : départ non convergé du développé (85 px, sauts de 140 px) et prise de traction mince (7,5 px) dus à mon solveur ; corrigés (itérations au départ + régularisation). Résultats avant/après : res/ et res2/.
+
+5. Géométrie (registre)
+- Bras : lignes d'intersection 113-241 px, profondeur ≤ 8,7 px (pli du coude en flexion forte, voir N.62).
+- Mains : 122-124 px de lignes, profondeur 1,4-1,6 px (défauts N.61), 0 en pompe.
+- Volume de la boule du coude : −10,8 à −17,3 % en flexion forte (perte locale N.62 non résolue), +0,3 à +3,9 % aux angles modérés (pompe, développé).
+- Pixels : 1 px modèle ≈ 0,65 px physique sur S25 si le corps entier occupe 40 % de la hauteur (≈ 0,48 à 30 %, séance guidée). Hypothèse : corps de 1 448 px de haut dans le cadre. Un défaut de 4 px modèle ≈ 2,6 px à l'écran. Voir N63_echelle_Quest_S25.png (taille réelle).
+
+6. Coûts (PC, SwiftShader : référence uniquement)
+- Test S25 combiné lancé sur PC (curl haltère, deux bras + deux mains), médianes par image, passe CORRIGÉE (voir plus bas) :
+  détail 3 px : 37,3 ms (coudes 10,3 · mains N.61 11,3 · raccord + pronation 4,9 · monde 1,1 · normales 8,4 · dessin 1,1)
+  détail 4,5 px : 27,4 ms (4,2 · 11,4 · 4,8 · 0,7 · 5,2 · 0,6) ; somme des étapes 26,9 ms pour 27,4 ms au total : VÉRIFIÉ (écart = mesure).
+  détail 6 px : 23,8 ms (2,1 · 11,5 · 4,8 · 0,5 · 4,0 · 0,5)
+- Une première passe donnait des normales à 9,5-15,5 ms : elle contenait un défaut de MON banc (tampons de positions non réalloués quand le détail ou la morphologie change le nombre de sommets : géométrie fausse et coûts faussés). Corrigé ; seule la seconde passe compte. Les deux sont gardées (res2/).
+- Les mains N.61 (≈ 11 ms pour deux, indépendantes du détail du coude) sont désormais la première dépense ; puis les normales et les coudes au détail 3 px. Le raccord + pronation coûte ≈ 4,8 ms (pistes : précalcul de la part de torsion, bande plus courte).
+- Rendu animé 10 s sur PC : 13,5 images/s ; SwiftShader dessine sur le processeur, ce chiffre ne dit rien du téléphone.
+- Résolution des appuis fixes (tractions, pompe, développé) : 60-74 ms par image en plus sur PC (descente par coordonnées) : inutilisable en temps réel tel quel → à précalculer hors ligne (trajectoires enregistrées) dans le moteur.
+- Chargement + changement de morphologie : 1 162 / 1 299 / 1 548 ms (peau du coude reconstruite + tables de butée).
+- Rappel N.62 : sur le coude seul, déformation 4,0-4,3 ms et monde + normales 3,2 ms EN PLUS (≈ 80 % de la déformation), pas « plus que toute la déformation ».
+- Le test S25 v3 du coude reste dans le banc N.62. Le test S25 combiné est le bouton « Test S25 combiné » du banc N.63 : seuls ses chiffres sur le téléphone comptent.
+
+7. Registre des anomalies (conservé, rien supprimé)
+- Coude (N.62 C7) : perte de volume locale −15 à −17 % en flexion forte ; intersections du pli ; pli trop droit ; gain de volume ≈ +6 % vers 60° (coude seul) ; table de recouvrement calculée en rotation neutre ; pointe du coude anguleuse (C8 éteint).
+- Raccord : deux peaux, rebord visible en gros plan ; avant-bras du découpage S06e plus fin ; doigts S06e non raccourcis.
+- Poignet : extension en borne (−85°) en pompe ; inclinaison en borne (−25°) au développé ; rotation de l'avant-bras en borne au curl barre, en traction supination et en pompe.
+- Coordination : rotation humérale non modélisée ; bascule de ψ au développé athlétique (15,3 px) ; ψ revient à une autre valeur en fin de traction (32 → 40°, bras tendu, sans effet visible mesuré) ; tronc simplifié.
+- Main : tous les défauts N.61 du point 1.
+
+8. Compatibilité avec le moteur AAE (rien intégré)
+- Réutilisable tel quel : longueurs et pivots P00, hiérarchie épaule → coude → poignet → main, butée C7 (tables par morphologie), axe C4.
+- À adapter : coordonnées de pose déjà « monde » dans le banc ; le moteur aurait besoin d'une couture unique bras / main, de normales calculées sur la carte graphique (ou partagées avec N.61), et de trajectoires précalculées pour les appuis fixes.
+- Identité 2D manga : le banc montre la géométrie mate (rendu de contrôle), pas l'apparence finale ; aucune ressource graphique touchée.
+
+9. Ce qui n'a PAS été fait
+- Aucune mesure sur le S25 (à faire par Kenny avec le bouton du banc).
+- Pas de couture unique au poignet, pas d'épaule ni de tronc modélisés, pas de rotation humérale.
+- Pas de correction des défauts N.61 ni de la perte de volume N.62.
+
+10. Suite proposée
+- Test S25 combiné par Kenny (trois détails), puis au choix : couture unique bras / main au poignet (défaut le plus visible), ou allègement des mains N.61 (coût le plus lourd mesuré sur PC).

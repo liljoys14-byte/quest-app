@@ -1,0 +1,6 @@
+TEST S25 COMBINÉ (à lancer sur le téléphone ; un résultat sur PC n'est pas un résultat mobile)
+Banc combiné N.63, exercice « Curl avec haltère », morphologie athletique ; main N.61 référence « étape 6 + contrainte », calcul processeur ; Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36
+Détail du coude 3 px (52138 + 24026 sommets par côté) : image complète méd. 37.3 / 95 % 56.2 / 99 % 66.2 ms ; deux coudes 10.30, deux mains N.61 11.30, raccord + pronation 4.90, monde 1.10, normales 8.40, envoi + dessin 1.10 ms (médianes)
+Détail du coude 4.5 px (23296 + 24026 sommets par côté) : image complète méd. 27.4 / 95 % 33.1 / 99 % 42.5 ms ; deux coudes 4.20, deux mains N.61 11.40, raccord + pronation 4.80, monde 0.70, normales 5.20, envoi + dessin 0.60 ms (médianes)
+Détail du coude 6 px (12936 + 24026 sommets par côté) : image complète méd. 23.8 / 95 % 27.6 / 99 % 30.2 ms ; deux coudes 2.10, deux mains N.61 11.50, raccord + pronation 4.80, monde 0.50, normales 4.00, envoi + dessin 0.50 ms (médianes)
+Rendu animé 10 s (détail 4.5 px) : 13.5 images/s, pire intervalle 119.3 ms, 134 intervalles > 20 ms

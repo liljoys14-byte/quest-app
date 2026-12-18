@@ -1,0 +1,5 @@
+PASSE 1 (FAUSSE : tampons de positions non réalloués au changement de détail ; gardée pour trace)
+Détail du coude 3 px (52138 + 24026 sommets par côté) : image complète méd. 43.1 / 95 % 48.6 / 99 % 54.6 ms ; deux coudes 8.90, deux mains N.61 10.80, raccord + pronation 4.70, monde 1.40, normales 15.50, envoi + dessin 0.90 ms (médianes)
+Détail du coude 4.5 px (23296 + 24026 sommets par côté) : image complète méd. 34.1 / 95 % 37.0 / 99 % 40.3 ms ; deux coudes 3.90, deux mains N.61 11.30, raccord + pronation 4.80, monde 1.00, normales 12.20, envoi + dessin 0.60 ms (médianes)
+Détail du coude 6 px (12936 + 24026 sommets par côté) : image complète méd. 29.3 / 95 % 31.4 / 99 % 32.4 ms ; deux coudes 2.10, deux mains N.61 11.50, raccord + pronation 4.80, monde 0.70, normales 9.50, envoi + dessin 0.50 ms (médianes)
+Rendu animé 10 s (détail 4.5 px) : 13.2 images/s, pire intervalle 100.1 ms, 131 intervalles > 20 ms
