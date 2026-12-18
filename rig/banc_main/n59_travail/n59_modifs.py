@@ -63,3 +63,9 @@ x = "if(ch.pouce){const ok=d=>essai([1,d,d]).p[0]<=base;if(ok(0)){let lo=0,hi=1;
 assert corps.count(x) == 1
 corps = corps.replace(x, "if(ch.pouce){const ok=d=>essai([1,d,d]).p[0]<=base,ok2=d=>essai([1,d,d],1).p[0]<=base;if(ok(0)){let lo=0,hi=1;for(let it=0;it<7-MOINS;it++){const q=(lo+hi)/2;if(ok2(q))lo=q;else hi=q}")
 s = s[:a] + corps + s[b:]
+# 2. CONTACTS DE LA PEAU (n59_peau.js), option CX.peau : doigt contre doigt et paume contre doigt sur des champs implicites tirés de la peau de repos, enfoncement partagé selon l'épaisseur des tissus mous
+rep("const NCT={paume:0},TD={attaches:0,relax:0,appui:0,option:0};", open(R + "n59_travail/n59_peau.js", encoding="utf-8").read() + "const NCT={paume:0},TD={attaches:0,relax:0,appui:0,option:0};")
+rep("contactsPeau(tab,sqs,out,act);const c3=performance.now();", "contactsPeau(tab,sqs,out,act);if(OPT.cx&&CX.peau)contactsDoigts(tab,sqs,out,bouge);const c3=performance.now();")
+rep("window.__main={CX,N59,", "window.__main={CP,contactsDoigts,CX,N59,")
+rep("if(OPT.local&&act){for(let f=0;f<5;f++){if(!act[f])continue;const L=MESH.libres[f];", "if(OPT.local&&act){for(let f=0;f<5;f++){if(!act[f])continue;const L=OPT.cx&&CX.appuiTout?listesAppui()[f]:MESH.libres[f];")
+rep("if(OPT.cx&&CX.peau)contactsDoigts(tab,sqs,out,bouge);", "if(OPT.cx&&CX.biss)bissMCP(pl,out,bouge);if(OPT.cx&&CX.peau)contactsDoigts(tab,sqs,out,bouge);")
