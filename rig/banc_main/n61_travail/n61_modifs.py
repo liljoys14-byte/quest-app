@@ -144,3 +144,44 @@ rep("function penAutres(E,A,ch){", """function marge61(o,dg,MOINS){if(dg(o-.3))r
 function penAutres(E,A,ch){""")
 rep("if(o>=.5){av=o;if(!degage(o)){", "if(o>=.5){av=o;if(OPT.n61&&N61.margeC)av=marge61(o,degage,MOINS);else if(!degage(o)){")
 rep("let ab=o;if(!dgb(o)){", "let ab=o;if(OPT.n61&&N61.margeC)ab=marge61(o,dgb,MOINS);else if(!dgb(o)){")
+
+# ===== RÈGLE 13 · OS D'AIDE DE L'ÉMINENCE THÉNAR (option N61.aide ; choix de Kenny du 18/12 13h35) =====
+# OS PRINCIPAUX : les 15 os, inchangés. OS AUXILIAIRE : « aide thénar », SANS commande propre : sa rotation est une FRACTION (N61.aideA) de la rotation
+# du métacarpien du pouce par rapport au repos, autour du même pivot (trapézo-métacarpienne). DONNÉES DE DÉFORMATION : un poids d'aide par sommet,
+# recalculé localement pour la peau partagée paume / pouce : wa = N61.aideK × 2·min(wp, wt), pris pour moitié à la paume et pour moitié au pouce
+# (la somme des poids reste 1 ; un sommet porté par un seul des deux maîtres n'est pas touché ; transition continue).
+# Position : x = (wp − wa/2)·R + (wt − wa/2)·T + wa·Aide(R), R = position de repos, T = position portée par le pouce, Aide = rotation partielle.
+# Système générique (OA61) : une entrée = {maître, fraction, pivot, sommets, poids} ; seule l'aide thénar est définie ici.
+rep("const N61={margeC:false,", "const N61={aide:false,aideA:.5,aideK:1,aideC:null,aideP:0,aideFace:0,aideH:15,aideG:null,aide_ms:0,aide_n:0,margeC:false,")
+rep("function penAutres(E,A,ch){", r"""const OA61={thenar:null};
+// rotation partielle : matrice de rotation du métacarpien (repère courant × repère de repos transposé), puis quaternion, puis fraction a de l'angle
+function rotPart(F,F0,a){const B=[F.T,F.lat,F.dor],B0=[F0.T,F0.lat,F0.dor],M=[[0,0,0],[0,0,0],[0,0,0]];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=B[k][i]*B0[k][j];M[i][j]=s}
+ const tr=M[0][0]+M[1][1]+M[2][2];let w,x,y,z;if(tr>0){const S=Math.sqrt(tr+1)*2;w=.25*S;x=(M[2][1]-M[1][2])/S;y=(M[0][2]-M[2][0])/S;z=(M[1][0]-M[0][1])/S}else if(M[0][0]>M[1][1]&&M[0][0]>M[2][2]){const S=Math.sqrt(1+M[0][0]-M[1][1]-M[2][2])*2;w=(M[2][1]-M[1][2])/S;x=.25*S;y=(M[0][1]+M[1][0])/S;z=(M[0][2]+M[2][0])/S}else if(M[1][1]>M[2][2]){const S=Math.sqrt(1+M[1][1]-M[0][0]-M[2][2])*2;w=(M[0][2]-M[2][0])/S;x=(M[0][1]+M[1][0])/S;y=.25*S;z=(M[1][2]+M[2][1])/S}else{const S=Math.sqrt(1+M[2][2]-M[0][0]-M[1][1])*2;w=(M[1][0]-M[0][1])/S;x=(M[0][2]+M[2][0])/S;y=(M[1][2]+M[2][1])/S;z=.25*S}
+ if(w<0){w=-w;x=-x;y=-y;z=-z}const th=2*Math.acos(Math.min(1,w)),sn=Math.sqrt(x*x+y*y+z*z)||1,ax=x/sn,ay=y/sn,az=z/sn,h=th*a/2,c=Math.cos(h),s=Math.sin(h),qw=c,qx=ax*s,qy=ay*s,qz=az*s;
+ return [1-2*(qy*qy+qz*qz),2*(qx*qy-qz*qw),2*(qx*qz+qy*qw),2*(qx*qy+qz*qw),1-2*(qx*qx+qz*qz),2*(qy*qz-qx*qw),2*(qx*qz-qy*qw),2*(qy*qz+qx*qw),1-2*(qx*qx+qy*qy)]}
+function prepAide61(){const B=MESH.B,nv=MESH.nv,V=[],W=[],sq0=squelette(CH.thumb,REPOS),F0=sq0.F[0],P0=sq0.P[0],PI=squelette(CH.index,REPOS).P[0];for(let v=0;v<nv;v++){let wt=0,autre=0;for(let s=0;s<2;s++){const f=B.ch[v*2+s];if(f===4)wt+=B.w[v*2+s];else if(f>=0)autre+=B.w[v*2+s]}const wp=B.wp[v];if(autre>1e-4||wt<=1e-4||wp<=1e-4)continue;let wa=N61.aideK*(N61.aideP?4*wp*wt:2*Math.min(wp,wt));
+  // N61.aideFace : 1 = seulement la face palmaire du métacarpien du pouce (fondu sur ±N61.aideH px autour du plan du métacarpien)
+  if(N61.aideFace){const d=(MESH.anc[v*3]-P0[0])*F0.dor[0]+(MESH.anc[v*3+1]-P0[1])*F0.dor[1]+(MESH.anc[v*3+2]-P0[2])*F0.dor[2];wa*=Math.min(1,Math.max(0,.5-d/(2*N61.aideH)))}
+  // N61.aideG = [g0, g1] en fractions de LMAIN : garde de la commissure pouce-index, l'aide s'efface près de la MCP de l'index (0 à g0, plein à g1)
+  if(N61.aideG){const dx=MESH.anc[v*3]-PI[0],dy=MESH.anc[v*3+1]-PI[1],dz=MESH.anc[v*3+2]-PI[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz)/(HY(CH.middle.J[0][0]-W0[0],CH.middle.J[0][1]-W0[1])+CH.middle.L[0]+CH.middle.L[1]+CH.middle.L[2]),g=Math.min(1,Math.max(0,(d-N61.aideG[0])/(N61.aideG[1]-N61.aideG[0])));wa*=g*g*(3-2*g)}
+  if(wa<1e-4)continue;V.push(v);W.push(wa,wp,wt)}
+ OA61.thenar={maitre:"thumb",os:0,fraction:N61.aideA,V:Uint32Array.from(V),W:Float32Array.from(W),nv,k:N61.aideK,cle:N61.aideK+"|"+N61.aideP+"|"+N61.aideFace+"|"+N61.aideH+"|"+N61.aideG,F0};OA61.idx=new Int32Array(nv).fill(-1);for(let i=0;i<V.length;i++)OA61.idx[V[i]]=i}
+function aideMat(sq){if(!OA61.thenar||OA61.thenar.nv!==MESH.nv||OA61.thenar.cle!==N61.aideK+"|"+N61.aideP+"|"+N61.aideFace+"|"+N61.aideH+"|"+N61.aideG)prepAide61();
+ // N61.aideC = [fraction abduction (yaw), fraction antépulsion (pitch), fraction rotation propre (roll)] : l'os d'aide suit chaque composante de la base du pouce séparément
+ if(N61.aideC){const an=sq.an,C=N61.aideC,a2={yaw:[an.yaw[0]*C[0],0,0],pitch:[an.pitch[0]*C[1],0,0],roll:[(an.roll?an.roll[0]:0)*C[2],0,0]};return rotPart(squelette(CH.thumb,a2).F[0],OA61.thenar.F0,1)}
+ return rotPart(sq.F[0],OA61.thenar.F0,N61.aideA)}
+// applique l'aide à un sommet : x0 = position de repos, T = position portée par le pouce, renvoie la position finale dans DA
+const DA=[0,0,0];
+function aideSommet(M,P0,R,v3,wp,wt,wa,Tx,Ty,Tz){const rx=R[v3]-P0[0],ry=R[v3+1]-P0[1],rz=R[v3+2]-P0[2],ax=P0[0]+M[0]*rx+M[1]*ry+M[2]*rz,ay=P0[1]+M[3]*rx+M[4]*ry+M[5]*rz,az=P0[2]+M[6]*rx+M[7]*ry+M[8]*rz,a=wp-wa/2,b=wt-wa/2;
+ DA[0]=a*R[v3]+b*Tx+wa*ax;DA[1]=a*R[v3+1]+b*Ty+wa*ay;DA[2]=a*R[v3+2]+b*Tz+wa*az}
+// passe sur la peau : la position linéaire calculée par deforme vaut wp·R + wt·T, d'où T = (x − wp·R) / wt
+function aide61(out,sqs){if(!sqs||!sqs.thumb)return;const t0=performance.now(),M=aideMat(sqs.thumb),O=OA61.thenar,R=MESH.anc,P0=sqs.thumb.P[0];
+ for(let i=0;i<O.V.length;i++){const v=O.V[i],v3=v*3,wa=O.W[i*3],wp=O.W[i*3+1],wt=O.W[i*3+2],Tx=(out[v3]-wp*R[v3])/wt,Ty=(out[v3+1]-wp*R[v3+1])/wt,Tz=(out[v3+2]-wp*R[v3+2])/wt;aideSommet(M,P0,R,v3,wp,wt,wa,Tx,Ty,Tz);out[v3]=DA[0];out[v3+1]=DA[1];out[v3+2]=DA[2]}
+ N61.aide_n++;N61.aide_ms+=performance.now()-t0}
+function penAutres(E,A,ch){""")
+# la peau : l'aide s'applique juste après les attaches, avant la relaxation
+rep("if(OPT.n61&&(N61.pli&1))pli61(out);", "if(OPT.n61&&N61.aide)aide61(out,sqs);if(OPT.n61&&(N61.pli&1))pli61(out);")
+# le volume de contact thénar mobile utilise la même peau (compatibilité du modèle de contact)
+rep("for(let iv=0;iv<T.V.length;iv+=N61.thPas){const v=T.V[iv],wp=B.wp[v];let x=R[v*3]*wp,y=R[v*3+1]*wp,z=R[v*3+2]*wp;for(let s=0;s<2;s++){const f=B.ch[v*2+s];if(f<0)continue;const w=B.w[v*2+s];if(f===4){pointDoigt(ch,T.tab,pl,B.u[v*2+s],B.l[v*2+s],B.h[v*2+s]);x+=DP[0]*w;y+=DP[1]*w;z+=DP[2]*w}else{x+=R[v*3]*w;y+=R[v*3+1]*w;z+=R[v*3+2]*w}}",
+    "const AM=OPT.n61&&N61.aide?aideMat(sq):null;for(let iv=0;iv<T.V.length;iv+=N61.thPas){const v=T.V[iv],wp=B.wp[v];let x=R[v*3]*wp,y=R[v*3+1]*wp,z=R[v*3+2]*wp,wt=0,Tx=0,Ty=0,Tz=0;for(let s=0;s<2;s++){const f=B.ch[v*2+s];if(f<0)continue;const w=B.w[v*2+s];if(f===4){pointDoigt(ch,T.tab,pl,B.u[v*2+s],B.l[v*2+s],B.h[v*2+s]);x+=DP[0]*w;y+=DP[1]*w;z+=DP[2]*w;wt+=w;Tx+=DP[0]*w;Ty+=DP[1]*w;Tz+=DP[2]*w}else{x+=R[v*3]*w;y+=R[v*3+1]*w;z+=R[v*3+2]*w}}if(AM&&wt>1e-4&&wp>1e-4&&OA61.idx[v]>=0){const wa=OA61.thenar.W[OA61.idx[v]*3];aideSommet(AM,sq.P[0],R,v*3,wp,wt,wa,Tx/wt,Ty/wt,Tz/wt);x=DA[0];y=DA[1];z=DA[2]}")
+rep("window.__main={N61,", "window.__main={OA61,N61,")
