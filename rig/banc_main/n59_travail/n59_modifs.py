@@ -86,3 +86,14 @@ x = "eff[nom]=r;ech[nom]=OPT.cx?bsDe(r.E):r.E;"
 assert corps.count(x) == 1
 corps = corps.replace(x, "eff[nom]=r;ech[nom]=OPT.cx?bsDe(r.E):r.E;if(OPT.cx&&CX.decale&&!ch.pouce)ech[nom]=decaleEch(ech[nom]);")
 s = s[:a] + corps + s[b:]
+
+# 5. CONTACT DE PEAU RÉEL (n59_contact.js), option CX.mc : la peau déformée contre elle-même, enfoncement partagé selon les tissus mous, relaxation tangentielle
+rep("const NCT={paume:0},TD={", open(R + "n59_travail/n59_contact.js", encoding="utf-8").read() + "const NCT={paume:0},TD={")
+rep("if(OPT.cx&&CX.peau)contactsDoigts(tab,sqs,out,bouge);const c3", "if(OPT.cx&&CX.peau)contactsDoigts(tab,sqs,out,bouge);if(OPT.cx&&CX.mc)contactMaille(out);const c3")
+rep("window.__main={CP,", "window.__main={MC,contactMaille,CP,")
+
+# 6. marge du pouce contre les doigts (CX.margeP), instrument de diagnostic
+rep("autres=ch.pouce?NOMS.slice(0,4).map(n=>ech[n]):[EM]", "autres=ch.pouce?NOMS.slice(0,4).map(n=>OPT.cx&&CX.margeP?gonfle(ech[n],CX.margeP):ech[n]):[EM]")
+
+# 7. pli de la MCP des deux côtés après la relaxation (CX.biss2)
+rep("if(OPT.cx&&CX.mc)contactMaille(out);const c3", "if(OPT.cx&&CX.biss2)bissMCP2(pl,out);if(OPT.cx&&CX.mc)contactMaille(out);const c3")

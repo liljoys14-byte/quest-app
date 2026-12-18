@@ -1,0 +1,4 @@
+// catégories d'auto-intersections pour plusieurs réglages CX, filtrées : node mc2.cjs fichier Config '[cx...]' motif
+const {ouvre}=require('./lib.cjs');const fs=require('fs');
+(async()=>{const {b,p}=await ouvre(process.argv[2]);await p.addScriptTag({content:fs.readFileSync(__dirname+'/autoint.js','utf8')});
+for(const cx of JSON.parse(process.argv[4])){const r=await p.evaluate(([c,cx,mo])=>{const M=__main;Object.assign(M.CX,{mc:false,ell:false,decale:false,margeP:0,cache:false},cx);M.set(c,1,0);const R=autoInter(MAINS[0].M.loc,{detail:true});const re=new RegExp(mo);let s=0;const L=R.categories.filter(([k])=>re.test(k));for(const [,v] of L)s+=v;return R.paires+" ; filtre "+s+" : "+L.slice(0,8).map(([k,v])=>v+" "+k).join(" | ")},[process.argv[3],cx,process.argv[5]]);console.log(JSON.stringify(cx),r)}await b.close()})();
