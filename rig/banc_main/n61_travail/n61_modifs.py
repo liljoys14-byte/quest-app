@@ -49,3 +49,27 @@ rep("if(!lateral){if(E[i+4]>0&&paumeZ(x,y)){", "if(!lateral){if(E[i+4]>0&&pz61(x
 rep("const MOINS=OPT.cx?CX.moins:0,cc=", "TH61.on=false;if(OPT.n61&&N61.th&&!barre){const ch=CH.thumb,c=angles(\"thumb\",pose,avT);majTH61(squelette(ch,{yaw:[c.yaw[0],0,0],pitch:[c.pitch[0],0,0],roll:[c.roll[0],0,0]}))}\n const MOINS=OPT.cx?CX.moins:0,cc=")
 # le contact est coupé après la résolution (aucun autre usage de paumeZ n'est modifié)
 rep("for(const nom of ORDRE_R)UN(nom);if(OPT.n61)rev61(UN,eff,ech,barre);", "for(const nom of ORDRE_R)UN(nom);if(OPT.n61)rev61(UN,eff,ech,barre);TH61.on=false;")
+
+# RÈGLE 4 · réglages d'essai de la pondération, lus AVANT la construction de la peau (window.__fus61 = {thenar:…} ; absent = N.60 inchangé)
+rep("const FUSION={doigt:.55,pouce:.95,sigma:1.5,palmure:7,thenar:1.2};", "const FUSION={doigt:.55,pouce:.95,sigma:1.5,palmure:7,thenar:1.2};Object.assign(FUSION,window.__fus61||{});")
+
+# RÈGLE 5 · volumes tirés de la peau (CX.rpeau) et volumes orientés (CX.ell) SANS le pouce (N61.sansPouce) : mesuré à l'étape 3b,
+# sur le pouce ces deux options approfondissent le repli thénar (opposition, pinces : jusqu'à 44 px) ; sur les quatre doigts elles réduisent la ligne.
+rep("const N61={th:false,", "const N61={sansPouce:false,th:false,")
+rep("if(CX.rpeau&&MESH.B)rayonsPeau(ch,SF,n,RD,RP);", "if(CX.rpeau&&MESH.B&&!(OPT.n61&&N61.sansPouce&&ch.pouce))rayonsPeau(ch,SF,n,RD,RP);")
+rep("const EL=OPT.cx&&CX.ell&&E.ex;", "const EL=OPT.cx&&CX.ell&&E.ex&&!(OPT.n61&&N61.sansPouce&&chm&&chm.pouce);")
+
+# RÈGLE 6 · coût du volume thénar mobile : calcul PARESSEUX (seulement quand un échantillon de doigt arrive à moins de N61.thMarge × LMAIN de la paume,
+# dans l'emprise de la grille) et SOUS-ÉCHANTILLONNÉ (un sommet sur N61.thPas, la grille garde sa dilatation d'une case).
+rep("const N61={sansPouce:false,", "const N61={thPas:1,thMarge:.1,thLazy:false,sansPouce:false,")
+rep("for(const v of T.V){const wp=B.wp[v];", "for(let iv=0;iv<T.V.length;iv+=N61.thPas){const v=T.V[iv],wp=B.wp[v];")
+rep("function pz61(x,y,chm){const r=paumeZ(x,y);if(!TH61.on||(chm&&chm.pouce))return r;",
+    "function pz61(x,y,chm,z,rr){const r=paumeZ(x,y);if(!TH61.on||(chm&&chm.pouce))return r;if(TH61.attente){const T=TH61;if(x<T.bx0||x>T.bx1||y<T.by0||y>T.by1)return r;if(r&&z+rr-PZ[0]<-N61.thMarge*629)return r;TH61.attente=false;majTH61(TH61.sqA);if(r)paumeZ(x,y)}")
+rep("if(!lateral){if(E[i+4]>0&&pz61(x,y,chm)){", "if(!lateral){if(E[i+4]>0&&pz61(x,y,chm,z,r)){")
+rep("majTH61(squelette(ch,{yaw:[c.yaw[0],0,0],pitch:[c.pitch[0],0,0],roll:[c.roll[0],0,0]}))}",
+    "const sqA=squelette(ch,{yaw:[c.yaw[0],0,0],pitch:[c.pitch[0],0,0],roll:[c.roll[0],0,0]});if(N61.thLazy){if(!TH61.V||TH61.nv!==MESH.nv)prepTH61();TH61.sqA=sqA;TH61.attente=true;TH61.on=true}else majTH61(sqA)}")
+rep("TH61.on=false;if(OPT.n61&&N61.th&&!barre){", "TH61.on=false;TH61.attente=false;if(OPT.n61&&N61.th&&!barre){")
+# emprise de la grille (sommets thénar au repos ± 200 px) pour le test paresseux
+rep("Object.assign(TH61,{V:Uint32Array.from(L),x0,y0,c,nx,ny,", "Object.assign(TH61,{bx0:x0,by0:y0,bx1:x1,by1:y1,V:Uint32Array.from(L),x0,y0,c,nx,ny,")
+# emprise du test paresseux : sommets thénar au repos ± N61.thMarge × LMAIN (et non la grille entière)
+rep("Object.assign(TH61,{bx0:x0,by0:y0,bx1:x1,by1:y1,", "const mg=N61.thMarge*629;Object.assign(TH61,{bx0:x0+m-mg,by0:y0+m-mg,bx1:x1-m+mg,by1:y1-m+mg,")

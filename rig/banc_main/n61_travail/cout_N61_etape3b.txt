@@ -1,0 +1,32 @@
+{
+ "N60": {
+  "mediane_ms": 0.199,
+  "min": 0.183,
+  "max": 0.221,
+  "essais": 16.4
+ },
+ "th": {
+  "mediane_ms": 0.323,
+  "min": 0.311,
+  "max": 0.358,
+  "essais": 16.4
+ },
+ "th_rp_sp": {
+  "mediane_ms": 0.336,
+  "min": 0.316,
+  "max": 0.391,
+  "essais": 16.5
+ },
+ "th_rpell": {
+  "mediane_ms": 0.44,
+  "min": 0.408,
+  "max": 0.486,
+  "essais": 18.3
+ },
+ "rev3": {
+  "mediane_ms": 0.223,
+  "min": 0.21,
+  "max": 0.274,
+  "essais": 16.4
+ }
+}

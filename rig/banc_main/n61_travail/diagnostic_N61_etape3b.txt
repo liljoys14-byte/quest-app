@@ -34,3 +34,23 @@ Contrôle : options éteintes = N.60 à l'identique sur les 72 mesures (reg_N61_
    - La relaxation l'aggrave dans l'opposition seule (3,6 → 11,6 px) mais le réduit ailleurs.
    - Essais rejetés : mélange sphérique autour du pivot (N60.sph : majeur 19,5 → 18,3 mais annulaire 21,9 → 25,0) ; compression selon la flexion de la MCP du pouce (aucun effet : dans ces poses la MCP du pouce est presque tendue, c'est la base du pouce qui tourne).
    Piste suivante : correctif de la peau thénar selon l'opposition de la base du pouce (pli thénar = contact peau contre peau à transformer en compression, relatif à l'épaisseur).
+   Essai 3 rejeté : largeur de la transition paume / pouce (FUSION.thenar 0,8 / 1,2 actuel / 1,8 / 2,6, peau reconstruite à chaque valeur, fusion_thenar.cjs) :
+   le repli se déplace sans disparaître (pince pouce-majeur 19,5 → 19,5 / 18,7 / 18,3 ; pince pouce-annulaire 21,9 → 23,0 / 21,8 / 45,6 ; index tendu 21,2 → 12,8 / 21,9 / 21,0) : aucune valeur meilleure partout.
+   Lecture : c'est un pli de peau contre peau (pli thénar, face palmaire de la première phalange du pouce contre l'éminence), qu'aucun réglage de poids ne supprime ; il demande un traitement de contact peau contre peau localisé.
+
+5. POIGNÉE ÉPAISSE (régression de l'étape 3a avec CX.rpeau + CX.ell).
+   Cause : avec des volumes du pouce plus fidèles, le pouce avance de 11 à 13° et fléchit son IP de 20° : il S'ENROULE autour de la poignée (gros plan N61_3b_poignee_epaisse_avant_apres.png :
+   en N.60 le pouce reste tendu à côté de l'objet). Les nouvelles intersections sont des CONTACTS légers (profondeur 3,7 → 4,7 px, pli palmaire de la MCP du pouce contre l'éminence).
+   La ligne augmente (48 → 55 %) mais la prise est plus naturelle : à juger par Kenny sur l'image.
+
+6. COMPARATEUR CORRIGÉ (honnêteté de l'étape 3a) : compare_reg.py ne signalait que les lignes aggravées. Il signale maintenant aussi toute PROFONDEUR aggravée de plus de 1 px.
+   Résultat : la combinaison CX.rpeau + CX.ell présentée à l'étape 3a (24 mieux / 4 pires) aggrave en réalité la profondeur dans 9 configurations
+   (pince pouce-auriculaire 21,3 → 24,3 px ; CX.ell seul : 21,3 → 44,4 px). Origine : les volumes du POUCE tirés de la peau englobent l'éminence et repositionnent le pouce, ce qui creuse le repli thénar.
+   Règle 5 (N61.sansPouce) : mêmes options sans le pouce. th + rpeau sans pouce : 4 mieux, 4 pires légers (ligne +1,2 à +1,4 %), 0 profondeur aggravée.
+   th seul : 2 mieux, 70 égales, 0 pire, 0 profondeur aggravée (reg_N61_th.json).
+
+7. COÛT (cout61.cjs : 72 poses × 5 répétitions × 7 tours, variantes alternées, médiane ; PC, ms par main) :
+   N.60 0,176 à 0,224 selon la série ; th immédiat 0,323 à 0,350 (+60 %) ; th + rpeau + ell 0,44 ; revérification 3 itérations 0,223.
+   Règle 6 : calcul paresseux (seulement quand un échantillon de doigt arrive à moins de 0,1 × LMAIN de la peau thénar au repos) + un sommet sur 3 :
+   0,217 contre 0,224 pour N.60 dans la même série = SURCOÛT NON MESURABLE, résultat IDENTIQUE au calcul complet sur les 72 mesures (reg_N61_th_lz2_p3.json ; un sommet sur 6 aussi).
+   Enseignement réutilisable : un volume de contact mobile tiré de la peau ne coûte rien s'il est calculé seulement quand un autre segment s'en approche.

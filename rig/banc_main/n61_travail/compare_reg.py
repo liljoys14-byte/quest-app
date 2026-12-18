@@ -19,3 +19,7 @@ for s in S: print('  part classée contact (profondeur <= %d %% du demi-diamètr
 print('profondeur max : %.1f -> %.1f px'%(max(A[k]['prof'] for k in A),max(B[k]['prof'] for k in B)))
 print('mieux %d, égales %d, pires %d ; plus grand écart d angle %.1f° (%s)'%(mieux,eg,len(pire),mxa[0],mxa[1]))
 for d,k,x,y,p,q in sorted(pire,reverse=True): print('  PIRE %s : %.1f -> %.1f %% (profondeur %.1f -> %.1f px)'%(k,x*100,y*100,p,q))
+# profondeur : toute configuration dont la profondeur maximale augmente de plus de 1 px est signalée, même si sa ligne diminue
+pp=[(B[k]['prof']-A[k]['prof'],k) for k in A if B[k]['prof']-A[k]['prof']>1]
+print('profondeur aggravée de plus de 1 px : %d configuration(s)'%len(pp))
+for d,k in sorted(pp,reverse=True): print('  PROFONDEUR PIRE %s : %.1f -> %.1f px'%(k,A[k]['prof'],B[k]['prof']))
