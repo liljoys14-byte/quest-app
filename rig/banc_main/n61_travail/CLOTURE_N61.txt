@@ -1,0 +1,35 @@
+QUEST · N.61 · CLÔTURE PROVISOIRE (18/12/2026, 16h40 Bruxelles)
+Référence expérimentale provisoire de la main : « étape 6 + contrainte » (reference_N61.json). Ce n'est PAS une validation anatomique.
+
+1. CE QUI EST RETENU (options du banc N.61, toutes réversibles ; N.60 reste disponible en éteignant OPT.n61)
+- Volume de contact thénar mobile, calculé à la demande (th, thLazy, thPas 2 ; étapes 3b et 4).
+- Os d'aide thénar automatique (règles 13-14) : fraction 0,35 de la rotation du métacarpien du pouce, pivot CMC, poids 4·wp·wt sur la bande paume / pouce,
+  influence selon l'amplitude réelle (aideT 10-40°) et effacement selon l'adduction (aideY -40/-65°) ; chemin carte graphique exact (0,001 px).
+- Contrainte de contact de la base du pouce (règle 20) : tête du métacarpien et MCP testées contre la paume relativement au repos ; plus petite antépulsion qui dégage.
+- Outils : autoint.js (lignes et profondeurs d'auto-intersection), registre_geo.cjs + compare_reg.py, trajet_geo.cjs, trajet_fin.cjs (pas fin, aller / retour,
+  intervalle T0-T1), aivis.cjs (pixels visibles, six vues), cont.cjs (sauts), gros61.cjs (mat / diagnostic, état @t), planches, gifs, cout8.cjs, pinces8.cjs, carto7.cjs, cartes7.cjs.
+
+2. CE QUI EST REJETÉ (mesures à l'appui dans les diagnostics des étapes 1 à 8)
+- Étapes 1-3 : creux diffusé dans la paume, axe dorsal de la MCP, compression palmaire selon l'angle, enveloppe tirée de la peau, ordre de résolution (rev), FUSION.thenar.
+- Étape 5 : aideC, aideFace, aideG. Étape 6 : 9 méthodes pour les pinces cubitales (CPE, TR, TP, PP, PT, PLX, couplage fixe CMC règle 15).
+- Étape 7 : poids géodésiques par régions (règle 18, 5 variantes), interpolation de rotation (règle 19, 0,48 ms par passe).
+- Étape 8 : suppression de l'effacement aideY (pics plus bas mais fins de pinces cubitales +54 / +80 % visibles) : gardée comme ALTERNATIVE.
+
+3. ENSEIGNEMENTS (valables pour les autres articulations)
+- Un défaut de peau peut venir du SQUELETTE : mesurer la distance des axes aux volumes de contact avant de toucher aux poids.
+- Les poids ne compensent pas un volume mal placé ; ils déplacent la pénétration.
+- Un poids d'aide PARTIEL en cours de mouvement plie la peau (MCP du pouce) : éviter les effacements progressifs sur les trajets.
+- Les pics d'intersection peuvent durer moins de 1 % d'un mouvement : contrôles au pas de 0,5 % autour des pics ; le registre à 50 / 100 % ne suffit pas.
+- Une contrainte de contact « relative au repos » + « plus petite correction » ne crée pas de saut et ne touche pas une pose libre.
+- Une amélioration globale peut cacher une régression locale : toujours lire les profondeurs aggravées et les pixels visibles, configuration par configuration.
+
+4. REGISTRE DES ANOMALIES DE LA MAIN (ouvert ; à reprendre plus tard)
+- Pinces cubitales : pics 42,7 px (auriculaire, 85 %) et 37,9 px (annulaire, 75 %) ; pli de la MCP du pouce dû à l'effacement aideY ; lames de peau thénar.
+- Main semi-fermée 13,6 px ; commissure annulaire-auriculaire 23,3 px ; prises à 20 % (barre 17,1, barre fine 15,4, balle 12,8 px).
+- 8 sauts > 5° (poignée 10,7°) ; plis de la base des doigts (index seul 9,2 px, poing 11,7 px) ; index du poing moins fermé (IPP 66°).
+- Profondeur +2 à +4 px à 50 % des pinces majeur / opposition / index tendu avec la contrainte (pouce posé sur la paume, moins visible).
+- Aucune mesure S25 de la contrainte (coût PC +0,006 ms par pose) ; artifact N.61 encore sur l'étape 6.
+
+5. REPRENDRE LA MAIN
+- Banc : bash banc_main/n61_travail/b61.sh ; réglages : reference_N61.json ; étiquettes locales sauvegarde-main-N61-3b à -8 ; archives /mnt/project-files/sauvegardes/main_N61_*.
+- Piste ouverte prioritaire : remplacer l'effacement aideY par une règle sans poids partiel en mouvement (ex. aide pilotée par le contact réel du pouce sur l'éminence).

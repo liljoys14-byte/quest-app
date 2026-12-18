@@ -1,0 +1,12 @@
+{
+ "statut": "Référence expérimentale PROVISOIRE de la main (choix de Kenny, 18/12 16h31) ; pas une validation anatomique.",
+ "banc": "dist/main_n61.html (construit par banc_main/n61_travail/b61.sh)",
+ "OPT": {"rapide": true, "resolveur": true, "cx": true, "n60": true, "n61": true},
+ "N61": {"th": true, "thLazy": true, "thPas": 2, "aide": true, "aideP": 1, "aideA": 0.35, "aideY": [-40, -65], "aideT": [10, 40], "base": true},
+ "alternatives": {
+  "etape6": {"th": true, "thLazy": true, "thPas": 2, "aide": true, "aideP": 1, "aideA": 0.35, "aideY": [-40, -65], "aideT": [10, 40]},
+  "contrainte_sans_effacement": {"th": true, "thLazy": true, "thPas": 2, "aide": true, "aideP": 1, "aideA": 0.35, "aideT": [10, 40], "base": true},
+  "candidat_etape4": {"th": true, "thLazy": true, "thPas": 2}
+ },
+ "etiquette_git": "sauvegarde-main-N61-8 (locale) ; commit c832f82"
+}
