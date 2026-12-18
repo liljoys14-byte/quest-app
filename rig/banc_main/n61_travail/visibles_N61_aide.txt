@@ -1,0 +1,67 @@
+pixels rouges VISIBLES (auto-intersections réelles, six vues, rendu 330 px), par rapport au candidat N61 {th, thLazy, thPas:2}
+
+== aide A.35 profil 4·wp·wt : total 2777 -> 2806
+  Main semi-fermée: 115 -> 95 mieux
+  Poing fermé: 189 -> 99 mieux
+  Index fermé seul: 95 -> 86 
+  Pouce fermé seul: 13 -> 2 mieux
+  Index tendu: 99 -> 58 mieux
+  Opposition du pouce: 13 -> 2 mieux
+  Prise d'une barre: 119 -> 110 
+  Poing, poignet en extension, avant-bras tourné: 240 -> 148 mieux
+  Index tendu, poignet incliné et fléchi: 156 -> 102 mieux
+  Prise d'une barre, poignet en extension: 130 -> 114 
+  Semi-fermée, doigts écartés, rotation: 155 -> 152 
+  Pince pouce-index: 24 -> 15 mieux
+  Pince pouce-majeur: 92 -> 37 mieux
+  Prise d'un haltère: 95 -> 89 
+  Prise d'un haltère, avant-bras tourné: 101 -> 97 
+  Pince pouce-annulaire: 349 -> 537 PIRE
+  Pince pouce-auriculaire: 369 -> 671 PIRE
+  Prise d'une barre fine: 114 -> 96 mieux
+  Prise d'une poignée épaisse: 26 -> 17 mieux
+  Prise sphérique (balle): 13 -> 7 
+  Index : MCP seule: 62 -> 64 
+
+== aide + effacement abduction -45 à -80° : total 2777 -> 2423
+  Main semi-fermée: 115 -> 95 mieux
+  Poing fermé: 189 -> 99 mieux
+  Index fermé seul: 95 -> 86 
+  Pouce fermé seul: 13 -> 2 mieux
+  Index tendu: 99 -> 58 mieux
+  Opposition du pouce: 13 -> 2 mieux
+  Prise d'une barre: 119 -> 110 
+  Poing, poignet en extension, avant-bras tourné: 240 -> 148 mieux
+  Index tendu, poignet incliné et fléchi: 156 -> 102 mieux
+  Prise d'une barre, poignet en extension: 130 -> 114 
+  Semi-fermée, doigts écartés, rotation: 155 -> 152 
+  Pince pouce-index: 24 -> 15 mieux
+  Pince pouce-majeur: 92 -> 37 mieux
+  Prise d'un haltère: 95 -> 89 
+  Prise d'un haltère, avant-bras tourné: 101 -> 97 
+  Pince pouce-annulaire: 349 -> 456 PIRE
+  Prise d'une barre fine: 114 -> 96 mieux
+  Prise d'une poignée épaisse: 26 -> 17 mieux
+  Prise sphérique (balle): 13 -> 7 
+  Index : MCP seule: 62 -> 64 
+
+== aide + effacement abduction -40 à -65° : total 2777 -> 2316
+  Main semi-fermée: 115 -> 95 mieux
+  Poing fermé: 189 -> 99 mieux
+  Index fermé seul: 95 -> 86 
+  Pouce fermé seul: 13 -> 2 mieux
+  Index tendu: 99 -> 58 mieux
+  Opposition du pouce: 13 -> 2 mieux
+  Prise d'une barre: 119 -> 110 
+  Poing, poignet en extension, avant-bras tourné: 240 -> 148 mieux
+  Index tendu, poignet incliné et fléchi: 156 -> 102 mieux
+  Prise d'une barre, poignet en extension: 130 -> 114 
+  Semi-fermée, doigts écartés, rotation: 155 -> 152 
+  Pince pouce-index: 24 -> 15 mieux
+  Pince pouce-majeur: 92 -> 37 mieux
+  Prise d'un haltère: 95 -> 89 
+  Prise d'un haltère, avant-bras tourné: 101 -> 97 
+  Prise d'une barre fine: 114 -> 96 mieux
+  Prise d'une poignée épaisse: 26 -> 17 mieux
+  Prise sphérique (balle): 13 -> 7 
+  Index : MCP seule: 62 -> 64 

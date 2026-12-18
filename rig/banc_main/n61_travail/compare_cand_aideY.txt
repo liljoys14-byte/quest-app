@@ -1,0 +1,24 @@
+lignes totales (somme sur 72 mesures, % de la main) : 2424.2 -> 2308.2
+  part classée contact (profondeur <= 5 % du demi-diamètre, 2 px) : 307.1 -> 315.6
+  part classée contact (profondeur <= 10 % du demi-diamètre, 4 px) : 816.2 -> 821.1
+  part classée contact (profondeur <= 20 % du demi-diamètre, 8 px) : 1810.0 -> 1820.7
+profondeur max : 23.3 -> 23.3 px
+mieux 19, égales 40, pires 13 ; plus grand écart d angle 1.7° (Poing fermé | 100 % index1)
+  PIRE Prise sphérique (balle) | 100 % : 20.0 -> 23.2 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'un haltère, avant-bras tourné | 100 % : 97.5 -> 100.5 % (profondeur 7.2 -> 7.2 px)
+  PIRE Prise d'un haltère | 100 % : 97.5 -> 100.5 % (profondeur 7.2 -> 7.2 px)
+  PIRE Main semi-fermée | 100 % : 35.7 -> 38.3 % (profondeur 12.3 -> 13.6 px)
+  PIRE Prise d'une poignée épaisse | 50 % : 8.9 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'une poignée épaisse | 100 % : 48.1 -> 50.2 % (profondeur 3.7 -> 3.7 px)
+  PIRE Main détendue | 100 % : 24.9 -> 27.0 % (profondeur 7.0 -> 7.0 px)
+  PIRE Prise sphérique (balle) | 50 % : 9.6 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'une barre, poignet en extension | 50 % : 10.0 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'une barre | 50 % : 10.0 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'un haltère, avant-bras tourné | 50 % : 10.0 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'un haltère | 50 % : 10.0 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+  PIRE Prise d'une barre fine | 50 % : 10.1 -> 11.3 % (profondeur 3.1 -> 2.3 px)
+profondeur aggravée de plus de 1 px : 2 configuration(s)
+  PROFONDEUR PIRE Index fermé seul | 100 % : 9.0 -> 12.1 px
+  PROFONDEUR PIRE Main semi-fermée | 100 % : 12.3 -> 13.6 px
+volume de la main (% du repos) : écart de -0.03 à 0.69 points ; plus grands : Main à plat | 100 % -0.03; Écartement des doigts | 50 % -0.03; Prise sphérique (balle) | 50 % +0.69; Prise d'une poignée épaisse | 50 % +0.69
+angles changés de plus de 2° : 0 configuration(s) 

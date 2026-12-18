@@ -1,3 +1,6 @@
 {"sommets_aide":1374,"nv":24026,"pose_complete_ms":{"candidat":88.61,"aide":84.525},"passe_aide_ms":0.032,"resolveur_ms":{"candidat":0.221,"aide":0.21}}
 {"sommets_aide":1370,"nv":24740,"pose_complete_ms":{"candidat":85.35,"aide":85.733},"passe_aide_ms":0.046,"resolveur_ms":{"candidat":0.121,"aide":0.142}}
 {"correctifsGPU_ms":{"sans":3.293,"aide":3.278},"passe_aide_ms":0.015}
+== réglage final {aide, aideP:1, aideA:.35, aideY:[-40,-65]} ; SwiftShader PC, non représentatif du mobile
+{"sommets_aide":1374,"nv":24026,"pose_complete_ms":{"candidat":89.504,"aide":85.272},"passe_aide_ms":0.032,"resolveur_ms":{"candidat":0.192,"aide":0.217}}
+{"correctifsGPU_ms":{"sans":4.124,"aide":4.154},"passe_aide_ms":0.023}

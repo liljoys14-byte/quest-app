@@ -152,8 +152,8 @@ rep("let ab=o;if(!dgb(o)){", "let ab=o;if(OPT.n61&&N61.margeC)ab=marge61(o,dgb,M
 # (la somme des poids reste 1 ; un sommet porté par un seul des deux maîtres n'est pas touché ; transition continue).
 # Position : x = (wp − wa/2)·R + (wt − wa/2)·T + wa·Aide(R), R = position de repos, T = position portée par le pouce, Aide = rotation partielle.
 # Système générique (OA61) : une entrée = {maître, fraction, pivot, sommets, poids} ; seule l'aide thénar est définie ici.
-rep("const N61={margeC:false,", "const N61={aide:false,aideA:.5,aideK:1,aideC:null,aideP:0,aideFace:0,aideH:15,aideG:null,aide_ms:0,aide_n:0,margeC:false,")
-rep("function penAutres(E,A,ch){", r"""const OA61={thenar:null};
+rep("const N61={margeC:false,", "const N61={aide:false,aideA:.5,aideK:1,aideC:null,aideP:0,aideFace:0,aideH:15,aideG:null,aideY:null,aide_ms:0,aide_n:0,margeC:false,")
+rep("function penAutres(E,A,ch){", r"""const OA61={thenar:null,g:1};
 // rotation partielle : matrice de rotation du métacarpien (repère courant × repère de repos transposé), puis quaternion, puis fraction a de l'angle
 function rotPart(F,F0,a){const B=[F.T,F.lat,F.dor],B0=[F0.T,F0.lat,F0.dor],M=[[0,0,0],[0,0,0],[0,0,0]];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=B[k][i]*B0[k][j];M[i][j]=s}
  const tr=M[0][0]+M[1][1]+M[2][2];let w,x,y,z;if(tr>0){const S=Math.sqrt(tr+1)*2;w=.25*S;x=(M[2][1]-M[1][2])/S;y=(M[0][2]-M[2][0])/S;z=(M[1][0]-M[0][1])/S}else if(M[0][0]>M[1][1]&&M[0][0]>M[2][2]){const S=Math.sqrt(1+M[0][0]-M[1][1]-M[2][2])*2;w=(M[2][1]-M[1][2])/S;x=.25*S;y=(M[0][1]+M[1][0])/S;z=(M[0][2]+M[2][0])/S}else if(M[1][1]>M[2][2]){const S=Math.sqrt(1+M[1][1]-M[0][0]-M[2][2])*2;w=(M[0][2]-M[2][0])/S;x=(M[0][1]+M[1][0])/S;y=.25*S;z=(M[1][2]+M[2][1])/S}else{const S=Math.sqrt(1+M[2][2]-M[0][0]-M[1][1])*2;w=(M[1][0]-M[0][1])/S;x=(M[0][2]+M[2][0])/S;y=(M[1][2]+M[2][1])/S;z=.25*S}
@@ -169,10 +169,13 @@ function prepAide61(){const B=MESH.B,nv=MESH.nv,V=[],W=[],sq0=squelette(CH.thumb
 function aideMat(sq){if(!OA61.thenar||OA61.thenar.nv!==MESH.nv||OA61.thenar.cle!==N61.aideK+"|"+N61.aideP+"|"+N61.aideFace+"|"+N61.aideH+"|"+N61.aideG)prepAide61();
  // N61.aideC = [fraction abduction (yaw), fraction antépulsion (pitch), fraction rotation propre (roll)] : l'os d'aide suit chaque composante de la base du pouce séparément
  if(N61.aideC){const an=sq.an,C=N61.aideC,a2={yaw:[an.yaw[0]*C[0],0,0],pitch:[an.pitch[0]*C[1],0,0],roll:[(an.roll?an.roll[0]:0)*C[2],0,0]};return rotPart(squelette(CH.thumb,a2).F[0],OA61.thenar.F0,1)}
+ // N61.aideY = [y0, y1] en degrés (abduction du métacarpien, négative = vers le bord cubital) : l'aide s'efface quand le pouce traverse la paume vers les doigts cubitaux,
+ // car sa première phalange se pose alors sur l'éminence (correctif dépendant de l'angle, défini sur l'articulation, pas sur une configuration)
+ OA61.g=1;if(N61.aideY){const y=sq.an.yaw[0]*180/Math.PI,g=Math.min(1,Math.max(0,(y-N61.aideY[1])/(N61.aideY[0]-N61.aideY[1])));OA61.g=g*g*(3-2*g)}
  return rotPart(sq.F[0],OA61.thenar.F0,N61.aideA)}
 // applique l'aide à un sommet : x0 = position de repos, T = position portée par le pouce, renvoie la position finale dans DA
 const DA=[0,0,0];
-function aideSommet(M,P0,R,v3,wp,wt,wa,Tx,Ty,Tz){const rx=R[v3]-P0[0],ry=R[v3+1]-P0[1],rz=R[v3+2]-P0[2],ax=P0[0]+M[0]*rx+M[1]*ry+M[2]*rz,ay=P0[1]+M[3]*rx+M[4]*ry+M[5]*rz,az=P0[2]+M[6]*rx+M[7]*ry+M[8]*rz,a=wp-wa/2,b=wt-wa/2;
+function aideSommet(M,P0,R,v3,wp,wt,wa,Tx,Ty,Tz){wa*=OA61.g;const rx=R[v3]-P0[0],ry=R[v3+1]-P0[1],rz=R[v3+2]-P0[2],ax=P0[0]+M[0]*rx+M[1]*ry+M[2]*rz,ay=P0[1]+M[3]*rx+M[4]*ry+M[5]*rz,az=P0[2]+M[6]*rx+M[7]*ry+M[8]*rz,a=wp-wa/2,b=wt-wa/2;
  DA[0]=a*R[v3]+b*Tx+wa*ax;DA[1]=a*R[v3+1]+b*Ty+wa*ay;DA[2]=a*R[v3+2]+b*Tz+wa*az}
 // passe sur la peau : la position linéaire calculée par deforme vaut wp·R + wt·T, d'où T = (x − wp·R) / wt
 function aide61(out,sqs){if(!sqs||!sqs.thumb)return;const t0=performance.now(),M=aideMat(sqs.thumb),O=OA61.thenar,R=MESH.anc,P0=sqs.thumb.P[0];

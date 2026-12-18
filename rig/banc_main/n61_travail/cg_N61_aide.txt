@@ -3,8 +3,8 @@ Poing fermé | sans aide GPU/CPU 0.001 / 0.0004 | avec aide GPU/CPU 0.001 / 0.00
 Opposition du pouce | sans aide GPU/CPU 0.001 / 0.0004 | avec aide GPU/CPU 0.001 / 0.0004 | effet de l'aide CPU 14.896 / 0.2885 ; GPU 14.896 / 0.2885
 Pince pouce-index | sans aide GPU/CPU 0.001 / 0.0004 | avec aide GPU/CPU 0.001 / 0.0004 | effet de l'aide CPU 15.531 / 0.2902 ; GPU 15.531 / 0.2902
 Pince pouce-majeur | sans aide GPU/CPU 0.001 / 0.0004 | avec aide GPU/CPU 0.001 / 0.0004 | effet de l'aide CPU 19.406 / 0.3596 ; GPU 19.406 / 0.3596
-Pince pouce-annulaire | sans aide GPU/CPU 0.001 / 0.0004 | avec aide GPU/CPU 0.001 / 0.0004 | effet de l'aide CPU 31.369 / 0.5418 ; GPU 31.369 / 0.5418
-Pince pouce-auriculaire | sans aide GPU/CPU 0.001 / 0.0004 | avec aide GPU/CPU 0.001 / 0.0004 | effet de l'aide CPU 38.393 / 0.6741 ; GPU 38.393 / 0.6741
+Pince pouce-annulaire | sans aide GPU/CPU 0.001 / 0.0004 | avec aide GPU/CPU 0.001 / 0.0004 | effet de l'aide CPU 0.000 / 0.0000 ; GPU 0.000 / 0.0000
+Pince pouce-auriculaire | sans aide GPU/CPU 0.001 / 0.0004 | avec aide GPU/CPU 0.001 / 0.0004 | effet de l'aide CPU 0.000 / 0.0000 ; GPU 0.000 / 0.0000
 Index tendu | sans aide GPU/CPU 0.001 / 0.0004 | avec aide GPU/CPU 0.001 / 0.0004 | effet de l'aide CPU 28.867 / 0.4661 ; GPU 28.868 / 0.4661
 Prise d'une barre | sans aide GPU/CPU 0.001 / 0.0004 | avec aide GPU/CPU 0.001 / 0.0004 | effet de l'aide CPU 36.321 / 0.5744 ; GPU 36.322 / 0.5744
 Prise d'une poignée épaisse | sans aide GPU/CPU 0.001 / 0.0004 | avec aide GPU/CPU 0.001 / 0.0004 | effet de l'aide CPU 38.736 / 0.5837 ; GPU 38.737 / 0.5837

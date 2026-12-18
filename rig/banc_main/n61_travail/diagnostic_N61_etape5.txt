@@ -1,0 +1,57 @@
+N.61 ÉTAPE 5 : OS D'AIDE DE L'ÉMINENCE THÉNAR (option A choisie par Kenny le 18/12 à 13h35)
+Banc indépendant dist/main_n61.html ; moteur AAE inchangé ; aucune génération ; RIEN validé. Mesures sur PC (SwiftShader), non représentatives du mobile.
+
+1. PRÉSERVATION
+- Candidat de l'étape 4 archivé avant tout changement : /mnt/project-files/sauvegardes/main_N61_4/N61_etape4_candidat_2026-12-18.zip, étiquette locale sauvegarde-main-N61-4.
+- Les 15 os principaux sont intacts (longueurs, pivots, limites inchangés). Volume de contact thénar mobile (th, thLazy, thPas 2) conservé.
+- Tout est derrière l'option N61.aide (éteinte par défaut) : éteinte, le banc calcule exactement le candidat de l'étape 4. Registres de référence conservés (reg_N60v, reg_N61_cand2v).
+
+2. CONCEPTION (règles 13 et 14 de n61_modifs.py)
+- OS PRINCIPAUX : les 15 os. OS AUXILIAIRE « aide thénar » : sans commande propre ni réglage manuel. Sa rotation est une FRACTION (aideA = 0,35) de la rotation du métacarpien du pouce par rapport au repos, autour du même pivot (trapézo-métacarpienne), interpolée par quaternion : elle suit automatiquement opposition, antépulsion, abduction et rotation propre, de façon continue.
+- DONNÉES DE DÉFORMATION (séparées des os) : un poids d'aide par sommet, recalculé localement, uniquement pour la peau partagée paume / pouce sans autre doigt : wa = 4 · wp · wt (wp = poids de la paume, wt = poids du pouce). 1 374 sommets sur 24 026. La somme des poids reste 1 (wa est pris pour moitié à la paume, pour moitié au pouce). Un sommet porté par un seul maître n'est pas touché ; poids nul au bord de la bande, donc aucune couture.
+- Position : x = (wp − wa/2)·Repos + (wt − wa/2)·Pouce + wa·Aide(Repos). Main ouverte : écart 0,000 px (identité au repos vérifiée).
+- Effacement selon l'angle (aideY) : quand le métacarpien du pouce traverse la paume vers les doigts cubitaux (abduction de −40° à −65°), le POIDS de l'aide s'efface en douceur (retour à la peau linéaire), car la première phalange du pouce se pose alors sur l'éminence. Règle définie sur l'articulation, pas sur une configuration.
+- Compatibilité avec le modèle de contact : le volume thénar mobile (majTH61) applique la même aide, avec les mêmes poids, donc les doigts s'appuient sur la peau réellement affichée.
+- Chemin carte graphique (règle 14) : la carte graphique garde les attaches linéaires ; le processeur ajoute le décalage (aide − linéaire) dans le tampon de correctifs existant ; relaxation locale et appui partent de la position avec aide, comme sur le processeur. Écart GPU / CPU : 0,001 px (identique au candidat sans aide), cg_N61_aide.txt. Limite : la relaxation par la carte graphique (OPT.relg, expérimentale, éteinte) n'est pas prise en charge.
+
+3. RÉGLAGE : CE QUI A ÉTÉ COMPARÉ (essai_rev.cjs, profondeurs en px / ligne en % de la main)
+- Fraction aideA 0,35 / 0,5 / 0,65 et poids aideK 0,5 / 0,75 / 1 : 0,35 avec profil 4·wp·wt est le meilleur équilibre.
+- REJETÉS : suivi composante par composante (aideC : abduction seule jusqu'à 127 px dans la pince auriculaire) ; face palmaire seule (aideFace : perd les gains du poing) ; garde de la commissure pouce-index (aideG : supprime aussi les gains, parce que le défaut corrigé et le défaut créé sont au même endroit) ; effacement de la FRACTION au lieu du poids (ramène la peau vers la paume : pinces 84 → 167 %).
+- Première version sans effacement : défauts VISIBLES des pinces annulaire 349 → 537 pixels et auriculaire 369 → 671 : régression importante, d'où l'effacement selon l'abduction.
+
+4. NON-RÉGRESSION (réglage final {aide, aideP 1, aideA 0,35, aideY −40 à −65})
+- Registre 72 mesures (36 configurations à 50 et 100 %) contre le candidat : ligne totale 2 424 → 2 308 % (−4,8 %) ; 19 mieux, 40 égales, 13 pires (hausses de 1 à 3 points de ligne, peu profondes : prises à mi-fermeture, balle, haltère, poignée) ; profondeur max 23,3 → 23,3 px ; angles : aucun écart > 2° (max 1,7°) ; volume : −0,03 à +0,69 point. compare_cand_aideY.txt, reg_N61_aideY.json. Contre N.60 : profondeur max 27,5 → 23,3 px.
+- PROFONDEURS AGGRAVÉES (signalées) : Index fermé seul 9,0 → 12,1 px (pli palmaire de la MCP de l'index contre la peau de la commissure pouce-index déplacée par l'aide ; défaut visible pourtant 95 → 86 pixels) ; Main semi-fermée 12,3 → 13,6 px (visible 115 → 95).
+- DÉFAUTS VISIBLES (pixels rouges, six vues) : 2 777 → 2 316 (−17 %) ; 13 configurations mieux, AUCUNE pire. Poing 189 → 99 ; poing tourné 240 → 148 ; index tendu 99 → 58 ; index tendu poignet incliné 156 → 102 ; pince majeur 92 → 37 ; pince index 24 → 15 ; opposition 13 → 2 ; pouce seul 13 → 2 ; poignée épaisse 26 → 17 ; barre fine 114 → 96. Pinces annulaire et auriculaire : identiques au candidat (aide effacée). visibles_N61_aide.txt.
+- Profondeurs : index tendu 21,2 → 11,7 px ; opposition 11,6 → 9,7 ; pince majeur 19,5 → 18,0 ; pince index 17,3 → 16,8.
+- Continuité le long des 36 transitions (pas de 1 %) : identique au candidat (8 sauts > 5°, mêmes articulations, mêmes valeurs), cont_N61_aideY.txt. Mouvements combinés pouce + poignet + avant-bras (poing tourné, index tendu incliné, barre poignet en extension) : mieux ou égal.
+- Déplacement dû à l'aide : jusqu'à 36,9 px (poing), 28,9 (index tendu), 19,4 (pince majeur), 14,9 (opposition) ; nul dans les pinces annulaire / auriculaire.
+
+5. COÛT (cout_N61_aide.txt ; PC SwiftShader, À MESURER SUR S25)
+- Passe d'aide seule : 0,03 ms par main (maillage 1, 1 374 sommets), 0,05 ms (maillage 2). Chemin carte graphique : 0,015 à 0,023 ms de travail processeur ; correctifsGPU 3,29 → 3,28 et 4,12 → 4,15 ms (bruit).
+- Résolveur (volume thénar avec aide) : 0,19 à 0,22 ms contre 0,19 à 0,22 : écart dans le bruit de mesure.
+- Mémoire : 1 374 × 4 nombres + un index par sommet (environ 120 Ko au maillage 1, à réduire en Int16 si nécessaire).
+
+6. CE QUE L'OS D'AIDE NE RÉSOUT PAS (registre des défauts, aucun masqué)
+- Pli thénar des pinces vers l'annulaire et l'auriculaire (21,9 px, 349 et 369 pixels visibles) : la première phalange du pouce se couche sur l'éminence ; le pouce ne teste pas la paume. Piste : contact pouce / éminence (option C de l'étape 4), à évaluer séparément.
+- Commissure pouce-index sous l'index fermé seul (+3,1 px de profondeur) : contrepartie mesurée de l'aide.
+- Commissure annulaire-auriculaire (23,3 px) et les 8 sauts > 5° (poignée épaisse 10,7°, margeC les ramène à 6,3°) : inchangés, toujours au registre.
+- Le poing reste moins fermé qu'en N.60 (index 72,5 / 66,5 / 47,5°), conséquence assumée de l'étape 3b.
+
+7. SYSTÈME GÉNÉRIQUE D'OS AUXILIAIRES CORRECTIFS (OA61, conçu pour sortir de la main)
+- Trois couches séparées : (a) squelette principal (os animés, seuls pilotés par l'animation) ; (b) os auxiliaires, chacun décrit par {maître, os du maître, fraction de rotation, pivot, effacement selon un angle} et DÉRIVÉS des os principaux à chaque image, sans commande ; (c) données de déformation : liste de sommets + poids d'aide + poids d'origine, calculées une fois à partir des poids existants (règle wa = 4·w1·w2 sur la bande partagée par deux maîtres).
+- Aucun os auxiliaire ne change les longueurs, les pivots ou les limites des os principaux ; l'animation reste libre (pas de poses figées) ; éteint, le résultat est exactement celui du squelette principal.
+- Généralisation proposée, à vérifier région par région (l'anatomie n'est pas la même) : coude (aide à mi-flexion pour garder le volume du pli, effacement en flexion profonde où l'avant-bras rencontre le biceps) ; genou (même principe, rotule et creux poplité séparés) ; épaule (plusieurs aides : deltoïde suit une fraction de l'abduction, aisselle une fraction de la flexion, effacement au-delà de 90° où la scapula prend le relais) ; hanche (fessier en flexion, pli de l'aine) ; orteils (comme les doigts).
+- Morphologies et personnalisation : les poids d'aide sont recalculés depuis les poids de la peau de chaque morphologie, et la fraction / l'effacement sont des angles, pas des pixels : rien ne dépend d'une taille ou d'une résolution. Les couches de personnalisation (vêtements, accessoires) héritent de la même déformation si elles sont attachées par les mêmes poids.
+- Coût : une rotation par os auxiliaire et une passe sur sa bande de sommets ; sur carte graphique, un décalage par sommet dans le tampon existant (ou, plus tard, un attribut et une matrice uniforme dans le shader).
+
+8. LIVRABLES (/mnt/project-files/prototypes/rig/captures/)
+- N61_5_avant_apres_os_aide.png : 8 configurations, trois vues, candidat / os d'aide.
+- N61_5_gros_plans_eminence_os_aide.png : gros plans recadrés sur les intersections.
+- N61_5_poids_et_deplacements_os_aide.png : poids de l'aide sur la main ouverte et déplacement dû à l'aide dans 5 configurations.
+- N61_5_gif_poing_os_aide.gif, N61_5_gif_pince_majeur_os_aide.gif, N61_5_gif_pince_auriculaire_effacement.gif.
+- Mesures : reg_N61_aideY.json, compare_cand_aideY.txt, visibles_N61_aide.txt, cont_N61_aideY.txt, cg_N61_aide.txt, cout_N61_aide.txt. Scripts : cout_aide.cjs, cout_aide_gpu.cjs, cg61.cjs, poids61.cjs ; aivis.cjs accepte désormais N61.
+
+9. SUITE PROPOSÉE
+- Test S25 du candidat + os d'aide (le bouton de l'artifact N.60 ne connaît pas N.61 : un bouton N.61 est à préparer).
+- Défaut restant prioritaire : contact première phalange du pouce / éminence dans les pinces cubitales.
