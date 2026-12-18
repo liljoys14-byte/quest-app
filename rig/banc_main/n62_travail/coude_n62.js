@@ -16,6 +16,7 @@ const ANAT={
  ST:[[0,-1.5,68,.92],[39,-3.5,65.5,.92],[79,-5,59,.92],[118,-7,55.5,.92],[138,-8.5,50.5,.95],[158,-8,44,1.0],[177,-9,42.5,1.08],[197,-9,42,1.15],
      [214,-9.5,43.5,1.05],[231,-9.5,43.5,1.0],[248,-7.5,42.5,.95],[264,-5,40,.9],[281,-2,38,.84],[298,-1,38,.78],[315,.5,38.5,.72],[332,3,37,.68],[350,5,34,.64],[366,6,32,.62]],
  x0:-2,x1:364,
+ fosse:{x:203,th:88,ax:16,r:7,prof:3}, // fosse cubitale (creux entre brachio-radial et rond pronateur) : creusée de 3 px
  // volumes : os (0 humérus, 1 avant-bras) n'intervient PAS dans les poids de la version minimale ; il sert aux marqueurs et aux correctifs
  // forme fusiforme : de xa à xb, direction θ dans la section (0 = latéral, 90 = antérieur, −90 = postérieur, 180 = médial), atteinte (fraction du rayon local), épaisseur (fraction du rayon local)
  M:[
@@ -32,9 +33,9 @@ const ANAT={
   {nom:"crête ulnaire",os:1,xa:205,xb:355,th:-115,at:1.0,ep:.17},
  ],
  E:[ // reliefs osseux : centre (x, θ, atteinte) et demi-axes (x, rayon)
-  {nom:"épicondyle médial",os:0,x:191,th:178,at:1.04,ax:8,r:7},
-  {nom:"épicondyle latéral",os:0,x:193,th:2,at:.93,ax:8,r:6},
-  {nom:"olécrane",os:2,x:192,th:-92,at:1.0,ax:15,r:10},
+  {nom:"épicondyle médial",os:0,x:190,th:176,at:.95,ax:14,r:7},
+  {nom:"épicondyle latéral",os:0,x:192,th:6,at:.89,ax:12,r:6},
+  {nom:"olécrane",os:2,x:191,th:-92,at:1.0,ax:17,r:11},
  ],
 };
 const N62={}; // correctifs (tous éteints dans la version minimale) ; complétés plus bas
@@ -51,11 +52,11 @@ const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-
 
 // ---------- champ implicite (négatif à l'intérieur) ----------
 let PRIMS=[];
-function preparePrims(){PRIMS=ANAT.M.map(m=>{const th=m.th*D2R;return {...m,t:th,cy:Math.sin(th),cz:Math.cos(th),len:m.xb-m.xa}});PRIMS.E=ANAT.E.map(e=>{const th=e.th*D2R,R=rayonContour(e.x,th)*e.at;const i=st(e.x);return {...e,py:TC[i]+Math.sin(th)*(R-e.r),pz:Math.cos(th)*(R-e.r)}})}
+function preparePrims(){PRIMS=ANAT.M.map(m=>{const th=m.th*D2R;return {...m,t:th,cy:Math.sin(th),cz:Math.cos(th),len:m.xb-m.xa}});if(ANAT.fosse){const e=ANAT.fosse,th=e.th*D2R,R=rayonContour(e.x,th)*ANAT.kS*1.02,i=st(e.x);PRIMS.fosse={...e,py:TC[i]+Math.sin(th)*(R+e.r-e.prof),pz:Math.cos(th)*(R+e.r-e.prof)}}PRIMS.E=ANAT.E.map(e=>{const th=e.th*D2R,R=rayonContour(e.x,th)*e.at;const i=st(e.x);return {...e,py:TC[i]+Math.sin(th)*(R-e.r),pz:Math.cos(th)*(R-e.r)}})}
 function manchon(x,y,z){const i=st(x),Ay=TH[i]*ANAT.kS,Az=TH[i]*TR[i]*ANAT.kS,yy=y-TC[i];const k0=Math.hypot(yy/Ay,z/Az),k1=Math.hypot(yy/(Ay*Ay),z/(Az*Az));return k1>1e-9?k0*(k0-1)/k1:-Math.min(Ay,Az)}
 function muscle(m,x,y,z){const s=(x-m.xa)/m.len,sc=s<0?0:s>1?1:s,pr=Math.pow(Math.sin(Math.PI*sc),m.pw||.7),xs=m.xa+sc*m.len,R=rayonContour(xs,m.t),rmax=R*m.ep,rm=Math.max(.5,rmax*pr),d=R*m.at-rmax,i=st(xs),py=TC[i]+m.cy*d,pz=m.cz*d,dx=(s-sc)*m.len;return Math.sqrt(dx*dx+(y-py)**2+(z-pz)**2)-rm}
 function relief(e,x,y,z){const qx=(x-e.x)/e.ax,qy=(y-e.py)/e.r,qz=(z-e.pz)/e.r,k0=Math.hypot(qx,qy,qz),k1=Math.hypot(qx/e.ax,qy/e.r,qz/e.r);return k1>1e-9?k0*(k0-1)/k1:-e.r}
-function champ(x,y,z){let F=manchon(x,y,z);for(const m of PRIMS){if(x<m.xa-30||x>m.xb+30)continue;F=smin(F,muscle(m,x,y,z),ANAT.kU)}for(const e of PRIMS.E){if(Math.abs(x-e.x)>40)continue;F=smin(F,relief(e,x,y,z),ANAT.kU*.9)}return Math.max(F,ANAT.x0-x,x-ANAT.x1)}
+function champ(x,y,z){let F=manchon(x,y,z);for(const m of PRIMS){if(x<m.xa-30||x>m.xb+30)continue;F=smin(F,muscle(m,x,y,z),ANAT.kU)}for(const e of PRIMS.E){if(Math.abs(x-e.x)>40)continue;F=smin(F,relief(e,x,y,z),ANAT.kU*2.2)}if(ANAT.fosse&&Math.abs(x-ANAT.fosse.x)<40){const e=PRIMS.fosse;if(e){const d=relief(e,x,y,z),k=ANAT.kU;const h=Math.max(k-Math.abs(-d-F),0)/k;F=Math.max(F,-d)+h*h*k*.25}}return Math.max(F,ANAT.x0-x,x-ANAT.x1)}
 
 // ---------- extraction : tétraèdres de Kuhn ----------
 function extrait(cell){const t0=performance.now(),x0=ANAT.x0-4,x1=ANAT.x1+4,ym=78,zm=72,nx=Math.ceil((x1-x0)/cell)+1,ny=Math.ceil(2*ym/cell)+1,nz=Math.ceil(2*zm/cell)+1;
@@ -145,6 +146,12 @@ function epaisseurCoude(P,f){const M=MESH,h=f*D2R/2,tx=Math.cos(h),ty=Math.sin(h
 // écart des marqueurs à leur os (position rigide attendue)
 function ecartMarqueurs(P,pose){const M=MESH,R={},[cf,sf]=ROT(pose.f*D2R),L1=ANAT.L1;for(const k in M.marq){const {v,os}=M.marq[k];if(os<0)continue;const x=M.P[v*3],y=M.P[v*3+1],z=M.P[v*3+2];let ex=x,ey=y,ez=z;if(os>=1){const a=os===2?0:-pose.p*D2R*M.Sb[v],ca=Math.cos(a),sa=Math.sin(a),y1=y*ca-z*sa,z1=y*sa+z*ca,dx=x-L1;ex=L1+dx*cf-y1*sf;ey=dx*sf+y1*cf;ez=z1}R[k]=Math.hypot(P[v*3]-ex,P[v*3+1]-ey,P[v*3+2]-ez)}return R}
 // étirement et compression des arêtes (rapport des longueurs, extrêmes)
+// étirement principal par triangle (plus grande valeur singulière du gradient de déformation 2D dans le plan du triangle) ; triangles trop fins au repos exclus (hauteur < 0,3 cellule)
+function etirements(P){const M=MESH,I=M.I,h0=.3*M.cell,S=[];let nbad=0;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,R=M.P;
+ const e1=[R[b]-R[a],R[b+1]-R[a+1],R[b+2]-R[a+2]],e2=[R[c]-R[a],R[c+1]-R[a+1],R[c+2]-R[a+2]],l1=Math.hypot(...e1);if(l1<1e-6)continue;const u=e1.map(x=>x/l1),d=e2[0]*u[0]+e2[1]*u[1]+e2[2]*u[2],w=[e2[0]-d*u[0],e2[1]-d*u[1],e2[2]-d*u[2]],hh=Math.hypot(...w);if(hh<h0||l1<h0){nbad++;continue}
+ const f1=[P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2]],f2=[P[c]-P[a],P[c+1]-P[a+1],P[c+2]-P[a+2]],g1=f1.map(x=>x/l1),g2=f2.map((x,k)=>(x-g1[k]*d)/hh);
+ const A=g1[0]*g1[0]+g1[1]*g1[1]+g1[2]*g1[2],B=g1[0]*g2[0]+g1[1]*g2[1]+g1[2]*g2[2],C=g2[0]*g2[0]+g2[1]*g2[1]+g2[2]*g2[2],tr=A+C,dt=Math.sqrt(Math.max(0,(A-C)**2/4+B*B));S.push([Math.sqrt(tr/2+dt),Math.sqrt(Math.max(0,tr/2-dt)),t/3])}
+ const s1=S.map(x=>x[0]).sort((p,q)=>q-p),s2=S.map(x=>x[1]).sort((p,q)=>p-q),n=s1.length;return {max:s1[0],p999:s1[Math.floor(n*.001)],p99:s1[Math.floor(n*.01)],sup2:s1.filter(x=>x>2).length,comp_min:s2[0],comp_p999:s2[Math.floor(n*.001)],exclus:nbad,pires:S.sort((p,q)=>q[0]-p[0]).slice(0,8).map(x=>x[2])}}
 function aretes(P){const M=MESH,I=M.I;let mn=9,mx=0,sMn=0,n=0;for(let t=0;t<I.length;t+=3)for(let k=0;k<3;k++){const a=I[t+k]*3,b=I[t+(k+1)%3]*3,l0=Math.hypot(M.P[b]-M.P[a],M.P[b+1]-M.P[a+1],M.P[b+2]-M.P[a+2]);if(l0<.3)continue;const r=Math.hypot(P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2])/l0;if(r<mn)mn=r;if(r>mx)mx=r;n++;if(r<.5)sMn++}return {min:mn,max:mx,sous50:sMn/n}}
 // PÉNÉTRATION VOLUMIQUE (indépendante du maillage) : profondeur des sommets de l'avant-bras dans le VOLUME du bras au repos (le bras est l'os fixe), et inversement (sommets du bras ramenés dans le repère de l'avant-bras)
 // le volume de chaque segment est le champ implicite restreint à son côté du coude (x < L1 − 12 pour le bras, x > L1 + 12 pour l'avant-bras) : la zone du pli elle-même est exclue
@@ -153,9 +160,22 @@ function penetration(P,pose){const M=MESH,L1=ANAT.L1,[cf,sf]=ROT(pose.f*D2R),pr=
   if(x0>L1+12&&x<L1-12){const d=-champ(x,y,z);if(d>0){nab++;somme+=d;if(d>ab)ab=d}}
   else if(x0<L1-12){const dx=x-L1,qx=L1+dx*cf+y*sf,qy=-dx*sf+y*cf;if(qx>L1+12){const a=-pr*Math.max(0,Math.min(1,(qx-L1)/ANAT.L2)),ca=Math.cos(a),sa=Math.sin(a),y2=qy*ca-z*sa,z2=qy*sa+z*ca,d=-champ(qx,y2,z2);if(d>0){nba++;somme+=d;if(d>ba)ba=d}}}}
  return {avant_dans_bras:ab,bras_dans_avant:ba,max:Math.max(ab,ba),sommets:nab+nba,moyenne:(nab+nba)?somme/(nab+nba):0}}
-let V0=null;
+// VOLUME DE L'UNION (fiable malgré les auto-intersections) : nombre d'enroulement le long de z (croisements signés), grille de pas h,
+// limité à une boule de rayon R autour du pivot du coude (une partie rigide qui tourne autour du pivot y garde son volume).
+function volumeUnion(P,R,h,filtre){const M=MESH,I=M.I,cx=ANAT.L1,n=Math.ceil(2*R/h),bins=new Map(),key=(i,j)=>i*4096+j;
+ for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,x0=Math.min(P[a],P[b],P[c]),x1=Math.max(P[a],P[b],P[c]),y0=Math.min(P[a+1],P[b+1],P[c+1]),y1=Math.max(P[a+1],P[b+1],P[c+1]);
+  if(x1<cx-R||x0>cx+R||y1<-R||y0>R)continue;const i0=Math.max(0,Math.ceil((x0-(cx-R))/h-.5)),i1=Math.min(n-1,Math.floor((x1-(cx-R))/h-.5)),j0=Math.max(0,Math.ceil((y0+R)/h-.5)),j1=Math.min(n-1,Math.floor((y1+R)/h-.5));
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=key(i,j);let L=bins.get(k);if(!L)bins.set(k,L=[]);L.push(t)}}
+ let V=0;const R2=R*R;for(const [k,L] of bins){const i=Math.floor(k/4096),j=k%4096,px=cx-R+(i+.5)*h,py=-R+(j+.5)*h,cr=[];
+  for(const t of L){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,ax=P[a]-px,ay=P[a+1]-py,bx=P[b]-px,by=P[b+1]-py,qx=P[c]-px,qy=P[c+1]-py,d=(bx-ax)*(qy-ay)-(by-ay)*(qx-ax);if(Math.abs(d)<1e-12)continue;
+   const w1=(bx*qy-by*qx)/d,w2=(qx*ay-qy*ax)/d,w3=1-w1-w2;if(w1<0||w2<0||w3<0)continue;cr.push([w1*P[a+2]+w2*P[b+2]+w3*P[c+2],d>0?1:-1])}
+  if(!cr.length)continue;cr.sort((u,v)=>u[0]-v[0]);const dz=R2-(px-cx)**2-py*py;if(dz<=0)continue;const zm=Math.sqrt(dz);let w=0;
+  for(let q=0;q<cr.length;q++){const wp=w;w+=cr[q][1];if(q+1<cr.length&&(w!==0)){const z0=Math.max(cr[q][0],-zm),z1=Math.min(cr[q+1][0],zm);if(z1>z0&&(!filtre||filtre(px,py)))V+=(z1-z0)*h*h}}}
+ return V}
+let V0=null,VU0=null;
 function mesure(pose){const M=MESH,P=deformeLocal(pose,new Float32Array(M.nv*3));if(!V0)V0=volumes(M.P);const V=volumes(P),ai=autoInter(P),ep=epaisseurCoude(P,pose.f),ep0=epaisseurCoude(M.P,0);
- return {pose,autoint:ai,volumes:V.map((v,i)=>(v/V0[i]-1)*100),volume_total:((V[0]+V[1]+V[2])/(V0[0]+V0[1]+V0[2])-1)*100,epaisseur:ep,epaisseur_repos:ep0,marqueurs:ecartMarqueurs(P,pose),aretes:aretes(P),penetration:penetration(P,pose)}}
+ if(!VU0)VU0=[volumeUnion(M.P,85,2),volumeUnion(M.P,420,3)];const VU=volumeUnion(P,85,2),VG=volumeUnion(P,420,3);
+ return {pose,volume_union:(VU/VU0[0]-1)*100,volume_union_total:(VG/VU0[1]-1)*100,autoint:ai,volumes:V.map((v,i)=>(v/V0[i]-1)*100),volume_total:((V[0]+V[1]+V[2])/(V0[0]+V0[1]+V0[2])-1)*100,epaisseur:ep,epaisseur_repos:ep0,marqueurs:ecartMarqueurs(P,pose),aretes:aretes(P),etirement:etirements(P),penetration:penetration(P,pose)}}
 
 // ---------- rendu WebGL ----------
 let gl,prog,buf={},CV,OV,ctx,VUE={x:362,y:300,s:1.45,w:520,h:760};
@@ -175,7 +195,7 @@ function dessine(P,N){const M=MESH;gl.viewport(0,0,CV.width,CV.height);gl.clearC
 
 // ---------- état du banc ----------
 const ETAT={f:4.5,p:0,yaw:0,mode:"mat",diag:false,squelette:true,ref:false,cell:3};
-window.__coude={ANAT,N62,ETAT,VUE,champ,extrait,prepareMaillage,deformeLocal,versMonde,normales,autoInter,volumes,epaisseurCoude,ecartMarqueurs,mesure,aretes,repere,penetration,get MESH(){return MESH},prepareStations,preparePrims,couleurs,dessine,rayonContour,TC,TH,TR,st};
+window.__coude={ANAT,N62,ETAT,VUE,champ,muscle,get PRIMS(){return PRIMS},extrait,prepareMaillage,deformeLocal,versMonde,normales,autoInter,volumes,epaisseurCoude,ecartMarqueurs,mesure,aretes,etirements,repere,penetration,volumeUnion,get MESH(){return MESH},prepareStations,preparePrims,couleurs,dessine,rayonContour,TC,TH,TR,st};
 
 function pivotsMonde(pose,yaw){const L1=ANAT.L1,L2=ANAT.L2,[cf,sf]=ROT(pose.f*D2R),loc=new Float32Array([0,0,0,L1,0,0,L1+L2*cf,L2*sf,0]),out=new Float32Array(9);return versMonde(loc,out,yaw,ANAT.coude)}
 let DERN={P:null,N:null,ms:0,msN:0};
@@ -190,5 +210,5 @@ window.__coude.rendu=rendu;window.__coude.pivotsMonde=pivotsMonde;
 function init(){prepareStations();preparePrims();const t0=performance.now();prepareMaillage(ETAT.cell);window.__coude.tExtraction=performance.now()-t0;
  const c=document.getElementById("gl");initGL(c);OV=document.getElementById("ov");ctx=OV.getContext("2d");chargeGL();rendu();if(window.interfaceBanc)window.interfaceBanc();window.__pret=true}
 window.__coude.init=init;window.__coude.changeDetail=function(cell){ETAT.cell=cell;V0=null;prepareMaillage(cell);chargeGL();rendu();return MESH.nv};
-window.__coude.resetV0=()=>{V0=null};
+window.__coude.resetV0=()=>{V0=null;VU0=null};
 })();

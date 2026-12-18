@@ -1,0 +1,20 @@
+N.62 — PRÉPARATION DU BANC COMBINÉ (deux bras + deux coudes + deux poignets + deux mains N.61) — non construit
+Rien n'est assemblé : ce document fixe l'architecture à construire après consolidation de la géométrie du coude.
+
+1. Hiérarchie commune (une seule chaîne par côté, os inchangés)
+   épaule (ancre N.45, fixe dans ce banc) → humérus (L1 197,0 px) → avant-bras (L2 168,7 px ; flexion + pronosupination distinctes)
+   → poignet (flexion / extension, inclinaisons de N.61) → 15 os de la main N.61.
+   La pronosupination appartient à l'AVANT-BRAS (radius autour de l'ulna) ; la main N.61 ne garde que sa propre rotation « Rotation de l'avant-bras »
+   comme ENTRÉE : la même valeur pilote la torsion de C4 et l'orientation du repère du poignet. Interdit : la tourner deux fois (double déformation).
+2. Raccord continu au poignet
+   Les deux peaux sont fermées aujourd'hui (coupe plate au poignet du coude, coupe de l'avant-bras de la main N.61).
+   Proposition : zone de recouvrement de 20 px autour du poignet ; chaque sommet de la zone reçoit les deux déformations et un mélange lisse
+   (poids de raccord fixé au repos, pas de couture recalculée en jeu) ; contrôle par les mêmes mesures (intersections, étirement, continuité).
+3. Transmission des rotations
+   La torsion C4 vaut 0 au coude et la rotation complète au poignet le long de l'axe tête radiale → tête ulnaire : le centre du poignet décrit un petit arc
+   (mesuré : à exposer comme décalage du repère de la main, pas à corriger à la main).
+4. Coût à mesurer (pas d'extrapolation) : scène réelle 2 coudes (détail moyen) + 2 mains N.61, même protocole S25 v2 (échauffement, répétitions, 10 s).
+   Repères connus : S25 de Kenny, coude minimal 2,30 ms pour un coude (détail fin) ; main N.61 mesurée dans ses propres bancs.
+5. Pistes carte graphique reprises de la main (N.57, N.58) : la déformation du coude est un mélange de deux os + torsion + contact par plan = calcul par sommet
+   sans voisinage, donc transposable tel quel au tampon de correctifs de la main (chemin GPU de N.61, écart 0,001 px). Le lissage et le transfert
+   vers les ventres demandent une réduction (somme des pertes) : à garder sur CPU ou en deux passes.

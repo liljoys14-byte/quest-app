@@ -26,7 +26,7 @@ input[type=range]{{width:100%}}pre{{white-space:pre-wrap;background:#120f22;padd
 <div><label>Rendu <select id="mode"><option value="mat">mat</option><option value="poids">poids de l'avant-bras</option><option value="torsion">torsion</option><option value="regions">régions</option></select></label>
 <label><input type="checkbox" id="diag"> intersections en rouge</label><label><input type="checkbox" id="sq" checked> squelette</label><label><input type="checkbox" id="ref"> référence N.45 (dessin du moteur)</label>
 <label>Détail <select id="lod"><option value="3">fin (3 px)</option><option value="4.5">moyen (4,5 px)</option><option value="6">léger (6 px)</option></select></label></div>
-<h3>Positions</h3><div id="poses"></div><h3>Animations</h3><div id="anims"></div><h3>Correctifs (tous éteints = version minimale)</h3><div id="corr"></div>
+<h3>Positions</h3><div id="poses"></div><h3>Animations</h3><div id="anims"></div><h3>Correctifs (tous éteints = version minimale)</h3><div id="corr"></div><h3>Activation musculaire (0 détendu, 1 contracté)</h3><div id="act"></div>
 <div><button id="mes">Mesurer cette pose</button><button id="s25">Test S25 (coût et cadence)</button></div><pre id="cout"></pre><pre id="res"></pre></div>
 <script>window.__refImg=new Image();window.__refImg.src="{ref}";window.__refPos=[{CROP[0]},{CROP[1]}];</script>
 <script>{js}</script><script>{jc}</script><script>{ui}</script><script>window.__coude.init();</script></body></html>'''
