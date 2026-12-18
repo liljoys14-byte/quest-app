@@ -20,6 +20,10 @@ rep("  if(GP)correctifsGPU(m,bouge);else deforme(m.tab,m.pl,m.psi,M.loc,m.act,m.
 rep("const N60={pouceAv:true,", "const N60={toile:.7,c:0,pouceAv:true,")
 rep("window.__main={N60,", "window.__main={OPP,N60,")
 
+# 2b. (réglage mesuré de la règle 2 sur le registre visible des 36 configurations, avec partM 0,4) toile 0 : 3 531 pixels en défaut visibles ; 0,35 : 3 310 ; 0,7 : 3 365.
+#    À 0,7 la paume se recoupe elle-même près de la base du pouce dans les pinces vers l'annulaire et l'auriculaire (pince pouce-annulaire : 0 → 143 pixels « paume / paume ») ;
+#    0,35 est retenu (pince pouce-annulaire 349, pouce-auriculaire 369, contre 368 et 498 en N.59). Le défaut résiduel de la paume reste signalé.
+
 # 3. OPPOSITION DU POUCE DANS LE POING (réglage des règles N.56, mesuré) : le pouce croisait trop loin (OPP.CR 45°, bout près de l'ANNULAIRE) et restait presque tendu
 #    (fermeture 0,66 de ses flexions). Croisement 15° et antépulsion par unité d'avance 35° (au lieu de 22°) : le pouce passe plus en avant, se pose sur la phalange moyenne
 #    du MAJEUR, ses flexions sont entières (IP 74°). Réglages des règles générales (ni pose nommée, ni pixel), appliqués seulement avec OPT.n60.
@@ -33,8 +37,13 @@ rep("pitch:[o*OPP.AV+(av||0)*OPP.SUP,0,0]", "pitch:[o*OPP.AV+(av||0)*(OPP56.SUP+
 #    dans le poing, l'IPD de l'index tombait à 43° pour une IPP de 105° (bout presque tendu, poing peu compact). Fléchisseurs et ligament rétinaculaire couplent les deux
 #    articulations : quand le bout bute, l'IPP cède aussi, d'une part N60.part de ce que cède l'IPD (k = [1, 1 − part·x, 1 − x], plus petit x sans enfoncement, dichotomie).
 #    x croît continûment avec la fermeture demandée : pas de saut (un essai de contrainte « IPD ≥ 0,6 × IPP » a donné un saut de 14,3° et a été rejeté).
-rep("if(!ch.pouce&&demandeOu===\"paume\"&&cible.pitch[2]>.05){", "if(OPT.n60&&N60.part>0&&!ch.pouce&&demandeOu===\"paume\"&&cible.pitch[2]>.05){const ok3=x=>essai([1,1-N60.part*x,1-x],1).p[0]<=base;if(essai([1,1-N60.part,0]).p[0]<=base){let a=0,b=1;for(let it=0;it<7-MOINS;it++){const q=(a+b)/2;if(ok3(q))b=q;else a=q}k=[1,1-N60.part*b,1-b];fait=true;N60.part_n++}}\n   if(!fait&&!ch.pouce&&demandeOu===\"paume\"&&cible.pitch[2]>.05){")
-rep("const N60={toile:.7,", "const N60={part:1,part_n:0,toile:.7,")
+rep("if(!ch.pouce&&demandeOu===\"paume\"&&cible.pitch[2]>.05){", "if(OPT.n60&&N60.part>0&&!ch.pouce&&demandeOu===\"paume\"&&cible.pitch[2]>.05){const pm=N60.partM||0,ok3=x=>essai([1-pm*x,1-N60.part*x,1-x],1).p[0]<=base;if(essai([1-pm,1-N60.part,0]).p[0]<=base){let a=0,b=1;for(let it=0;it<7-MOINS;it++){const q=(a+b)/2;if(ok3(q))b=q;else a=q}k=[1-pm*b,1-N60.part*b,1-b];fait=true;N60.part_n++}}\n   if(!fait&&!ch.pouce&&demandeOu===\"paume\"&&cible.pitch[2]>.05){")
+rep("const N60={toile:.7,", "const N60={part:1,partM:.4,part_n:0,toile:.35,")
+
+# 4b. (même règle) la MCP prend part à la cession dans la proportion N60.partM = 0,4 : k = [1 − 0,4·x, 1 − part·x, 1 − x]. Mesuré : avec la MCP gardée entière, l'index
+#    atteignait 85° et son pli palmaire rentrait dans la paume (poing, poignet en extension, avant-bras tourné : 443 → 673 pixels en défaut visibles) ; avec 0,4 : 578, poing 384 → 340,
+#    paires 1 061 → 1 090 (N.59 : 1 283), MCP de l'index 83°, de l'auriculaire 68 → 85° (plus naturel), continuité inchangée (8 sauts > 5°). Essais rejetés au même endroit :
+#    marge du pouce CX.margeP 0,15 à 0,5 (aucun effet sur le poing), compression du pli ANAT.pli.compression 0 à 0,9 (249 → 223 paires sur la MCP seule, rien de visible).
 
 # 5. ORDRE NATUREL DU POING : le pouce s'enroule APRÈS l'index et le majeur. Ses flexions demandées sont tempérées tant que ces deux doigts ne sont pas fermés
 #    (facteur 1 − fermeIM·(1 − sm((c − 0,7)/0,3)), c = fermeture demandée de l'index et du majeur) ; sans cela, le bout de l'index balayait la trajectoire du pouce et

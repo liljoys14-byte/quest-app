@@ -1,0 +1,36 @@
+Main ouverte : paires 28 ; pixels rouges / main par vue : 0/43034 0/36683 0/18178 0/43086 0/18206 0/36264
+Main semi-fermée : paires 220 ; pixels rouges / main par vue : 0/33581 33/30635 38/21708 45/33586 0/21762 0/30015
+Poing fermé : paires 1090 ; pixels rouges / main par vue : 0/25690 69/26303 215/21082 38/25682 14/21106 4/24787
+Index fermé seul : paires 297 ; pixels rouges / main par vue : 0/39310 32/34533 53/21689 10/39379 0/21734 0/32647
+Majeur fermé seul : paires 276 ; pixels rouges / main par vue : 0/38817 0/34435 1/21744 42/38816 0/21803 0/31364
+Annulaire fermé seul : paires 219 ; pixels rouges / main par vue : 0/39562 7/34666 0/20536 55/39616 8/20566 0/33997
+Auriculaire fermé seul : paires 183 ; pixels rouges / main par vue : 0/40555 0/35082 2/19929 28/40606 10/19957 3/35481
+Pouce fermé seul : paires 138 ; pixels rouges / main par vue : 0/39732 3/36633 10/21107 6/39768 1/21149 0/34684
+Index tendu : paires 645 ; pixels rouges / main par vue : 0/29378 9/29265 39/23413 33/29366 12/23454 4/28339
+Opposition du pouce : paires 126 ; pixels rouges / main par vue : 0/39765 3/37053 10/21416 6/39804 1/21449 0/34684
+Écartement des doigts : paires 0 ; pixels rouges / main par vue : 0/43869 0/38653 0/17993 0/45048 0/18021 0/38381
+Poignet en flexion : paires 28 ; pixels rouges / main par vue : 0/26701 0/21854 0/15083 0/26703 0/17141 0/25115
+Poignet en extension : paires 28 ; pixels rouges / main par vue : 0/22184 0/21290 0/16502 0/22176 0/15163 0/19513
+Inclinaison radiale : paires 28 ; pixels rouges / main par vue : 0/43050 0/36378 0/17941 0/41483 0/17976 0/35922
+Inclinaison ulnaire : paires 28 ; pixels rouges / main par vue : 0/38829 0/36033 0/17351 0/42911 0/17400 0/35656
+Prise d'une barre : paires 558 ; pixels rouges / main par vue : 0/28930 3/29038 39/22123 82/28938 0/22156 0/26908
+Main à plat : paires 0 ; pixels rouges / main par vue : 0/17273 0/16669 0/15523 0/17281 0/15039 0/16313
+Rotation de l'avant-bras : paires 28 ; pixels rouges / main par vue : 0/20970 0/32300 0/42672 0/21004 0/42591 0/39682
+Poing, poignet en extension, avant-bras tourné : paires 1090 ; pixels rouges / main par vue : 94/26371 201/21233 156/26297 124/26403 3/26305 0/27852
+Index tendu, poignet incliné et fléchi : paires 645 ; pixels rouges / main par vue : 1/26053 6/26344 28/23736 50/26142 43/24713 19/23250
+Prise d'une barre, poignet en extension : paires 558 ; pixels rouges / main par vue : 17/28949 12/31497 9/27490 58/28962 27/27494 0/22912
+Semi-fermée, doigts écartés, rotation : paires 209 ; pixels rouges / main par vue : 0/25561 0/32596 21/34829 24/25527 59/35086 45/24958
+Main détendue : paires 131 ; pixels rouges / main par vue : 11/40237 25/33347 2/20090 10/40231 0/20145 0/34256
+Pince pouce-index : paires 121 ; pixels rouges / main par vue : 0/36330 7/33773 6/24017 7/36303 0/24089 0/32564
+Pince pouce-majeur : paires 323 ; pixels rouges / main par vue : 0/35597 26/32505 44/23902 21/35566 2/23965 0/32696
+Prise d'un haltère : paires 541 ; pixels rouges / main par vue : 1/29601 0/29693 30/22206 51/29604 0/22226 0/27429
+Prise d'un haltère, avant-bras tourné : paires 541 ; pixels rouges / main par vue : 0/22442 0/28085 1/30682 29/22428 36/30674 21/30456
+Pince pouce-annulaire : paires 536 ; pixels rouges / main par vue : 3/34591 57/29213 135/24019 194/34564 24/24061 8/32819
+Pince pouce-auriculaire : paires 479 ; pixels rouges / main par vue : 0/35074 55/28836 138/23468 242/35080 0/23527 0/34156
+Prise d'une barre fine : paires 715 ; pixels rouges / main par vue : 0/27803 0/28213 44/21871 72/27811 0/21902 0/25831
+Prise d'une poignée épaisse : paires 283 ; pixels rouges / main par vue : 0/30399 0/30870 0/22876 23/30406 0/23155 0/27865
+Prise sphérique (balle) : paires 150 ; pixels rouges / main par vue : 0/30556 0/30495 0/24932 13/30564 0/24973 0/29325
+Index : IPD seule : paires 28 ; pixels rouges / main par vue : 0/42483 0/36326 0/18583 0/42544 0/18608 0/35762
+Index : IPP seule : paires 34 ; pixels rouges / main par vue : 0/41470 0/35608 0/19275 0/41535 0/19319 0/34536
+Index : MCP seule : paires 249 ; pixels rouges / main par vue : 0/39448 25/34364 2/20869 35/39518 0/20890 0/33435
+Appui de pompe : paires 0 ; pixels rouges / main par vue : 0/18994 0/17512 0/15603 0/19168 0/15051 0/16790
