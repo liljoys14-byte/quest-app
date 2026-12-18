@@ -1,0 +1,5 @@
+const {ouvre}=require('/home/user/quest-app/rig/banc_main/n59_travail/lib.cjs');const fs=require('fs');
+(async()=>{const {b,p}=await ouvre('/home/user/quest-app/rig/dist/main_n60.html');for(const f of ['/home/user/quest-app/rig/banc_main/n59_travail/autoint.js','/tmp/proto2.js'])await p.addScriptTag({content:fs.readFileSync(f,'utf8')});
+const VAR=JSON.parse(process.argv[2]);
+console.log(await p.evaluate(VAR=>{__main.CX.cache=false;__main.opt({gpu:false});const o=[];const M=__main.CONFIG;for(const f of ["index","middle","ring","little"])M["MCP "+f+" 90"]={[f+".mcp"]:90};
+ for(const c of ["Main ouverte","MCP index 90","MCP middle 90","MCP ring 90","MCP little 90","Poing fermé","Prise d'une barre","Index tendu","Auriculaire fermé seul","Main semi-fermée"]){const l=[c];for(const k of VAR){PIV.k=k;for(const n of NOMS){const ch=CH[n];ch.ech59=null}__main.set("Main ouverte",1,0);__main.set(c,1,0);const m=MAINS[0];const R=autoInter(m.M.loc,{});const C=__main.controle?null:null;l.push("k"+k+" "+R.paires+"/"+(R.longueur_rel*100).toFixed(1)+"%")}o.push(l.join(" | "))}return o.join("\n")},VAR));await b.close()})();

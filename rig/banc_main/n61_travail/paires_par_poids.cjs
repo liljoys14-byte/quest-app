@@ -1,0 +1,6 @@
+const {ouvre}=require('/home/user/quest-app/rig/banc_main/n59_travail/lib.cjs');const fs=require('fs');
+(async()=>{const {b,p}=await ouvre('/home/user/quest-app/rig/dist/main_n60.html');await p.addScriptTag({content:fs.readFileSync('/home/user/quest-app/rig/banc_main/n59_travail/autoint.js','utf8')});
+console.log(await p.evaluate(()=>{__main.CX.cache=false;__main.opt({gpu:false});const M=__main.CONFIG;M["MCP index 90"]={"index.mcp":90};__main.set("Main ouverte",1,0);__main.set("MCP index 90",1,0);const m=MAINS[0];const pc={};autoInter(m.M.loc,{detail:true,parCat:pc});const B=MESH.B,I=MESH.I,o=[];
+ for(const k of Object.keys(pc).sort((a,b)=>pc[b].length-pc[a].length).slice(0,4)){const L=pc[k];const hist={};for(let i=0;i<L.length;i+=2){for(const t of [L[i],L[i+1]]){let s=0,u=0,f="";for(let j=0;j<3;j++){const v=I[t*3+j];s+=B.wp[v];u+=B.u[v*2]}s/=3;u/=3;const key=(MESH.TG[t]<0?"P":NOMS[MESH.TG[t]][0])+" wp"+(Math.round(s*4)/4)+" u"+Math.round(u/10)*10;hist[key]=(hist[key]||0)+1}}
+  o.push(k+" : "+Object.entries(hist).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[1]+" "+x[0]).join(", "))}
+ const ch=CH.index;o.push("index U "+ch.U.map(Math.round)+" L "+ch.L.map(Math.round)+" u0 "+ch.u0);return o.join("\n")}));await b.close()})();
