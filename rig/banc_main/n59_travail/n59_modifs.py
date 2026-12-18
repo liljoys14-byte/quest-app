@@ -1,0 +1,65 @@
+# modifications de N.59 (exécuté par n59_patch.py ; s = texte du modèle, rep(a, b) = remplacement unique vérifié)
+# 0. INSTRUMENTS : compteur d'essais du résolveur (un essai = un squelette + ses échantillons + une mesure de pénétration) et accès direct au résolveur pour les mesures
+rep("function echantillons(ch,sq){const E=[];", "const N59={essais:0,tests:0};function echantillons(ch,sq){N59.essais++;const E=[];")
+rep("window.__main={testS25,", "window.__main={N59,resout,angles,squelette,echantillons,penetration,testS25,")
+# 1. REFONTE DES CONTACTS, partie résolveur (n59_bloc.js) : essai allégé, réutilisation par doigt, volumes simplifiés, précision adaptative. OPT.cx éteint : résolveur N.56 inchangé.
+rep("const ORDRE_R=[", open(R + "n59_travail/n59_bloc.js", encoding="utf-8").read() + "const ORDRE_R=[")
+a = s.index("function resout("); b = s.index("\n return eff}", a); corps = s[a:b]
+assert corps.count("echantillons(ch,sq)") == 5
+corps = corps.replace("echantillons(ch,sq)", "ECH(ch,sq)")
+corps = re.sub(r"it<(\d)", lambda m: "it<%s-MOINS" % m.group(1), corps)
+x = "for(const nom of ORDRE_R){const ch=CH[nom],abdP="
+assert corps.count(x) == 1
+corps = corps.replace(x, "const MOINS=OPT.cx?CX.moins:0,cc=OPT.cx&&CX.cache?(CXM.get(pose)||(CXM.set(pose,{}),CXM.get(pose))):null;for(const nom of ORDRE_R){const ck=cc?cleDoigt(nom,pose,cc):null;if(cc){const h=cc[nom];if(h&&h.k===ck&&(!rap||h.rap)){eff[nom]=h.r;ech[nom]=h.r.E;if(rap)rap[nom]=h.rap;CX.reutil++;continue}}CX.calc++;const ch=CH[nom],abdP=")
+x = ".map(v=>+(v/RAD).toFixed(2))}}"
+assert corps.endswith(x), corps[-80:]
+corps = corps[:-1] + ";if(cc)cc[nom]={k:ck,r,rap:rap?rap[nom]:null,v:++CX.v}}"
+x = "eff[nom]=r;ech[nom]=r.E;"
+assert corps.count(x) == 1
+corps = corps.replace(x, "if(OPT.cx&&CX.rapide)r.E=Float64Array.from(r.E);eff[nom]=r;ech[nom]=r.E;")
+s = s[:a] + corps + s[b:]
+rep("OPT=Object.assign({rapide:false,resolveur:false,cache:false,local:false,maille:1,gpu:false,tri:false,jacobi:false,relg:false}", "OPT=Object.assign({rapide:false,resolveur:false,cache:false,local:false,maille:1,gpu:false,tri:false,jacobi:false,relg:false,cx:false}")
+rep("window.__main={N59,", "window.__main={CX,N59,")
+# 1b. détection hiérarchique dans la mesure de pénétration (résultat identique : un doigt n'est examiné que si sa sphère englobante est assez proche de l'échantillon)
+rep("if(autres)for(const A of autres)for(let j=0;j<A.length;j+=6){", "if(autres)for(const A of autres){if(OPT.cx&&CX.hier&&A.bs){const B=A.bs,dx=x-B[0],dy=y-B[1],dz=z-B[2],q=(lateral?E[i+5]:r)+B[4]+B[3]-m;N59.tests++;if(q<=0||dx*dx+dy*dy+dz*dz>=q*q)continue}for(let j=0;j<A.length;j+=6){")
+rep('if(p>m){m=p;ou="doigt"}}}\n return [m,ou]}', 'if(p>m){m=p;ou="doigt"}}}}\n return [m,ou]}')
+a = s.index("function resout("); b = s.index("\n return eff}", a); corps = s[a:b]
+x = "eff[nom]=r;ech[nom]=r.E;"
+assert corps.count(x) == 1
+corps = corps.replace(x, "eff[nom]=r;ech[nom]=OPT.cx?bsDe(r.E):r.E;")
+x = "for(let j=0;j<6;j++)M.push(E[i+j]);return M})()"
+assert corps.count(x) == 1
+corps = corps.replace(x, "for(let j=0;j<6;j++)M.push(E[i+j]);return OPT.cx?bsDe(M):M})()")
+s = s[:a] + corps + s[b:]
+# 1c. résolution séquentielle des doigts (seqDoigt) : remplace, pour les quatre doigts, la fermeture d'ensemble puis articulation par articulation de N.55 / N.56 ; le pouce garde ses règles
+a = s.index("function resout("); b = s.index("\n return eff}", a); corps = s[a:b]
+x = "  if(r.p[0]>TOL){const base=Math.max(TOL,essai([0,0,0]).p[0]);let fait=false;"
+assert corps.count(x) == 1
+corps = corps.replace(x, "  if(OPT.cx&&CX.seq&&!ch.pouce&&r.p[0]>TOL){const base=Math.max(TOL,essai([0,0,0]).p[0]);k=seqDoigt(ch,cible,ec,barre,autres,base);r=essai(k);if(r.p[0]>base+.5){CX.repli++;const k0=k.slice();let lo=0,hi=1;for(let it=0;it<8;it++){const q=(lo+hi)/2;if(essai([k0[0]*q,k0[1]*q,k0[2]*q]).p[0]>base)hi=q;else lo=q}k=[k0[0]*lo,k0[1]*lo,k0[2]*lo];r=essai(k)}}\n  else" + x[1:])
+s = s[:a] + corps + s[b:]
+rep("const N59={essais:0,tests:0}", "const N59={essais:0,tests:0,partiels:0}")
+# 1d. résolution séquentielle du pouce (seqPouce) : remplace la recherche d'antépulsion contre les doigts et la paume, et la cession des deux flexions ; les règles de pose de N.56 (pouce devant l'équipement, croisement dans le poing, préparation de prise) fixent toujours l'antépulsion de départ
+a = s.index("function resout("); b = s.index("\n return eff}", a); corps = s[a:b]
+x = "     {const dg=a=>{"
+assert corps.count(x) == 1
+corps = corps.replace(x, "     if(!(OPT.cx&&CX.seq)){const dg=a=>{")
+x = "  if(OPT.cx&&CX.seq&&!ch.pouce&&r.p[0]>TOL){"
+assert corps.count(x) == 1
+corps = corps.replace(x, "  if(OPT.cx&&CX.seq&&ch.pouce&&r.p[0]>TOL){const base=Math.max(TOL,essai([0,0,0]).p[0]),o=seqPouce(ch,pose,av,barre,autres,TOL);av=o.av;cible=angles(nom,pose,av);k=o.k;r=essai(k);if(r.p[0]>TOL+.5){CX.repli++;const k0=k.slice();let lo=0,hi=1;for(let it=0;it<8;it++){const q=(lo+hi)/2;if(essai([1,k0[1]*q,k0[2]*q]).p[0]>TOL)hi=q;else lo=q}k=[1,k0[1]*lo,k0[2]*lo];r=essai(k);if(r.p[0]>base+.5){CX.repli2++;lo=0;hi=1;const k1=k.slice();for(let it=0;it<8;it++){const q=(lo+hi)/2;if(essai([q,k1[1]*q,k1[2]*q]).p[0]>base)hi=q;else lo=q}k=[lo,k1[1]*lo,k1[2]*lo];r=essai(k)}}}\n  else" + x[1:])
+s = s[:a] + corps + s[b:]
+# 1e. MESURES PARTIELLES dans le résolveur N.56 (résultat identique) : quand une recherche ne fait varier qu'une articulation, seuls les échantillons situés au-delà d'elle sont recalculés et mesurés
+#     (les autres n'ont pas bougé et étaient déjà acceptés par l'essai complet qui précède la recherche)
+a = s.index("function resout("); b = s.index("\n return eff}", a); corps = s[a:b]
+x = "const essai=(k)=>{"; assert corps.count(x) == 1; corps = corps.replace(x, "const essai=(k,seg)=>{")
+x = "const sq=squelette(ch,an),E=ECH(ch,sq);return {an,sq,E,p:penetration(E,barre,autres,false,ch)}};"; assert corps.count(x) == 1, corps.count(x)
+corps = corps.replace(x, "const sq=squelette(ch,an),E=ECH(ch,sq,seg);return {an,sq,E,p:penetration(E,barre,autres,false,ch)}};")
+x = "k[st]=1;if(essai(k).p[0]>base){let a=k0,b=1;for(let it=0;it<6-MOINS;it++){k[st]=(a+b)/2;if(essai(k).p[0]>base)b=k[st];else a=k[st]}k[st]=a}"
+assert corps.count(x) == 1
+corps = corps.replace(x, x.replace("essai(k).p[0]", "essai(k,st).p[0]"))
+x = "const ok=d=>essai([1,1,d]).p[0]<=base;if(ok(0)){let lo=0,hi=1;for(let it=0;it<7-MOINS;it++){const q=(lo+hi)/2;if(ok(q))lo=q;else hi=q}"
+assert corps.count(x) == 1
+corps = corps.replace(x, "const ok=d=>essai([1,1,d]).p[0]<=base,ok2=d=>essai([1,1,d],2).p[0]<=base;if(ok(0)){let lo=0,hi=1;for(let it=0;it<7-MOINS;it++){const q=(lo+hi)/2;if(ok2(q))lo=q;else hi=q}")
+x = "if(ch.pouce){const ok=d=>essai([1,d,d]).p[0]<=base;if(ok(0)){let lo=0,hi=1;for(let it=0;it<7-MOINS;it++){const q=(lo+hi)/2;if(ok(q))lo=q;else hi=q}"
+assert corps.count(x) == 1
+corps = corps.replace(x, "if(ch.pouce){const ok=d=>essai([1,d,d]).p[0]<=base,ok2=d=>essai([1,d,d],1).p[0]<=base;if(ok(0)){let lo=0,hi=1;for(let it=0;it<7-MOINS;it++){const q=(lo+hi)/2;if(ok2(q))lo=q;else hi=q}")
+s = s[:a] + corps + s[b:]

@@ -1,0 +1,4 @@
+// suit un doigt le long d'une transition : node suit.cjs fichier "Poing fermé" ring 90 100 [pas] ['{opt}'] ['{cx}']
+const {ouvre}=require('./lib.cjs');
+(async()=>{const {b,p}=await ouvre(process.argv[2],process.argv[8]);
+console.log(await p.evaluate(([nom,d,a,z,pas,cx])=>{const M=__main,C=M.CONFIG,base=Object.assign({},M.DEF);if(M.CX)Object.assign(M.CX,cx);let out="";for(let i=a;i<=z+1e-9;i+=pas){const pose=poseT(nom,i/100);const rap={};M.resout(pose,rap);const r=rap[d];out+=i.toFixed(1)+" % | demande "+r.demande_px+" | reste "+r.reste_px+" "+r.contre+" | k "+r.fermeture_obtenue.join(" ")+" | angles "+r.angles_deg.join(" ")+" | écart "+r.ecart_ajoute_deg+" | av "+(+r.avance_pouce).toFixed(3)+"\n"}return out},[process.argv[3],process.argv[4],+process.argv[5],+process.argv[6],+(process.argv[7]||1),JSON.parse(process.argv[9]||'{}')]));await b.close()})();

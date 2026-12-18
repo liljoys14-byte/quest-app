@@ -1,0 +1,4 @@
+// coût côté processeur d'un réglage dans une page neuve (scène du protocole : poing d'un côté, prise de barre de l'autre) : node me.cjs fichier '{"gpu":true,...}' ['{cx}']
+const {ouvre}=require('./lib.cjs');
+(async()=>{const o=process.argv[3];const {b,p}=await ouvre(process.argv[2],o);
+const r=await p.evaluate(async([o,cx])=>{if(__main.CX)Object.assign(__main.CX,cx);const r=await __main.mesure({nom:"x",opt:o,toile:64,n:90,ngpu:!!o.ngpu});return "calcul seul "+r.calcul_seul_ms+" | calcul "+r.calcul_ms+" | contacts "+r.contacts_ms+" | correctifs "+r.deformation_ms+" dont relaxation "+r.relax_ms+" et appui "+r.appui_ms+" | poignet "+r.poignet_ms+" | envoi "+r.envoi_ms+(__main.CX?" | réutilisés "+__main.CX.reutil+" calculés "+__main.CX.calc:"")},[JSON.parse(o),JSON.parse(process.argv[4]||'{}')]);console.log(o,process.argv[4]||'',"\n ",r);await b.close()})();

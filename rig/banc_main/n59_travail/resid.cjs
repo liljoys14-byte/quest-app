@@ -1,0 +1,5 @@
+// pénétrations restantes après résolution, toutes configurations de 2 % en 2 % le long de la transition du banc : node resid.cjs fichier ['{opt}'] [seuil]
+const {ouvre}=require('./lib.cjs');
+(async()=>{const {b,p}=await ouvre(process.argv[2],process.argv[3]);
+const r=await p.evaluate((se)=>{const M=__main,C=M.CONFIG,out=[];let n=0,es=0;for(const nom of Object.keys(C))for(let i=2;i<=100;i+=2){const pose=poseT(nom,i/100);const rap={};M.N59.essais=0;M.resout(pose,rap);es+=M.N59.essais;n++;for(const d of M.NOMS)if(rap[d].reste_px>se)out.push(nom+" "+i+" % "+d+" reste "+rap[d].reste_px+" "+rap[d].contre+" k "+rap[d].fermeture_obtenue.join(" ")+" av "+(+rap[d].avance_pouce).toFixed(2))}return {n,out,es:es/n,par:M.N59.partiels/n,repli:M.CX?M.CX.repli:0,repli2:M.CX?M.CX.repli2:0,bloque:M.CX?M.CX.bloque:0}},+(process.argv[4]||3.5));
+console.log(r.n,"poses ; au-delà du seuil :",r.out.length,"; essais complets par main",r.es.toFixed(1),"; mesures partielles",r.par.toFixed(1),"; replis",r.repli,"; replis sur l'opposition",r.repli2,"; bloqués",r.bloque);console.log(r.out.slice(0,12).join("\n"));await b.close()})();

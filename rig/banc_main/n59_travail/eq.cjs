@@ -1,0 +1,11 @@
+// équivalence et coût du résolveur : node eq.cjs fichier '{"rapide":..}' (réglage CX) → écart d'angles avec le résolveur N.56 (OPT.cx éteint) sur toutes les configurations × fractions, essais, durée
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('pageerror',e=>console.log('PE',String(e)));
+await p.addInitScript('window.__opt='+JSON.stringify({rapide:true,resolveur:true,cache:true,local:true}));await p.goto('file://'+process.argv[2]);await p.waitForFunction('window.__pret',{timeout:180000});
+const r=await p.evaluate((cx)=>{const M=__main,C=M.CONFIG,base=Object.assign({},M.DEF);const poses=[];
+ for(const nom of Object.keys(C))for(const f of [.1,.2,.3,.4,.5,.6,.7,.8,.9,1]){const pose=Object.assign({},base);for(const k in C[nom])pose[k]=(k!=="barre"&&k!=="equip")?(base[k]||0)+(C[nom][k]-(base[k]||0))*f:C[nom][k];poses.push([nom,f,pose])}
+ const run=(on)=>{M.opt({cx:on});const A=[];M.N59.essais=0;const t0=performance.now();for(let rep=0;rep<10;rep++)for(const q of poses){const e=M.resout(Object.assign({},q[2]),null);if(!rep){const a=[];let pm=0;for(const n of M.NOMS){a.push(...e[n].an.pitch,...e[n].an.yaw);pm=Math.max(pm,e[n].p[0])}A.push([a,pm])}}return {A,ms:(performance.now()-t0)/10/poses.length,essais:M.N59.essais/10/poses.length}};
+ Object.assign(M.CX,{rapide:true,cache:false,pas:2,moins:0},cx);const R0=run(false),R1=run(true);let mx=0,ou="",sm=0,n=0,pm=0,nd=0;
+ for(let i=0;i<poses.length;i++){let d=0;for(let j=0;j<R0.A[i][0].length;j++)d=Math.max(d,Math.abs(R0.A[i][0][j]-R1.A[i][0][j]));d*=180/Math.PI;sm+=d;n++;if(d>.5)nd++;if(d>mx){mx=d;ou=poses[i][0]+" "+poses[i][1]}pm=Math.max(pm,R1.A[i][1])}
+ return {poses:n,ecart_max_deg:+mx.toFixed(3),ou,ecart_moyen_deg:+(sm/n).toFixed(4),poses_au_dela_de_0_5_deg:nd,penetration_restante_max_px:+pm.toFixed(2),ms_N56:+R0.ms.toFixed(4),ms_N59:+R1.ms.toFixed(4),essais_N56:+R0.essais.toFixed(1),essais_N59:+R1.essais.toFixed(1),partiels:M.N59.partiels/11/poses.length,replis:M.CX.repli,bloques:M.CX.bloque}},JSON.parse(process.argv[3]||'{}'));
+console.log(process.argv[3]||'{}',JSON.stringify(r));await b.close()})();
