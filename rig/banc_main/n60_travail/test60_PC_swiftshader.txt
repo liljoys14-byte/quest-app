@@ -1,0 +1,23 @@
+QUEST · banc N.60 · N.59 / N.60 sur appareil (révision 1)
+Scène du protocole N.55 révision 2, toile 720 × 720, suréchantillonnage 2, deux mains sauf mention ; contacts N.59 dans les deux cas ; N.60 = corrections anatomiques allumées. Chaque réglage : trois passages alternés.
+Résolveur seul (sans déformation ni rendu, 240 poses) : N.59 0.291 ms et 19.6 essais par main ; N.60 0.19 ms et 17.6 essais par main.
+nom | mains | SYNCHRONISÉE : calcul seul ms | calcul ms (contacts / déformation dont relaxation et appui) | rendu attendu ms | total ms || JEU : travail par image médian / 95e / 99e ms | intervalle médian / 95e / 99e ms | images par seconde
+N59 passage 1 | 2 | 5.58 | 6.99 (1.05 / 5.59 dont 4.29 et 0.93) | 220.68 | 227.77 || 7.2 / 10.4 / 10.4 | 195.8 / 217.7 / 217.7 | 5.2
+N60 passage 1 | 2 | 8.58 | 7.06 (0.96 / 5.69 dont 4.34 et 0.93) | 227.6 | 234.74 || 7.8 / 10.2 / 10.2 | 193.7 / 226.3 / 226.3 | 5.2
+N59 passage 2 | 2 | 5.97 | 7.11 (1.13 / 5.6 dont 4.28 et 0.92) | 223.02 | 230.23 || 7 / 12.1 / 12.1 | 182.1 / 198.8 / 198.8 | 5.6
+N60 passage 2 | 2 | 5.46 | 7.1 (0.96 / 5.77 dont 4.39 et 0.99) | 229.29 | 236.46 || 6.7 / 9.2 / 9.2 | 175.4 / 202.9 / 202.9 | 5.7
+N59 passage 3 | 2 | 5.24 | 7.31 (1.17 / 5.75 dont 4.42 et 0.93) | 226.76 | 234.16 || 6.4 / 11.7 / 11.7 | 181.2 / 224.9 / 224.9 | 5.3
+N60 passage 3 | 2 | 4.94 | 6.59 (0.95 / 5.28 dont 4.11 et 0.84) | 208.38 | 215.05 || 6.6 / 10.8 / 10.8 | 176.8 / 196.6 / 196.6 | 5.6
+CK passage 1 | 2 | 5.67 | 5.95 (0.92 / 4.7 dont 3.58 et 0.81) | 205.27 | 211.31 || 6.2 / 10 / 10 | 176.7 / 214.4 / 214.4 | 5.6
+CK passage 2 | 2 | 5.82 | 6.8 (1.02 / 5.42 dont 4.13 et 0.9) | 213.63 | 220.52 || 6.2 / 8.4 / 8.4 | 171.4 / 183.7 / 183.7 | 5.8
+H59 huit mains | 8 | 22.93 | 23.22 (3.87 / 18.17 dont 13.83 et 3.17) | 406.42 | 429.78 || 24.9 / 26.7 / 26.7 | 352.4 / 355.7 / 355.7 | 2.9
+H60 huit mains | 8 | 21.76 | 23.52 (3.73 / 18.64 dont 14.46 et 2.95) | 404.8 | 428.43 || 24.3 / 32.9 / 32.9 | 368.1 / 391.9 / 391.9 | 2.7
+Médiane N.59 : calcul seul 5.58 (de 5.24 à 5.97) ; total synchronisé 230.23 (de 227.77 à 234.16) ; travail par image en jeu 7 (de 6.4 à 7.2) ; images par seconde 5.3 (de 5.2 à 5.6)
+Médiane N.60 : calcul seul 5.46 (de 4.94 à 8.58) ; total synchronisé 234.74 (de 215.05 à 236.46) ; travail par image en jeu 6.7 (de 6.6 à 7.8) ; images par seconde 5.6 (de 5.2 à 5.7)
+Médiane CK : calcul seul 5.82 (de 5.67 à 5.82) ; total synchronisé 220.52 (de 211.31 à 220.52) ; travail par image en jeu 6.2 (de 6.2 à 6.2) ; images par seconde 5.8 (de 5.6 à 5.8)
+Médiane N.59 huit mains : calcul seul 22.93 (de 22.93 à 22.93) ; total synchronisé 429.78 (de 429.78 à 429.78) ; travail par image en jeu 24.9 (de 24.9 à 24.9) ; images par seconde 2.9 (de 2.9 à 2.9)
+Médiane N.60 huit mains : calcul seul 21.76 (de 21.76 à 21.76) ; total synchronisé 428.43 (de 428.43 à 428.43) ; travail par image en jeu 24.3 (de 24.3 à 24.3) ; images par seconde 2.7 (de 2.7 à 2.7)
+Lecture : une cadence de 24 images par seconde (intervalles de 41,7 ms) avec un travail par image faible vient de l'écran ou du navigateur, pas du calcul ; elle ne juge pas un réglage.
+Appareil : ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) ; écran 1280 × 720 ; densité 1 ; cœurs 4 ; mémoire du programme 35.6 Mo ; chargement : 2013 ms
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36
+durée 208 s
