@@ -1,0 +1,656 @@
+{
+ "e6": {
+  "Main ouverte": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Main semi-fermée": {
+   "prof": 13.6,
+   "a": 1,
+   "ligne": 52.5,
+   "b": 0.6
+  },
+  "Poing fermé": {
+   "prof": 12.9,
+   "a": 0.4,
+   "ligne": 153.3,
+   "b": 1
+  },
+  "Index fermé seul": {
+   "prof": 11.2,
+   "a": 0.9,
+   "ligne": 55.8,
+   "b": 1
+  },
+  "Majeur fermé seul": {
+   "prof": 12.8,
+   "a": 0.7,
+   "ligne": 52.7,
+   "b": 1
+  },
+  "Annulaire fermé seul": {
+   "prof": 23.3,
+   "a": 1,
+   "ligne": 41.8,
+   "b": 0.7
+  },
+  "Auriculaire fermé seul": {
+   "prof": 8.4,
+   "a": 1,
+   "ligne": 33.9,
+   "b": 1
+  },
+  "Pouce fermé seul": {
+   "prof": 13.3,
+   "a": 0.9,
+   "ligne": 44.9,
+   "b": 0.6
+  },
+  "Index tendu": {
+   "prof": 15.3,
+   "a": 0.7,
+   "ligne": 99.8,
+   "b": 1
+  },
+  "Opposition du pouce": {
+   "prof": 13.3,
+   "a": 0.9,
+   "ligne": 29.7,
+   "b": 0.6
+  },
+  "Écartement des doigts": {
+   "prof": 0,
+   "a": 0,
+   "ligne": 0,
+   "b": 0
+  },
+  "Poignet en flexion": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Poignet en extension": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Inclinaison radiale": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Inclinaison ulnaire": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Prise d'une barre": {
+   "prof": 17.1,
+   "a": 0.2,
+   "ligne": 100,
+   "b": 0.8
+  },
+  "Main à plat": {
+   "prof": 0,
+   "a": 0,
+   "ligne": 0,
+   "b": 0
+  },
+  "Rotation de l'avant-bras": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Poing, poignet en extension, avant-bras tourné": {
+   "prof": 12.9,
+   "a": 0.4,
+   "ligne": 153.3,
+   "b": 1
+  },
+  "Index tendu, poignet incliné et fléchi": {
+   "prof": 15.3,
+   "a": 0.7,
+   "ligne": 99.8,
+   "b": 1
+  },
+  "Prise d'une barre, poignet en extension": {
+   "prof": 17.1,
+   "a": 0.2,
+   "ligne": 100,
+   "b": 0.8
+  },
+  "Semi-fermée, doigts écartés, rotation": {
+   "prof": 9.4,
+   "a": 0.9,
+   "ligne": 42.7,
+   "b": 0.6
+  },
+  "Main détendue": {
+   "prof": 7,
+   "a": 1,
+   "ligne": 24.9,
+   "b": 1
+  },
+  "Pince pouce-index": {
+   "prof": 16.8,
+   "a": 1,
+   "ligne": 21.6,
+   "b": 0.3
+  },
+  "Pince pouce-majeur": {
+   "prof": 18,
+   "a": 1,
+   "ligne": 32.7,
+   "b": 0.7
+  },
+  "Prise d'un haltère": {
+   "prof": 10.8,
+   "a": 0.2,
+   "ligne": 103,
+   "b": 0.9
+  },
+  "Prise d'un haltère, avant-bras tourné": {
+   "prof": 10.8,
+   "a": 0.2,
+   "ligne": 103,
+   "b": 0.9
+  },
+  "Pince pouce-annulaire": {
+   "prof": 22.4,
+   "a": 0.8,
+   "ligne": 94.3,
+   "b": 1
+  },
+  "Pince pouce-auriculaire": {
+   "prof": 42.7,
+   "a": 0.8,
+   "ligne": 169.6,
+   "b": 0.8
+  },
+  "Prise d'une barre fine": {
+   "prof": 15.4,
+   "a": 0.2,
+   "ligne": 122.5,
+   "b": 1
+  },
+  "Prise d'une poignée épaisse": {
+   "prof": 10.3,
+   "a": 0.2,
+   "ligne": 50.2,
+   "b": 1
+  },
+  "Prise sphérique (balle)": {
+   "prof": 12.8,
+   "a": 0.2,
+   "ligne": 23.2,
+   "b": 1
+  },
+  "Index : IPD seule": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Index : IPP seule": {
+   "prof": 5.1,
+   "a": 0.8,
+   "ligne": 7.4,
+   "b": 1
+  },
+  "Index : MCP seule": {
+   "prof": 11.2,
+   "a": 0.9,
+   "ligne": 50.7,
+   "b": 1
+  },
+  "Appui de pompe": {
+   "prof": 0,
+   "a": 0,
+   "ligne": 0,
+   "b": 0
+  }
+ },
+ "Q+aide": {
+  "Main ouverte": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Main semi-fermée": {
+   "prof": 13.9,
+   "a": 0.9,
+   "ligne": 52.5,
+   "b": 0.6
+  },
+  "Poing fermé": {
+   "prof": 12.3,
+   "a": 0.7,
+   "ligne": 155.1,
+   "b": 1
+  },
+  "Index fermé seul": {
+   "prof": 11.2,
+   "a": 0.9,
+   "ligne": 55.2,
+   "b": 1
+  },
+  "Majeur fermé seul": {
+   "prof": 12.8,
+   "a": 0.7,
+   "ligne": 52.7,
+   "b": 1
+  },
+  "Annulaire fermé seul": {
+   "prof": 23.3,
+   "a": 1,
+   "ligne": 41.8,
+   "b": 0.7
+  },
+  "Auriculaire fermé seul": {
+   "prof": 8.4,
+   "a": 1,
+   "ligne": 33.9,
+   "b": 1
+  },
+  "Pouce fermé seul": {
+   "prof": 15.1,
+   "a": 0.9,
+   "ligne": 44.7,
+   "b": 0.6
+  },
+  "Index tendu": {
+   "prof": 11.7,
+   "a": 1,
+   "ligne": 101.2,
+   "b": 1
+  },
+  "Opposition du pouce": {
+   "prof": 15.1,
+   "a": 0.9,
+   "ligne": 29.5,
+   "b": 0.6
+  },
+  "Écartement des doigts": {
+   "prof": 0,
+   "a": 0,
+   "ligne": 0,
+   "b": 0
+  },
+  "Poignet en flexion": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Poignet en extension": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Inclinaison radiale": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Inclinaison ulnaire": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Prise d'une barre": {
+   "prof": 10.9,
+   "a": 0.2,
+   "ligne": 100.1,
+   "b": 0.8
+  },
+  "Main à plat": {
+   "prof": 0,
+   "a": 0,
+   "ligne": 0,
+   "b": 0
+  },
+  "Rotation de l'avant-bras": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Poing, poignet en extension, avant-bras tourné": {
+   "prof": 12.3,
+   "a": 0.7,
+   "ligne": 155.1,
+   "b": 1
+  },
+  "Index tendu, poignet incliné et fléchi": {
+   "prof": 11.7,
+   "a": 1,
+   "ligne": 101.2,
+   "b": 1
+  },
+  "Prise d'une barre, poignet en extension": {
+   "prof": 10.9,
+   "a": 0.2,
+   "ligne": 100.1,
+   "b": 0.8
+  },
+  "Semi-fermée, doigts écartés, rotation": {
+   "prof": 9.4,
+   "a": 0.9,
+   "ligne": 43,
+   "b": 0.6
+  },
+  "Main détendue": {
+   "prof": 7,
+   "a": 1,
+   "ligne": 25.2,
+   "b": 1
+  },
+  "Pince pouce-index": {
+   "prof": 16.1,
+   "a": 1,
+   "ligne": 20.5,
+   "b": 0.3
+  },
+  "Pince pouce-majeur": {
+   "prof": 17.3,
+   "a": 0.9,
+   "ligne": 30.8,
+   "b": 0.7
+  },
+  "Prise d'un haltère": {
+   "prof": 8.3,
+   "a": 0.2,
+   "ligne": 103.2,
+   "b": 0.9
+  },
+  "Prise d'un haltère, avant-bras tourné": {
+   "prof": 8.3,
+   "a": 0.2,
+   "ligne": 103.2,
+   "b": 0.9
+  },
+  "Pince pouce-annulaire": {
+   "prof": 24.8,
+   "a": 1,
+   "ligne": 82.6,
+   "b": 0.8
+  },
+  "Pince pouce-auriculaire": {
+   "prof": 40.3,
+   "a": 0.7,
+   "ligne": 100,
+   "b": 0.7
+  },
+  "Prise d'une barre fine": {
+   "prof": 18.2,
+   "a": 0.2,
+   "ligne": 122.8,
+   "b": 1
+  },
+  "Prise d'une poignée épaisse": {
+   "prof": 8.3,
+   "a": 0.2,
+   "ligne": 50.2,
+   "b": 1
+  },
+  "Prise sphérique (balle)": {
+   "prof": 12.4,
+   "a": 0.2,
+   "ligne": 23.1,
+   "b": 1
+  },
+  "Index : IPD seule": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Index : IPP seule": {
+   "prof": 5.1,
+   "a": 0.8,
+   "ligne": 7.4,
+   "b": 1
+  },
+  "Index : MCP seule": {
+   "prof": 11.2,
+   "a": 0.9,
+   "ligne": 50.7,
+   "b": 1
+  },
+  "Appui de pompe": {
+   "prof": 0,
+   "a": 0,
+   "ligne": 0,
+   "b": 0
+  }
+ },
+ "Q": {
+  "Main ouverte": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Main semi-fermée": {
+   "prof": 12.3,
+   "a": 0.9,
+   "ligne": 54.4,
+   "b": 0.7
+  },
+  "Poing fermé": {
+   "prof": 13.6,
+   "a": 0.5,
+   "ligne": 163.3,
+   "b": 1
+  },
+  "Index fermé seul": {
+   "prof": 11.2,
+   "a": 0.9,
+   "ligne": 55.1,
+   "b": 1
+  },
+  "Majeur fermé seul": {
+   "prof": 12.8,
+   "a": 0.7,
+   "ligne": 53.1,
+   "b": 1
+  },
+  "Annulaire fermé seul": {
+   "prof": 23.3,
+   "a": 1,
+   "ligne": 41.8,
+   "b": 0.7
+  },
+  "Auriculaire fermé seul": {
+   "prof": 8.4,
+   "a": 1,
+   "ligne": 33.9,
+   "b": 1
+  },
+  "Pouce fermé seul": {
+   "prof": 14.7,
+   "a": 0.9,
+   "ligne": 45.7,
+   "b": 0.6
+  },
+  "Index tendu": {
+   "prof": 15.7,
+   "a": 0.7,
+   "ligne": 99.7,
+   "b": 1
+  },
+  "Opposition du pouce": {
+   "prof": 14.7,
+   "a": 0.9,
+   "ligne": 30.4,
+   "b": 0.6
+  },
+  "Écartement des doigts": {
+   "prof": 0,
+   "a": 0,
+   "ligne": 0,
+   "b": 0
+  },
+  "Poignet en flexion": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Poignet en extension": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Inclinaison radiale": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Inclinaison ulnaire": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Prise d'une barre": {
+   "prof": 12.4,
+   "a": 0.2,
+   "ligne": 96.9,
+   "b": 0.8
+  },
+  "Main à plat": {
+   "prof": 0,
+   "a": 0,
+   "ligne": 0,
+   "b": 0
+  },
+  "Rotation de l'avant-bras": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Poing, poignet en extension, avant-bras tourné": {
+   "prof": 13.6,
+   "a": 0.5,
+   "ligne": 163.3,
+   "b": 1
+  },
+  "Index tendu, poignet incliné et fléchi": {
+   "prof": 15.7,
+   "a": 0.7,
+   "ligne": 99.7,
+   "b": 1
+  },
+  "Prise d'une barre, poignet en extension": {
+   "prof": 12.4,
+   "a": 0.2,
+   "ligne": 96.9,
+   "b": 0.8
+  },
+  "Semi-fermée, doigts écartés, rotation": {
+   "prof": 14,
+   "a": 0.8,
+   "ligne": 43.6,
+   "b": 0.6
+  },
+  "Main détendue": {
+   "prof": 7,
+   "a": 1,
+   "ligne": 24.9,
+   "b": 1
+  },
+  "Pince pouce-index": {
+   "prof": 16.8,
+   "a": 0.9,
+   "ligne": 21.1,
+   "b": 0.3
+  },
+  "Pince pouce-majeur": {
+   "prof": 16.1,
+   "a": 1,
+   "ligne": 30.4,
+   "b": 0.7
+  },
+  "Prise d'un haltère": {
+   "prof": 11.7,
+   "a": 0.2,
+   "ligne": 99.9,
+   "b": 0.9
+  },
+  "Prise d'un haltère, avant-bras tourné": {
+   "prof": 11.7,
+   "a": 0.2,
+   "ligne": 99.9,
+   "b": 0.9
+  },
+  "Pince pouce-annulaire": {
+   "prof": 24.8,
+   "a": 1,
+   "ligne": 84,
+   "b": 0.8
+  },
+  "Pince pouce-auriculaire": {
+   "prof": 42.3,
+   "a": 0.7,
+   "ligne": 99.9,
+   "b": 0.7
+  },
+  "Prise d'une barre fine": {
+   "prof": 11.8,
+   "a": 0.2,
+   "ligne": 119.3,
+   "b": 1
+  },
+  "Prise d'une poignée épaisse": {
+   "prof": 11.6,
+   "a": 0.2,
+   "ligne": 47,
+   "b": 1
+  },
+  "Prise sphérique (balle)": {
+   "prof": 9,
+   "a": 0.2,
+   "ligne": 20.2,
+   "b": 1
+  },
+  "Index : IPD seule": {
+   "prof": 1,
+   "a": 0.1,
+   "ligne": 7.2,
+   "b": 0.1
+  },
+  "Index : IPP seule": {
+   "prof": 5.1,
+   "a": 0.8,
+   "ligne": 7.4,
+   "b": 1
+  },
+  "Index : MCP seule": {
+   "prof": 11.2,
+   "a": 0.9,
+   "ligne": 50.7,
+   "b": 1
+  },
+  "Appui de pompe": {
+   "prof": 0,
+   "a": 0,
+   "ligne": 0,
+   "b": 0
+  }
+ }
+}

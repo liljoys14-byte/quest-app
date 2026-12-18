@@ -1,0 +1,27 @@
+== e6
+  Pince pouce-auriculaire                  aller max 48.2 px @75%  retour max 48.2 @75%  ligne max 169.6%  écart aller/retour 0 px
+  Pince pouce-annulaire                    aller max 26.7 px @75%  retour max 26.7 @75%  ligne max 106.4%  écart aller/retour 0 px
+  Poing fermé                              aller max 14.5 px @45%  retour max 14.5 @45%  ligne max 162.2%  écart aller/retour 0 px
+  Main semi-fermée                         aller max 13.9 px @95%  retour max 13.9 @95%  ligne max 53.9%  écart aller/retour 0 px
+  Index fermé seul                         aller max 11.2 px @90%  retour max 11.2 @90%  ligne max 55.8%  écart aller/retour 0 px
+  Opposition du pouce                      aller max 13.3 px @90%  retour max 13.3 @90%  ligne max 29.8%  écart aller/retour 0 px
+== Q+aide
+  Pince pouce-auriculaire                  aller max 40.3 px @70%  retour max 40.3 @70%  ligne max 100%  écart aller/retour 0 px
+  Pince pouce-annulaire                    aller max 32.4 px @55%  retour max 32.4 @55%  ligne max 86.8%  écart aller/retour 0 px
+  Poing fermé                              aller max 14.3 px @45%  retour max 14.3 @45%  ligne max 164.7%  écart aller/retour 0 px
+  Main semi-fermée                         aller max 15 px @95%  retour max 15 @95%  ligne max 54.4%  écart aller/retour 0 px
+  Index fermé seul                         aller max 11.2 px @90%  retour max 11.2 @90%  ligne max 55.2%  écart aller/retour 0 px
+  Opposition du pouce                      aller max 15.1 px @90%  retour max 15.1 @90%  ligne max 29.5%  écart aller/retour 0 px
+== Q
+  Pince pouce-auriculaire                  aller max 42.3 px @70%  retour max 42.3 @70%  ligne max 107.8%  écart aller/retour 0 px
+  Pince pouce-annulaire                    aller max 25.7 px @95%  retour max 25.7 @95%  ligne max 98.1%  écart aller/retour 0 px
+  Poing fermé                              aller max 13.6 px @50%  retour max 13.6 @50%  ligne max 163.3%  écart aller/retour 0 px
+  Main semi-fermée                         aller max 12.3 px @90%  retour max 12.3 @90%  ligne max 55.3%  écart aller/retour 0 px
+  Index fermé seul                         aller max 11.2 px @90%  retour max 11.2 @90%  ligne max 55.1%  écart aller/retour 0 px
+  Opposition du pouce                      aller max 14.7 px @90%  retour max 14.7 @90%  ligne max 30.7%  écart aller/retour 0 px
+
+real	2m5.917s
+user	0m0.485s
+sys	0m0.195s
+
+[exited with code 0]

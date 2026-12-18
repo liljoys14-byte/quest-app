@@ -215,3 +215,62 @@ rep('<button id="b60">', '<button id="b61">N.61 : sans / avec os d\'aide thénar
 
 # ===== RÈGLE 17 · description de la page pour l'artifact (balise claude:search) =====
 rep("<title>Quest · Banc N.61 : main, région MCP et contacts</title>", "<title>Quest · Banc N.61 : main, région MCP et contacts</title>\n<meta name=\"claude:search\" content=\"Banc d'essai d'une main 2D articulée rendue en volume : quinze os, peau continue, contacts entre doigts, pouce et paume. On choisit une configuration (poing, pinces, prises d'équipements), on tourne la main et on lance un test de performances sur l'appareil. Outil de mise au point d'un squelette d'animation.\">")
+
+# ===== RÈGLE 19 · INTERPOLATION DE ROTATION DE LA BANDE PAUME / POUCE (étape 7, option N61.rotQ, éteinte) =====
+# Le mélange LINÉAIRE de deux positions (paume immobile, pouce tourné de 80° et plus) tire un sommet à mi-poids vers le MILIEU DE LA CORDE de l'arc :
+# la peau de la base de la première phalange et de la commissure (poids de paume 0,3 à 0,7) passe alors à l'intérieur de la paume (effondrement classique
+# du mélange linéaire). Ici, pour chaque sommet porté par la paume et le pouce seuls, on interpole le DÉPLACEMENT RIGIDE du repère du pouce à la hauteur u
+# du sommet (vissage : rotation de wt·θ autour de l'axe de vissage, plus wt fois la translation le long de l'axe ; équivalent au mélange par quaternions duaux
+# pour deux maîtres dont l'un est immobile) ; le reste de la déformation du pouce (pli de la jointure, compression) est ajouté au prorata du poids.
+# wt = 1 donne exactement la position portée par le pouce, wt = 0 le repos : continuité avec les sommets voisins. Même poids, autre méthode de mélange.
+rep("const N61={aide:false,", "const N61={rotQ:false,rotQ_ms:0,rotQ_n:0,aide:false,")
+rep("function penAutres(E,A,ch){", r"""const RQ61={};
+function prepRotQ61(){const B=MESH.B,nv=MESH.nv,ch=CH.thumb,V=[],U=[],W=[],F=[];for(let v=0;v<nv;v++){let wt=0,u=0,autre=0;for(let s=0;s<2;s++){const f=B.ch[v*2+s];if(f===4){wt+=B.w[v*2+s];u=B.u[v*2+s]}else if(f>=0)autre+=B.w[v*2+s]}const wp=B.wp[v];if(autre>1e-4||wt<=1e-4||wp<=1e-4)continue;
+  repere(ch,ch.tabRepos,u);V.push(v);U.push(u);W.push(wp,wt);F.push(FRM[0],FRM[1],FRM[2],FRM[3],FRM[4],FRM[5],FRM[6],FRM[7],FRM[8],FRM[13],FRM[14],FRM[15])}
+ Object.assign(RQ61,{V:Uint32Array.from(V),U:Float32Array.from(U),W:Float32Array.from(W),F:Float32Array.from(F),nv,cle:MESH.B.wp})}
+function rotQ61(out,tab){const t0=performance.now();if(RQ61.nv!==MESH.nv||RQ61.cle!==MESH.B.wp)prepRotQ61();const ch=CH.thumb,R=MESH.anc,V=RQ61.V,T=tab.thumb;
+ for(let i=0;i<V.length;i++){const v=V[i],v3=v*3,wp=RQ61.W[i*2],wt=RQ61.W[i*2+1],f=RQ61.F.subarray(i*12,i*12+12);repere(ch,T,RQ61.U[i]);
+  // M = A1·A0ᵀ (colonnes lat, h, t), translation t = O1 − M·O0
+  const A1=[FRM[3],FRM[4],FRM[5],FRM[6],FRM[7],FRM[8],FRM[13],FRM[14],FRM[15]],M=new Array(9);for(let r=0;r<3;r++)for(let c=0;c<3;c++)M[r*3+c]=A1[r]*f[3+c]+A1[3+r]*f[6+c]+A1[6+r]*f[9+c];
+  const tx=FRM[0]-(M[0]*f[0]+M[1]*f[1]+M[2]*f[2]),ty=FRM[1]-(M[3]*f[0]+M[4]*f[1]+M[5]*f[2]),tz=FRM[2]-(M[6]*f[0]+M[7]*f[1]+M[8]*f[2]);
+  const rx=R[v3],ry=R[v3+1],rz=R[v3+2],Mx=M[0]*rx+M[1]*ry+M[2]*rz+tx,My=M[3]*rx+M[4]*ry+M[5]*rz+ty,Mz=M[6]*rx+M[7]*ry+M[8]*rz+tz;
+  // position linéaire actuelle : out = wp·R + wt·Tv ; décalage propre du pouce (pli, compression) : Tv − M·R
+  const Tx=(out[v3]-wp*rx)/wt,Ty=(out[v3+1]-wp*ry)/wt,Tz=(out[v3+2]-wp*rz)/wt,ox=Tx-Mx,oy=Ty-My,oz=Tz-Mz;
+  const tr=M[0]+M[4]+M[8],th=Math.acos(Math.max(-1,Math.min(1,(tr-1)/2)));let qx,qy,qz;
+  if(th<1e-3){qx=rx+wt*tx;qy=ry+wt*ty;qz=rz+wt*tz}else{let nx=M[7]-M[5],ny=M[2]-M[6],nz=M[3]-M[1];const ln=Math.hypot(nx,ny,nz);
+   if(ln<1e-6){qx=wt*Mx+wp*rx;qy=wt*My+wp*ry;qz=wt*Mz+wp*rz}else{nx/=ln;ny/=ln;nz/=ln;const td=tx*nx+ty*ny+tz*nz,px=tx-td*nx,py=ty-td*ny,pz=tz-td*nz,ct=1/Math.tan(th/2),
+    cx=.5*(px+ct*(ny*pz-nz*py)),cy=.5*(py+ct*(nz*px-nx*pz)),cz=.5*(pz+ct*(nx*py-ny*px)),a=wt*th,co=Math.cos(a),si=Math.sin(a),dx=rx-cx,dy=ry-cy,dz=rz-cz,dn=dx*nx+dy*ny+dz*nz;
+    qx=cx+dx*co+(ny*dz-nz*dy)*si+nx*dn*(1-co)+wt*td*nx;qy=cy+dy*co+(nz*dx-nx*dz)*si+ny*dn*(1-co)+wt*td*ny;qz=cz+dz*co+(nx*dy-ny*dx)*si+nz*dn*(1-co)+wt*td*nz}}
+  out[v3]=qx+wt*ox;out[v3+1]=qy+wt*oy;out[v3+2]=qz+wt*oz}
+ N61.rotQ_n++;N61.rotQ_ms+=performance.now()-t0}
+function penAutres(E,A,ch){""")
+rep("if(OPT.n61&&N61.aide)aide61(out,sqs);if(OPT.n61&&(N61.pli&1))pli61(out);", "if(OPT.n61&&N61.rotQ)rotQ61(out,tab);if(OPT.n61&&N61.aide)aide61(out,sqs);if(OPT.n61&&(N61.pli&1))pli61(out);")
+
+# ===== RÈGLE 18 · POIDS RECONSTRUITS DE LA BASE DU POUCE (étape 7, données de déformation ; actif seulement si window.__poids61 est défini AVANT le chargement) =====
+# Les poids d'origine de la base du pouce dépendent de la distance RADIALE à l'axe du pouce (rho, en rayons de section) ; ils laissent 30 à 70 % de paume
+# sur la tête du métacarpien et la base de la première phalange. Ici, par régions (repère du pouce : u le long du pouce, côté paume h < 0) :
+#  - NOYAU POUCE (poids de paume 0) : sommets déjà entièrement au pouce ; avec tete = a, aussi la tête du métacarpien et la base de la première phalange
+#    (u de a·L0 à U1 + 0,5·L1), sur tout leur pourtour sauf la commissure ;
+#  - COMMISSURE pouce-index : sommets partagés avec un autre doigt, et leurs voisins sur `garde` anneaux : poids d'origine CONSERVÉS (bord fixe) ;
+#  - TRANSITION paume / pouce : poids de paume = lissé de d / (k · demi-largeur locale du pouce), d = distance GÉODÉSIQUE (le long de la peau) au noyau ;
+#    la largeur suit donc la géométrie locale ; au-delà : paume seule ; puis `lisse` passes de moyenne entre voisins dans la bande (bords fixes).
+# Normalisation : wp + w_pouce = 1 pour chaque sommet modifié (les sommets ne portent que la paume et le pouce). Le reste de la construction (ré-attache au repos,
+# zones de relaxation, tampons de la carte graphique, listes de contact) est calculé APRÈS, donc cohérent avec ces poids.
+rep(" MESH={nv,extraction:P,anc,I,B,grille:[nx,ny,nz]};", r""" if(window.__poids61){const O=Object.assign({tete:null,k:1.2,garde:2,lisse:6,dmax:90},window.__poids61),ch=CH.thumb,L0=ch.L[0],U1=ch.U[1],L1=ch.L[1],tu=new Float32Array(nv).fill(NaN),tl=new Float32Array(nv),th=new Float32Array(nv),hw=new Float32Array(nv),t0=performance.now();
+  const autre=v=>{for(let s=0;s<2;s++){const f=B.ch[v*2+s];if(f>=0&&f!==4&&B.w[v*2+s]>1e-4)return true}return false};
+  for(let v=0;v<nv;v++){if(autre(v))continue;champ(P[v*3],P[v*3+1],P[v*3+2],true);if(CD[4]>O.dmax)continue;tu[v]=CU[12];tl[v]=CU[13];th[v]=CU[14];sectionDoigt(ch,Math.max(ch.u0,Math.min(ch.uMax,CU[12])));hw[v]=Math.max(15,SD[0])}
+  // garde de la commissure : sommets partagés avec un autre doigt + `garde` anneaux de voisins
+  let gd=new Uint8Array(nv);for(let v=0;v<nv;v++)if(autre(v))gd[v]=1;for(let r=0;r<O.garde;r++){const g2=Uint8Array.from(gd);for(let v=0;v<nv;v++)if(gd[v])for(const w of vo[v])g2[w]=1;gd=g2}
+  const cand=v=>!Number.isNaN(tu[v])&&!gd[v],noyau=new Uint8Array(nv);
+  for(let v=0;v<nv;v++){if(!cand(v))continue;if(B.wp[v]<=.02&&B.ch[v*2]===4)noyau[v]=1;else if(O.tete!=null&&tu[v]>=O.tete*L0&&tu[v]<=U1+.5*L1&&(B.ch[v*2]===4||B.wp[v]<1))noyau[v]=1}
+  // distance géodésique au noyau (Dijkstra sur les arêtes du maillage, limitée aux candidats)
+  const DG=new Float64Array(nv).fill(1e9),H=[];const push=(d,v)=>{H.push([d,v]);let i=H.length-1;while(i>0){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}},pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return t};
+  for(let v=0;v<nv;v++)if(noyau[v]){DG[v]=0;push(0,v)}
+  while(H.length){const [d,v]=pop();if(d>DG[v])continue;for(const w of vo[v]){if(!cand(w))continue;const e=d+Math.hypot(P[v*3]-P[w*3],P[v*3+1]-P[w*3+1],P[v*3+2]-P[w*3+2]);if(e<DG[w]&&e<3*O.k*60){DG[w]=e;push(e,w)}}}
+  const nw=new Float32Array(nv).fill(-1),bande=[];for(let v=0;v<nv;v++){if(!cand(v))continue;if(noyau[v]){nw[v]=0;continue}const W=O.k*hw[v],q=DG[v]/W;if(q<1){nw[v]=sm(q);bande.push(v)}else nw[v]=1}
+  for(let it=0;it<O.lisse;it++){const c=Float32Array.from(nw);for(const v of bande){let s=0,n=0;for(const w of vo[v]){const x=nw[w]>=0?nw[w]:B.wp[w];s+=x;n++}c[v]=.5*nw[v]+.5*s/n}nw.set(c)}
+  let nch=0,nadd=0,ret=0;for(let v=0;v<nv;v++){if(nw[v]<0)continue;let wp=nw[v];if(wp>.995)wp=1;if(wp<.005)wp=0;if(Math.abs(wp-B.wp[v])<1e-4)continue;nch++;
+   if(wp>=1){if(B.ch[v*2]>=0)ret++;B.ch[v*2]=-1;B.ch[v*2+1]=-1;B.w[v*2]=0;B.w[v*2+1]=0}else{if(B.ch[v*2]!==4)nadd++;B.ch[v*2]=4;B.ch[v*2+1]=-1;B.w[v*2]=1-wp;B.w[v*2+1]=0;B.u[v*2]=tu[v];B.l[v*2]=tl[v];B.h[v*2]=th[v]}
+   B.wp[v]=wp;B.dom[v]=wp>=.5?-1:4}
+  window.__poids61_rapport={options:O,modifies:nch,attaches_pouce_ajoutees:nadd,attaches_pouce_retirees:ret,noyau:noyau.reduce((a,b)=>a+b,0),bande:bande.length,ms:Math.round(performance.now()-t0)}}
+ MESH={nv,extraction:P,anc,I,B,grille:[nx,ny,nz]};""")

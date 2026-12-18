@@ -1,0 +1,83 @@
+QUEST · N.61 · ÉTAPE 7 : refonte des pondérations anatomiques du pouce (option A de Kenny, 18/12 15h27)
+Mesures sur PC (processeur, SwiftShader pour les rendus) ; aucune mesure mobile dans cette étape. Rien n'est validé.
+
+RÉSULTAT EN UNE PHRASE
+La campagne limitée (5 jeux de poids reconstruits + 1 autre méthode de mélange) n'apporte AUCUNE amélioration nette sans régression.
+La cause mesurée n'est pas dans les poids : au milieu des pinces cubitales, le SQUELETTE fait passer la tête du métacarpien et la MCP du pouce
+à l'intérieur du volume de la paume. Conformément au point 6 de la demande, la campagne s'arrête là ; le meilleur candidat reste l'étape 6.
+
+1. PRÉSERVATION
+- Étape 6 archivée : /mnt/project-files/sauvegardes/main_N61_6/ (zip du banc, du modèle et de n61_travail + planches N61_6) ; étiquette locale sauvegarde-main-N61-6.
+- 15 os, os d'aide, contact thénar mobile, résolveur optimisé : inchangés. Les deux ajouts de l'étape 7 sont ÉTEINTS par défaut :
+  règle 18 (poids reconstruits, seulement si window.__poids61 est défini avant le chargement) et règle 19 (N61.rotQ, interpolation de rotation).
+  Sans eux, le banc est identique à l'étape 6.
+
+2. CARTOGRAPHIE DES POIDS ACTUELS (carto7.cjs, carto7_e6.json)
+- Poids de paume sur la peau du pouce : 0,4 à 0,6 sur la face dorsale du métacarpien (u 0 à 140) et sur la face tournée vers l'index (angle 120°) ;
+  0,4 à 0,5 sur la base de la première phalange côté commissure (u 160 à 200, angles 30 à 90°) ; la face palmaire (éminence) est déjà au pouce seul.
+- Sommets des triangles en intersection à 80 % de la pince auriculaire : surtout la base de P1 et la commissure (u 160-200, poids de paume 0,3 à 0,7),
+  la tête du métacarpien côté index (u 80-120) et 172 sommets de paume pure. Quasi aucun n'est partagé avec l'index.
+
+3. TRAJETS FINS, ALLER ET RETOUR (trajet_fin.cjs, pas de 5 %, sans remise à zéro entre deux pas)
+- Le pas de 10 % sous-estimait le pic : pince auriculaire 48,2 px à 75 % (42,7 px vu à 80 %), pince annulaire 26,7 px à 75 % (22,4).
+- Aller et retour identiques sur les 6 trajets mesurés (écart 0 px) : pas d'hystérésis du volume thénar paresseux ni du résolveur.
+
+4. CAMPAGNE (variantes fixées d'avance ; profondeur maximale sur le trajet, px, pas de 5 %)
+                                   pince auric.  pince annul.  poing   semi-fermée  index seul  opposition
+  étape 6 (référence)                 48,2          26,7        14,5      13,9         11,2        13,3
+  rotation (règle 19, sans aide)      42,3          25,7        13,6      12,3         11,2        14,7
+  rotation + aide                     40,3          32,4        14,3      15,0         11,2        15,1
+  poids géodésiques (H1)              56,7          33,8        11,8      10,9         11,6        10,2
+  H1 + rotation                       45,4          26,0        13,8      13,2         11,4        14,2
+  tête et base de P1 au pouce (H2)    63,6          27,1        28,0      15,5         12,7        16,9
+  H2 + rotation                       38,6          49,7        31,0      19,4         12,6        17,7
+  tête au pouce, bande large (H3)     68,6          31,0        29,1      15,5         12,7        16,9
+  bande élargie k 2,5 (H4)            60,5          26,9        13,0      13,8         11,2        15,2
+  bande élargie k 4 (H5)              59,4          32,7        12,8      13,3         11,2        15,4
+  H5 + rotation                       46,8          25,8        14,6      12,6         11,2        13,7
+- Les poids reconstruits (règle 18) : transition GÉODÉSIQUE (distance le long de la peau au noyau du pouce, largeur = k × demi-largeur locale du pouce),
+  commissure protégée (poids d'origine conservés sur 2 anneaux), normalisation paume + pouce = 1, toutes les données dérivées recalculées après
+  (ré-attache au repos, relaxation, tampons GPU, listes de contact). Coût : 35 à 47 ms au chargement, 0 en jeu.
+- Mettre la tête du métacarpien et la base de P1 entièrement au pouce AGGRAVE tout (63 à 69 px ; poing 28 px) : quand la peau suit davantage le pouce,
+  elle pénètre davantage. Une peau « retenue » vers la paume n'est donc pas la cause, elle limitait au contraire le défaut.
+- Meilleur compromis mesuré : la rotation seule (48,2 → 42,3 px, −12 %). Registre complet (72 mesures, compare_reg) : ligne 2 312 → 2 247 %,
+  23 mieux, 4 pires (poing 153 → 163 %, opposition 13,8 → 16,8 %), 7 profondeurs aggravées (pince auriculaire 50 % : 19,8 → 26,7 px ; 100 % : 21,9 → 26,1 ;
+  pince annulaire 100 % : 21,9 → 24,8). Coût 0,48 ms par passe sur PC (16 fois l'os d'aide). Non retenue : gain faible, régressions, coût.
+
+5. CAUSE MESURÉE (distance de l'axe du pouce au modèle de contact de la paume, comparée au rayon de sa section)
+  pince auriculaire 50-75 % : tête du métacarpien (u 130) à 19-21 px pour un rayon de 43 ; MCP (u 155) à 30-36 px pour un rayon de 41 ;
+  à 100 % : 41 et 62 px, dégagé. Même profil pour la pince annulaire (dégagée à partir de 80 %).
+- Le volume du pouce à sa MCP passe donc 5 à 11 px DANS la paume au milieu du trajet, par la trajectoire articulaire elle-même : le résolveur ne teste
+  le pouce contre la paume qu'à partir de sa première phalange (u ≥ 164). Les poids ne déplacent pas le squelette : ils ne peuvent que répartir la même
+  pénétration (lames de peau visibles dans TOUTES les variantes : N61_7_gros_plans.png).
+- Plus grande profondeur à 75 % : peau DORSALE de la paume contre peau dorsale de la MCP du pouce (48 px, courte), et peau palmaire de la paume contre
+  le dos de la MCP du pouce (28,6 px, 80 % de la ligne).
+
+6. COÛTS
+- Règle 18 : calcul au chargement seulement (35 à 47 ms), rien en jeu. Règle 19 : 0,48 ms par passe (1 374 sommets, un repère par sommet).
+- Aucun candidat nouveau retenu : pas de nouveau test S25 à faire ; le bouton « N.61 : sans / avec os d'aide » de l'étape 6 reste la référence.
+
+7. REGISTRE DES ANOMALIES CONSERVÉ (étape 6, registre final reg_N61_e6final.json)
+- Pinces cubitales : pic 48,2 px à 75 % (auriculaire), 26,7 px à 75 % (annulaire) ; 21,9 px en fin de trajet ; lames de peau thénar. OUVERT.
+- Main semi-fermée : 13,6 px à 100 %, 13,9 px à 95 %. OUVERT.
+- Commissure annulaire-auriculaire : 23,3 px (annulaire fermé seul). OUVERT.
+- Régressions intermédiaires des prises à 20 % (barre 17,1, barre fine 15,4, balle 12,8 px). OUVERT.
+- 8 sauts articulaires > 5° (poignée 10,7°). OUVERT.
+- Plis de la base des doigts : index fermé seul 9,2 px, poing 11,7 px. OUVERT, stable.
+
+8. LIVRABLES (/mnt/project-files/prototypes/rig/captures/)
+- N61_7_cartes_poids.png : poids de la paume, étape 6 et trois reconstructions, quatre vues.
+- N61_7_geometrie_mate.png (sans annotation) et N61_7_diagnostic.png (intersections en rouge) : 6 états critiques des trajets × 4 variantes × 4 vues.
+- N61_7_gros_plans.png : 12 gros plans des défauts, mate et diagnostic pour chaque variante.
+- N61_7_gif_pince_auriculaire_etape6_rotation.gif : trajet complet, étape 6 contre rotation.
+- Mesures : tf_*.json / tf_*.txt (trajets fins), reg_N61_e6final.json, reg_N61_e7Q.json, carto7_e6.json.
+
+9. LIMITES ET ALTERNATIVES
+- Limite démontrée : le mélange de poids (linéaire ou par rotation) ne corrige pas un volume que le squelette place dans la paume.
+- A. Contact de la tête du métacarpien et de la MCP du pouce dans le résolveur : tester ces volumes contre la paume, relativement à leur dégagement au
+  repos, pendant tout le trajet ; la pose finale reste celle demandée, seule la trajectoire s'écarte de la paume quand il y a contact. Règle de contact
+  générale (toute pose), pas une limite de mobilité. Risque connu : le couplage fixe de l'étape 6 (règle 15) déplaçait le pli ; ici l'écart n'agit qu'en
+  cas de contact réel. Un seul essai mesuré.
+- B. Contact peau contre peau local et bilatéral (paume / pouce) : corrige la peau sans toucher au squelette, mais les essais N.59 de ce type coûtaient
+  40 à 180 ms et créaient de nouveaux plis.
+- C. Geler la main en l'état (étape 6) avec ses anomalies au registre, et passer à la preuve de concept du COUDE.

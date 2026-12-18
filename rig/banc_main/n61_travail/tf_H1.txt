@@ -1,0 +1,14 @@
+== e6 poids {}
+  Pince pouce-auriculaire                  aller max 56.7 px @85%  retour max 56.7 @85%  ligne max 159.6%  écart aller/retour 0 px
+  Pince pouce-annulaire                    aller max 33.8 px @75%  retour max 33.8 @75%  ligne max 124.1%  écart aller/retour 0 px
+  Poing fermé                              aller max 11.8 px @95%  retour max 11.8 @95%  ligne max 159.6%  écart aller/retour 0 px
+  Main semi-fermée                         aller max 10.9 px @60%  retour max 10.9 @60%  ligne max 48.4%  écart aller/retour 0 px
+  Index fermé seul                         aller max 11.6 px @95%  retour max 11.6 @95%  ligne max 50.2%  écart aller/retour 0 px
+  Opposition du pouce                      aller max 10.2 px @85%  retour max 10.2 @85%  ligne max 26.6%  écart aller/retour 0 px
+== Q poids {}
+  Pince pouce-auriculaire                  aller max 45.4 px @80%  retour max 45.4 @80%  ligne max 108.2%  écart aller/retour 0 px
+  Pince pouce-annulaire                    aller max 26 px @90%  retour max 26 @90%  ligne max 85.9%  écart aller/retour 0 px
+  Poing fermé                              aller max 13.8 px @80%  retour max 13.8 @80%  ligne max 163.7%  écart aller/retour 0 px
+  Main semi-fermée                         aller max 13.2 px @90%  retour max 13.2 @90%  ligne max 49.5%  écart aller/retour 0 px
+  Index fermé seul                         aller max 11.4 px @95%  retour max 11.4 @95%  ligne max 49.4%  écart aller/retour 0 px
+  Opposition du pouce                      aller max 14.2 px @90%  retour max 14.2 @90%  ligne max 31.4%  écart aller/retour 0 px
