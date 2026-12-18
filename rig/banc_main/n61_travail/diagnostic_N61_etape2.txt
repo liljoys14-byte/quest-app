@@ -16,3 +16,6 @@ N.61, étape 2 (18/12 ~12h, PC, calcul processeur, banc N.60 final)
    poing 192,3 / 202,8 / 206,9 / 207,1 % ; barre 98,3 / 114,0 / 94,8 / 82,8 % ; haltère 97,5 / 94,4 / 80,4 / 77,1 %
    => efficace à MI-FLEXION (le pli replié), insuffisant ou nuisible à 90° (la pénétration dans la paume demande autre chose) ; réponse différente par doigt. Pas retenu seul.
 PIÈGE : les doigts ont un champ ch.hnom qui n'est pas le nom anglais ; utiliser ch.nom.
+5. HYBRIDE compression 0,4 + creux diffusé dans la paume : index 90° 61,6 → 52,9 % ; majeur 50,2 → 48,6 ; annulaire 46,6 → 45,7 ; auriculaire 24,7 → 23,0 ; poing 206,9 → 213,9 (pire) ; index tendu 107 → 118 (pire). Gains faibles : pas retenu.
+6. POING, registre par catégorie avec profondeur (registre_poing_N60.txt) : les plus longues lignes sont phalange proximale / paume (7 à 11 px de profondeur) ; les plus PROFONDES sont le BOUT DE L'INDEX dans la paume (27,4 px, soit plus de la moitié de l'épaisseur du doigt) et l'index sous le pouce (17,7 à 21,4 px).
+   Ces enfoncements dépassent de loin la compression admise de la pulpe : le résolveur arrête le doigt sur son propre modèle de la paume, qui ne coïncide pas avec la vraie peau de la paume à cet endroit. Ce n'est PAS un défaut du pli : c'est un écart entre le modèle de contact et la peau. Piste suivante, prioritaire pour le poing.

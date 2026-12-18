@@ -1,0 +1,17 @@
+Poing fermé : ligne 192.3 %, profondeur max 27.5 px
+   17.7 % | prof. 7.3 px | index ph1 paume / paume paume
+   15.0 % | prof. 7.4 px | middle ph1 paume / paume paume
+   13.4 % | prof. 11.1 px | paume paume / ring ph1 paume
+   12.9 % | prof. 12.8 px | index MCP paume / paume paume
+   12.4 % | prof. 6.8 px | little ph1 paume / paume paume
+   10.9 % | prof. 8.2 px | paume paume / paume paume
+   8.6 % | prof. 3.1 px | paume paume / thumb MCP paume
+   7.5 % | prof. 17.7 px | index IPD dos / thumb IPP dos
+   7.2 % | prof. 27.4 px | index bout paume / paume paume
+   6.8 % | prof. 21.1 px | index bout dos / paume paume
+   6.7 % | prof. 4.1 px | index MCP / index MCP (paume-paume)
+   6.6 % | prof. 3.4 px | middle IPP dos / thumb bout paume
+   5.2 % | prof. 5.9 px | ring ph1 / ring ph1 (paume-paume)
+   5.2 % | prof. 4.2 px | little bout paume / paume paume
+   4.9 % | prof. 21.4 px | index bout dos / thumb IPP paume
+   4.4 % | prof. 4.6 px | little bout dos / paume paume

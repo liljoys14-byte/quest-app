@@ -1,0 +1,5 @@
+// N.61 : registre par catégorie (régions, zones, faces) : longueur de ligne d'intersection (% de la main) et profondeur maximale (px et % de la main) ; node categories.cjs banc '["config",...]' [n]
+const {ouvre}=require('../n59_travail/lib.cjs');const fs=require('fs');
+(async()=>{const {b,p}=await ouvre(process.argv[2]);await p.addScriptTag({content:fs.readFileSync(__dirname+'/../n59_travail/autoint.js','utf8')});
+console.log(await p.evaluate(([C,n])=>{__main.CX.cache=false;__main.opt({gpu:false});const o=[];for(const c of C){__main.set("Main ouverte",1,0);__main.set(c,1,0);const R=autoInter(MAINS[0].M.loc,{detail:true});o.push(c+" : ligne "+(R.longueur_rel*100).toFixed(1)+" %, profondeur max "+R.profondeur_px.toFixed(1)+" px");
+ for(const [k,v] of Object.entries(R.longueurs).sort((a,b)=>b[1]-a[1]).slice(0,n))o.push("   "+(v*100).toFixed(1)+" % | prof. "+(R.profondeurs[k]*629).toFixed(1)+" px | "+k)}return o.join("\n")},[JSON.parse(process.argv[3]),+(process.argv[4]||12)]));await b.close()})();
