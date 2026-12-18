@@ -1,0 +1,21 @@
+Mesures S25 N.60 envoyées par Kenny le 18/12/2026 à 11h06 (Bruxelles), banc N.60 artifact (réglages toile 0,7 / partM 0 au moment de la mesure). Copie fidèle :
+QUEST · banc N.60 · N.59 / N.60 sur appareil (révision 1)
+Résolveur seul (sans déformation ni rendu, 240 poses) : N.59 0.317 ms et 19.6 essais par main ; N.60 0.199 ms et 17.6 essais par main.
+nom | mains | SYNCHRONISÉE : calcul seul ms | calcul ms (contacts / déformation dont relaxation et appui) | rendu attendu ms | total ms || JEU : travail par image médian / 95e / 99e ms | intervalle médian / 95e / 99e ms | images par seconde
+N59 passage 1 | 2 | 3.97 | 8.86 (1.4 / 7.16 dont 5.41 et 1.28) | 7.1 | 16.02 || 11 / 12.7 / 16.4 | 16.7 / 17 / 17.1 | 60.1
+N60 passage 1 | 2 | 4.8 | 12.09 (1.56 / 10.14 dont 7.97 et 1.59) | 6.93 | 19.11 || 11.2 / 26.4 / 28.8 | 16.7 / 42.4 / 43.1 | 45.5
+N59 passage 2 | 2 | 4.33 | 6.27 (0.88 / 5.21 dont 4.05 et 0.85) | 2.82 | 9.11 || 23.2 / 30.4 / 33 | 41.7 / 42.9 / 43.2 | 24
+N60 passage 2 | 2 | 3.85 | 5.91 (0.73 / 5.02 dont 3.92 et 0.8) | 2.81 | 8.74 || 11.6 / 25.5 / 29.2 | 16.7 / 42.3 / 42.7 | 42
+N59 passage 3 | 2 | 6.85 | 11.46 (1.66 / 9.42 dont 7.34 et 1.56) | 6.9 | 18.42 || 11.5 / 26.6 / 28.5 | 16.7 / 42.3 / 43.2 | 43.1
+N60 passage 3 | 2 | 4.39 | 6.45 (0.79 / 5.46 dont 4.22 et 0.89) | 2.8 | 9.28 || 23.1 / 30 / 32 | 41.7 / 42.7 / 43 | 24.3
+CK passage 1 | 2 | 4.12 | 11.61 (1.75 / 9.48 dont 7.41 et 1.56) | 6.9 | 18.57 || 11.3 / 21.4 / 24.2 | 16.7 / 41.6 / 42.3 | 50.2
+CK passage 2 | 2 | 3.95 | 12.08 (1.83 / 9.87 dont 7.73 et 1.6) | 6.85 | 18.99 || 6.8 / 10.3 / 11.5 | 16.6 / 17.1 / 18.1 | 60
+H59 huit mains | 8 | 14.14 | 13.36 (2.27 / 10.73 dont 8.04 et 1.97) | 4.41 | 17.8 || 15.5 / 32.9 / 52.3 | 16.7 / 42.2 / 55.7 | 45.4
+H60 huit mains | 8 | 14.72 | 13.34 (2.18 / 10.81 dont 8.14 et 1.89) | 5.35 | 18.71 || 32.5 / 45 / 51.9 | 41.7 / 46 / 52.6 | 24.1
+Médiane N.59 : calcul seul 4.33 (de 3.97 à 6.85) ; total synchronisé 16.02 (de 9.11 à 18.42) ; travail par image en jeu 11.5 (de 11 à 23.2) ; images par seconde 43.1 (de 24 à 60.1)
+Médiane N.60 : calcul seul 4.39 (de 3.85 à 4.8) ; total synchronisé 9.28 (de 8.74 à 19.11) ; travail par image en jeu 11.6 (de 11.2 à 23.1) ; images par seconde 42 (de 24.3 à 45.5)
+Médiane CK : calcul seul 4.12 (de 3.95 à 4.12) ; total synchronisé 18.99 (de 18.57 à 18.99) ; travail par image en jeu 11.3 (de 6.8 à 11.3) ; images par seconde 60 (de 50.2 à 60)
+Médiane N.59 huit mains : calcul seul 14.14 ; total synchronisé 17.8 ; travail par image en jeu 15.5 ; images par seconde 45.4
+Médiane N.60 huit mains : calcul seul 14.72 ; total synchronisé 18.71 ; travail par image en jeu 32.5 ; images par seconde 24.1
+Appareil : Adreno (TM) 830 ; écran 360 × 780 ; densité 3 ; cœurs 8 ; mémoire du programme 51 Mo ; chargement : 1699 ms
+Android 16 ; SM-S931B ; WebView Chrome 159 (application Claude Android 1.261216.19)
