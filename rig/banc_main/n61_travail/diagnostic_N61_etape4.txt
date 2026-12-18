@@ -1,0 +1,91 @@
+N.61 ÉTAPE 4 : PLI THÉNAR, COMMISSURES, ROBUSTESSE, LIVRABLES (18/12, banc dist/main_n61.html ; PC SwiftShader ; rien validé, rien intégré, aucune génération)
+
+CANDIDAT EXPÉRIMENTAL N.61 (approuvé par l'audit comme candidat, NON validé) :
+  N61 = {th:true, thLazy:true, thPas:2}  (volume de contact thénar mobile, calcul adaptatif, un sommet sur deux)
+  option séparée : margeC:true (marge continue du pouce autour d'un équipement), à juger par Kenny (voir point 4).
+  Toutes les options N61 éteintes = N.60 à l'identique. Les variantes antérieures (complet, un sommet sur 3, revérification, rpeau / ell, sansPouce) restent dans le banc.
+
+1. PRÉSERVATION
+  - Étape 3b sauvegardée : /mnt/project-files/sauvegardes/main_N61_3b/N61_etape3b_banc_registres_2026-12-18.zip (banc, modèle, scripts, registres JSON), étiquette locale sauvegarde-main-N61-3b.
+  - Hypothèse RÉFUTÉE (étape 3b) : l'ordre de résolution n'explique pas le poing ; les volumes de contact de l'index et du pouce ne se touchent pas (0 px) ; revérification 1 à 3 itérations : aucun effet sur 72 mesures.
+  - Capacités articulaires : aucune limite ajoutée ; les angles demandés restent atteignables hors contact.
+
+2. PLI THÉNAR : SIX MÉTHODES, AUCUNE SATISFAISANTE → ANALYSE DES LIMITES (au lieu d'un septième réglage)
+  Constat (pli_thenar_diag.cjs) : en opposition, la peau palmaire partagée paume / pouce (poids du pouce 0,1 à 0,5) avance de 17 à 52 px et glisse vers le centre de la paume,
+  où elle passe derrière la peau fixe de la paume (poids du pouce 0) ; dans « index tendu » ce sont deux couches de l'éminence elle-même qui se croisent.
+  Le pli existe AVANT la relaxation et AVANT tout contact : c'est le mélange linéaire de deux positions (paume fixe, métacarpien qui tourne de 40 à 77°).
+  Méthodes et résultats (profondeur pince pouce-majeur / pouce-annulaire / pouce-auriculaire / index tendu, en px ; N.60 = 19,5 / 21,9 / 21,9 / 21,2) :
+   a. mélange sphérique autour du pivot (N60.sph)              : 18,3 / 25,0 / – / 21,1      : déplace le pli
+   b. compression selon la flexion de la MCP du pouce           : aucun effet (dans ces poses la MCP du pouce est presque tendue)
+   c. largeur de la transition paume / pouce (0,8 à 2,6)        : 19,5→18,3 / 21,8→45,6 / – / 12,8→21,9 : aucune valeur meilleure partout
+   d. pose sur la peau fixe, sommet par sommet, avant relaxation : 19,3 / 21,4 / 29,5 / 21,5   : nouveaux plis
+   e. idem après relaxation                                     : 15,3 / 21,9 / 25,6 / 21,2, ligne ×2 : nouveaux plis
+   f. champ de correction lissé (diffusion aux voisins)         : 19,4 à 19,5 / 21,3 à 21,9 / 25,6 à 29,5 / 21,2 : nouveaux plis
+  LIMITES COMMUNES :
+   1) la peau de l'éminence n'a qu'UNE commande : un mélange paume / pouce. Une seule courbe de poids ne peut pas à la fois suivre le pouce (volume musculaire)
+      et rester devant la paume (pas de traversée) quand le métacarpien tourne de 40 à 77° ;
+   2) toute correction qui déplace des sommets après coup manque de PLACE : devant la paume se trouve la face palmaire de la première phalange du pouce ;
+      repousser l'éminence d'un côté la fait traverser de l'autre (« éviter de résoudre une collision en créant une nouvelle collision ailleurs ») ;
+   3) le défaut dépend de deux angles (opposition et abduction de la base du pouce), pas d'un seul : une correction à une variable ne peut pas couvrir les pinces.
+  PISTES STRUCTURELLES (décision de Kenny) :
+   A. « os d'aide » de l'éminence : un repère intermédiaire qui tourne d'une FRACTION de la rotation du métacarpien (technique standard des rigs : articulations de torsion, épaule, hanche),
+      la peau de l'éminence se partage entre paume, aide et pouce ; coût faible au rendu, généralisable (épaule, hanche, genou) ; demande de recalculer les poids de cette région.
+   B. formes correctives apprises hors ligne selon (opposition, abduction) : on calcule, pour une grille de poses, la peau sans traversée par une relaxation avec contacts,
+      puis on stocke le décalage par sommet et on l'interpole ; coût de rendu faible, mémoire modérée, qualité dépendante de la grille.
+   C. contact peau contre peau limité à l'éminence (calcul en jeu) : déjà essayé en N.59 sur toute la main (40 à 180 ms) ; localisé ce serait moins cher mais reste le plus coûteux.
+   Recommandation : A d'abord (le plus anatomique, le moins coûteux, réutilisable pour le corps), B en complément si A ne suffit pas.
+
+3. COMMISSURES (commissure_diag.cjs, trajet annulaire seul)
+  Annulaire fermé seul (23,3 px, la plus profonde après le candidat) : la peau propre de l'annulaire (poids 1) rencontre celle de l'auriculaire (poids 1) ;
+  le défaut apparaît vers 65 % de la fermeture (13,6 px) et croît jusqu'à 23 px ; il se mêle au pli propre de la MCP de l'annulaire (« ring MCP / ring ph1 » 22 px).
+  Causes : (i) le résolveur n'a AUCUN échantillon de contact sur la première moitié de la première phalange (u < 0,5 L0) : la base des doigts est invisible aux contacts entre voisins ;
+           (ii) l'auriculaire ne peut répondre que par un écartement de 8° au plus ; (iii) pli propre de la MCP (sujet principal de N.61).
+  Essai (règle 10, échantillons dès 0,3 L0 ou 0,15 L0) : annulaire seul 23,3 → 16,9 px (0,15) mais majeur seul 7,0 → 17,4 px (son propre pli MCP devient visible au résolveur) : MIXTE, non retenu.
+  Autres commissures : majeur seul 8 px (majeur / annulaire), barre fine 8,3 px, haltère 6,5 px (annulaire / auriculaire), poing 11,2 px (auriculaire MCP / annulaire ph1).
+  Piste : échantillons de base réservés aux contacts ENTRE VOISINS (pas au contact avec la paume) + réponse passive du voisin (il se laisse entraîner en flexion, comme les jonctions tendineuses),
+  sans limiter le doigt qui bouge. À faire après la décision sur le pli thénar (même famille de problème : base des doigts).
+
+4. MOUVEMENTS
+  Index dans le poing (candidat) : MCP 82,9 → 72,5°, IPP 98,4 → 66,5°, IPD 70,3 → 47,5°. Les anciens angles n'étaient atteints qu'en enfonçant le bout de l'index de 27 px dans l'éminence.
+  Gros plans six vues (N61_4_poing_avant_apres_six_vues.png) : poing toujours compact, l'index se pose sur l'éminence ; silhouettes : intersection sur union 0,96 à 0,99 selon la vue.
+  Lecture de Claude : la nouvelle pose est physiquement correcte, l'index paraît un peu moins enroulé de côté pouce. À trancher par Kenny sur l'image.
+  Les 8 sauts > 5° (préexistants, identiques en N.60 et dans le candidat ; sauts61.cjs) :
+   - poignée épaisse 10,7° (pouce, opposition, à 33 %) : la marge de 0,3 « au-delà de l'objet » n'était ajoutée que si l'opposition demandée ne dégageait pas l'objet ; disparaît d'un coup.
+     CORRIGÉ en option (règle 12, margeC) : saut 10,7 → 6,3° (ce qui reste est une rampe continue, pas une cassure) ; haltère 6° → disparu ; à 34 % le pouce n'entre plus dans la poignée
+     (2,2 px → 0) ; contrepartie : le pouce s'enroule davantage (IP +20°), contact léger 4,2 px (ligne 48 → 56 %).
+   - poing et poing tourné 6° (IP du pouce à 73 %) : le pouce bloqué par l'index se libère quand l'index passe (le pouce « glisse » au-dessus) : événement physique, rapide.
+   - haltère et haltère tourné 6° (pouce à 27 %) : même cause que la poignée (corrigé par margeC).
+   - barre fine 5,7°, barre et barre en extension 5,3° (IPD de l'auriculaire, 86 à 90 %) : rampe continue rapide (la phalange distale s'ouvre pendant que l'IPP se ferme contre la barre), pas une cassure.
+
+5. ROBUSTESSE DU CALCUL ADAPTATIF (robuste61.cjs, robustesse_adaptatif_N61.txt)
+  36 trajets fins (pas de 1 %), aller, retour 100 → 40 %, nouvel aller ; adaptatif sans cache et avec cache contre calcul complet.
+  Un sommet sur 3 : écart de 3,93° (IP du pouce, poing à 98 %) = contact manqué → REJETÉ. Un sommet sur 2 : écart 0,000° partout, cache compris.
+  Activations : le volume s'allume et s'éteint 2 à 3 fois sur les trajets d'équipement et du poing, sans écart. Clé du cache par doigt complétée par les réglages N61 (règle 11).
+  Coût par pas : pics isolés de 2 à 6 ms aussi présents dans le calcul complet (minuterie et ramasse-miettes du navigateur), pas de pic propre à l'adaptatif.
+
+6. COMPARATEUR : compare_reg.py = ligne, profondeur (signale toute profondeur aggravée > 1 px), volume enfermé (rapport au repos), angles changés > 2° ; silhouette61.cjs/.py = silhouettes six vues.
+  Candidat contre N.60 : volume ±0,13 point ; angles changés : poing (31,9°), poignée avec margeC (20°) ; silhouettes identiques (≥ 0,995) sauf poing (0,96 à 0,99) et poignée (0,93 à 0,99).
+  Mesures brutes conservées (reg_*.json), indépendamment des seuils.
+
+7. PERFORMANCES (PC SwiftShader, NON représentatif du téléphone ; cout_N61_etape4_separe.txt, 72 poses × 5 × 9 tours alternés, médiane ms par main) :
+  N.60 0,196 ; volume thénar adaptatif 0,209 (+0,013) ; marge continue 0,200 (+0,004) ; candidat complet 0,206 (+0,010).
+  Test S25 : protocole prêt (bouton N.61 à ajouter à l'artifact quand Kenny jugera le candidat assez stable : N.60 / candidat, 3 passages alternés, ordre varié, huit mains répétées, synchronisé et jeu).
+
+8. LIVRABLES (/mnt/project-files/prototypes/rig/captures/) :
+  N61_4_planche_pinces_N60_N61.png ; N61_4_gros_plans_eminence_thenar.png ; N61_4_gros_plans_commissures.png ; N61_4_poing_avant_apres_six_vues.png ;
+  N61_4_planche_prises_sportives.png ; gifs N61_4_gif_poing_lent / _rapide, _pince_majeur_lent, _poignee_epaisse_lent, _annulaire_seul_lent (N.60 à gauche, N.61 à droite, rouge = intersections).
+
+9. REGISTRE DES DÉFAUTS RÉSIDUELS (candidat) :
+  - repli thénar 11,6 à 21,9 px (pinces, opposition, index tendu) : OUVERT, décision structurelle (point 2) ;
+  - « lame » de peau visible (triangle étiré) près de l'éminence dans les pinces annulaire et auriculaire (gros plans) : même origine, OUVERT ;
+  - commissure annulaire / auriculaire 23,3 px (annulaire seul), autres 6 à 11 px : OUVERT (point 3) ;
+  - pli propre des MCP (majeur dans le poing 11,7 px, annulaire 22 px) : sujet principal de N.61, OUVERT ;
+  - index du poing moins fermé : à juger ; sauts > 5° : expliqués, un corrigé en option.
+
+10. PRINCIPES RÉUTILISABLES POUR LE CORPS ENTIER (à vérifier région par région, pas à transposer tels quels) :
+  - un volume de contact doit être tiré de la peau DÉFORMÉE quand la peau dépasse le modèle fixe (éminence thénar ; épaule, fesse, mollet en flexion) ;
+  - un calcul de contact adaptatif doit être vérifié sur des TRAJETS fins aller-retour, pas seulement sur les poses finales, et contre le calcul complet ;
+  - une marge ou une tolérance ne doit jamais apparaître ou disparaître d'un coup : toujours une formule continue en fonction de la pose ;
+  - un comparateur doit suivre la profondeur, pas seulement la longueur, sinon une amélioration globale cache des aggravations locales ;
+  - quand une région de peau a deux maîtres qui tournent beaucoup l'un par rapport à l'autre (paume / pouce ; tronc / bras ; bassin / cuisse), une correction après coup ne suffit pas :
+    il faut une commande intermédiaire (os d'aide) ou des formes correctives par pose.

@@ -1,0 +1,26 @@
+{
+ "N60": {
+  "mediane_ms": 0.196,
+  "min": 0.174,
+  "max": 0.31,
+  "essais": 16.4
+ },
+ "thenar_adaptatif": {
+  "mediane_ms": 0.209,
+  "min": 0.182,
+  "max": 0.333,
+  "essais": 16.4
+ },
+ "marge_continue": {
+  "mediane_ms": 0.2,
+  "min": 0.176,
+  "max": 0.317,
+  "essais": 16.6
+ },
+ "candidat_complet": {
+  "mediane_ms": 0.206,
+  "min": 0.184,
+  "max": 0.325,
+  "essais": 16.6
+ }
+}
