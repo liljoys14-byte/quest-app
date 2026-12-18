@@ -1,0 +1,30 @@
+# N.60, modifications (exécuté par n60_patch.py ; chaque rep vérifie un remplacement unique)
+
+# 0. interrupteur OPT.n60 (allumé par défaut) et réglages N60
+rep("relg:false,cx:false},window.__opt||{});", "relg:false,cx:false,n60:true},window.__opt||{});")
+rep("const CX={", "const N60={pouceAv:true,av:0,avRepli:0},CX={")
+rep("window.__main={MC,", "window.__main={N60,MC,")
+
+# 1. POUCE QUI BUTE CONTRE UN DOIGT SANS POUVOIR CÉDER PAR SES FLEXIONS (contrainte articulaire) : la règle N.56 garde l'opposition complète et laisse céder les deux flexions ;
+#    si, flexions repliées au maximum utile, l'enfoncement reste au-delà de la tolérance (la base du pouce est déjà dans les doigts), le pouce passe DEVANT eux par l'antépulsion
+#    de sa colonne (trapézo-métacarpienne), la plus petite qui suffit (dichotomie, plafond AVX) ; ses flexions sont ensuite reprises au plus près du contact. Aucune pose n'est nommée.
+rep("  // doigts voisins : s'ils se gênent plus qu'au repos,", """  if(OPT.n60&&N60.pouceAv&&ch.pouce&&!barre&&r.p[0]>TOL+.5){const k0=k.slice(),ok=a=>{cible=angles(nom,pose,a);return essai([1,0,0]).p[0]<=TOL};
+   if(ok(AVX)){let lo=av,hi=AVX;for(let it=0;it<8-MOINS;it++){const q=(lo+hi)/2;if(ok(q))hi=q;else lo=q}av=hi;cible=angles(nom,pose,av);let a=0,b=Math.max(k0[1],.001);if(essai([1,b,b]).p[0]<=TOL)a=b;else for(let it=0;it<7-MOINS;it++){const q=(a+b)/2;if(essai([1,q,q]).p[0]<=TOL)a=q;else b=q}k=[1,a,a];r=essai(k);N60.av++}else{N60.avRepli++;cible=angles(nom,pose,av);r=essai(k)}}
+  // doigts voisins : s'ils se gênent plus qu'au repos,""")
+
+# 2. PREMIÈRE COMMISSURE (toile entre le pouce et l'index) : la peau portée par le pouce qui déborde latéralement de sa section (au-delà de sa demi-largeur nominale hw)
+#    est la toile ; quand le pouce s'oppose, elle se replie au lieu de rester tendue et de traverser la paume. Son débord est réduit de N60.toile × (opposition du pouce).
+#    Règle relative aux dimensions de la section (pas de valeur en pixels), progressive, sans pose nommée.
+rep("function pointDoigt(ch,tab,pl,u,l,h){repere(ch,tab,u);", "function hwU(ch,u){let T=ch.hw60;if(!T){T=ch.hw60=new Float32Array(200);for(let i=0;i<200;i++){const uu=-100+i*4;let r=0;while(r+1<ch.nr&&ch.ur[r+1]<=uu)r++;T[i]=ch.hw[ch.ri[r]]}}const i=Math.max(0,Math.min(199,Math.round((u+100)/4)));return T[i]}\nfunction pointDoigt(ch,tab,pl,u,l,h){repere(ch,tab,u);if(ch.pouce&&N60.c>0){const hw=hwU(ch,u),a=Math.abs(l);if(a>hw)l=(l<0?-1:1)*(hw+(a-hw)*(1-N60.c))}")
+rep("  if(GP)correctifsGPU(m,bouge);else deforme(m.tab,m.pl,m.psi,M.loc,m.act,m.sq,bouge);", "  N60.c=OPT.n60&&N60.toile>0?N60.toile*sm(Math.max(0,m.pose[\"thumb.opp\"]||0)/100):0;if(N60.c>0)bouge|=16;\n  if(GP)correctifsGPU(m,bouge);else deforme(m.tab,m.pl,m.psi,M.loc,m.act,m.sq,bouge);")
+rep("const N60={pouceAv:true,", "const N60={toile:.7,c:0,pouceAv:true,")
+rep("window.__main={N60,", "window.__main={OPP,N60,")
+
+# 3. OPPOSITION DU POUCE DANS LE POING (réglage des règles N.56, mesuré) : le pouce croisait trop loin (OPP.CR 45°, bout près de l'ANNULAIRE) et restait presque tendu
+#    (fermeture 0,66 de ses flexions). Croisement 15° et antépulsion par unité d'avance 35° (au lieu de 22°) : le pouce passe plus en avant, se pose sur la phalange moyenne
+#    du MAJEUR, ses flexions sont entières (IP 74°). Réglages des règles générales (ni pose nommée, ni pixel), appliqués seulement avec OPT.n60.
+rep("function fermeIM(p){", "const OPP56=Object.assign({},OPP),OPP60={CR:15*RAD,SUP:35*RAD};function oppN60(){Object.assign(OPP,OPT.n60?Object.assign({},OPP56,OPP60):OPP56)}\nfunction fermeIM(p){")
+rep("function resout(pose,rap){", "function resout(pose,rap){oppN60();")
+rep("window.__main={OPP,N60,", "window.__main={OPP,OPP56,OPP60,N60,")
+# 3b. l'antépulsion supplémentaire de N.60 ne vaut qu'en proportion de l'opposition demandée (sinon le pouce non opposé bougeait quand l'index seul se ferme : régression mesurée)
+rep("pitch:[o*OPP.AV+(av||0)*OPP.SUP,0,0]", "pitch:[o*OPP.AV+(av||0)*(OPP56.SUP+(OPP.SUP-OPP56.SUP)*o),0,0]")
