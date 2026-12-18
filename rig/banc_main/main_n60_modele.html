@@ -323,7 +323,7 @@ function tourne(x,y,z,a){const dx=x-VC.c[0],dy=y-VC.c[1],du=dx*AX[0]+dy*AX[1];if
 function paumeMobile(x,y,z,psi){const dx=x-VC.c[0],dy=y-VC.c[1],du=dx*AX[0]+dy*AX[1];if(du<=0){DP[0]=x;DP[1]=y;DP[2]=z;return}tourne(x,y,z,angleVoute(dx*LATM[0]+dy*LATM[1],psi)*sm(du/(.35*VC.d)))}
 // déformation : chaque sommet suit la paume et les doigts qui le portent, selon ses poids
 function plisDe(ch,sq){const m=[null,null,null],mp=[0,0,0],mw=[0,0,0],an=sq.an;for(let k=ch.pouce?1:0;k<3;k++){const fx=an?Math.abs(an.pitch[k])+(ch.pouce||k?Math.abs(an.yaw[k]):0):0;mw[k]=sm((fx-8*RAD)/(18*RAD));if(mw[k]<=0)continue;const A=k?sq.F[k-1]:sq.pre,Bq=sq.F[k],v=[A.T[0]+Bq.T[0],A.T[1]+Bq.T[1],A.T[2]+Bq.T[2]],l=HY(v[0],v[1],v[2]);if(l>1e-3){m[k]=[v[0]/l,v[1]/l,v[2]/l];mp[k]=dot(sq.P[k],m[k])}}return {m,mp,mw}}
-function hwU(ch,u){let T=ch.hw60;if(!T){T=ch.hw60=new Float32Array(200);for(let i=0;i<200;i++){const uu=-100+i*4;let r=0;while(r+1<ch.nr&&ch.ur[r+1]<=uu)r++;T[i]=ch.hw[ch.ri[r]]}}const i=Math.max(0,Math.min(199,Math.round((u+100)/4)));return T[i]}
+function hwU(ch,u){let q=(u-ch.u0)/ch.du;if(q<0)q=0;else if(q>ch.n-1)q=ch.n-1;const i=Math.min(ch.n-2,Math.floor(q)),a=q-i;return ch.hw[i]*(1-a)+ch.hw[i+1]*a}
 function pointDoigt(ch,tab,pl,u,l,h){repere(ch,tab,u);if(ch.pouce&&N60.c>0){const hw=hwU(ch,u),a=Math.abs(l);if(a>hw)l=(l<0?-1:1)*(hw+(a-hw)*(1-N60.c))}const pli=FRM[16];if(pli>0){l*=1+ANAT.pli.lateral*pli*(h>0?.5:1);h*=h>0?1+ANAT.pli.saillie*pli:1-ANAT.pli.compression*pli}   // dans un pli : la jointure saille au dos, la chair se comprime côté paume
  let x=l*FRM[3]+h*FRM[6],y=l*FRM[4]+h*FRM[7],z=l*FRM[5]+h*FRM[8];
  const hc=x*FRM[9]+y*FRM[10]+z*FRM[11],hmax=.8*FRM[12];if(hc>hmax){const q=hmax-hc;x+=FRM[9]*q;y+=FRM[10]*q;z+=FRM[11]*q}          // jamais au-delà du centre de courbure
@@ -662,7 +662,7 @@ const GPU_OK=!!(FLT&&DERIV&&NVT>=1&&NATT>=8);
 const gpuActif=()=>!!(OPT.gpu&&GPU_OK&&!VOUTE.actif);
 const GDEF=`attribute vec4 g0;attribute vec4 g1;attribute vec4 g2;attribute vec4 g3;attribute vec4 g4;attribute vec3 gd;
 uniform sampler2D sTab;uniform vec2 tabT;uniform vec4 chP[5];uniform vec3 chU[5];uniform vec3 chZ[5];uniform vec4 plM[15];uniform float plW[15];uniform vec3 pliK;
-uniform vec4 poi;uniform vec4 mon;uniform vec2 axe;uniform vec4 twD;uniform vec2 utw;
+uniform float toileC;uniform vec4 poi;uniform vec4 mon;uniform vec2 axe;uniform vec4 twD;uniform vec2 utw;
 vec4 tx(float i,float j,float f){return texture2D(sTab,vec2((i*4.+j+.5)*tabT.x,(f+.5)*tabT.y));}
 vec3 tw(float j){return texture2D(sTab,vec2((j+.5)*tabT.x,5.5*tabT.y)).xyz;}
 vec3 doigt(float f,float u,float l,float h){int fi=int(f+.5);vec4 P=chP[fi];float q=(u-P.x)/P.y,ex=0.;
@@ -671,6 +671,7 @@ vec3 doigt(float f,float u,float l,float h){int fi=int(f+.5);vec4 P=chP[fi];floa
  vec4 A0=tx(i,0.,f),A1=tx(i,1.,f),A2=tx(i,2.,f),A3=tx(i,3.,f),B0=tx(i+1.,0.,f),B1=tx(i+1.,1.,f),B2=tx(i+1.,2.,f),B3=tx(i+1.,3.,f);
  vec3 pos=mix(A0.xyz,B0.xyz,a),lat=normalize(mix(A1.xyz,B1.xyz,a)),dor=normalize(mix(A2.xyz,B2.xyz,a)),nc=mix(A3.xyz,B3.xyz,a);float pli=mix(A0.w,B0.w,a),rho=mix(A1.w,B1.w,a);
  pos+=cross(lat,dor)*ex;
+ if(fi==4&&toileC>0.){float hw=mix(A2.w,B2.w,a),al=abs(l);if(al>hw)l=sign(l)*(hw+(al-hw)*(1.-toileC));}
  if(pli>0.){l*=1.+pliK.x*pli*(h>0.?.5:1.);h*=h>0.?1.+pliK.y*pli:1.-pliK.z*pli;}
  vec3 p=l*lat+h*dor;float hc=dot(p,nc),hmax=.8*rho;if(hc>hmax)p+=nc*(hmax-hc);
  p+=pos;
@@ -825,7 +826,7 @@ function correctifsGPU(m,bouge){const G=m.G,B=MESH.B,R=MESH.anc,Z=MESH.RZ,d=DSP,
    else for(let i=0;i<L.length;i++)un(L[i])}}
  G.envoiDelta=S.length>0||avant>0;TD.relax+=c1-c0;TD.appui+=performance.now()-c1}
 // table des repères des cinq doigts + table du poignet : une petite texture de nombres par main, envoyée une fois par image
-function tableGPU(m,memes){const G=m.G,W=GST.W,T4=G.data;if(!memes)REL.sale=true;if(!memes)NOMS.forEach((nom,f)=>{const tab=m.tab[nom],n=CH[nom].n,b=f*W*4,pl=m.pl[nom];for(let i=0;i<n;i++){const o=i*TC,q=b+i*16;T4[q]=tab[o];T4[q+1]=tab[o+1];T4[q+2]=tab[o+2];T4[q+3]=tab[o+13];T4[q+4]=tab[o+3];T4[q+5]=tab[o+4];T4[q+6]=tab[o+5];T4[q+7]=tab[o+12];T4[q+8]=tab[o+6];T4[q+9]=tab[o+7];T4[q+10]=tab[o+8];T4[q+12]=tab[o+9];T4[q+13]=tab[o+10];T4[q+14]=tab[o+11]}
+function tableGPU(m,memes){const G=m.G,W=GST.W,T4=G.data;if(!memes)REL.sale=true;if(!memes)NOMS.forEach((nom,f)=>{const tab=m.tab[nom],n=CH[nom].n,b=f*W*4,pl=m.pl[nom];for(let i=0;i<n;i++){const o=i*TC,q=b+i*16;T4[q]=tab[o];T4[q+1]=tab[o+1];T4[q+2]=tab[o+2];T4[q+3]=tab[o+13];T4[q+4]=tab[o+3];T4[q+5]=tab[o+4];T4[q+6]=tab[o+5];T4[q+7]=tab[o+12];T4[q+8]=tab[o+6];T4[q+9]=tab[o+7];T4[q+10]=tab[o+8];T4[q+11]=f===4?CH[nom].hw[i]:0;T4[q+12]=tab[o+9];T4[q+13]=tab[o+10];T4[q+14]=tab[o+11]}
    for(let k=0;k<3;k++){const j=f*3+k,mk=pl.m[k];G.plW[j]=mk?pl.mw[k]:0;if(mk){G.plM[j*4]=mk[0];G.plM[j*4+1]=mk[1];G.plM[j*4+2]=mk[2];G.plM[j*4+3]=pl.mp[k]}}});
  const tw=m.monde.table(),b=5*W*4;if(tw)for(let i=0,n=tw.length/3;i<n;i++){T4[b+i*4]=tw[i*3];T4[b+i*4+1]=tw[i*3+1];T4[b+i*4+2]=tw[i*3+2]}
  G.poi[0]=m.pose["wrist.flex"]*RAD;G.poi[1]=m.pose["wrist.dev"]*RAD;G.poi[2]=m.pose["forearm.rot"]*RAD;G.poi[3]=GST.nt}
@@ -834,7 +835,7 @@ function envoiGPU(m){const G=m.G;gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl
 function unisG(P,m){gl.uniform1i(U(P,"sTab"),5);gl.uniform2f(U(P,"tabT"),1/GST.W,1/6);gl.uniform4fv(U(P,"chP"),GST.cp);gl.uniform3fv(U(P,"chU"),GST.cu);gl.uniform3fv(U(P,"chZ"),GST.cz);gl.uniform3f(U(P,"pliK"),ANAT.pli.lateral,ANAT.pli.saillie,ANAT.pli.compression);
  gl.uniform4f(U(P,"mon"),W0[0],W0[1],RW,RWD);gl.uniform2f(U(P,"axe"),AX[0],AX[1]);gl.uniform4f(U(P,"twD"),ST[ITW][0],ST[ITW][1],STt[ITW][0],STt[ITW][1]);gl.uniform2f(U(P,"utw"),UTW,4);
  at(P,"g0",GST.b[0],4);at(P,"g1",GST.b[1],4);at(P,"g2",GST.b[2],4);at(P,"g3",GST.b[3],4);at(P,"g4",GST.b[4],4);relUnis(P)}
-function unisMainG(P,m){const G=m.G;gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,G.tex);gl.activeTexture(gl.TEXTURE0);gl.uniform4fv(U(P,"plM"),G.plM);gl.uniform1fv(U(P,"plW"),G.plW);gl.uniform4fv(U(P,"poi"),G.poi);at(P,"gd",G.bd,3);relMain(P,m)}
+function unisMainG(P,m){const G=m.G;gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,G.tex);gl.activeTexture(gl.TEXTURE0);gl.uniform4fv(U(P,"plM"),G.plM);gl.uniform1fv(U(P,"plW"),G.plW);gl.uniform4fv(U(P,"poi"),G.poi);gl.uniform1f(U(P,"toileC"),m.c60||0);at(P,"gd",G.bd,3);relMain(P,m)}
 function unisP1(P,mode,ng){gl.useProgram(P);gl.uniform4f(U(P,"vue"),VUE.x0,VUE.y0,VUE.w,VUE.h);gl.uniform1f(U(P,"rot"),ROT*RAD);gl.uniform2f(U(P,"pivot"),W0[0],W0[1]);gl.uniform2f(U(P,"axe"),AX[0],AX[1]);gl.uniform1f(U(P,"mode"),mode);gl.uniform1f(U(P,"ngpu"),ng);
  gl.uniform1i(U(P,"sBase"),0);gl.uniform1i(U(P,"sEto"),1);gl.uniform1i(U(P,"sPeau"),2);gl.uniform1i(U(P,"sBaseP"),3);gl.uniform1i(U(P,"sEtoP"),4);gl.uniform4f(U(P,"couches"),AFF.textures?1:0,AFF.etoiles?1:0,AFF.correctifs?1:0,0);gl.uniform4f(U(P,"boiteP"),BOP[0],BOP[1],BOP[2],BOP[3]);gl.uniform2f(U(P,"taille"),D.taille[0],D.taille[1]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,TEX.peau);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,TEX.palm.base);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,TEX.palm.etoiles)}
@@ -917,7 +918,7 @@ function Main(dec){const m={pose:Object.assign({},DEF),dec:dec||[0,0],monde:Mond
   for(const f of [2,3])m.psi[f]=VOUTE.actif?VOUTE.max[f]*RAD*sm(Math.max(0,eff[NOMS[f]].an.pitch[0])/(80*RAD)):0;
   for(let f=0;f<4;f++){const an=eff[NOMS[f]].an;m.act[f]=an.pitch[0]+an.pitch[1]>60*RAD?1:0}
   let bouge;if(OPT.local||GP){bouge=0;for(let f=0;f<5;f++){const a=m.tab[NOMS[f]],b=CH[NOMS[f]].tabRepos;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>1e-5){bouge|=1<<f;break}}if(VOUTE.actif)bouge=31}
-  N60.c=OPT.n60&&N60.toile>0?N60.toile*sm(Math.max(0,m.pose["thumb.opp"]||0)/100):0;if(N60.c>0)bouge|=16;
+  N60.c=OPT.n60&&N60.toile>0?N60.toile*sm(Math.max(0,m.pose["thumb.opp"]||0)/100):0;m.c60=N60.c;if(N60.c>0)bouge|=16;
   if(GP)correctifsGPU(m,bouge);else deforme(m.tab,m.pl,m.psi,M.loc,m.act,m.sq,bouge);if(m.pose.barre>0.5)ecritBarre(B.loc);else B.loc.set(pb.rest)}let t2=performance.now();T.deform+=t2-t1;
   m.monde.regle(m.pose);if(GP)tableGPU(m,memes);else m.monde.applique(M.loc,M.pos,M.n);m.monde.applique(B.loc,B.pos,pb.n);let t3=performance.now();T.monde+=t3-t2;
   if(!ng){normales(M.pos,MESH.I,M.nor);normales(B.pos,pb.I,B.nor)}else if(GP)normales(B.pos,pb.I,B.nor);let t4=performance.now();T.normales+=t4-t3;

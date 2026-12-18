@@ -54,3 +54,14 @@ rep("const N60={ordre:true,", "const N60={sph:false,ordre:true,")
 # 7. TEST SUR APPAREIL N.59 / N.60 (n60_ui.js) : passages alternés, médianes, mesures « synchronisées » et « jeu » séparées
 rep(" Object.assign(window.__main,{test58,", open(R + "n60_travail/n60_ui.js", encoding="utf-8").read() + " Object.assign(window.__main,{test58,")
 rep('<br><button id="b59">', '<br><button id="b60">N.60 : N.59 / N.60 sur cet appareil (environ 4 minutes)</button> <button id="b59">')
+
+# 8. TOILE DU POUCE PORTÉE DANS LE CHEMIN CARTE GRAPHIQUE (cohérence CPU / GPU). Jusqu'ici la règle 2 n'existait que sur le processeur : le rendu GPU (S25, planches) montrait
+#    la toile tendue de N.59. La demi-largeur nominale hw du pouce est rangée par échantillon dans la composante libre A2.w de la table envoyée à la carte graphique, et le
+#    processeur interpole la MÊME table (échantillons ch.u0 + i·ch.du, interpolation linéaire, mêmes bornes) : les deux chemins appliquent exactement la même formule.
+rep("function hwU(ch,u){let T=ch.hw60;if(!T){T=ch.hw60=new Float32Array(200);for(let i=0;i<200;i++){const uu=-100+i*4;let r=0;while(r+1<ch.nr&&ch.ur[r+1]<=uu)r++;T[i]=ch.hw[ch.ri[r]]}}const i=Math.max(0,Math.min(199,Math.round((u+100)/4)));return T[i]}",
+    "function hwU(ch,u){let q=(u-ch.u0)/ch.du;if(q<0)q=0;else if(q>ch.n-1)q=ch.n-1;const i=Math.min(ch.n-2,Math.floor(q)),a=q-i;return ch.hw[i]*(1-a)+ch.hw[i+1]*a}")
+rep("uniform vec4 poi;uniform vec4 mon;", "uniform float toileC;uniform vec4 poi;uniform vec4 mon;")
+rep(" pos+=cross(lat,dor)*ex;\n", " pos+=cross(lat,dor)*ex;\n if(fi==4&&toileC>0.){float hw=mix(A2.w,B2.w,a),al=abs(l);if(al>hw)l=sign(l)*(hw+(al-hw)*(1.-toileC));}\n")
+rep("T4[q+10]=tab[o+8];", "T4[q+10]=tab[o+8];T4[q+11]=f===4?CH[nom].hw[i]:0;")
+rep("gl.uniform4fv(U(P,\"poi\"),G.poi);", "gl.uniform4fv(U(P,\"poi\"),G.poi);gl.uniform1f(U(P,\"toileC\"),m.c60||0);")
+rep("if(N60.c>0)bouge|=16;\n", "m.c60=N60.c;if(N60.c>0)bouge|=16;\n")

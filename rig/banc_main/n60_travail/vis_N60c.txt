@@ -1,0 +1,8 @@
+Main ouverte : paires 28 ; pixels rouges / main par vue : 0/43034 0/36683 0/18178 0/43086 0/18206 0/36264
+Main semi-fermée : paires 220 ; pixels rouges / main par vue : 0/33581 33/30635 38/21708 45/33586 0/21762 0/30015
+Poing fermé : paires 1061 ; pixels rouges / main par vue : 1/25968 77/26231 256/20966 42/25964 5/20987 3/24600
+Index fermé seul : paires 319 ; pixels rouges / main par vue : 0/39260 34/34477 46/21725 13/39327 0/21765 0/32647
+Majeur fermé seul : paires 282 ; pixels rouges / main par vue : 0/38801 0/34418 0/21736 34/38796 0/21798 0/31363
+Annulaire fermé seul : paires 221 ; pixels rouges / main par vue : 0/39551 7/34666 0/20530 46/39606 4/20556 0/33993
+Auriculaire fermé seul : paires 126 ; pixels rouges / main par vue : 1/40898 0/35097 1/19939 21/40954 5/19966 2/35674
+Pouce fermé seul : paires 138 ; pixels rouges / main par vue : 0/39732 3/36633 10/21107 6/39768 1/21149 0/34684
