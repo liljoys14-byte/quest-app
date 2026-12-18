@@ -1,0 +1,14 @@
+== reg_N60.json : ligne par région (% de la main, somme des 72 mesures) et part classée CONTACT selon le seuil (fraction du demi-diamètre local)
+  doigt-paume            ligne   523.9  | 5 % :   3.4 %  10 % :   8.8 %  20 % :  59.2 %  30 % :  89.5 %
+  doigt-pouce            ligne   498.0  | 5 % :   1.4 %  10 % :   4.1 %  20 % :  28.6 %  30 % :  65.6 %
+  paume-pouce            ligne   428.8  | 5 % :   0.8 %  10 % :  31.1 %  20 % :  45.4 %  30 % :  59.2 %
+  doigt-doigt            ligne   421.4  | 5 % :  51.8 %  10 % :  70.7 %  20 % :  93.8 %  30 % :  99.5 %
+  même doigt (pli)       ligne   407.8  | 5 % :  10.1 %  10 % :  48.2 %  20 % :  87.2 %  30 % :  96.5 %
+  paume-paume            ligne   174.5  | 5 % :  11.2 %  10 % :  23.3 %  20 % :  69.3 %  30 % :  84.6 %
+== reg_N61_th_lz2_p3.json : ligne par région (% de la main, somme des 72 mesures) et part classée CONTACT selon le seuil (fraction du demi-diamètre local)
+  doigt-pouce            ligne   521.2  | 5 % :   1.4 %  10 % :   4.0 %  20 % :  35.0 %  30 % :  76.3 %
+  doigt-paume            ligne   464.1  | 5 % :   3.8 %  10 % :   9.9 %  20 % :  60.6 %  30 % : 100.0 %
+  paume-pouce            ligne   428.5  | 5 % :   0.8 %  10 % :  31.1 %  20 % :  45.6 %  30 % :  59.1 %
+  doigt-doigt            ligne   421.4  | 5 % :  51.8 %  10 % :  70.7 %  20 % :  93.8 %  30 % :  99.5 %
+  même doigt (pli)       ligne   406.6  | 5 % :   9.3 %  10 % :  48.2 %  20 % :  87.2 %  30 % :  96.5 %
+  paume-paume            ligne   182.5  | 5 % :  10.7 %  10 % :  27.0 %  20 % :  70.7 %  30 % :  85.3 %

@@ -73,3 +73,17 @@ rep("TH61.on=false;if(OPT.n61&&N61.th&&!barre){", "TH61.on=false;TH61.attente=fa
 rep("Object.assign(TH61,{V:Uint32Array.from(L),x0,y0,c,nx,ny,", "Object.assign(TH61,{bx0:x0,by0:y0,bx1:x1,by1:y1,V:Uint32Array.from(L),x0,y0,c,nx,ny,")
 # emprise du test paresseux : sommets thénar au repos ± N61.thMarge × LMAIN (et non la grille entière)
 rep("Object.assign(TH61,{bx0:x0,by0:y0,bx1:x1,by1:y1,", "const mg=N61.thMarge*629;Object.assign(TH61,{bx0:x0+m-mg,by0:y0+m-mg,bx1:x1-m+mg,by1:y1-m+mg,")
+
+# RÈGLE 7 · le volume thénar ne prend que la peau du MÉTACARPIEN du pouce (u < U1 + N61.thU × L1) : au-delà, c'est la peau de la première phalange,
+# dont la place réelle dépend de la flexion du pouce, inconnue avant la résolution (contrôle de l'étape 3b : sans cette borne, la grille contenait une « phalange fantôme » à −176).
+rep("const N61={thPas:1,", "const N61={thU:99,thPas:1,")
+rep("if(w>N61.thW&&B.wp[v]>.02){", "let uu=-1e9;for(let s=0;s<2;s++)if(B.ch[v*2+s]===4)uu=B.u[v*2+s];if(w>N61.thW&&B.wp[v]>.02&&uu<CH.thumb.U[1]+N61.thU*CH.thumb.L[1]){")
+# (règle 7 essayée : SANS EFFET, tous les sommets retenus sont déjà sur le métacarpien ; la grille descend à −176 parce que, pouce opposé à 77°, la colonne
+#  du plan de la main contient tout le métacarpien et l'éminence : l'espace entre eux et la paume est bien de la chair. Borne laissée à 99 = sans effet.)
+
+# RÈGLE 8 · déclencheur paresseux fidèle : le volume thénar est calculé dès qu'un échantillon de doigt approche un échantillon de la BASE DU POUCE (EM)
+# à moins de (r + N61.thK × r_EM) ; l'ancien test (distance au modèle de la paume) ratait le contact quand l'éminence avance de 100 px (saut de 5,6° dans le poing à 76 %).
+rep("const N61={thU:99,", "const N61={thK:3,thU:99,")
+rep("if(TH61.attente){const T=TH61;if(x<T.bx0||x>T.bx1||y<T.by0||y>T.by1)return r;if(r&&z+rr-PZ[0]<-N61.thMarge*629)return r;",
+    "if(TH61.attente){const M=TH61.EM;let pres=false;for(let j=0;j<M.length;j+=6){const dx=x-M[j],dy=y-M[j+1],dz=z-M[j+2],q=rr+N61.thK*M[j+3];if(dx*dx+dy*dy+dz*dz<q*q){pres=true;break}}if(!pres)return r;")
+rep("TH61.sqA=sqA;TH61.attente=true;", "TH61.sqA=sqA;TH61.EM=EM;TH61.attente=true;")

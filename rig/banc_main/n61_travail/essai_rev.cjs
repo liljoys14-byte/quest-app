@@ -5,7 +5,7 @@ const {ouvre}=require('../n59_travail/lib.cjs');const fs=require('fs');
 (async()=>{const {b,p}=await ouvre(process.argv[2]);for(const f of (process.env.PROTO||'').split(',').filter(Boolean))await p.addScriptTag({content:fs.readFileSync(__dirname+'/'+f,'utf8')});await p.addScriptTag({content:fs.readFileSync(__dirname+'/../n59_travail/autoint.js','utf8')});
 const V=JSON.parse(process.argv[3]),C=process.argv[4].split(',');
 const r=await p.evaluate(([V,C])=>{__main.opt({gpu:false});const out=[];const N61d=Object.assign({},__main.N61),ANAT0=Object.assign({},ANAT),CX0=Object.assign({},__main.CX);
- for(const v of V){Object.assign(__main.N61,N61d,v.N61||{});Object.assign(__main.CX,CX0,{cache:false},v.CX||{});if(v.N60)Object.assign(__main.N60,v.N60);Object.assign(ANAT,ANAT0,v.ANAT||{});if(window.CP)Object.assign(CP,{c:0},v.CP||{});for(const n of NOMS){CH[n].ech59=null;CH[n]._rP=undefined}
+ for(const v of V){Object.assign(__main.N61,N61d,v.N61||{});Object.assign(__main.CX,CX0,{cache:false},v.CX||{});if(v.N60)Object.assign(__main.N60,v.N60);Object.assign(ANAT,ANAT0,v.ANAT||{});if(window.CP)Object.assign(CP,{c:0},v.CP||{});for(const n of NOMS){CH[n].ech59=null;CH[n]._rP=undefined}if(window.TH61)TH61.V=null;
   for(const c of C){__main.set("Main ouverte",1,0);__main.set(c,1,0);const P=MAINS[0].M.loc;const R=autoInter(P,{detail:true,parCat:{}});const A=__main.rapport();
    const pose=poseT(c,1);const N59=__main.N59;const e0=N59.essais;let t=performance.now();for(let i=0;i<20;i++)__main.resout(pose,null);const ms=(performance.now()-t)/20,es=(N59.essais-e0)/20;
    const ang={};for(const n of NOMS)ang[n]=A[n].angles_deg.slice(0,3).map(x=>Math.round(x*10)/10);

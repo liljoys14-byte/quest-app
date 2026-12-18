@@ -51,6 +51,17 @@ Contrôle : options éteintes = N.60 à l'identique sur les 72 mesures (reg_N61_
 
 7. COÛT (cout61.cjs : 72 poses × 5 répétitions × 7 tours, variantes alternées, médiane ; PC, ms par main) :
    N.60 0,176 à 0,224 selon la série ; th immédiat 0,323 à 0,350 (+60 %) ; th + rpeau + ell 0,44 ; revérification 3 itérations 0,223.
-   Règle 6 : calcul paresseux (seulement quand un échantillon de doigt arrive à moins de 0,1 × LMAIN de la peau thénar au repos) + un sommet sur 3 :
-   0,217 contre 0,224 pour N.60 dans la même série = SURCOÛT NON MESURABLE, résultat IDENTIQUE au calcul complet sur les 72 mesures (reg_N61_th_lz2_p3.json ; un sommet sur 6 aussi).
-   Enseignement réutilisable : un volume de contact mobile tiré de la peau ne coûte rien s'il est calculé seulement quand un autre segment s'en approche.
+   Règle 6 : calcul paresseux + un sommet sur 3. PREMIER DÉCLENCHEUR FAUTIF : test de distance au modèle de la paume ; registre identique aux poses finales
+   MAIS, le long de la transition du poing, il ratait le contact (index : saut de 5,6° à 76 %, trajet_poing.cjs). Raison : pouce opposé, l'éminence et le métacarpien avancent jusqu'à 100 px devant la paume.
+   Règle 8 : déclencheur fidèle = un échantillon de doigt approche un échantillon de la base du pouce (EM) à moins de r + 3 × r_EM.
+   Résultat (cout_N61_lazy3.txt) : N.60 0,172 ms ; th complet 0,344 ; th paresseux + 1 sommet sur 3 = 0,182 ms (+6 %, environ 0,01 ms par main) ;
+   registre IDENTIQUE au calcul complet (reg_N61_cand.json) ; continuité le long des 36 transitions identique à N.60 (cont_N61_lazy.txt : 8 sauts > 5°, tous antérieurs, max 10,7° poignée épaisse).
+   Enseignement réutilisable : un volume de contact mobile tiré de la peau coûte peu s'il n'est calculé que quand un autre segment approche l'os qui le porte ; vérifier le déclencheur sur les TRANSITIONS, pas seulement sur les poses finales.
+
+8. COUSSINETS DE LA RACINE DES DOIGTS (essai témoin proto_coussinets_oracle.js : vraie peau déformée de la racine des doigts, chaque doigt ignorant la sienne) :
+   AUCUN effet sur poing, semi-fermée, barre, annulaire seul, majeur seul, balle : aucun doigt n'atteint la racine d'un AUTRE doigt dans ces prises.
+   L'écart de 24 à 34 px du modèle de paume à la racine des doigts ne joue donc que sur le pli propre de chaque doigt (MCP), sujet principal de N.61, pas sur les contacts entre doigts.
+
+9. SEUIL DE CONTACT PAR RÉGION (seuil_regions.py, seuil_regions_N60_N61.txt) : la part de ligne classée « contact » dépend fortement du seuil et de la région.
+   Exemple N.61 : doigt contre doigt 52 % à 5 % du demi-diamètre local, 94 % à 20 % ; doigt contre pouce 1,4 % à 5 %, 35 % à 20 % ; paume contre pouce 0,8 % à 5 %, 46 % à 20 %.
+   Le seuil de 5 % reste une hypothèse : entre 10 et 20 % la conclusion « contact » ou « pénétration » bascule pour la moitié de la ligne. Mesures brutes conservées (JSON).
