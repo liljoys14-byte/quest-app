@@ -1,0 +1,33 @@
+== étape 6
+  Pince pouce-index              bout pouce / bout doigt   15.5 px ; avance 0.05 ; pouce yaw -26/-1/-6 pitch 41 roll -61
+  Pince pouce-majeur             bout pouce / bout doigt   24.5 px ; avance 0.05 ; pouce yaw -38/-2/-12 pitch 44 roll -65
+  Pince pouce-annulaire          bout pouce / bout doigt   61.9 px ; avance 0.12 ; pouce yaw -65/-0/-0 pitch 46 roll -65
+  Pince pouce-auriculaire        bout pouce / bout doigt   48.1 px ; avance 0.00 ; pouce yaw -80/-6/-28 pitch 42 roll -65
+  Opposition du pouce            bout pouce / bout doigt      - px ; avance 0.00 ; pouce yaw -20/-15/-28 pitch 42 roll -65
+  Poing fermé                    bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -35/-15/-71 pitch 77 roll -65
+  Prise d'une barre              bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -20/-22/-46 pitch 77 roll -65
+  Prise sphérique (balle)        bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -20/-12/-27 pitch 77 roll -65
+  Prise d'une poignée épaisse    bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -20/-2/-3 pitch 77 roll -65
+  mouvement libre (20 poses opposition × abduction) : antépulsion ajoutée max 28° (0/-20)
+== étape 6 + contrainte
+  Pince pouce-index              bout pouce / bout doigt   15.5 px ; avance 0.05 ; pouce yaw -26/-1/-6 pitch 41 roll -61
+  Pince pouce-majeur             bout pouce / bout doigt   24.5 px ; avance 0.05 ; pouce yaw -38/-2/-12 pitch 44 roll -65
+  Pince pouce-annulaire          bout pouce / bout doigt   61.9 px ; avance 0.12 ; pouce yaw -65/-0/-0 pitch 46 roll -65
+  Pince pouce-auriculaire        bout pouce / bout doigt   43.9 px ; avance 0.02 ; pouce yaw -80/-6/-28 pitch 43 roll -65
+  Opposition du pouce            bout pouce / bout doigt      - px ; avance 0.00 ; pouce yaw -20/-15/-28 pitch 42 roll -65
+  Poing fermé                    bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -35/-15/-71 pitch 77 roll -65
+  Prise d'une barre              bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -20/-22/-46 pitch 77 roll -65
+  Prise sphérique (balle)        bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -20/-12/-27 pitch 77 roll -65
+  Prise d'une poignée épaisse    bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -20/-2/-3 pitch 77 roll -65
+  mouvement libre (20 poses opposition × abduction) : antépulsion ajoutée max 35° (0/-20)
+== étape 8 (contrainte, sans effacement)
+  Pince pouce-index              bout pouce / bout doigt   15.5 px ; avance 0.05 ; pouce yaw -26/-1/-6 pitch 41 roll -61
+  Pince pouce-majeur             bout pouce / bout doigt   24.5 px ; avance 0.05 ; pouce yaw -38/-2/-12 pitch 44 roll -65
+  Pince pouce-annulaire          bout pouce / bout doigt   61.9 px ; avance 0.12 ; pouce yaw -65/-0/-0 pitch 46 roll -65
+  Pince pouce-auriculaire        bout pouce / bout doigt   43.9 px ; avance 0.02 ; pouce yaw -80/-6/-28 pitch 43 roll -65
+  Opposition du pouce            bout pouce / bout doigt      - px ; avance 0.00 ; pouce yaw -20/-15/-28 pitch 42 roll -65
+  Poing fermé                    bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -35/-15/-71 pitch 77 roll -65
+  Prise d'une barre              bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -20/-22/-46 pitch 77 roll -65
+  Prise sphérique (balle)        bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -20/-12/-27 pitch 77 roll -65
+  Prise d'une poignée épaisse    bout pouce / bout doigt      - px ; avance 1.00 ; pouce yaw -20/-2/-3 pitch 77 roll -65
+  mouvement libre (20 poses opposition × abduction) : antépulsion ajoutée max 35° (0/-20)

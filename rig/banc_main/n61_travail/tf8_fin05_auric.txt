@@ -1,0 +1,6 @@
+== e6
+  Pince pouce-auriculaire                  aller max 60.3 px @80%  retour max 60.3 @80%  ligne max 208.4%  écart aller/retour 0 px
+== e6+base
+  Pince pouce-auriculaire                  aller max 42.7 px @85%  retour max 42.7 @85%  ligne max 84.6%  écart aller/retour 0 px
+== e8
+  Pince pouce-auriculaire                  aller max 40.3 px @77%  retour max 40.3 @77%  ligne max 80.3%  écart aller/retour 0 px

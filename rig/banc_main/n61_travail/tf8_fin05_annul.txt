@@ -1,0 +1,6 @@
+== e6
+  Pince pouce-annulaire                    aller max 33.1 px @57%  retour max 33.1 @57%  ligne max 112.1%  écart aller/retour 0 px
+== e6+base
+  Pince pouce-annulaire                    aller max 37.9 px @75%  retour max 37.9 @75%  ligne max 89.3%  écart aller/retour 0 px
+== e8
+  Pince pouce-annulaire                    aller max 26 px @81%  retour max 26 @81%  ligne max 86.3%  écart aller/retour 0 px

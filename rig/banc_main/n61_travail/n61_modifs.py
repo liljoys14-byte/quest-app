@@ -274,3 +274,25 @@ rep(" MESH={nv,extraction:P,anc,I,B,grille:[nx,ny,nz]};", r""" if(window.__poids
    B.wp[v]=wp;B.dom[v]=wp>=.5?-1:4}
   window.__poids61_rapport={options:O,modifies:nch,attaches_pouce_ajoutees:nadd,attaches_pouce_retirees:ret,noyau:noyau.reduce((a,b)=>a+b,0),bande:bande.length,ms:Math.round(performance.now()-t0)}}
  MESH={nv,extraction:P,anc,I,B,grille:[nx,ny,nz]};""")
+
+# ===== RÈGLE 20 · CONTACT DE LA BASE DU POUCE (étape 8, option N61.base, éteinte) =====
+# Le résolveur ne testait le pouce contre la paume qu'au-delà de sa zone noyée (u ≥ uLibre, première phalange) : la tête du métacarpien et la MCP
+# pouvaient traverser la paume pendant un mouvement (pinces cubitales, 50 à 75 % du trajet). Ici, les échantillons de la BASE (u de N61.baseU0·L0 à uLibre)
+# sont testés contre le même modèle de contact de la paume, RELATIVEMENT à leur enfoncement au repos (le métacarpien est normalement logé dans l'éminence :
+# seul l'enfoncement SUPPLÉMENTAIRE est un contact). S'il existe, l'antépulsion du pouce augmente jusqu'à la PLUS PETITE valeur qui le supprime
+# (le pouce passe devant la paume), comme pour le pouce fléchi qui bute contre la paume ; rien n'est limité, et l'écart est nul dès que la base est libre :
+# la pose finale demandée est conservée quand elle est compatible, et la correction naît et disparaît sans saut (plus petite valeur, continue).
+# Contact réel et non couplage fixe : aucun effet sans pénétration, quelle que soit la configuration (mouvements libres compris).
+rep("const N61={rotQ:false,", "const N61={base:false,baseU0:.75,baseTol:0,base_n:0,base_ms:0,base_bloque:0,rotQ:false,")
+rep("function penAutres(E,A,ch){", r"""const B61={};
+// enfoncement d'un échantillon dans le modèle de contact de la paume (négatif = dégagé ; -1e9 hors de la paume)
+function penPaume61(x,y,z,r){if(!paumeZ(x,y))return -1e9;return Math.min(z+r-PZ[0],PZ[1]-(z-r))}
+function prepBase61(ch){const E=ECH(ch,squelette(ch,REPOS)),p0=[];for(let i=0;i<E.length;i+=6){const u=-E[i+4];p0.push(u>=N61.baseU0*ch.L[0]&&E[i+4]<0?Math.max(0,penPaume61(E[i],E[i+1],E[i+2],E[i+3])):NaN)}Object.assign(B61,{p0,u0:N61.baseU0,ul:ch.uLibre})}
+// excès d'enfoncement de la base par rapport au repos (px ; ≤ 0 = pas de contact)
+function baseExc61(ch,sq){if(B61.u0!==N61.baseU0||B61.ul!==ch.uLibre)prepBase61(ch);const E=ECH(ch,sq),P0=B61.p0;let m=-1e9;for(let i=0,j=0;i<E.length;i+=6,j++){const q=P0[j];if(q!==q)continue;const e=penPaume61(E[i],E[i+1],E[i+2],E[i+3])-q-N61.baseTol;if(e>m)m=e}return m}
+function penAutres(E,A,ch){""")
+rep('if(dp(hi)){for(let it=0;it<8-MOINS;it++){const q=(lo+hi)/2;if(dp(q))hi=q;else lo=q}av=hi}}',
+    'if(dp(hi)){for(let it=0;it<8-MOINS;it++){const q=(lo+hi)/2;if(dp(q))hi=q;else lo=q}av=hi}}'
+    '\n      if(OPT.n61&&N61.base){const t0=performance.now(),bx=a=>{const c=angles(nom,pose,a);return baseExc61(ch,squelette(ch,{yaw:[c.yaw[0],c.yaw[1],0],pitch:[c.pitch[0],0,0],roll:[c.roll[0],0,0]}))};'
+    'if(bx(av)>0){if(bx(AVX)<=0){let lo=av,hi=AVX;for(let it=0;it<10-MOINS;it++){const q=(lo+hi)/2;if(bx(q)<=0)hi=q;else lo=q}av=hi;N61.base_n++}else N61.base_bloque++}N61.base_ms+=performance.now()-t0}')
+rep('[N61.th,N61.thLazy,N61.thPas,N61.thK,N61.uEch,N61.rev].join(":")', '[N61.th,N61.thLazy,N61.thPas,N61.thK,N61.uEch,N61.rev,N61.base,N61.baseU0,N61.baseTol].join(":")')

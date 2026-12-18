@@ -1,0 +1,50 @@
+== 100 % des transitions : total étape 6 2323 ; sans effacement 2813 ; étape 8 2806
+  Main semi-fermée: 95 / 95 / 95 
+  Poing fermé: 99 / 99 / 99 
+  Index fermé seul: 95 / 95 / 95 
+  Majeur fermé seul: 43 / 43 / 43 
+  Annulaire fermé seul: 70 / 70 / 70 
+  Auriculaire fermé seul: 43 / 43 / 43 
+  Pouce fermé seul: 2 / 2 / 2 
+  Index tendu: 58 / 58 / 58 
+  Opposition du pouce: 2 / 2 / 2 
+  Prise d'une barre: 110 / 110 / 110 
+  Poing, poignet en extension, avant-bras tourné: 148 / 148 / 148 
+  Index tendu, poignet incliné et fléchi: 102 / 102 / 102 
+  Prise d'une barre, poignet en extension: 114 / 114 / 114 
+  Semi-fermée, doigts écartés, rotation: 152 / 152 / 152 
+  Main détendue: 52 / 52 / 52 
+  Pince pouce-index: 15 / 15 / 15 
+  Pince pouce-majeur: 37 / 37 / 37 
+  Prise d'un haltère: 89 / 89 / 89 
+  Prise d'un haltère, avant-bras tourné: 97 / 97 / 97 
+  Pince pouce-annulaire: 349 / 537 / 537 PIRE
+  Pince pouce-auriculaire: 369 / 671 / 664 PIRE
+  Prise d'une barre fine: 96 / 96 / 96 
+  Prise d'une poignée épaisse: 17 / 17 / 17 
+  Prise sphérique (balle): 7 / 7 / 7 
+  Index : MCP seule: 62 / 62 / 62 
+== 50 % des transitions : total étape 6 916 ; sans effacement 916 ; étape 8 881
+  Main semi-fermée: 194 / 194 / 194 
+  Poing fermé: 137 / 137 / 137 
+  Index fermé seul: 13 / 13 / 13 
+  Majeur fermé seul: 4 / 4 / 4 
+  Annulaire fermé seul: 2 / 2 / 2 
+  Pouce fermé seul: 16 / 16 / 10 
+  Index tendu: 19 / 19 / 12 
+  Opposition du pouce: 16 / 16 / 10 
+  Prise d'une barre: 2 / 2 / 2 
+  Poing, poignet en extension, avant-bras tourné: 138 / 138 / 138 
+  Index tendu, poignet incliné et fléchi: 30 / 30 / 15 mieux
+  Prise d'une barre, poignet en extension: 1 / 1 / 1 
+  Semi-fermée, doigts écartés, rotation: 41 / 41 / 41 
+  Pince pouce-index: 26 / 26 / 11 mieux
+  Pince pouce-majeur: 43 / 43 / 28 mieux
+  Prise d'un haltère: 2 / 2 / 2 
+  Prise d'un haltère, avant-bras tourné: 3 / 3 / 3 
+  Pince pouce-annulaire: 65 / 65 / 70 
+  Pince pouce-auriculaire: 145 / 145 / 169 
+  Prise d'une barre fine: 2 / 2 / 2 
+  Prise d'une poignée épaisse: 2 / 2 / 2 
+  Prise sphérique (balle): 2 / 2 / 2 
+  Index : MCP seule: 13 / 13 / 13 

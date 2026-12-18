@@ -1,0 +1,2 @@
+étape 6 : résolveur 0.192 ms par pose (médiane de 6, min 0.183) ; dont contrôle de la base 0.000 ms ; corrections 0 sur 396 poses
+étape 8 : résolveur 0.196 ms par pose (médiane de 6, min 0.137) ; dont contrôle de la base 0.006 ms ; corrections 50 sur 396 poses

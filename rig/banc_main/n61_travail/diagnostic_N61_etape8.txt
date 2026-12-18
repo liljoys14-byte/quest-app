@@ -1,0 +1,84 @@
+QUEST · N.61 · ÉTAPE 8 : contrainte de contact de la base du pouce (option A de Kenny, 18/12 15h54)
+Mesures sur PC (processeur ; SwiftShader pour les rendus). Aucune mesure mobile dans cette étape. Rien n'est validé.
+
+RÉSULTAT EN UNE PHRASE
+La contrainte fait ce qu'elle doit : la tête du métacarpien et la MCP du pouce ne traversent plus la paume pendant les trajets, sans saut,
+avec la pose finale conservée et pour 0,006 ms par pose. Mais le pic de la pince auriculaire ne fait que baisser (60,3 → 42,7 px) : il a une
+seconde cause, l'effacement progressif de l'os d'aide selon l'adduction, qui plie la MCP du pouce sur elle-même à mi-trajet. Supprimer cet
+effacement abaisse encore les pics, mais agrandit le défaut visible en fin de pince cubitale (+54 % et +80 %). Aucune variante ne gagne partout.
+
+1. PRÉSERVATION
+- Étape 7 archivée : /mnt/project-files/sauvegardes/main_N61_7/ (zip du banc, du modèle, de n61_travail, de lib.cjs + planches N61_7) ; étiquette locale sauvegarde-main-N61-7.
+- Étape 6 = candidat de référence. 15 os, os d'aide, contact thénar mobile, optimisations : inchangés. Variantes rejetées (règles 15, 18, 19) éteintes.
+- Règle 20 (N61.base) ÉTEINTE par défaut : sans elle, le banc est identique à l'étape 6.
+
+2. LA CONTRAINTE (règle 20, n61_modifs.py)
+- Le résolveur ne testait le pouce contre la paume qu'au-delà de sa zone noyée (u ≥ uLibre = 156 px, première phalange). Les échantillons de la BASE
+  (u de 0,75·L0 = 117 px à 156 px : tête du métacarpien et MCP) sont désormais testés contre le même modèle de contact de la paume, RELATIVEMENT à leur
+  enfoncement au repos (le métacarpien est normalement logé dans l'éminence ; seul l'enfoncement supplémentaire compte comme contact).
+- S'il y a contact, l'antépulsion du pouce augmente jusqu'à la PLUS PETITE valeur qui le supprime (le pouce passe devant la paume), par dichotomie,
+  comme pour le pouce fléchi qui bute contre la paume. Sans contact : aucun effet. Ce n'est pas un couplage fixe : la correction suit le contact réel.
+- Avant la contrainte, la base s'enfonçait jusqu'à 18 px de plus qu'au repos dans les pinces cubitales (10 à 80 % du trajet), 11 à 14 px dans les pinces
+  pouce-majeur et pouce-index, 8 px dans l'opposition. Après : 0 px sur tout le trajet des deux pinces cubitales (mesuré de 40 à 100 %, pas de 5 %), et l'axe du pouce à sa MCP reste à 53-61 px du modèle de paume
+  pour un rayon de 41 px (il en était à 30-36 px).
+- Continuité : la plus petite valeur dégagée naît à zéro et y revient ; aucun saut ajouté (sauts > 5° : 8 avant, 8 après ; cont.cjs, 36 transitions au pas de 1 %).
+- Aller et retour identiques sur tous les trajets mesurés (écart 0 px).
+
+3. LIBERTÉ ANATOMIQUE ET PRÉCISION (pinces8.cjs, pinces_N61_e8.txt)
+- Poses finales : pinces pouce-index, pouce-majeur, pouce-annulaire, opposition, poing, barre, balle, poignée : angles IDENTIQUES à l'étape 6.
+  Pince auriculaire : antépulsion +1° ; bout du pouce plus près du bout de l'auriculaire (48,1 → 43,9 px).
+- À mi-trajet seulement, l'antépulsion augmente (jusqu'à 9,1° à 50 % de la pince auriculaire) : c'est la trajectoire qui s'écarte de la paume.
+- Mouvement LIBRE (20 poses construites à la main, opposition × abduction, hors configurations) : la contrainte agit aussi ; antépulsion ajoutée au plus 35°
+  (28° déjà ajoutés par les mécanismes existants) pour le pouce collé contre la paume (opposition 0, abduction −20°). Aucune amplitude n'est bornée.
+
+4. PROFONDEURS LE LONG DES TRAJETS (trajet_fin.cjs ; ATTENTION AU PAS)
+- Les pics sont ÉTROITS : le pas de 10 % puis de 2 % les ratait. Mesure finale au pas de 0,5 % entre 55 et 95 % :
+                                   pince auriculaire        pince annulaire
+  étape 6                          60,3 px à 80 %           33,1 px à 57 %
+  étape 6 + contrainte             42,7 px à 85 %           37,9 px à 75 %
+  contrainte, sans effacement      40,3 px à 77 %           26,0 px à 81 %
+- Seconde cause, confirmée : l'effacement de l'os d'aide selon l'adduction (aideY) laisse un poids d'aide PARTIEL pendant le mouvement, qui plie la MCP du pouce
+  sur elle-même (« thumb IPP / thumb IPP dos-dos », jusqu'à 42,6 px). La contrainte seule ne peut rien contre ce pli.
+
+5. REGISTRE COMPLET (72 mesures, 50 et 100 % ; compare_reg.py)
+- Étape 6 + contrainte : ligne 2 312 → 2 203 % ; 9 mieux, 63 égales, 0 pire ; 6 profondeurs aggravées à 50 % (pince majeur 12,8 → 17,1 ; opposition, pouce seul,
+  index tendu 8,7-8,8 → 11,0) et pince auriculaire 100 % 21,9 → 23,0. Ces profondeurs à 50 % sont le pouce qui se pose sur la paume (contact paume / MCP palmaire),
+  et leurs défauts VISIBLES baissent (ci-dessous).
+- Contrainte sans effacement : ligne 2 312 → 2 203 % ; 10 mieux, 0 pire ; mêmes profondeurs à 50 % ; pince annulaire 100 % 21,9 → 23,5.
+- Volumes de la main : écarts ≤ 0,23 point. Angles : changés seulement à 50 % des transitions du pouce (4 à 9°), fins de trajet identiques.
+
+6. DÉFAUTS VISIBLES (aivis.cjs, six vues, visibles_N61_e8.txt, vis8_*.txt)
+- 100 % des transitions : étape 6 2 323 px ; + contrainte 2 361 (pince auriculaire 369 → 407) ; sans effacement 2 806 (pince annulaire 349 → 537, auriculaire 369 → 664).
+- 50 % : étape 6 916 ; + contrainte 881 ; sans effacement 881 (pinces index 26 → 11, majeur 43 → 28, index tendu 30 → 15 ; pinces cubitales 65 → 70 et 145 → 169).
+- Gros plans (N61_8_gros_plans.png) : à 80 et 85 % de la pince auriculaire, la lame de peau de l'étape 6 disparaît presque avec la contrainte ; sans effacement,
+  la zone en contact paume / pouce est plus large.
+
+7. COÛT (cout8.cjs, cout_N61_e8.txt ; résolveur seul, 396 poses des 36 trajets, 6 passages alternés, médiane, PC)
+- 0,192 → 0,196 ms par pose (écart dans le bruit ; min 0,183 / 0,137), dont contrôle de la base 0,006 ms ; correction appliquée dans 50 poses sur 396.
+- Calcul local et adaptatif : un seul test des 3 échantillons de la base par résolution ; la dichotomie (10 essais) ne tourne qu'en cas de contact.
+  Les poses mises en cache restent réutilisées (la clé du cache inclut les réglages de la contrainte). Rien côté carte graphique (le squelette seul change).
+
+8. REGISTRE DES ANOMALIES CONSERVÉ
+- Pinces cubitales : pics étroits 42,7 px (auriculaire, 85 %) et 37,9 px (annulaire, 75 %) avec la contrainte ; pli de la MCP du pouce dû à l'effacement de l'aide. OUVERT.
+- Main semi-fermée : 13,6 px (100 %). OUVERT. Commissure annulaire-auriculaire : 23,3 px. OUVERT.
+- Prises à 20 % : barre 17,1, barre fine 15,4, balle 12,8 px. OUVERT. 8 sauts > 5° (poignée 10,7°). OUVERT.
+- Plis de la base des doigts : index seul 9,2 px, poing 11,7 px. OUVERT, stable.
+- Nouveau : profondeur à 50 % des pinces majeur / opposition / index tendu +2 à +4 px avec la contrainte (contact du pouce posé sur la paume, moins visible).
+- Nouveau (méthode) : les pics de trajet peuvent tenir dans moins de 1 % du mouvement ; les contrôles de non-régression doivent descendre au pas de 0,5 % autour des pics.
+
+9. PRÉPARATION DU COUDE : MÉCANISMES DE LA MAIN, RÉUTILISABLES OU NON
+- Peau continue (surface implicite extraite, ré-attache au repos) : OUI, c'est le socle (un seul tenant bras / avant-bras).
+- Squelette anatomique (pivots recentrés, longueurs fixes) : OUI ; le coude part de la référence N.45 validée (raccord, ancre) sans toucher aux longueurs.
+- Pondérations (règle de partage + lissage ; outil géodésique de l'étape 7 disponible) : OUI, à mesurer ; l'étape 7 montre qu'elles ne compensent pas un squelette mal placé.
+- Os auxiliaires automatiques (fraction de rotation) : PEUT-ÊTRE, seulement si le pli du coude s'effondre en flexion forte (mesure d'abord) ; leçon : pas d'effacement partiel en cours de mouvement.
+- Volumes de contact mobiles (thénar) : PROBABLEMENT pour le contact biceps / avant-bras en flexion complète ; la règle de l'étape 8 (enfoncement relatif au repos, plus petite correction) se transpose.
+- Correctifs dépendant de l'angle (pli palmaire) : PEUT-ÊTRE pour la saillie de l'olécrane et le pli antérieur.
+- Calculs adaptatifs (cache, détection hiérarchique, mesures partielles) : OUI tels quels.
+- Architecture CPU / GPU (attaches sur la carte graphique, correctifs par tampon de décalages) : OUI tels quels.
+- Tests (autoint.js, trajet_fin.cjs au pas fin, registre_geo / compare_reg, aivis, cont.cjs, rendus mats et diagnostic) : OUI, généralisables à n'importe quel membre.
+- Proposition : banc du coude indépendant, une seule articulation (flexion / extension + pronosupination), d'abord mesures sans aucun correctif, puis seulement les mécanismes qui répondent à un défaut mesuré.
+
+10. LIVRABLES (/mnt/project-files/prototypes/rig/captures/)
+- N61_8_geometrie_mate.png (sans annotation) et N61_8_diagnostic.png : 8 états critiques (pics des trajets et fins de pince) × 3 variantes × 4 vues.
+- N61_8_gros_plans.png : gros plans mate et diagnostic. N61_8_gif_pince_auriculaire_etape6_etape8.gif : trajet complet, étape 6 contre contrainte sans effacement.
+- Mesures : reg_N61_e6final / e6base / e8 / e8sansY.json, tf8_*.json, trajets_e8*.json, vis8_*.txt, cont_N61_e6final / e6base / e8 / e8sansY.txt, pinces_N61_e8.txt, cout_N61_e8.txt.
