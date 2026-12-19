@@ -1,0 +1,125 @@
+N.64 : OPTIMISATION STRUCTURELLE DES DEUX MAINS ET DU BANC COMBINÉ, PUIS COUTURE UNIQUE DU POIGNET
+Demande de Kenny du 19/12 à 1h01 (« les deux, dans cet ordre »). Rien n'est validé. Le moteur AAE (rig/src) n'est pas modifié.
+Toutes les mesures ci-dessous viennent d'un PC sans carte graphique (rendu logiciel SwiftShader). Ce ne sont PAS des résultats mobiles.
+Le bouton « Test S25 N.64 » du banc donne les vrais chiffres du téléphone.
+Référence conservée intacte : N.63 (commit c694fa0, archive sauvegardes/membres_N63_1/). Avec toutes les options N.64 éteintes, le banc N.64 rend N.63 au pixel près.
+
+1. Profilage des deux mains N.61 (curl, PC, profileur Chrome)
+- Main.maj : 14,0 ms par image pour deux mains. Détail : résolution articulaire 2,6 ; pointDoigt + repères 2,4 ; contacts de la peau (paume) 2,8 ; relaxation 1,3 ; os d'aide 0,05 ;
+  normales propres de la main 1,7 (inutilisées par N.63) ; monde 0,3 ; envoi 0,2 ; tableChaine 0,6.
+- Hors main : raccord N.63 (torsion + flexion + passage au coude) ≈ 4,3 ; normales N.63 6,3 ; déformation du coude 3,5 ; ramasse-miettes 1,8.
+- Constat principal : dans un curl, la pose des doigts ne change JAMAIS, mais N.63 recalculait toute la main à chaque image.
+- Classement :
+  par image : torsion de pronosupination, flexion du coude, monde, normales des zones qui bougent, dessin ;
+  au changement de pose des doigts ou du poignet : résolution, contacts, relaxation, os d'aide, normales de la main ;
+  précalculable pour une animation déterministe : trajectoire du squelette, peau du bras, poignet.
+- Pic de 45 ms au 99e centile sur le S25 (N.63) : cause NON démontrée. Le nouveau test S25 enregistre chaque image > 2× la médiane avec son étape la plus lente et la variation du tas mémoire.
+  Sur PC, les pics restants viennent du coude ou de l'envoi des tampons, sans variation du tas (donc pas le ramasse-miettes sur ces pics).
+
+2. Options comparées une par une (curl, deux bras + deux mains, détail du coude 4,5 px, PC, médiane ms)
+  R  référence N.63 ........................................ 27,5
+  C1 cache de la main ........................................ 16,0
+  C2 sans sorties inutiles de la main ........................ 25,6
+  C3 main sur la carte graphique (torsion, flexion, monde) .... 8,2
+  C3b C3 + poignet sur la carte graphique ..................... 8,9
+  C4 bras sur la carte graphique (monde) ..................... 26,2 (seule : aucun gain)
+  C5 C4 + normales du bras par région ........................ 26,4 (seule : aucun gain)
+  C6 couleurs envoyées une fois .............................. 26,6
+  C7 trajectoires précalculées ................................ 26,9 (le curl n'a pas de prise à résoudre)
+  T  tout ensemble, calcul à chaque image ..................... 7,5
+  TB T + bibliothèque de formes de la main .................... 7,2
+  TC T + bras et poignets précalculés (animations déterministes) 0,7
+  Interactions : C4 et C5 ne servent que combinés à C3 ; C7 ne sert que quand il y a des appuis fixes (pompe : 80 → 28 ms).
+- Pompe (appui fixe, poignet qui bouge) : R 80,6 ; C3b 51,7 ; C7 27,8 ; T 9,2 ; TC 0,6.
+- Pire cas (doigts recalculés à chaque image) : R 26,9 ; T 20,5. La main dynamique reste chère (≈ 12 ms PC) : le cache ne sert à rien quand les doigts bougent vraiment.
+- Main qui s'ouvre et se ferme (17 poses mélangées) : R 26,0 ; T 19,2 ; TB bibliothèque 7,7 (chaque forme est calculée une fois, puis réutilisée par les deux côtés et les autres personnages).
+- Résultats complets : res_t64_pc_2.txt.
+
+3. Niveaux de détail (LOD)
+- Modèle maître gardé : main maille 1 (24 026 sommets), coude 3 px (52 138 sommets).
+- Rendus à la taille réelle, personnage à ≈ 50 % de la hauteur : 360×800 et 412×915 (0,83 pixel physique par pixel modèle), 360×780, 360×640 (0,44).
+- Écart au maître (pixels de la figure qui changent de plus de 16 niveaux) : main 2 + coude 4,5 = 2,4 à 4,9 % ; main 3 + coude 6 = 3,7 à 9,6 %.
+- À la taille réelle, main 2 + coude 4,5 est presque identique au maître.
+  Main 3 : facettes visibles en gros plan ET forme du poing modifiée (traction). Ce serait un saut de pose au changement de niveau, donc main 3 est à écarter tel quel.
+- Changer de niveau reconstruit les maillages (1,3 à 2 s sur PC) : un changement pendant un mouvement n'est pas possible sans garder plusieurs niveaux chargés. Non fait.
+- Planches : N64_LOD_curl.png, N64_LOD_pompe.png, N64_LOD_traction.png.
+
+4. Budget expérimental : 3 ms pour deux bras + deux mains sur S25
+- Sur PC, seule la voie précalculée (TC, animations déterministes) passe sous 3 ms (0,6 à 0,9 ms).
+- Calcul à chaque image (T) : 7 à 9 ms sur PC. Le reste est le coude (≈ 4 ms), le raccord / poignet (1,2 à 2,4) et les normales du bras (1,6).
+- Coût de la voie précalculée :
+  mémoire : 45,9 Mo pour 240 images (4 exercices) ;
+  précalcul : 0,3 à 3,5 s par exercice ;
+  limite : ne vaut que pour les animations déterministes. Les prises dynamiques, le combat et les morphologies non précalculées repassent par T.
+- Le S25 était environ 1,3 à 1,6 fois plus rapide que ce PC en N.63. Avant mesure, je n'affirme RIEN sur le téléphone.
+
+5. Plusieurs personnages simulés (PC)
+- T : 1 / 2 / 4 / 8 personnages = 7,3 / 14,8 / 30,1 / 61,8 ms. 4 personnages à des exercices différents : 66 ms (un seul emplacement de cache par côté).
+- À 8 personnages, presque tout le temps est l'envoi des tampons à la carte graphique (bufferData : ≈ 1,3 Mo par personnage et par image, positions + normales du bras entières).
+  C'est le cas même avec des tampons propres à chaque personnage.
+- Piste : n'envoyer que la région du bras qui bouge (13 019 sommets sur 23 296), ou faire la déformation du coude sur la carte graphique. Non fait.
+- ANOMALIE OUVERTE : sur PC, la voie TC montre parfois de longues attentes au dessin (moyenne 35 ms), selon les configurations lancées avant elle. Cause non démontrée.
+  Elle est probablement liée au rendu logiciel, mais je ne l'affirme pas : il faut la mesure du S25.
+
+6. COUTURE UNIQUE DU POIGNET (option « COUTURE UNIQUE DU POIGNET » du banc)
+- N.63 : la peau du coude recouvrait la main sur ≈ 10 px (la main entrait 8 px sous la peau, rentrée de 3 %). Il y avait donc deux peaux, avec un rebord et des fragments en gros plan.
+- N.64, une seule peau :
+  le bras s'arrête sur son dernier anneau de sommets (x = 327,6) ;
+  la main commence 2 px plus loin. Son bord, irrégulier dans le maillage, est ramené au repos sur une station nette ; seul le décalage le long de l'avant-bras change ;
+  une bande de 135 triangles relie EXACTEMENT les 82 sommets du bord du bras aux 53 sommets du bord de la main.
+  Les sommets sont partagés : ni superposition, ni fente, ni rebord.
+- Section : la section de la main est ancrée sur le dernier anneau du bras (et non plus 2 px avant), puis revient à sa propre forme vers le poignet. Il n'y a plus de rentrée de 3 %.
+- Normales soudées : chaque sommet du bord reçoit la somme des faces de sa peau ET de la bande. La même normale sert aux deux peaux et à la bande, sur tous les chemins (processeur et carte graphique).
+- Rotations : la bande suit exactement les sommets des deux peaux. Torsion, flexion et monde sont donc continus par construction.
+  Les poids sont ceux des deux peaux, sans nouveau poids inventé.
+- Mesures, sur 6 exercices avec 20 pas chacun, puis sur un balayage coude 10/90/140° × pronation −80/0/+80° × poignet (flexion ±70°, inclinaisons +25/−35°, combinés) :
+  écart des normales de part et d'autre de la couture : médiane 5,0 à 6,6°, 95e centile 14,6 à 17,1° ;
+  dans chaque peau, loin de la couture : bras médiane 2,2 à 2,9° / 95e 10,7 à 12,4° ; main 3,7 à 5,8° / 95e 12,1 à 16,3° ;
+  la couture est donc un peu plus marquée que la peau du bras, et comparable à celle de la main ;
+  0 triangle retourné ; largeur maximale de la bande 6,8 px ;
+  la flexion et les inclinaisons du poignet n'agissent pas sur la couture, qui est 40 px avant le poignet (vérifié par le balayage).
+- Équivalence : les chemins carte graphique (T, TC) rendent la même couture que le chemin processeur.
+  Écart : 262 px > 2 niveaux, contre 214 à 456 px sans couture, ce qui correspond au bruit de calcul flottant déjà connu.
+- Coût (PC) : 0,1 ms pour les deux poignets au profileur ; test complet T 7,5 → 8,0 ms, TC 0,7 → 0,9 ms (res_t64_pc_3.txt, au niveau du bruit) ; le test S25 N.64 compare désormais avec et sans couture.
+- Défauts restants, visibles en gros plan ×12 :
+  une petite encoche sombre à un endroit de la bande en curl ;
+  changement de densité de facettes entre le bras (maille du coude 4,5 px, à facettes) et la main (plus fine et lisse) ;
+  plis de la peau de la main sur la face palmaire en curl, qui existaient déjà.
+  La couture ne corrige pas l'avant-bras S06e plus fin que celui du coude : la main revient à sa forme sur 26 px (taille visible en vue de face, Curl 0/90).
+- Variantes comparées :
+  sans soudure des normales : une ligne d'éclairage visible ;
+  sans bord net : bande irrégulière ;
+  sans ancrage de section : marche visible ;
+  le candidat garde les trois.
+- Couches futures (textures, personnalisation) : la bande a ses propres sommets, ordonnés le long des deux bords. Une coordonnée de texture pourra y être interpolée entre celle du bras et celle de la main.
+  Aucune texture n'existe encore, donc ce n'est pas testé.
+- Réutilisation : le principe (couper deux peaux sur un anneau, relier leurs bords, souder les normales) est écrit pour le poignet seul (anneauBras, prepCouture, coutureMonde).
+  Il n'est pas généralisé (consigne).
+- Planches : N64_couture_avant_apres_1.png et _2.png (9 vues, N.63 à gauche, N.64 à droite) ; N64_couture_gros_plan_x12_avant_apres.png ; N64_couture_variantes_soudure_bord_ancrage.png.
+  Mesures : res_couture_balayage.txt, res_couture_reference_normales.txt.
+
+7. Prises fixes (point F)
+- Distinction faite dans le banc :
+  animations déterministes : trajectoire, bras et poignet précalculés (TC), lus au lieu d'être recalculés ;
+  interactions dynamiques : calcul à chaque image (T).
+- Morphologies, variantes, tailles d'objets et combat restent sur la voie T. Le précalcul est une mémoire, pas une contrainte : rien n'est figé dans le modèle.
+
+8. Registre des anomalies (ajouts N.64 ; celles de N.63 sont conservées)
+- Repère du bras N.63 non orthonormé (h·n = −0,077 en traction, 0,029 en pompe) : léger cisaillement de la peau du bras. Les normales sont corrigées par la matrice inverse transposée ; la géométrie n'est pas corrigée.
+- Avant-bras du découpage S06e 40 % plus fin que celui du coude : la couture le raccorde, mais la forme se resserre vers le poignet.
+- Points flottants sur les doigts dans les chemins carte graphique (≈ 200 à 450 px > 2 niveaux en gros plan).
+- Fuite d'état faible entre exercices sur une même page (traction pronation, ≈ 130 px), probablement la mémoire de prise de la barre. Non démontrée.
+- Main maille 3 : la forme du poing change (saut de pose).
+- Envoi des tampons dominant à plusieurs personnages ; longues attentes de la voie TC sur PC (point 5).
+- Couture : encoche ponctuelle, changement de densité de facettes.
+
+9. Ce que le test S25 doit dire
+- Si T reste au-dessus de 3 ms : le coude est le prochain poste. Options : déformation du coude sur la carte graphique, ou précalcul par morphologie.
+- Si l'envoi des tampons domine à plusieurs personnages : envoi par région.
+- Le pic de 45 ms : présent ou non avec T et TC, et avec quelle étape.
+
+10. Fichiers
+- Banc : rig/dist/membres_n64.html (artifact N.64).
+- Sources : rig/banc_main/n64_travail/ :
+  membres_n64.js, n64_ui.js, exercices_n64.js, construire_membres_n64.py ;
+  profil64, meme64, vue64, t64, lod64, multi, multi2, couture64, mescout64, balaie64, base64n, coutcout64 (.cjs).

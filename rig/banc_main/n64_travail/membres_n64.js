@@ -17,7 +17,7 @@
 const K=window.__coude,N=K.N62,A=K.ANAT,D2R=Math.PI/180,SC=5.12;
 const REF61={OPT:{rapide:true,resolveur:true,cx:true,n60:true,n61:true,gpu:false},N61:{th:true,thLazy:true,thPas:2,aide:true,aideP:1,aideA:.35,aideY:[-40,-65],aideT:[10,40],base:true}};
 const C62={poidsAnat:true,contactPli:true,axePS:true,muscles:true,butee:true,pointe:false,pliArc:false};
-const B={cell:4.5,morpho:"athletique",epaules:240,uCut:-40,uW:-10,recouvre:2,entree:8,retrait:.97,hyp:{scapula:20}};
+const B={cell:4.5,morpho:"athletique",epaules:240,uCut:-40,uW:-10,recouvre:2,entree:8,retrait:.97,hyp:{scapula:20},couture:false,ecartC:2,soude:true,nette:true,ancre:true};
 window.B63=B;
 const T63={coude:0,main:0,raccord:0,monde:0,normales:0,rendu:0,prises:0,n:0};
 // ---------- préparation ----------
@@ -33,16 +33,40 @@ function versCoude(x,y,z,o,out){const dx=x-W0[0],dy=y-W0[1],u=dx*AX[0]+dy*AX[1],
 function poseMain(m,cfg,wf,wd){const j=cfg.indexOf("@");if(j>0){const [a,b]=cfg.slice(0,j).split(">"),k=+cfg.slice(j+1),A0=CONFIG[a]||{},B0=CONFIG[b]||{};m.pose=Object.assign({},DEF);for(const q in DEF)m.pose[q]=(A0[q]||0)*(1-k)+(B0[q]||0)*k;if(B0.barre!==undefined||A0.barre!==undefined)m.pose.barre=k>=.999?(B0.barre||0):(A0.barre||0)}else m.pose=Object.assign({},DEF,CONFIG[cfg]||{});m.pose["wrist.flex"]=wf||0;m.pose["wrist.dev"]=wd||0;m.pose["forearm.rot"]=0;m.maj()}
 function prepareMains(){const t0=performance.now();Object.assign(OPT,REF61.OPT);Object.assign(N61,REF61.N61);if(MAINS.length<2)MAINS.push(Main([520,0]));const m=MAINS[0];poseMain(m,"Main ouverte",0,0);
  const nv=MESH.nv,R=new Float32Array(nv*3);for(let v=0;v<nv;v++)versCoude(m.M.pos[v*3],m.M.pos[v*3+1],m.M.pos[v*3+2],v*3,R);
- const L=A.L1+A.L2,xC=L+B.uCut,xW=L+B.uW,keep=[];for(let t=0;t<MESH.I.length;t+=3){let ok=true;for(let k=0;k<3;k++)if(R[MESH.I[t+k]*3]<xC-B.entree)ok=false;if(ok)keep.push(MESH.I[t],MESH.I[t+1],MESH.I[t+2])} // la main entre de 8 px sous la peau du coude (rentrée de 3 %) : pas de fente ni de scintillement à la couture
+ const L=A.L1+A.L2,xC=L+B.uCut,xW=L+B.uW,keep=[];const xR=B.couture?anneauBras().x:null,xMin=B.couture?xR+B.ecartC:xC-B.entree;for(let t=0;t<MESH.I.length;t+=3){let ok=true;for(let k=0;k<3;k++)if(R[MESH.I[t+k]*3]<xMin)ok=false;if(ok)keep.push(MESH.I[t],MESH.I[t+1],MESH.I[t+2])} // la main entre de 8 px sous la peau du coude (rentrée de 3 %) : pas de fente ni de scintillement à la couture
  // sections à xCut : coude (peau au repos) et main (posée sur l'os), rayon par direction (48 secteurs) autour de leur centre
  const NB=48,sect=(P,n,x0,cy,cz,tol)=>{const r=new Float32Array(NB);for(let v=0;v<n;v++){if(Math.abs(P[v*3]-x0)>tol)continue;const y=P[v*3+1]-cy,z=P[v*3+2]-cz,k=Math.floor(((Math.atan2(y,z)+Math.PI)/(2*Math.PI))*NB)%NB,d=Math.hypot(y,z);if(d>r[k])r[k]=d}
   for(let it=0;it<3;it++)for(let k=0;k<NB;k++)if(!r[k])r[k]=Math.max(r[(k+1)%NB],r[(k+NB-1)%NB]);return r};
- const MA=K.MESH,cA=[K.TC[K.st(xC)],0];let sy=0,sz=0,c=0;for(let v=0;v<nv;v++)if(Math.abs(R[v*3]-xC)<1.5){sy+=R[v*3+1];sz+=R[v*3+2];c++}const cH=[sy/c,sz/c];
- const rA=sect(MA.P,MA.nv,xC,cA[0],cA[1],Math.max(1.6,B.cell*.6)),rH=sect(R,nv,xC,cH[0],cH[1],1.5);
+ const xM=B.couture&&B.ancre?xR:xC,xS=B.couture&&B.ancre?xMin:xC; // couture : section du bras prise sur son dernier anneau, section de la main prise à son bord
+ const MA=K.MESH,cA=[K.TC[K.st(xM)],0];let sy=0,sz=0,c=0;for(let v=0;v<nv;v++)if(Math.abs(R[v*3]-xS)<1.5){sy+=R[v*3+1];sz+=R[v*3+2];c++}const cH=[sy/c,sz/c];
+ const rA=sect(MA.P,MA.nv,xM,cA[0],cA[1],B.couture?.8:Math.max(1.6,B.cell*.6)),rH=sect(R,nv,xS,cH[0],cH[1],B.couture?2.5:1.5);
  const TAP=new Float32Array(nv*3),SH=new Float32Array(nv);const sec=(r,y,z)=>{const f=((Math.atan2(y,z)+Math.PI)/(2*Math.PI))*NB-.5,k=Math.floor(f),t=f-k;return r[(k+NB)%NB]*(1-t)+r[(k+1+NB)%NB]*t};
- for(let v=0;v<nv;v++){const x=R[v*3],y=R[v*3+1],z=R[v*3+2];let ty=y,tz=z;if(x<xW){const t=Math.max(0,Math.min(1,(x-xC)/(xW-xC))),s=t*t*(3-2*t),yy=y-cH[0],zz=z-cH[1],ret=x<xC?B.retrait+(1-B.retrait)*Math.max(0,1-(xC-x)/B.entree)*0:(x<xC+B.recouvre+1?B.retrait+(1-B.retrait)*(x-xC)/(B.recouvre+1):1),k=ret*sec(rA,yy,zz)/Math.max(1e-3,sec(rH,yy,zz)),my=cA[0]+yy*k,mz=cA[1]+zz*k;ty=my+(y-my)*s;tz=mz+(z-mz)*s;
+ for(let v=0;v<nv;v++){const x=R[v*3],y=R[v*3+1],z=R[v*3+2];let ty=y,tz=z;if(x<xW){const t=Math.max(0,Math.min(1,(x-xS)/(xW-xS))),s=t*t*(3-2*t),yy=y-cH[0],zz=z-cH[1],ret=B.couture?1:x<xC?B.retrait+(1-B.retrait)*Math.max(0,1-(xC-x)/B.entree)*0:(x<xC+B.recouvre+1?B.retrait+(1-B.retrait)*(x-xC)/(B.recouvre+1):1),k=ret*sec(rA,yy,zz)/Math.max(1e-3,sec(rH,yy,zz)),my=cA[0]+yy*k,mz=cA[1]+zz*k;ty=my+(y-my)*s;tz=mz+(z-mz)*s;
    SH[v]=S_C4(xC,ty,tz)+(1-S_C4(xC,ty,tz))*s}else SH[v]=1;TAP[v*3]=0;TAP[v*3+1]=ty-y;TAP[v*3+2]=tz-z}
- HAND={IH:Uint32Array.from(keep),R,TAP,SH,nv,xC,xW,rA,rH,cA,cH,loc:[new Float32Array(nv*3),new Float32Array(nv*3)],ms:performance.now()-t0};return HAND}
+ HAND={IH:Uint32Array.from(keep),R,TAP,SH,nv,xC,xW,rA,rH,cA,cH,loc:[new Float32Array(nv*3),new Float32Array(nv*3)],ms:performance.now()-t0};HAND.cout=B.couture?prepCouture(xR,cA):null;HAND.ms=performance.now()-t0;return HAND}
+// ---------- COUTURE UNIQUE DU POIGNET (N.64, option B.couture) ----------
+// Une seule peau : le bras s'arrête sur son dernier anneau de sommets (x = xR), la main commence ecartC px plus loin (sans rentrée sous la peau),
+// et une bande de triangles relie EXACTEMENT les sommets du bord du bras à ceux du bord de la main (sommets partagés : ni superposition, ni fente, ni rebord).
+// Les normales de la bande sont celles des deux peaux à leurs bords (calculées sur leurs propres triangles voisins) : l'éclairage passe de l'une à l'autre sans arête.
+function boucles(I){const E=new Map();for(let t=0;t<I.length;t+=3)for(let k=0;k<3;k++){const a=I[t+k],b=I[t+(k+1)%3],key=a<b?a+"_"+b:b+"_"+a;const e=E.get(key);if(e)e.n++;else E.set(key,{n:1,a,b})}
+ const nx=new Map();for(const e of E.values())if(e.n===1)nx.set(e.a,e.b);const vu=new Set(),L=[];for(const s of nx.keys()){if(vu.has(s))continue;const l=[];let v=s;while(v!==undefined&&!vu.has(v)){vu.add(v);l.push(v);v=nx.get(v)}L.push(l)}return L}
+function anneauBras(){const P=K.MESH.P,L=boucles(ARM.IA);let best=null,bx=-1e9;for(const l of L){let x=0;for(const v of l)x+=P[v*3];x/=l.length;if(x>bx){bx=x;best=l}}let mx=-1e9;for(const v of best)mx=Math.max(mx,P[v*3]);return {l:best,x:mx}}
+function prepCouture(xR,cA){const P=K.MESH.P,R=HAND.R,TP=HAND.TAP,ann=anneauBras().l;let lH=null,bx=1e9;for(const l of boucles(HAND.IH)){let x=0;for(const v of l)x+=R[v*3];x/=l.length;if(x<bx){bx=x;lH=l}}
+ // bord de la main ramené au repos sur la station x0 = xR + ecartC (bord net, bande de largeur régulière) ; seul le décalage en x de ces sommets change
+ const x0=xR+B.ecartC;if(B.nette)for(const v of lH)TP[v*3]=x0-R[v*3];
+ const ang=(y,z)=>Math.atan2(y-cA[0],z-cA[1]);const tri=(l,f)=>{const a=l.map(f);let s=0;for(let k=0;k<a.length;k++){let d=a[(k+1)%a.length]-a[k];if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;s+=d}return s<0?l.slice().reverse():l};
+ const fA=v=>ang(P[v*3+1],P[v*3+2]),fH=v=>ang(R[v*3+1]+TP[v*3+1],R[v*3+2]+TP[v*3+2]);const A0=tri(ann,fA),H0=tri(lH,fH);
+ const rot=(l,f)=>{let k0=0,m=1e9;l.forEach((v,k)=>{const a=f(v);if(a<m){m=a;k0=k}});return l.slice(k0).concat(l.slice(0,k0))};const Aa=rot(A0,fA),Hh=rot(H0,fH);
+ const nA=Aa.length,nH=Hh.length,I=[];let i=0,j=0;const un=a=>a<0?a+2*Math.PI:a,tA=k=>un(fA(Aa[k%nA]))+(k>=nA?2*Math.PI:0)-(un(fA(Aa[0]))),tH=k=>un(fH(Hh[k%nH]))+(k>=nH?2*Math.PI:0)-(un(fH(Hh[0])));
+ const tAu=k=>{let a=un(fA(Aa[k%nA]))-un(fA(Aa[0]));if(a<0)a+=2*Math.PI;if(k>=nA)a+=2*Math.PI;return a},tHu=k=>{let a=un(fH(Hh[k%nH]))-un(fH(Hh[0]));if(a<0)a+=2*Math.PI;if(k>=nH)a+=2*Math.PI;return a};
+ const d0=un(fH(Hh[0]))-un(fA(Aa[0])); // décalage d'origine entre les deux boucles
+ while(i<nA||j<nH){const aN=i<nA?tAu(i+1):1e9,hN=j<nH?tHu(j+1)+d0:1e9;if(aN<=hN){I.push(i%nA,(i+1)%nA,nA+j%nH);i++}else{I.push(i%nA,nA+(j+1)%nH,nA+j%nH);j++}}
+ // orientation : normale de chaque triangle vers l'extérieur (au repos)
+ const V=Aa.map(v=>[P[v*3],P[v*3+1],P[v*3+2]]).concat(Hh.map(v=>[R[v*3]+TP[v*3],R[v*3+1]+TP[v*3+1],R[v*3+2]+TP[v*3+2]]));let inv=0;
+ for(let t=0;t<I.length;t+=3){const a=V[I[t]],b=V[I[t+1]],c=V[I[t+2]],u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],m=[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3-cA[0],(a[2]+b[2]+c[2])/3-cA[1]];if(n[1]*m[1]+n[2]*m[2]<0){const q=I[t+1];I[t+1]=I[t+2];I[t+2]=q;inv++}}
+ // triangles voisins (pour les normales des bords, mêmes triangles que les maillages complets)
+ const sA=new Set(Aa),sH=new Set(Hh),TA=[],TH=[];for(let t=0;t<ARM.IA.length;t+=3)if(sA.has(ARM.IA[t])||sA.has(ARM.IA[t+1])||sA.has(ARM.IA[t+2]))TA.push(ARM.IA[t],ARM.IA[t+1],ARM.IA[t+2]);for(let t=0;t<HAND.IH.length;t+=3)if(sH.has(HAND.IH[t])||sH.has(HAND.IH[t+1])||sH.has(HAND.IH[t+2]))TH.push(HAND.IH[t],HAND.IH[t+1],HAND.IH[t+2]);
+ const vH=[...new Set(TH)],posA=new Map(Aa.map((v,k)=>[v,k])),posH=new Map(Hh.map((v,k)=>[v,k]));return {posA,posH,A:Uint32Array.from(Aa),H:Uint32Array.from(Hh),I:Uint32Array.from(I),n:nA+nH,TA:Uint32Array.from(TA),TH:Uint32Array.from(TH),vH:Uint32Array.from(vH),xR,inversees:inv}}
 // ---------- déformation d'un côté (repère local du coude) ----------
 function rotAxe(x,y,z,ang,out,o){if(N.axePS){const {a,u}=AXPS,px=x-a[0],py=y-a[1],pz=z-a[2],c=Math.cos(ang),s=Math.sin(ang),dt=(px*u[0]+py*u[1]+pz*u[2])*(1-c),cx=u[1]*pz-u[2]*py,cy=u[2]*px-u[0]*pz,cz=u[0]*py-u[1]*px;out[o]=a[0]+px*c+cx*s+u[0]*dt;out[o+1]=a[1]+py*c+cy*s+u[1]*dt;out[o+2]=a[2]+pz*c+cz*s+u[2]*dt}else{const c=Math.cos(ang),s=Math.sin(ang);out[o]=x;out[o+1]=y*c-z*s;out[o+2]=y*s+z*c}}
 function flexion(out,o,f){const cf=Math.cos(f*D2R),sf=Math.sin(f*D2R),dx=out[o]-A.L1,y=out[o+1];out[o]=A.L1+dx*cf-y*sf;out[o+1]=dx*sf+y*cf}
@@ -91,18 +115,18 @@ function poignetGPU(i,S,pr){const D=bandeOK(),m=MAINS[i],H=HL.dec[i],nv=D.nv,TP=
  for(let k=0;k<4;k++){versCoude(src[k*3],src[k*3+1],src[k*3+2],0,o3);P.push([o3[0],o3[1],o3[2]]);versCoude(dst[k*3],dst[k*3+1],dst[k*3+2],0,o3);Q.push([o3[0],o3[1],o3[2]])}HL.mw[i]=affine4(P,Q);
  // zone A et voisins : chaîne exacte (poignet → os → raccord → torsion), puis normales de A
  const L2=D.L2,n2=L2.length;if(!D.s2||D.s2.length!==n2*3){D.s2=new Float32Array(n2*3);D.d2=new Float32Array(n2*3)}for(let k=0;k<n2;k++){const o=L2[k]*3;D.s2[k*3]=H[o];D.s2[k*3+1]=H[o+1];D.s2[k*3+2]=H[o+2]}m.monde.applique(D.s2,D.d2,n2);
- const T=D.tw,tmp=D.tmpN||(D.tmpN=new Float32Array(nv*3));for(let k=0;k<n2;k++){const v=L2[k],o=v*3;versCoude(D.d2[k*3],D.d2[k*3+1],D.d2[k*3+2],o,T);T[o+1]+=TP[o+1];T[o+2]+=TP[o+2];rotAxe(T[o],T[o+1],T[o+2],pr*SH[v],T,o);tmp[o]=tmp[o+1]=tmp[o+2]=0}
+ const T=D.tw,tmp=D.tmpN||(D.tmpN=new Float32Array(nv*3));for(let k=0;k<n2;k++){const v=L2[k],o=v*3;versCoude(D.d2[k*3],D.d2[k*3+1],D.d2[k*3+2],o,T);T[o]+=TP[o];T[o+1]+=TP[o+1];T[o+2]+=TP[o+2];rotAxe(T[o],T[o+1],T[o+2],pr*SH[v],T,o);tmp[o]=tmp[o+1]=tmp[o+2]=0}
  const TA=D.TA;for(let t=0;t<TA.length;t+=3){const a=TA[t]*3,b=TA[t+1]*3,c=TA[t+2]*3,ux=T[b]-T[a],uy=T[b+1]-T[a+1],uz=T[b+2]-T[a+2],vx=T[c]-T[a],vy=T[c+1]-T[a+1],vz=T[c+2]-T[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;tmp[a]+=nx;tmp[a+1]+=ny;tmp[a+2]+=nz;tmp[b]+=nx;tmp[b+1]+=ny;tmp[b+2]+=nz;tmp[c]+=nx;tmp[c+1]+=ny;tmp[c+2]+=nz}
  const Pp=D.pos[i],N=D.nor[i],PM=D.perm;for(let n=0;n<D.k0;n++){const o=PM[n]*3,l=Math.hypot(tmp[o],tmp[o+1],tmp[o+2])||1;N[n*3]=tmp[o]/l;N[n*3+1]=tmp[o+1]/l;N[n*3+2]=tmp[o+2]/l;Pp[n*3]=T[o];Pp[n*3+1]=T[o+1];Pp[n*3+2]=T[o+2]}}
 function mainLocale(i,S){const m=MAINS[i];if(O64.forcerMain){CACHE.gen++;HL.cle[i]=""}const P2=O64.gpuMain&&O64.gpuPoignet,cle=S.cfg+"|"+(P2?"P":S.wf+"|"+S.wd)+"|"+MESH.nv+"|"+HAND.nv;if(O64.gpuMain&&HL.cle[i]===cle&&HL.loc[i])return false;
  if(O64.gpuMain&&P2&&O64.bibMain&&!O64.forcerMain){const e=BIB.get(cle);if(e&&e.bd===bandeOK()){HL.loc[i]=e.loc;HL.dec[i]=e.dec;HL.cle[i]=cle;HL.ver[i]++;const D=e.bd;D.pos[i].set(e.pos);D.nor[i].set(e.nor);BIB.delete(cle);BIB.set(cle,e);BIBst.hit++;return true}BIBst.miss++}
  if(P2)poseMain(m,S.cfg,0,0);else poseMain(m,S.cfg,S.wf,S.wd);if(!O64.gpuMain)return true;if(P2){if(!HL.dec[i]||HL.dec[i].length!==HAND.nv*3)HL.dec[i]=new Float32Array(HAND.nv*3);HL.dec[i].set(m.M.pos)}const H=m.M.pos,nv=HAND.nv,TP=HAND.TAP;if(!HL.loc[i]||HL.loc[i].length!==nv*3)HL.loc[i]=new Float32Array(nv*3);const L=HL.loc[i];
- for(let v=0;v<nv;v++){const o=v*3;versCoude(H[o],H[o+1],H[o+2],o,L);L[o+1]+=TP[o+1];L[o+2]+=TP[o+2]}HL.cle[i]=cle;HL.ver[i]++;formeBande(i);if(P2&&O64.bibMain&&!O64.forcerMain){const D=bandeOK();BIB.set(cle,{bd:D,loc:Float32Array.from(L),dec:Float32Array.from(HL.dec[i]),pos:Float32Array.from(D.pos[i]),nor:Float32Array.from(D.nor[i])});while(BIB.size>BIBmax)BIB.delete(BIB.keys().next().value);HL.loc[i]=Float32Array.from(L)}return true}
+ for(let v=0;v<nv;v++){const o=v*3;versCoude(H[o],H[o+1],H[o+2],o,L);L[o]+=TP[o];L[o+1]+=TP[o+1];L[o+2]+=TP[o+2]}HL.cle[i]=cle;HL.ver[i]++;formeBande(i);if(P2&&O64.bibMain&&!O64.forcerMain){const D=bandeOK();BIB.set(cle,{bd:D,loc:Float32Array.from(L),dec:Float32Array.from(HL.dec[i]),pos:Float32Array.from(D.pos[i]),nor:Float32Array.from(D.nor[i])});while(BIB.size>BIBmax)BIB.delete(BIB.keys().next().value);HL.loc[i]=Float32Array.from(L)}return true}
 const BIB=new Map(),BIBst={hit:0,miss:0};let BIBmax=40;
 function deformeCote(i,S){const t0=performance.now();N.act=S.act;const PE=K.poseEff({f:S.fR,p:S.p});if(S.bake){const q=S.bake.q[i],Dv=S.bake.reg.D,L=ARM.loc[i];for(let k=0;k<Dv.length;k++){const o=Dv[k]*3;L[o]=q[k*3]/32;L[o+1]=q[k*3+1]/32;L[o+2]=q[k*3+2]/32}}else K.deformeLocal(PE,ARM.loc[i]);const t1=performance.now();
  OPT.cache=!!O64.cacheMain;window.__sansSortie61=!!O64.sansSortieMain;const m=MAINS[i];const change=mainLocale(i,S);const t2=performance.now();
  if(!O64.gpuMain){const H=m.M.pos,L=HAND.loc[i],pr=-PE.p*D2R,TP=HAND.TAP,SH=HAND.SH,nv=HAND.nv;
-  for(let v=0;v<nv;v++){const o=v*3;versCoude(H[o],H[o+1],H[o+2],o,L);L[o+1]+=TP[o+1];L[o+2]+=TP[o+2];rotAxe(L[o],L[o+1],L[o+2],pr*SH[v],L,o);flexion(L,o,PE.f)}}
+  for(let v=0;v<nv;v++){const o=v*3;versCoude(H[o],H[o+1],H[o+2],o,L);L[o]+=TP[o];L[o+1]+=TP[o+1];L[o+2]+=TP[o+2];rotAxe(L[o],L[o+1],L[o+2],pr*SH[v],L,o);flexion(L,o,PE.f)}}
  if(O64.gpuMain){if(O64.gpuPoignet&&S.bake){const D=bandeOK(),hp=S.bake.hp[i],hn=S.bake.hn[i],Pp=D.pos[i],Np=D.nor[i];for(let k=0;k<hp.length;k++){Pp[k]=hp[k]/32;Np[k]=hn[k]/32767}HL.mw[i]=S.bake.mw[i]}else if(O64.gpuPoignet)poignetGPU(i,S,-PE.p*D2R);else normalesBande(i,-PE.p*D2R)}T63.coude+=t1-t0;T63.main+=t2-t1;T63.raccord+=performance.now()-t2;PE.changeMain=change;return PE}
 // ---------- monde ----------
 // repère du bras : h (humérus, x local), a (sens de la flexion, y local), n = h × a (axe de flexion, z local) ; miroir pour le bras éloigné
@@ -115,5 +139,5 @@ function ikPlan(S,W,n){const L1=A.L1,L2=A.L2,dv=sub(W,S),d=Math.hypot(...dv),dd=
 const dist=(f)=>{const L1=A.L1,L2=A.L2;return Math.sqrt(L1*L1+L2*L2+2*L1*L2*Math.cos(f*D2R))};
 // angle demandé qui donne l'angle atteint voulu (inverse de la butée, monotone) ; null si inaccessible
 function demandePour(fE,act){N.act=act;if(!N.butee)return fE<=N.amplitude?fE:null;if(N.angleAtteint(N.amplitude).f<fE-1e-6)return null;let lo=fE,hi=N.amplitude;for(let i=0;i<40;i++){const m=(lo+hi)/2;N.angleAtteint(m).f<fE?lo=m:hi=m}return hi}
-window.N63={B,T63,REF61,C62,prepareCoude,prepareMains,deformeCote,versMonde,ikPlan,dist,demandePour,pointMain,rot,cross,dot,nrm,add,sub,get ARM(){return ARM},get HAND(){return HAND},S_C4,versCoude,O64,HL,get AXPS(){return AXPS},poseMain,rotAxe,flexion,get BD(){return bandeOK()},BIB,BIBst,get WZ(){return WZ}};
+window.N63={B,T63,anneauBras,boucles,REF61,C62,prepareCoude,prepareMains,deformeCote,versMonde,ikPlan,dist,demandePour,pointMain,rot,cross,dot,nrm,add,sub,get ARM(){return ARM},get HAND(){return HAND},S_C4,versCoude,O64,HL,get AXPS(){return AXPS},poseMain,rotAxe,flexion,get BD(){return bandeOK()},BIB,BIBst,get WZ(){return WZ}};
 })();

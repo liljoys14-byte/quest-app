@@ -1,0 +1,12 @@
+Curl avec haltère R couture non : méd. 26.40 / P95 36.30 ms ; raccord 4.70 ms ; normales 5.10 ms
+Curl avec haltère T couture non : méd. 8.40 / P95 37.70 ms ; raccord 1.20 ms ; normales 1.60 ms
+Curl avec haltère TC couture non : méd. 32.20 / P95 39.30 ms ; raccord 0.10 ms ; normales 0.10 ms
+Curl avec haltère R couture oui : méd. 27.20 / P95 61.40 ms ; raccord 4.80 ms ; normales 5.10 ms
+Curl avec haltère T couture oui : méd. 8.30 / P95 31.40 ms ; raccord 1.30 ms ; normales 1.70 ms
+Curl avec haltère TC couture oui : méd. 31.20 / P95 33.20 ms ; raccord 0.20 ms ; normales 0.10 ms
+Pompe (paumes au sol) R couture non : méd. 70.30 / P95 94.30 ms ; raccord 4.70 ms ; normales 5.80 ms
+Pompe (paumes au sol) T couture non : méd. 8.20 / P95 34.40 ms ; raccord 2.00 ms ; normales 1.60 ms
+Pompe (paumes au sol) TC couture non : méd. 2.60 / P95 29.90 ms ; raccord 0.10 ms ; normales 0.10 ms
+Pompe (paumes au sol) R couture oui : méd. 64.10 / P95 85.30 ms ; raccord 4.10 ms ; normales 4.70 ms
+Pompe (paumes au sol) T couture oui : méd. 8.70 / P95 30.30 ms ; raccord 2.10 ms ; normales 1.60 ms
+Pompe (paumes au sol) TC couture oui : méd. 1.10 / P95 32.40 ms ; raccord 0.20 ms ; normales 0.10 ms

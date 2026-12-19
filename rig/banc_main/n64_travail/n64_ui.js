@@ -5,7 +5,7 @@ const X=window.N63,K=window.__coude,N=K.N62,A=K.ANAT,D2R=Math.PI/180,{sub,add,nr
 const ST={ex:"Curl avec haltère",t:0,actG:0,actD:0,yaw:30,pitch:0,mode:"mat",zoom:1,cx:565,cy:560,lecture:false,vitesse:1,diag:false};window.ST63=ST;
 let gl,PR,CV,OV,ctx,BUF={};const BUFS=[BUF];window.__persoBUF=k=>{if(!BUFS[k])BUFS[k]={};BUF=BUFS[k]};const PIECES63=[];
 // ---------- état d'une image ----------
-const ETAT={c:[null,null],P:{},mes:{},PE:[null,null]};window.ETAT63=ETAT;
+const ETAT={c:[null,null],P:{},CN:{},mes:{},PE:[null,null]};window.ETAT63=ETAT;
 function miroirZ(P,n){const W=X.B.epaules;for(let v=0;v<n;v++)P[v*3+2]=-P[v*3+2]-W}
 function calcule(){const t0=performance.now(),E=X.EX[ST.ex],acts=[X.ACT(ST.actG),X.ACT(ST.actD)];
  const O=X.O64,cleT=ST.ex+"|"+ST.t.toFixed(5)+"|"+acts[0]+"|"+acts[1]+"|"+X.B.morpho;let r=O.trajPre?TRAJ.get(cleT):null;
@@ -22,7 +22,7 @@ function suiteCalcule(r){const acts=[X.ACT(ST.actG),X.ACT(ST.actD)],E=X.EX[ST.ex
  if(cuit&&!lit)cuire(r);
  const tB=performance.now();
  mondeCPU(r,false);
- X.T63.monde+=performance.now()-tB;return r}
+ X.T63.monde+=performance.now()-tB;coutureMonde(r);return r}
 // monde sur le processeur : toujours pour les pièces non GPU ; pour toutes si tout=true (mesures, cadrage, intersections)
 function mondeCPU(r,tout){const O=X.O64;
  for(let i=0;i<2;i++){const c=r[i];const nA=X.ARM.nv,nH=X.HAND.nv;const tamp=(k,n)=>(ETAT.P[k]&&ETAT.P[k].length===n*3)?ETAT.P[k]:new Float32Array(n*3); /* taille revue à chaque image : la morphologie et le détail changent le nombre de sommets */if(tout||!O.gpuBras){ETAT.P["bras"+i]=X.versMonde(X.ARM.loc[i],nA,c.Rm,c.S,tamp("bras"+i,nA));if(i===1)miroirZ(ETAT.P.bras1,nA)}
@@ -31,6 +31,32 @@ function mondeCPU(r,tout){const O=X.O64;
 function mainCPU(i){if(X.O64.gpuPoignet)return mainCPU2(i);const PE=ETAT.PE[i],L=X.HAND.loc[i],H=X.HL.loc[i],SH=X.HAND.SH,nv=X.HAND.nv,pr=-PE.p*D2R;for(let v=0;v<nv*3;v++)L[v]=H[v];for(let v=0;v<nv;v++){const o=v*3;X.rotAxe(L[o],L[o+1],L[o+2],pr*SH[v],L,o);X.flexion(L,o,PE.f)}}
 function mainCPU2(i){const PE=ETAT.PE[i],D=X.BD,L=X.HAND.loc[i],H=X.HL.loc[i],nv=D.nv,w=X.HL.mw[i],pr=-PE.p*D2R;for(let n=0;n<nv;n++){const o=D.perm[n]*3;if(n<D.k0){L[o]=D.pos[i][n*3];L[o+1]=D.pos[i][n*3+1];L[o+2]=D.pos[i][n*3+2]}else{let x=H[o],y=H[o+1],z=H[o+2];if(D.cl[D.perm[n]]===1){const M=w.M;const a=M[0][0]*x+M[0][1]*y+M[0][2]*z+w.t[0],b=M[1][0]*x+M[1][1]*y+M[1][2]*z+w.t[1],c=M[2][0]*x+M[2][1]*y+M[2][2]*z+w.t[2];x=a;y=b;z=c}X.rotAxe(x,y,z,pr,L,o)}X.flexion(L,o,PE.f)}}
 window.N63.mondeComplet=()=>mondeCPU(ETAT.c,true);
+// couture du poignet : positions et normales de la bande, sur le processeur (≈ 100 sommets par côté), à partir des positions locales EXACTES des deux peaux
+const SCR={};function scr(k,n){if(!SCR[k]||SCR[k].length<n)SCR[k]=new Float32Array(n);return SCR[k]}
+function mainLocV(i,v,L,o){const O=X.O64,PE=ETAT.PE[i],pr=-PE.p*D2R;if(!O.gpuMain){const S=X.HAND.loc[i];L[o]=S[v*3];L[o+1]=S[v*3+1];L[o+2]=S[v*3+2];return}const H=X.HL.loc[i];
+ if(O.gpuPoignet){const D=X.BD,n=D.inv[v];if(n<D.k0){L[o]=D.pos[i][n*3];L[o+1]=D.pos[i][n*3+1];L[o+2]=D.pos[i][n*3+2]}else{let x=H[v*3],y=H[v*3+1],z=H[v*3+2];if(D.cl[v]===1){const w=X.HL.mw[i],M=w.M;const a=M[0][0]*x+M[0][1]*y+M[0][2]*z+w.t[0],b=M[1][0]*x+M[1][1]*y+M[1][2]*z+w.t[1],c=M[2][0]*x+M[2][1]*y+M[2][2]*z+w.t[2];x=a;y=b;z=c}X.rotAxe(x,y,z,pr,L,o)}X.flexion(L,o,PE.f);return}
+ X.rotAxe(H[v*3],H[v*3+1],H[v*3+2],pr*X.HAND.SH[v],L,o);X.flexion(L,o,PE.f)}
+function versMondeV(L,o,c,mir,out,q){const [h,a,z]=c.Rm,S=c.S,x=L[o],y=L[o+1],w=L[o+2];out[q]=S[0]+h[0]*x+a[0]*y+z[0]*w;out[q+1]=S[1]+h[1]*x+a[1]*y+z[1]*w;out[q+2]=S[2]+h[2]*x+a[2]*y+z[2]*w;if(mir)out[q+2]=-out[q+2]-X.B.epaules}
+function normBord(W,T,vs,inv,out,off){const acc=scr("acc",W.length);for(const v of vs){acc[v*3]=acc[v*3+1]=acc[v*3+2]=0}for(let t=0;t<T.length;t+=3){const a=T[t]*3,b=T[t+1]*3,c=T[t+2]*3,ux=W[b]-W[a],uy=W[b+1]-W[a+1],uz=W[b+2]-W[a+2],vx=W[c]-W[a],vy=W[c+1]-W[a+1],vz=W[c+2]-W[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const q of [a,b,c]){acc[q]+=nx;acc[q+1]+=ny;acc[q+2]+=nz}}
+ const s=inv?-1:1;vs.forEach((v,k)=>{const l=(Math.hypot(acc[v*3],acc[v*3+1],acc[v*3+2])||1)*s;out[(off+k)*3]=acc[v*3]/l;out[(off+k)*3+1]=acc[v*3+1]/l;out[(off+k)*3+2]=acc[v*3+2]/l})}
+function coutureMonde(r){const C=X.HAND.cout;if(!C)return;const t0=performance.now(),O=X.O64,nA=C.A.length,n=C.n;
+ // normales SOUDÉES : chaque sommet du bord reçoit la somme des faces de sa peau ET de la bande, calculée dans le repère local du coude ; la même normale sert à la bande et aux deux peaux
+ for(let i=0;i<2;i++){const c=r[i],mir=i===1,P=(ETAT.P["cout"+i]&&ETAT.P["cout"+i].length===n*3)?ETAT.P["cout"+i]:(ETAT.P["cout"+i]=new Float32Array(n*3)),N=(ETAT.CN["cout"+i]&&ETAT.CN["cout"+i].length===n*3)?ETAT.CN["cout"+i]:(ETAT.CN["cout"+i]=new Float32Array(n*3));
+  const NL=(ETAT.CN["loc"+i]&&ETAT.CN["loc"+i].length===n*3)?ETAT.CN["loc"+i]:(ETAT.CN["loc"+i]=new Float32Array(n*3));
+  const LA=X.ARM.loc[i],LH=scr("lh"+i,X.HAND.nv*3);for(const v of C.vH)mainLocV(i,v,LH,v*3);const PL=scr("pl"+i,n*3);
+  C.A.forEach((v,k)=>{PL[k*3]=LA[v*3];PL[k*3+1]=LA[v*3+1];PL[k*3+2]=LA[v*3+2]});C.H.forEach((v,k)=>{const o=(nA+k)*3;PL[o]=LH[v*3];PL[o+1]=LH[v*3+1];PL[o+2]=LH[v*3+2]});
+  NL.fill(0);const fa=(Pa,a,Pb,b,Pc,cc)=>{const ux=Pb[b]-Pa[a],uy=Pb[b+1]-Pa[a+1],uz=Pb[b+2]-Pa[a+2],vx=Pc[cc]-Pa[a],vy=Pc[cc+1]-Pa[a+1],vz=Pc[cc+2]-Pa[a+2];return [uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx]};const add=(k,f)=>{NL[k*3]+=f[0];NL[k*3+1]+=f[1];NL[k*3+2]+=f[2]};
+  for(let t=0;t<C.TA.length;t+=3){const f=fa(LA,C.TA[t]*3,LA,C.TA[t+1]*3,LA,C.TA[t+2]*3);for(let q=0;q<3;q++){const k=C.posA.get(C.TA[t+q]);if(k!==undefined)add(k,f)}}
+  for(let t=0;t<C.TH.length;t+=3){const f=fa(LH,C.TH[t]*3,LH,C.TH[t+1]*3,LH,C.TH[t+2]*3);for(let q=0;q<3;q++){const k=C.posH.get(C.TH[t+q]);if(k!==undefined)add(nA+k,f)}}
+  for(let t=0;t<C.I.length;t+=3){const f=fa(PL,C.I[t]*3,PL,C.I[t+1]*3,PL,C.I[t+2]*3);for(let q=0;q<3;q++)add(C.I[t+q],f)}
+  const [h,a,z]=c.Rm,cr=(u,w)=>[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],C0=cr(a,z),C1=cr(z,h),C2=cr(h,a);
+  for(let k=0;k<n;k++){const o=k*3,l=Math.hypot(NL[o],NL[o+1],NL[o+2])||1;NL[o]/=l;NL[o+1]/=l;NL[o+2]/=l;const x=NL[o],y=NL[o+1],w=NL[o+2];let wx=C0[0]*x+C1[0]*y+C2[0]*w,wy=C0[1]*x+C1[1]*y+C2[1]*w,wz=C0[2]*x+C1[2]*y+C2[2]*w;const m=Math.hypot(wx,wy,wz)||1;N[o]=wx/m;N[o+1]=wy/m;N[o+2]=(mir?-wz:wz)/m;versMondeV(PL,o,c,mir,P,o)}
+  if(O.gpuMain){const D=X.BD,f=-ETAT.PE[i].f*D2R,cf=Math.cos(f),sf=Math.sin(f);C.H.forEach((v,k)=>{const q=D.inv[v];if(q>=D.k0)return;const o=(nA+k)*3,x=NL[o],y=NL[o+1];D.nor[i][q*3]=x*cf-y*sf;D.nor[i][q*3+1]=x*sf+y*cf;D.nor[i][q*3+2]=NL[o+2]})}}
+ X.T63.raccord+=performance.now()-t0}
+// après le calcul des normales des pièces : les sommets du bord prennent la normale soudée
+function soudeNormales(){const C=X.HAND.cout;if(!C||!X.B.soude)return;const O=X.O64,nA=C.A.length;for(let i=0;i<2;i++){const pa=BUF["bras"+i],ph=BUF["main"+i],N=ETAT.CN["cout"+i],NL=ETAT.CN["loc"+i];if(!N)continue;
+ const SA=O.gpuBras?NL:N;if(pa&&pa.N)C.A.forEach((v,k)=>{pa.N[v*3]=SA[k*3];pa.N[v*3+1]=SA[k*3+1];pa.N[v*3+2]=SA[k*3+2]});
+ if(ph&&ph.N&&!O.gpuMain)C.H.forEach((v,k)=>{const o=(nA+k)*3;ph.N[v*3]=N[o];ph.N[v*3+1]=N[o+1];ph.N[v*3+2]=N[o+2]})}}
 // ---------- normales et rendu ----------
 function normales(P,I,Nn,inv){Nn.fill(0);for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;Nn[a]+=nx;Nn[a+1]+=ny;Nn[a+2]+=nz;Nn[b]+=nx;Nn[b+1]+=ny;Nn[b+2]+=nz;Nn[c]+=nx;Nn[c+1]+=ny;Nn[c+2]+=nz}
  const s=inv?-1:1;for(let i=0;i<Nn.length;i+=3){const l=(Math.hypot(Nn[i],Nn[i+1],Nn[i+2])||1)*s;Nn[i]/=l;Nn[i+1]/=l;Nn[i+2]/=l}return Nn}
@@ -75,14 +101,14 @@ function chargeTout(){for(const B of BUFS)for(const k in B){B[k].I=null;B[k].Ix=
 function equipements(r){const E=X.EX[ST.ex],L=[];if(E.prise==="barre"&&r[0].pts){}return L}
 function dessine(r){const t0=performance.now();const W=CV.width,H=CV.height;gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
  gl.uniform4f(gl.getUniformLocation(PR,"V"),ST.cx,ST.cy,ST.zoom,0);gl.uniform2f(gl.getUniformLocation(PR,"R"),W,H);gl.uniform3f(gl.getUniformLocation(PR,"Q"),ST.yaw*D2R,ST.pitch*D2R,-X.B.epaules/2);gl.uniform2f(gl.getUniformLocation(PR,"O"),ST.ox||0,ST.oy||0);
- const tn=performance.now(),O=X.O64,U=k=>gl.getUniformLocation(PR,k);const L=[["bras0",X.ARM.IA,X.ARM.nv,false,0],["bras1",X.ARM.IA,X.ARM.nv,true,1],["main0",X.HAND.IH,X.HAND.nv,false,0],["main1",X.HAND.IH,X.HAND.nv,true,1]];
- for(const [nom,I,n,inv,i] of L){const p=piece(nom,I,n,inv),main=nom.startsWith("main");
+ const tn=performance.now(),O=X.O64,U=k=>gl.getUniformLocation(PR,k);const L=[["bras0",X.ARM.IA,X.ARM.nv,false,0],["bras1",X.ARM.IA,X.ARM.nv,true,1],["main0",X.HAND.IH,X.HAND.nv,false,0],["main1",X.HAND.IH,X.HAND.nv,true,1]];if(X.HAND.cout){const C=X.HAND.cout;L.push(["cout0",C.I,C.n,false,0],["cout1",C.I,C.n,true,1])}
+ for(const [nom,I,n,inv,i] of L){const p=piece(nom,I,n,inv),main=nom.startsWith("main");if(nom.startsWith("cout")){p.N.set(ETAT.CN[nom]);p.reg=null;continue}
   if(main&&O.gpuMain){} // normales de la main : préparées par membres_n64.js (forme + zone A de la bande)
   else if(!main&&O.gpuBras){if(ETAT.bake)lisNormalesCuites(p,i);else if(O.normBrasRegion)normalesRegion(X.ARM.loc[i],I,p);else{normales(X.ARM.loc[i],I,p.N,false);p.reg=null}}
   else{normales(ETAT.P[nom],I,p.N,inv);p.reg=null}}
- const tr=performance.now();X.T63.normales+=tr-tn;
- for(const [nom,I,n,inv,i] of L){const p=BUF[nom],main=nom.startsWith("main"),dg=ETAT.diag&&ETAT.diag[nom]&&ST.diag,g=main?(O.gpuMain?(O.gpuPoignet?3:2):0):(O.gpuBras?1:0);
-  const cle=(dg?"d"+ETAT.diag.v:"m")+n+"g"+g;if(!O.couleursFixes||p.cc!==cle){const c=main?[.86,.82,.80]:[.86,.83,.80];for(let v=0;v<n;v++){p.C[v*3]=c[0];p.C[v*3+1]=c[1];p.C[v*3+2]=c[2]}if(dg)for(const v0 of ETAT.diag[nom]){const v=g>=2?X.BD.inv[v0]:v0;p.C[v*3]=.95;p.C[v*3+1]=.12;p.C[v*3+2]=.12}p.cc=cle;p.envoiC=true}
+ soudeNormales();const tr=performance.now();X.T63.normales+=tr-tn;
+ for(const [nom,I,n,inv,i] of L){const p=BUF[nom],main=nom.startsWith("main"),dg=ETAT.diag&&ETAT.diag[nom]&&ST.diag,g=nom.startsWith("cout")?0:main?(O.gpuMain?(O.gpuPoignet?3:2):0):(O.gpuBras?1:0);
+  const cle=(dg?"d"+ETAT.diag.v:"m")+n+"g"+g;if(!O.couleursFixes||p.cc!==cle){const c=main?[.86,.82,.80]:[.86,.83,.80];for(let v=0;v<n;v++){p.C[v*3]=c[0];p.C[v*3+1]=c[1];p.C[v*3+2]=c[2]}if(dg)for(const v0 of ETAT.diag[nom]){const v=g>=2?X.BD.inv[v0]:v0;p.C[v*3]=.95;p.C[v*3+1]=.12;p.C[v*3+2]=.12}if(nom.startsWith("cout")){const nA=X.HAND.cout.A.length;for(let v=nA;v<n;v++){p.C[v*3]=.86;p.C[v*3+1]=.82;p.C[v*3+2]=.80}}p.cc=cle;p.envoiC=true}
   const env=[];let sub=null,subP=null;if(g>=2){const D=X.BD;if(p.ver!==X.HL.ver[i]||p.vn!==n||p.bd!==D||p.g!==g){env.push(["p",D.pos[i]],["n",D.nor[i]]);p.ver=X.HL.ver[i];p.vn=n;p.bd=D;p.g=g}else{sub=D.nor[i].subarray(0,D.k0*3);if(g===3)subP=D.pos[i].subarray(0,D.k0*3)}}else if(g===1){env.push(["p",X.ARM.loc[i]],["n",p.N]);p.ver=-1}else{env.push(["p",ETAT.P[nom]],["n",p.N]);p.ver=-1}
   if(p.envoiC||!O.couleursFixes){env.push(["c",p.C]);p.envoiC=false}
   for(const [k,a] of env){gl.bindBuffer(gl.ARRAY_BUFFER,p.b[k]);gl.bufferData(gl.ARRAY_BUFFER,a,gl.DYNAMIC_DRAW)}if(sub){gl.bindBuffer(gl.ARRAY_BUFFER,p.b.n);gl.bufferSubData(gl.ARRAY_BUFFER,0,sub)}if(subP){gl.bindBuffer(gl.ARRAY_BUFFER,p.b.p);gl.bufferSubData(gl.ARRAY_BUFFER,0,subP)}
@@ -141,7 +167,7 @@ function trajet(ex,n0,profond){ST.ex=ex;const R=[],snap=[],cle=["bras0","main0"]
  return {ex,morpho:X.B.morpho,n0,ms_par_image:ms,saut_median:med,R,fins}}
 window.N63.trajet=trajet;
 window.N63.mesureImageSansRendu=function(i,r){const c=r[i],rc=interRaccord(i,c.fE),er=ecartRaccord(i,{f:c.fE}),VU=K.volumeUnion(X.ARM.loc[i],85,3);if(!window.__VU0)window.__VU0={};const kk=X.B.morpho+X.B.cell;if(!window.__VU0[kk])window.__VU0[kk]=K.volumeUnion(K.MESH.P,85,3);return {raccord_lignes:rc.longueur,raccord_paires:rc.paires,raccord_ecart_max:er.max,raccord_ecart_moy:er.moy,vol_coude:(VU/window.__VU0[kk]-1)*100,fE:c.fE,fR:c.fR}};
-window.N63.image=image;window.N63.calcule=calcule;window.N63.dessine=dessine;window.N63.mesureImage=mesureImage;window.N63.ST=ST;window.N63.ETAT=ETAT;window.N63.chargeTout=chargeTout;window.N63.normales=normales;
+window.N63.couture=on=>{X.B.couture=!!on;X.prepareMains();chargeTout();for(const k in X.PREC)delete X.PREC[k];X.TRAJ.clear();image()};window.N63.image=image;window.N63.calcule=calcule;window.N63.suiteCalcule=suiteCalcule;window.N63.dessine=dessine;window.N63.mesureImage=mesureImage;window.N63.ST=ST;window.N63.ETAT=ETAT;window.N63.chargeTout=chargeTout;window.N63.normales=normales;
 // ---------- interface ----------
 window.N63.init=function(){X.prepareCoude();X.prepareMains();initGL();const $=id=>document.getElementById(id);
  const exs=$("ex63");for(const k in X.EX){const o=document.createElement("option");o.value=o.textContent=k;exs.appendChild(o)}exs.onchange=e=>{ST.ex=e.target.value;image()};
@@ -152,7 +178,7 @@ window.N63.init=function(){X.prepareCoude();X.prepareMains();initGL();const $=id
  let raf=0;$("lire63").onclick=()=>{if(raf){cancelAnimationFrame(raf);raf=0;return}const t0=performance.now(),d=4000;const pas=()=>{ST.t=((performance.now()-t0)/d)%1;$("t63").value=ST.t;image();raf=requestAnimationFrame(pas)};pas()};
  $("mes63").onclick=()=>{const m=mesureImage();$("res63").textContent=JSON.stringify(m,(k,v)=>typeof v==="number"?+v.toFixed(2):v,1)};
  $("s2563").onclick=()=>testS25();if($("s2564"))$("s2564").onclick=()=>window.N63.test64({});if($("s2564l"))$("s2564l").onclick=()=>window.N63.test64({long:180000});
- const o64=$("opt64");if(o64){o64.textContent="Architecture N.64 : ";for(const k in X.O64){const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.checked=X.O64[k];c.onchange=()=>{X.O64[k]=c.checked;image()};l.appendChild(c);l.appendChild(document.createTextNode(" "+k+" "));o64.appendChild(l)}}
+ const o64=$("opt64");if(o64){o64.textContent="Architecture N.64 : ";for(const k in X.O64){const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.checked=X.O64[k];c.onchange=()=>{X.O64[k]=c.checked;image()};l.appendChild(c);l.appendChild(document.createTextNode(" "+k+" "));o64.appendChild(l)}const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.id="couture64";c.checked=X.B.couture;c.onchange=()=>{window.N63.couture(c.checked)};l.appendChild(c);l.appendChild(document.createTextNode(" COUTURE UNIQUE DU POIGNET (N.64) "));l.style.fontWeight="bold";o64.appendChild(l)}
  ST.squelette=true;image();window.__t64pret=performance.now();window.__pret63=true};
 // ---------- TEST S25 du banc combiné : deux bras + deux mains, trois niveaux de détail du coude ; temps par étape ; rendu animé 10 s ----------
 async function testS25(){const $=id=>document.getElementById(id),out=[],q=(T,f)=>{T=T.slice().sort((a,b)=>a-b);return T[Math.min(T.length-1,Math.floor(f*T.length))]},pause=()=>new Promise(r=>setTimeout(r,0)),c0=X.B.cell;
@@ -193,6 +219,7 @@ async function test64(opts){opts=opts||{};const $=id=>document.getElementById(id
  out.push("Chargement de la page jusqu'au banc prêt : "+f2(window.__t64pret||NaN)+" ms ; mémoire JavaScript : "+(performance.memory?(performance.memory.usedJSHeapSize/1048576).toFixed(1)+" Mo utilisés / "+(performance.memory.totalJSHeapSize/1048576).toFixed(1)+" Mo alloués":"non mesurable sur ce navigateur")+" ; temps de la carte graphique : non mesurable en WebGL 1 (minuteries désactivées), seul le temps processeur + attente de fin (gl.finish) est mesuré.");
  const n=opts.n||150;
  for(const [sn,ex,so] of SCEN){out.push("\n== Scénario : "+sn+" (détail du coude "+X.B.cell+" px)");for(const [cn,o] of CONFIGS){dit(sn+" / "+cn);const r=await serie({...o,...so},ex,n,tq);out.push(ligne(cn,r)+(tq.cuisson&&o.trajPre?` ; précalcul de 60 images : ${f2(tq.cuisson)} ms`:""));tq.cuisson=0}}
+ out.push("\n== Couture unique du poignet (N.64) : même scénario curl, avec et sans couture");for(const cu of [false,true]){X.couture(cu);for(const R of ["R  référence N.63","T  tout (calcul à chaque image)","TC T + bras et poignets précalculés (animations déterministes)"]){dit("couture "+cu+" "+R);const o=CONFIGS.find(c=>c[0]===R)[1];const r=await serie(o,"Curl avec haltère",n,tq);out.push((cu?"avec couture   ":"sans couture   ")+ligne(R,r))}}X.couture(false);
  out.push("\n== Niveaux de détail du coude, configuration T, curl haltère");for(const cell of [3,4.5,6]){dit("détail "+cell);const t0=performance.now();X.B.cell=cell;X.prepareCoude();X.prepareMains();X.chargeTout();const tc=performance.now()-t0;for(const R of ["R  référence N.63","T  tout (calcul à chaque image)","TC T + bras et poignets précalculés (animations déterministes)"]){const o=CONFIGS.find(c=>c[0]===R)[1];const r=await serie(o,"Curl avec haltère",n,tq);out.push(`détail ${cell} px (${X.ARM.nv} + ${X.HAND.nv} sommets par côté ; changement ${f2(tc)} ms) ${ligne(R,r)}`)}}
  X.B.cell=c0;X.prepareCoude();X.prepareMains();X.chargeTout();
  out.push("\n== Cadence réelle (requestAnimationFrame, 10 s, curl haltère)");for(const R of ["R  référence N.63","T  tout (calcul à chaque image)","TC T + bras et poignets précalculés (animations déterministes)"]){dit("cadence "+R);out.push(R+" : "+await cadence(CONFIGS.find(c=>c[0]===R)[1],"Curl avec haltère",10000))}

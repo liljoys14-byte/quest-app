@@ -1,0 +1,9 @@
+// couture : balayage poignet (flexion, extension, inclinaisons) × pronosupination × flexion du coude ; mesures + planche. node balaie64.cjs dossier
+const L=require('./lib64.cjs');const [,,dir]=process.argv;
+(async()=>{const {b,p}=await L.ouvre();const r=await p.evaluate(()=>{const X=N63,O=X.O64;for(const k in O)O[k]=false;X.couture(true);const C=X.HAND.cout,nA=C.A.length,ST=X.ST;ST.ex="Curl avec haltère";for(const k in X.PREC)delete X.PREC[k];ST.t=0;const r=X.calcule();
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],out=[];let pire=null;
+ const mes=()=>{let AA=[],pl=0,lmax=0;const P=X.ETAT.P.cout0,N=X.ETAT.CN.cout0,I=C.I;for(let t=0;t<I.length;t+=3){const v=[I[t],I[t+1],I[t+2]],pt=v.map(k=>[P[k*3],P[k*3+1],P[k*3+2]]),nn=v.map(k=>[N[k*3],N[k*3+1],N[k*3+2]]);const u=[0,1,2].map(c=>pt[1][c]-pt[0][c]),w=[0,1,2].map(c=>pt[2][c]-pt[0][c]),f=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const nm=[0,1,2].map(c=>nn[0][c]+nn[1][c]+nn[2][c]);if(dot(f,nm)<0)pl++;
+  for(let a=0;a<3;a++)for(let c=a+1;c<3;c++)if((v[a]<nA)!==(v[c]<nA)){AA.push(Math.acos(Math.max(-1,Math.min(1,dot(nn[a],nn[c]))))*180/Math.PI);lmax=Math.max(lmax,Math.hypot(pt[a][0]-pt[c][0],pt[a][1]-pt[c][1],pt[a][2]-pt[c][2]))}}AA.sort((a,b)=>a-b);return {med:AA[AA.length>>1],p95:AA[Math.floor(.95*(AA.length-1))],pl,lmax}};
+ const base={fR:r[0].fR,p:r[0].p,wf:r[0].wf,wd:r[0].wd};
+ for(const f of [10,90,140])for(const p of [-80,0,80])for(const [wf,wd] of [[0,0],[70,0],[-70,0],[0,25],[0,-35],[60,20],[-60,-30]]){r[0].fR=r[1].fR=f;r[0].fE=r[1].fE=f;r[0].p=r[1].p=p;r[0].wf=r[1].wf=wf;r[0].wd=r[1].wd=wd;X.suiteCalcule(r);const m=mes();out.push([f,p,wf,wd,m.med.toFixed(1),m.p95.toFixed(1),m.pl,m.lmax.toFixed(1)].join(" "))}
+ return out});console.log("coude prono flexPoignet incl | normales de part et d'autre méd P95 (°) | triangles retournés | largeur max px");console.log(r.join("\n"));await b.close()})();
