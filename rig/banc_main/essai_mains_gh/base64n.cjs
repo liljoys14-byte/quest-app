@@ -1,0 +1,8 @@
+// référence : écart des normales entre sommets voisins DANS chaque peau, loin de la couture (bras : 5-20 px avant ; main : 5-20 px après)
+const L=require('./lib65.cjs');
+(async()=>{const {b,p}=await L.ouvre();const r=await p.evaluate(()=>{const X=N63,O=X.O64;for(const k in O)O[k]=false;X.couture(true);const ST=X.ST,K=window.__coude,C=X.HAND.cout,x0=C.xR+X.B.ecartC,out=[];
+ const nrm=(P,I,n)=>{const N=new Float32Array(n*3);for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],f=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];for(const q of [a,b,c])for(let k=0;k<3;k++)N[q+k]+=f[k]}for(let i=0;i<N.length;i+=3){const l=Math.hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}return N};
+ const st=(I,N,ok)=>{const A=[];for(let t=0;t<I.length;t+=3)for(let k=0;k<3;k++){const a=I[t+k],c=I[t+(k+1)%3];if(ok(a)&&ok(c))A.push(Math.acos(Math.max(-1,Math.min(1,N[a*3]*N[c*3]+N[a*3+1]*N[c*3+1]+N[a*3+2]*N[c*3+2])))*180/Math.PI)}A.sort((a,b)=>a-b);return `méd. ${A[A.length>>1].toFixed(1)}° / P95 ${A[Math.floor(.95*(A.length-1))].toFixed(1)}°`};
+ for(const ex of ["Curl avec haltère","Traction en supination","Pompe (paumes au sol)"]){for(const k in X.PREC)delete X.PREC[k];ST.ex=ex;ST.t=0.5;X.calcule();X.N63;window.N63.mondeComplet();
+  const NA=nrm(X.ETAT.P.bras0,X.ARM.IA,X.ARM.nv),NH=nrm(X.ETAT.P.main0,X.HAND.IH,X.HAND.nv),PA=K.MESH.P,R=X.HAND.R;
+  out.push(`${ex} t=0,5 : peau du bras ${st(X.ARM.IA,NA,v=>PA[v*3]>C.xR-20&&PA[v*3]<C.xR-5)} ; peau de la main ${st(X.HAND.IH,NH,v=>R[v*3]>x0+5&&R[v*3]<x0+20)}`)}return out});console.log(r.join("\n"));await b.close()})();

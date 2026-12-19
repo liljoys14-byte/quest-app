@@ -1,0 +1,260 @@
+REVUE DES 20 PISTES GITHUB ET ESSAI SUR LE BANC DES MAINS
+19/12/2026, à partir de la consigne « Quest_Prompt_Claude_GitHub.txt » et du guide « Quest_GitHub_20_depots.pdf ».
+
+Statuts : PROPOSÉ / IMPLÉMENTÉ / TESTÉ PC / TESTÉ S25 / VALIDÉ KENNY.
+Rien n'est TESTÉ S25 ni VALIDÉ KENNY. Toutes les durées de ce rapport viennent du PC (Chrome sans écran,
+rendu logiciel SwiftShader) : ce ne sont pas des résultats mobiles.
+
+==========================================================================================
+1. ÉTAT RÉEL DU PROJET (point 1 de la consigne)
+==========================================================================================
+Dernière version : N.65 (commit 7a1cc29, étiquette locale sauvegarde-membres-N65-1), plus récente que N.64.
+  Banc : rig/dist/membres_n65.html ; sources rig/banc_main/n65_travail/ ; rapport prototypes/rig/diagnostic_N65.txt.
+  N.64 reste archivé : rig/dist/membres_n64.html, rig/banc_main/n64_travail/ (membres_n64.js, n64_ui.js,
+  exercices_n64.js, construire_membres_n64.py, profil64/meme64/t64/lod64/multi2.cjs), diagnostic_N64.txt,
+  res_t64_S25_KENNY_2026-12-19.txt (copie condensée de ton message ; le message fait foi).
+Différences utiles de N.65 par rapport à N.64 (toutes testées sur PC seulement) :
+  - l'écart « 4,2 ms individuel / 9,6 ms en animation » vient du protocole (phases neuves en animation) ;
+  - grille de 60 poses + interpolation (voies TP, TPB, TCi) ; contextes propres par personnage ;
+  - repère du bras rendu orthonormé (cisaillement 0,62 → 0) ; quadrillage provisoire ; cache borné.
+rig/src (moteur AAE) : NON modifié. Moteur sportif, horloge, récompenses : non touchés.
+Dépendances du rig : aucune bibliothèque externe dans les bancs (JavaScript maison + WebGL) ; Playwright
+(1.63.0, déjà installé dans l'environnement de travail) pilote les mesures PC.
+
+Rapport brut S25 N.64 vérifié (fichier condensé + périmètre du code n64_ui.js / n65_ui.js) :
+  - « curl 4,2 ms », « pompe 4,6 ms », « doigts recalculés 13,9 ms » = mode T, temps d'une image =
+    calcul complet de l'image + texte affiché + gl.finish (attente de la carte graphique comprise).
+    Ce n'est PAS un temps GPU isolé ; la minuterie GPU n'a pas été lue.
+  - « doigts recalculés 13,9 ms » ne mesure PAS un mouvement des doigts : c'est la MÊME prise d'haltère
+    recalculée de force à chaque image (option forcerMain), mains 9,6 ms. Le vrai cas « main qui s'ouvre
+    et se ferme » (17 poses) donnait T 12,9 ms (mains 8,5) et TB 4,4 ms sur ton S25.
+  - Les 3 ms pour deux bras + deux mains restent un objectif expérimental.
+
+==========================================================================================
+2. DÉFAUT TROUVÉ DANS LA BIBLIOTHÈQUE TB DE N.64 / N.65 (vérifié sur PC)
+==========================================================================================
+Après une réutilisation (pose A lue dans la bibliothèque), le calcul suivant d'une pose neuve (C) écrivait
+dans les tableaux de A : l'entrée A contenait ensuite la pose C. Séquence a, b, a, c : l'entrée « a »
+s'écarte de 70,2 px (px du modèle) de la pose exacte et c'est cette pose fausse qui s'affiche au retour
+sur a. Cela viole la règle « ne jamais réutiliser une prise devenue invalide ».
+Portée : invisible dans ton test S25 « ouvre-ferme » (aucun calcul neuf après une réutilisation), mais
+présent dès que les poses changent librement (combat N.65 en TPB, geste continu ci-dessous).
+Les DURÉES mesurées en N.64 restent valables ; c'est l'image qui pouvait être fausse.
+Correction (variante TBc, copie isolée seulement) : une pose affichée qui vient de la bibliothèque n'est
+plus jamais réécrite. Contrôle : écart 0,0 px. Coût mesuré : voir section 4.
+La référence N.65 n'est PAS corrigée (tu décides).
+
+==========================================================================================
+3. ESSAI RÉVERSIBLE (point 3)                IMPLÉMENTÉ, TESTÉ PC, à faire sur S25
+==========================================================================================
+Copie isolée : rig/banc_main/essai_mains_gh/ (copie de n65_travail), banc rig/dist/essai_mains_gh.html,
+boutons « Essai GitHub mains : test S25 RAPIDE » et « COMPLET » (bandeau rouge). La référence rig/dist/membres_n65.html n'est pas touchée.
+Variantes, un seul changement à chaque pas, mêmes entrées, même ordre, ordre alterné (A B C D puis D C B A) :
+  T    calcul de la main à chaque changement (référence de travail)
+  TB   T + bibliothèque N.64 telle quelle (avec le défaut de la section 2)
+  TBc  TB + correction du défaut
+  TBQ  TBc + poses réutilisables : bibliothèque sur une grille de 1/16 de chaque transition, interpolation
+       entre les deux poses voisines, et calcul exact (a) quand l'état de l'objet change entre ces deux
+       poses (objet absent / présent, autre diamètre), (b) quand un sommet de la main interpolée entre dans
+       l'objet de plus de 2 px natifs au-delà des deux poses voisines.
+Clés : configuration complète des doigts + objet (genre et diamètre portés par la configuration) + poignet
+  sur la carte graphique + nombre de sommets du bras et de la main ; contrôle de la bande du poignet.
+  Un diamètre inédit ne peut pas réutiliser la prise d'un autre diamètre.
+Scénarios :
+  1. contrôles : curl (prise immobile), pompe, traction en pronation, et les 17 poses répétées (ouverture /
+     fermeture), 90 images par série ;
+  2. geste continu à positions inédites, 672 images : 3 diamètres (barre 42, barre fine 30, poignée épaisse 75
+     px natifs) × main ouverte, approche puis contact, serrage, maintien, relâchement, réouverture ;
+     bras immobile pour isoler la main ; passe 1 bibliothèque vide, passe 2 même geste rejoué ;
+  3. qualité sur tout le geste, deux mains : écart à la pose exacte, pénétration dans l'objet, triangles
+     retournés ;
+  4. invalidation par changement de morphologie ;
+  5. fuite d'état : traction à froid, puis la même phase après un curl et une pompe.
+TC : non utilisé pour le geste (gestes libres, non déterministes). TC reste réservé aux animations
+déterministes (voir N.65).
+
+==========================================================================================
+4. RÉSULTATS PC (res_essai_pc_2.txt ; temps = image + gl.finish, médianes sauf mention)
+==========================================================================================
+Contrôles, 90 images, deux séries en ordre alterné (méd. ms, PC) :
+  curl prise immobile : T 6,3-6,4 ; TB 6,5-6,6 ; TBc 6,2-6,5 ; TBQ 6,4-6,6 (main en cache : 0 ms partout)
+  pompe : 6,8-7,6 dans les 4 variantes ; traction en pronation : 6,7-8,2 dans les 4 variantes
+  17 poses répétées : T 17,3-18,0 (main 10,8-11,2) ; TB 6,7-6,8 ; TBc 6,7-6,9 ; TBQ 6,5-6,6
+  → la correction et TBQ ne coûtent rien quand rien ne change.
+OÙ VA LE TEMPS DE LA MAIN (T, 17 poses, PC) : main ≈ 10,8 ms = doigts + contacts 0,8 ; déformation de la
+  peau + correctifs 6,6 ; monde 0,4 ; le reste (≈ 3 ms) = passage dans le repère du coude, bande du poignet,
+  copies. LA RÉSOLUTION DES DOIGTS N'EST PAS LE GOULOT : c'est la déformation de la peau et ses correctifs.
+  Les bras : coudes 3,2-3,6, raccord 1,1-1,9, normales du bras 1,4-1,9 ; envoi + dessin 0,2-0,5.
+Envois : 1 289 Ko par image en 12 appels quand la main ne change pas ; 2 225 Ko quand elle change
+  (positions et normales complètes des deux mains). Le PC ne dit pas si c'est coûteux sur le S25 :
+  le test S25 affiche « envoi + dessin » ; un essai bufferSubData par zones n'a de sens que s'il domine.
+
+Geste continu à positions inédites, 672 images (méd. / P95 / P99 / max ms, passe 1 = bibliothèque vide) :
+  T    16,6-16,9 / 25,0-26,7 / 27,0-32,2 / 28,4-34,3 ; main 10,3-10,6 ; 1 018 calculs de main
+  TB   13,0-13,1 / 19,6-21,0 / 22,8-24,5 / 28,6-29,3 ; main 6,2-6,3 (509 calculs : l'autre main réutilise)
+  TBc  13,0-13,6 / 20,7-21,5 / 24,0-25,1 / 26,5-31,6 ; même coût que TB : la correction est gratuite
+  TBQ   8,5-9,4 / 18,8-22,6 / 28,2-29,6 / 37,5-48,5 ; main 2,3-2,4 ; 147 calculs complets (dont 72 calculs exacts forcés par
+       le changement d'état de l'objet, aucun par pénétration), 1 008 interpolations
+  passe 2 (même geste rejoué) : TBQ 8,2-8,3 méd., T 16,3-16,6. TBQ recalcule autant qu'en passe 1 : la
+  bibliothèque est plafonnée à 40 poses alors que le geste à 3 diamètres en demande ≈ 78.
+  Par phase (TBQ passe 1, ordre 1) : main ouverte 6,5 ; approche 12,1 (max 39,5 : arrivée de l'objet,
+  calcul exact) ; serrage 11,0 (max 48,5) ; maintien 8,9 ; relâchement 11,4 ; réouverture 8,1.
+  → TBQ divise par ≈ 4 le coût de la main et par ≈ 2 le temps de l'image sur ce geste (PC). Les pics
+    restent au moment où l'objet arrive ou part (calcul exact) et au premier passage sur chaque pose.
+Mémoire de la bibliothèque : 40 poses = 44,0 Mo (≈ 1,1 Mo par pose : main complète dans deux repères +
+  bande du poignet). C'EST LE POINT FAIBLE : à réduire avant tout usage réel (ne garder que la main dans son
+  repère et recalculer le reste, ou quantifier en 16 bits comme la peau précuite N.65).
+
+Qualité sur tout le geste, deux mains, px du modèle (× 0,83 = px de l'écran à 360 × 800) :
+  TB, TBc : écart max 1,04 px à l'approche (dépendance au chemin du solveur : l'autre main réutilise la pose
+            calculée par la première ; 0 ailleurs) ; 0 triangle retourné.
+  TBQ : main ouverte 0 ; approche 3,03 px, 1 triangle retourné ; serrage 1,96 px, 6 ; maintien 0,30, 0 ;
+        relâchement 2,00, 1 ; réouverture 2,48, 3. Aucune pénétration ajoutée dans l'objet.
+  Première version de TBQ (res_essai_pc_1_avant_regle_objet.txt) : 33 à 36 px d'écart et 849 triangles
+  retournés au moment où l'objet arrive, parce que l'interpolation traversait le passage « sans objet →
+  avec objet ». Corrigé par une règle générale (pas d'interpolation à travers un changement d'état de
+  l'objet), pas par un réglage propre à une animation.
+Pénétration dans l'objet : la pose EXACTE de référence a déjà jusqu'à 13,0 px (poignée épaisse) et 8,0 px
+  (barre) de sommets de peau à l'intérieur du cylindre de l'objet, autour des têtes des métacarpiens et du
+  bout de plusieurs doigts (≈ 400 sommets sur 24 026). Le résolveur N.61 teste les contacts sur des volumes
+  échantillonnés avec une tolérance, pas sur la peau finale. À regarder à l'œil avant de conclure : c'est un
+  défaut possible de la référence, pas de la variante.
+Images (pixelmatch, seuil 0,1) : 9 images du geste × 4 échelles + gros plan ×4 :
+  tailles réelles 0,04 à 0,81 % des pixels du personnage différents ; gros plan 0,17 à 2,72 % (pire cas :
+  approche de la poignée épaisse, le pouce suit avec un léger retard). Planches GH_mains_T_TBQ_gros_plan.png
+  et GH_mains_T_TBQ_tailles_reelles.png ; images brutes et différences dans captures/essai_GH_brut/.
+  Revue humaine du style : à faire par toi ; à taille réelle je ne vois pas de différence.
+Invalidation : après changement de morphologie, 1 réutilisation légitime (la main ne dépend pas de la
+  morphologie) et écart 0,00 px à la pose exacte.
+Fuite d'état : traction à froid puis après curl + pompe : 0 pixel différent, 0,00 px de déplacement (T, TBc,
+  TBQ). La fuite de 0,51 px de l'épaule vue en N.65 ne se voit pas à cette phase.
+Anomalie PC isolée : des envois de tampon qui bloquent 1 à 4 s à quelques images, même main immobile
+  (rendu logiciel SwiftShader, déjà vu en N.65) ; ils n'apparaissent pas dans ces séries mais peuvent fausser
+  un maximum. Ne pas l'attribuer au S25.
+Longueurs : la variante ne touche pas au squelette (os, longueurs, pivots identiques).
+
+==========================================================================================
+5. LES 20 PISTES (point 2)
+==========================================================================================
+Vérifications réelles : registre npm (version, licence, taille dépaquetée, dépendances directes, commit
+de publication quand il est publié) et, pour Free Exercise DB, LICENSE et README lus sur GitHub.
+Je n'ai PAS pu interroger l'API GitHub de ces dépôts (accès limité au dépôt Quest) : commits des branches,
+étoiles et historique non confirmés. Rien n'a été installé dans le dépôt Quest.
+
+Format : décision · problème concret · fichier concerné (vérifié) · risque de régression · source vérifiée.
+
+01 Playwright · DÉJÀ COUVERT. Rejouer les mêmes poses dans le navigateur : c'est ce que font déjà tous les
+   bancs (lib65.cjs, r65.cjs, fuite65.cjs, essai_mains_gh). Version installée 1.63.0 ; npm 1.66.1, Apache-2.0,
+   5,1 Mo, 1 dépendance. Outil de développement seulement, jamais dans l'app. Risque nul pour l'app.
+02 Pixelmatch · TESTÉ (PC). Comparaison d'images T / variante aux 4 échelles + gros plan (images_gh.mjs).
+   npm 8.0.0, ISC, 37 Ko, 1 dépendance (pngjs 7.0.0 pour lire les PNG), commit de publication bddb613.
+   Installé HORS du dépôt (/tmp/outils). Limite : un score global masque une petite encoche ; je garde les
+   images brutes et les gros plans.
+03 fast-check · REPORTER. Utile pour générer angles × tailles × diamètres et garder la graine du cas réduit.
+   npm 5.0.1, MIT, 476 Ko, 1 dépendance. Les campagnes actuelles (36 configurations, trajets fins
+   adaptatifs N.61, geste à 3 diamètres) couvrent déjà les cas connus ; à reprendre si un défaut aléatoire
+   apparaît. Outil de développement seulement.
+04 Spector.js · REPORTER. Capture des commandes WebGL pour 1 puis 4 personnages. npm 0.9.33, MIT, 1,4 Mo,
+   3 dépendances. Le banc compte déjà les octets et appels envoyés (essai_gh.js) ; Spector ne donne pas de
+   temps GPU isolé sur le S25. Utile seulement si les envois dominent sur le téléphone (non démontré).
+05 gl-matrix · DÉJÀ COUVERT (méthode). Le contrôle des axes et du cisaillement a été fait en N.65 (repère
+   orthonormé, h·n de 0,62 à 0, res_ortho_pc.txt). npm 3.4.4, MIT, 781 Ko, 0 dépendance. Pas besoin de la
+   dépendance : 30 lignes maison suffisent et sont déjà en place.
+06 meshoptimizer · REPORTER. Simplification hors application avec vertex_lock sur la couture. npm 1.3.0, MIT,
+   313 Ko (WebAssembly), 0 dépendance. Les mesures disent que la géométrie ne domine pas : dans « ouvre-ferme »,
+   la main coûte surtout en déformation + correctifs, et la maille 2 (moitié des sommets) changeait peu le
+   temps T en curl (N.65). Risque élevé : poids, couture, poses. À rouvrir seulement si le S25 montre
+   l'inverse.
+07 SAT.js · ÉCARTER. Les contacts sont mesurés en 3D sur les volumes (N.61 penetration(), autoInter,
+   contrôle sommet par sommet contre l'objet dans TBQ). Une coupe 2D n'ajoute pas d'information. npm 0.9.0,
+   MIT, 70 Ko.
+08 inverse-kinematics · ÉCARTER. Solveur 2D par descente de gradient, sans contacts ni volumes ; le solveur
+   des doigts N.61 est anatomique, et la mesure montre que la résolution des doigts + contacts ne coûte que
+   ≈ 0,7 ms PC sur ≈ 10 ms de main : un autre solveur ne réglerait pas le vrai coût. npm 0.1.3, MIT, 60 Ko.
+09 Godot TwoBoneIK · DÉJÀ COUVERT. Le coude est déjà résolu de façon analytique à deux segments avec pôle
+   (ikPlan, membres_n65.js) ; poignet fixé en pompe, pli du bon côté vérifiés en N.63-N.65. Licence Godot MIT
+   connue, non relue ici. Rien à embarquer.
+10 IceBones · REPORTER. Idée d'organisation os / emplacements / tenues en JSON, utile pour les vêtements
+   plus tard. Licence et contenu NON vérifiés (je n'ai pas lu le dépôt). Aucun import AAE.
+11 MediaPipe · REPORTER. Repères de pose sur vidéo autorisée pour aider le dessin, pas pour l'app.
+   npm @mediapipe/tasks-vision 1.5.0, Apache-2.0 (code), 69 Mo ; les conditions des modèles et
+   l'envoi éventuel de métriques ne sont PAS vérifiés. Hors moteur.
+12 Comlink · ÉTUDIER LA MÉTHODE. Le blocage N.65 n°1 est la préparation des poses (13-15 s PC pour 6
+   exercices). Un Web Worker (avec ou sans Comlink) éviterait de bloquer l'écran. npm 4.4.2, Apache-2.0,
+   252 Ko, 0 dépendance. Mais je recommande d'abord des poses calculées HORS LIGNE (données livrées), qui
+   suppriment le calcul au lieu de le déplacer. Risque : le solveur partage des variables globales avec le
+   rendu de la main N.61 ; à isoler avant tout Worker.
+13 point-in-polygon-hao · DÉJÀ COUVERT. Le toucher des muscles passe par des cartes d'étiquettes au pixel
+   près (app.js : labels(), BODIES, *_lab.png) déformées avec l'âme. npm 1.2.4, MIT. Écarté.
+14 Free Exercise DB · ÉTUDIER (JSON seulement). LICENSE lue : Unlicense (domaine public) pour les données ;
+   le README dit que les IMAGES ne sont pas à considérer comme libres : écartées. Données en anglais,
+   800+ exercices, champs muscles primaires/secondaires, équipement, niveau, mécanique, consignes.
+   Commit non vérifiable sans l'API GitHub. Usage proposé : contrôle croisé de nos 254 exercices
+   (data/exos.json) et repérage des manques, jamais de copie directe des consignes sans validation.
+15 Dexie.js · DÉJÀ COUVERT. app.js stocke déjà tout dans IndexedDB (repli localStorage puis mémoire) et
+   garde la séance en cours (S.active) pour la reprendre. npm 4.4.7, Apache-2.0, 3,2 Mo. Écarté tant
+   qu'aucune lacune n'est démontrée (voir feuille de route, test de reprise après un seul côté).
+16 Workbox · DÉJÀ COUVERT. sw.js maison : cache versionné, installation de tous les fichiers, nettoyage des
+   anciennes versions. npm workbox-window 7.4.1, MIT. Point à vérifier (feuille de route) : une mise à jour
+   pendant une séance déclenche un rechargement (controllerchange) ; la séance est sauvegardée, mais ce
+   cas n'a pas été testé.
+17 XState · REPORTER. npm 5.33.5, MIT, 2,3 Mo. Utile seulement si les transitions de séance deviennent
+   difficiles à tester ; le moteur sportif garde l'horloge et les validations.
+18 Howler.js · ÉCARTER pour l'instant. app.js produit déjà ses sons par AudioContext (bips de décompte).
+   npm 2.2.4, MIT, 318 Ko. À rouvrir pour un signal de fin de repos écran verrouillé (cas non testé).
+19 uPlot · REPORTER. npm 1.6.32, MIT, 545 Ko. Les graphiques sportifs sont spécifiés dans le Design System
+   (DS-05) ; le choix d'une bibliothèque se fera à l'intégration, pas avant.
+20 Turf.js · DÉJÀ COUVERT. La course calcule déjà la distance (haversine maison), filtre la précision
+   (> 35 m rejeté) et les sauts de vitesse, gère pause et perte de signal. npm @turf/length 7.5.1, MIT,
+   12 Ko + 5 dépendances. Écarté.
+Spine : reste hors sélection (licence de distribution du moteur), comme le guide le dit.
+
+==========================================================================================
+6. FEUILLE DE ROUTE DE L'APPLICATION (pas de refonte)
+==========================================================================================
+Ce qui existe déjà (lu dans le code de la branche ; main en ligne = 654c8b6) :
+  - sélection des muscles sur l'âme : cartes d'étiquettes au pixel, 22 corps, lueurs (app.js labels(), BODIES) ;
+  - 254 exercices en français avec zones principales / secondaires, matériel (champ eq), consignes
+    (data/exos.json) ; filtre par matériel ;
+  - stockage IndexedDB (repli localStorage), hors ligne par sw.js, historique, séance active reprise (S.active),
+    sons par AudioContext, maintien de l'écran, course GPS.
+Ordre proposé, sans refonte, chaque étape testée sur S25 avant la suivante :
+  1. Parcours « je touche le biceps » sur 360 × 780 : toucher, glissement du panneau, muscle masqué par un
+     autre, bord de zone ; mesurer les erreurs de toucher. Rien à ajouter si le test passe.
+  2. Correspondance muscle → exercices → matériel : contrôle croisé avec le JSON de Free Exercise DB
+     (domaine public, photos exclues) ; liste des écarts et des manques, chaque consigne traduite ou ajoutée
+     validée par toi avant d'entrer dans data/exos.json.
+  3. Reprise de séance : interrompre après un seul côté d'un exercice unilatéral, fermer l'app, revenir ;
+     vérifier qu'aucune série confirmée ni aucun point n'est compté deux fois.
+  4. Mise à jour pendant une séance : publier une nouvelle version du service worker pendant une séance
+     ouverte et vérifier le rechargement (controllerchange) et la reprise.
+  5. Repos écran verrouillé : signal de fin de repos, aucun signal périmé rejoué au retour, indication visuelle.
+  6. Graphique d'un seul indicateur (charge confirmée sur un exercice), selon DS-05, plus tard.
+Aucune de ces étapes n'est commencée ; aucune modification de l'app dans ce travail.
+
+==========================================================================================
+7. RECOMMANDATION, FICHIERS, LIMITES, RETOUR À LA RÉFÉRENCE
+==========================================================================================
+RECOMMANDATION UNIQUE DE PROCHAIN ESSAI : lancer sur ton S25 « Essai GitHub mains : test S25 RAPIDE » dans la
+copie isolée. Il dira, sur le téléphone, (1) si TBQ garde son gain avec des positions inédites, (2) si la
+correction de la bibliothèque est gratuite, (3) si les envois ou la déformation dominent. Si TBQ tient,
+l'étape suivante sera de réduire sa mémoire (44 Mo pour 40 poses) avant toute autre chose.
+
+Fichiers consultés : Quest_Prompt_Claude_GitHub.txt, Quest_GitHub_20_depots.pdf, diagnostic_N64.txt,
+  diagnostic_N65.txt, res_t64_S25_KENNY_2026-12-19.txt, rig/dist/main_n61.html (résolveur, CONFIG, EQUIP),
+  n65_travail (membres_n65.js, n65_ui.js, exercices_n65.js, banc65.js), app.js, sw.js, data/exos.json,
+  registre npm (17 paquets), LICENSE et README de Free Exercise DB.
+Fichiers créés : rig/banc_main/essai_mains_gh/ (copie de n65_travail + essai_gh.js, images_gh.mjs,
+  construire_essai_gh.py, res_essai_pc_1_avant_regle_objet.txt, res_essai_pc_2.txt), rig/dist/essai_mains_gh.html,
+  ce rapport, captures GH_mains_T_TBQ_gros_plan.png, GH_mains_T_TBQ_tailles_reelles.png, captures/essai_GH_brut/.
+Statuts : défaut de la bibliothèque TB = TESTÉ PC ; TBc et TBQ = IMPLÉMENTÉS, TESTÉS PC ; rien TESTÉ S25 ;
+  rien VALIDÉ ; pistes 03, 04, 06, 10, 11, 17, 19 = PROPOSÉES (reportées) ; 12 et 14 = à étudier.
+Limites : PC seulement ; minuterie GPU absente ; API GitHub des 20 dépôts non accessible (commits, issues
+  non confirmés) ; pénétration absolue de la référence à vérifier à l'œil ; les 3 ms deux bras + deux mains
+  ne sont pas atteintes (PC : 8,3 ms méd. image complète en TBQ sur le geste, 6,3 ms en prise immobile).
+Retour à la référence : rien n'a changé dans rig/dist/membres_n65.html ni rig/banc_main/n65_travail/ ;
+  il suffit d'ouvrir le banc N.65. Pour effacer l'essai : supprimer rig/banc_main/essai_mains_gh/ et
+  rig/dist/essai_mains_gh.html (commit séparé, réversible par git).
+À me renvoyer : le texte complet affiché après « Essai GitHub mains : test S25 RAPIDE » (bandeau rouge en
+  haut de la page ; ≈ 5 min sur PC), lancé après une minute de repos, écran allumé, sans autre application.
+  Le test COMPLET (deux ordres, deux passes, qualité des 3 variantes) a pris ≈ 35 min sur PC : facultatif.
