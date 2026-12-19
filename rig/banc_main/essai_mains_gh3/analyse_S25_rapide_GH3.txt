@@ -1,0 +1,23 @@
+ANALYSE DU TEST S25 RAPIDE DU BANC GH3 (Kenny, 19/12/2026 22h35, WebView de l'app Claude Android, Adreno 830 ; texte intégral : message du fil
+cmsg_01MtTPdQiG6dmcstHWZmDiq79rsBP5Daa5QDPep55xpsyt). TESTÉ SUR S25, 1 répétition, ordre unique. Rien validé.
+
+Médianes « sync » gestes fixes (passe 1 / passe 2), ms : T 13,1/13,2 ; TBc 9,3/9,3 ; TBQ 6,0/6,0 ; TBQ2 5,2/5,1 ; TBQ+N60 8,1/8,1 ;
+TBQ+ctrl 8,1/8,3 ; TBQ2S+N60 13,2/13,0. Max : T 23,5 ; TBQ 26,3 ; TBQ2 17,4 puis 11,7 ; TBQ2S+N60 44,5 (images 194-202, « nœud en préparation »).
+
+1. Pic historique 26,5 ms au serrage : reproduit (TBQ, image 80, barre, serrage, 26,3 ms). Trace de la même image : deux mains en interpolation
+   avec 2 poses calculées dans l'image (remplissage de la bibliothèque, une par main) ; pas de recalcul exact, pas d'attente gl.finish.
+   Cause tracée = calcul de 2 poses neuves dans la même image. TBQ2 (préparation hors image, partage) le supprime : max 11,7 en passe 2.
+2. TBQ+N60 et TBQ+ctrl (+2,1 ms) : NON attribuable aux deux corrections. Les coudes, intouchés, passent aussi de 2,4 à 3,2 ms : la hausse
+   touche tout le calcul des variantes passées plus tard (chauffe probable, non démontrée). Seul le COMPLET (ordres alternés) peut trancher.
+3. TBQ2S+N60 coûte autant que T sur le S25 (13 ms ; main 6,6 dont déformation 4,4) et porte des pics de 44-50 ms quand le nœud 0,998 est en
+   préparation. Même biais de chauffe possible (coudes 3,5). Non viable en l'état ; la variante sans nœud (meilleure qualité, point 3)
+   a été AJOUTÉE au COMPLET (artifact mis à jour) : elle n'a encore aucune mesure S25.
+4. anim 30 i/s : le travail par image double (T 27,3 ms, main 17,6, coudes 5,6) alors que le calcul est identique : baisse de fréquence du
+   processeur probable quand il a plus de temps libre ; non démontré (pas d'accès à la fréquence). Ne pas en déduire un coût réel.
+5. anim 60 : cadence observée 59,88 i/s pour T, TBc, TBQ, TBQ2S+N60 ; intervalles > 33,33 ms : 15 / 18 / 10 / 7 sur 671.
+6. Deux personnages TBQ2S+N60 : 20,5 ms méd. (P99 31,4) : ne tient pas 60 i/s.
+7. Mémoire : bibliothèque finale 4 poses / 1,10 Mo ; tas JS 77,6 Mo (indicatif). Minuteur carte graphique indisponible sur cette WebView.
+
+Conclusion provisoire : le plus rapide et le plus régulier est TBQ2 (5,1 ms, max 11,7), mais sa qualité est moins bonne que TBQ (point 3).
+La qualité la meilleure (TBQ2S) n'est pas encore à un coût utile. À établir : COMPLET téléphone froid (ordres alternés) avec la variante
+sans nœud ; export CSV pour relier chaque pic à son image.
