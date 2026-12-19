@@ -1,0 +1,283 @@
+{
+ "noeud": "v24.22.3",
+ "gestes": {
+  "original": [
+   {
+    "passe": 1,
+    "original": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 326,
+     "bibHit": 1951,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 1008,
+     "contactRecalc": 72
+    },
+    "controle_avant": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 326,
+     "bibHit": 1807,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 936,
+     "contactRecalc": 72
+    },
+    "images_empreintes_differentes": 0,
+    "evictions_original": 36,
+    "evictions_avant": 36,
+    "evictions_identiques": false
+   },
+   {
+    "passe": 2,
+    "original": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 324,
+     "bibHit": 1953,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 1008,
+     "contactRecalc": 72
+    },
+    "controle_avant": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 324,
+     "bibHit": 1809,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 936,
+     "contactRecalc": 72
+    },
+    "images_empreintes_differentes": 0,
+    "evictions_original": 75,
+    "evictions_avant": 75,
+    "evictions_identiques": false
+   }
+  ],
+  "prises_inversees": [
+   {
+    "passe": 1,
+    "original": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 326,
+     "bibHit": 1951,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 1008,
+     "contactRecalc": 72
+    },
+    "controle_avant": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 326,
+     "bibHit": 1807,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 936,
+     "contactRecalc": 72
+    },
+    "images_empreintes_differentes": 0,
+    "evictions_original": 36,
+    "evictions_avant": 36,
+    "evictions_identiques": false
+   },
+   {
+    "passe": 2,
+    "original": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 324,
+     "bibHit": 1953,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 1008,
+     "contactRecalc": 72
+    },
+    "controle_avant": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 324,
+     "bibHit": 1809,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 936,
+     "contactRecalc": 72
+    },
+    "images_empreintes_differentes": 0,
+    "evictions_original": 75,
+    "evictions_avant": 75,
+    "evictions_identiques": false
+   }
+  ],
+  "a_rebours": [
+   {
+    "passe": 1,
+    "original": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 324,
+     "bibHit": 1953,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 1008,
+     "contactRecalc": 72
+    },
+    "controle_avant": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 324,
+     "bibHit": 1809,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 936,
+     "contactRecalc": 72
+    },
+    "images_empreintes_differentes": 0,
+    "evictions_original": 36,
+    "evictions_avant": 36,
+    "evictions_identiques": true
+   },
+   {
+    "passe": 2,
+    "original": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 324,
+     "bibHit": 1953,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 1008,
+     "contactRecalc": 72
+    },
+    "controle_avant": {
+     "coudeCache": 0,
+     "coudePartage": 0,
+     "mainCalc": 147,
+     "mainCache": 324,
+     "bibHit": 1809,
+     "trajHit": 0,
+     "trajMiss": 0,
+     "invalid": 0,
+     "interpMain": 936,
+     "contactRecalc": 72
+    },
+    "images_empreintes_differentes": 0,
+    "evictions_original": 75,
+    "evictions_avant": 75,
+    "evictions_identiques": true
+   }
+  ]
+ },
+ "temps_pc_ms": {
+  "original": {
+   "passe1": 1943.860931000003,
+   "passe2": 1913.6305979999888,
+   "toutes": [
+    [
+     1983.4477130000014,
+     1906.4945459999944
+    ],
+    [
+     1985.612264000003,
+     1982.1181189999916
+    ],
+    [
+     1914.093430000008,
+     1850.369384000005
+    ],
+    [
+     1958.9863120000082,
+     1936.619218000007
+    ],
+    [
+     1986.4462379999895,
+     1990.2033159999992
+    ],
+    [
+     1845.8233080000064,
+     1913.6305979999888
+    ],
+    [
+     1943.860931000003,
+     1920.3939819999941
+    ],
+    [
+     1882.7748330000031,
+     1809.1060859999998
+    ],
+    [
+     1817.485228999998,
+     1820.4269829999976
+    ]
+   ]
+  },
+  "controle_avant": {
+   "passe1": 1863.4724870000064,
+   "passe2": 1882.3963670000085,
+   "toutes": [
+    [
+     1857.8066459999973,
+     1961.082816000002
+    ],
+    [
+     1967.5188540000017,
+     2033.0620149999959
+    ],
+    [
+     1801.125887999995,
+     1811.8529759999947
+    ],
+    [
+     1863.4724870000064,
+     1882.3963670000085
+    ],
+    [
+     1926.346412999992,
+     1980.412633
+    ],
+    [
+     1950.0954079999938,
+     1991.6379930000112
+    ],
+    [
+     1929.3070260000095,
+     1791.7803359999962
+    ],
+    [
+     1800.7999589999963,
+     1874.2215409999917
+    ],
+    [
+     1761.9345529999991,
+     1858.6363609999971
+    ]
+   ]
+  }
+ }
+}

@@ -1,0 +1,237 @@
+QUEST · RIG · CONTRE-EXPERTISE 04 (Quest_Controles_04.zip) · POINTS 1 À 5 · 19/12/2026
+Copie isolée : rig/banc_main/essai_mains_gh3/ → dist/essai_mains_gh3.html. Rien n'est modifié dans main, le lot 1B, rig/src, les bancs N.65, GH et GH2.
+Le point 6 (APP-10, R01, R02, C0116) est traité dans le fil du lot 1B, pas ici.
+Unités : « px modèle » = pixels du modèle de la main ; 1 px modèle = 5,12 px natifs. Les objets ont des RAYONS natifs 30 / 42 / 75,
+soit des DIAMÈTRES natifs 60 / 84 / 150, soit des diamètres modèle 11,7 / 16,4 / 29,3 (barre fine / barre / poignée épaisse).
+Statuts employés : PROPOSÉ · SPÉCIFIÉ · IMPLÉMENTÉ · TESTÉ EN CALCUL LOCAL (Node 24, sans dessin) · TESTÉ EN RENDU LOGICIEL (PC, SwiftShader ou rendu hors ligne)
+· TESTÉ SUR S25 · VALIDÉ PAR KENNY. Rien n'est testé sur S25 ni validé dans ce rapport.
+
+======================================================================================================
+0. RELECTURE DU LOT
+======================================================================================================
+- LISEZ_MOI.md, Quest_Audit_04.pdf (7 pages), Recherche_R1_R12.md, les preuves et les scripts lus avant de commencer.
+- python3 tests/verifier.py rejoué sur la copie fournie avec Node 24.22.3 (le lot cite 24.24.0 ; 24.22.3 est la version 24 installée ici) :
+  les 10 fichiers JSON sont IDENTIQUES aux preuves livrées ; passes 1 et 2 : empreintes égales sur 672 images, compteurs 147 / 1951→1807 / 1008→936 / 72.
+- grid.mjs rejoué sur une copie du rig (rig/ sans dist ni banc_main) : grid.csv IDENTIQUE.
+
+======================================================================================================
+1. RAPPROCHEMENT AVEC MES SEPT MISSIONS (GH2, commit 4b66887) ET TBQ2
+======================================================================================================
+Constat de l'audit → déjà contrôlé ? (fichier, commit, scénario, preuve) → écart → action
+- 60 images au lieu de 90 dans le mode rapide → OUI, GH2 mission 1 (rapport_GH2_suite_essai_mains.txt §1, 4b66887, res_gh2_rapide_pc_1/2) → aucun → rien refait.
+- P95 = 58e valeur, P99 = maximum sur 60 images → PARTIEL : GH2 a remplacé la formule par le rang le plus proche ⌈p·n⌉ (57e valeur à 60 images).
+  Les deux bancs ne calculent donc pas le P95 de la même façon ; GH3 garde ⌈p·n⌉ et exporte toutes les durées pour recalculer.
+- gl.finish inclus dans le chronomètre GH → OUI (GH2 sépare processeur / attente finish) → GH3 ajoute l'intervalle d'affichage réel sans finish.
+- « 12 appels » = mises à jour de tampons, pas des dessins → NON vu en GH2 → GH3 compte séparément envois (bufferData + bufferSubData, octets) et dessins.
+- 77,6 Mo de tas JS = en-tête, pas un pic par variante → GH2 donnait la variation du tas pour les images lentes → GH3 la donne pour chaque image.
+- Couture : désactivée en N.64, activée dans le banc GH → GH3 écrit la valeur effective dans l'en-tête de chaque essai.
+- Dépendance à l'ordre des mains (1,04055 px, image 66) → NON TROUVÉE par GH2. GH2 écrivait « deux mains identiques » pour TBQ : c'est vrai pour TBQ
+  (les deux mains lisent la même bibliothèque), faux pour T et TBc. Reproduit et étendu au point 1 ci-dessous.
+- TB altère la pose initiale (97,53 px sur a,b,a,c,a) → connu depuis l'essai GH (défaut bibCopie, 70 px sur un autre scénario) → TB reste témoin du défaut.
+- 146 signalements, 52 triangles, 88 images, 7 au plus par image → GH2 annonçait 292 cas = 146 × 2 mains, 52 triangles, 88 images : cohérent.
+- Écart 3,0337 px à l'image 274 > « 3 px » → ÉCART CONFIRMÉ : le rapport de l'essai GH arrondissait à « ≤ 3 px », c'est faux (3,0337 px modèle, pouce).
+- TBQ2 « ≤ 3,01 px, 104 retournés / 35 triangles » (GH2, une image sur 4) → ÉCART : contrôlé à CHAQUE image, TBQ2 fait PIRE que TBQ (point 3).
+  Ma conclusion GH2 sur la qualité de TBQ2 était fausse par échantillonnage ; corrigée ici.
+- 13,03 px répété cinq fois → GH2 mission 3 (pouce, phalange proximale) → cohérent ; l'audit explique l'arrondi (13,02842 à 13,03392).
+- Rayons / diamètres → GH2 donnait des diamètres modèle 16,4 / 11,7 / 29,3, cohérents ; les libellés GH3 donnent rayon natif, diamètre natif et px modèle.
+- 0,54336 px de profondeur en plus à l'image 158 → NON mesuré en GH2 → reproduit (point 3).
+- 72 interpolations commencées inutilement → TBQ2 (q2Interp) contrôle déjà l'objet AVANT de lire les voisines, mais mélangé à d'autres changements ;
+  jamais mesuré seul sur TBQ → fait au point 2.
+- 44,73 Mio avec penV, 76 poses nécessaires → GH2 : BIBmax 40 < ~75 nœuds, 44 Mo décomposés → cohérent (76 poses distinctes mesurées ici).
+- Quantification 16 bits → GH2 : TBQ2 positions + normales int16 (282 Ko / pose, ≤ 0,004 px) → R3 comparé au point 4.
+- Tronc, genou, squat éloigné → hors de mes missions → fait au point 4.
+
+======================================================================================================
+2. POINT 1 · ORDRE DES MAINS ET LECTURE DE N60.c
+======================================================================================================
+Cause (code, membres N.61 dans dist/essai_mains_gh3.html, Main().maj) : pointDoigt lit N60.c (toile du pouce) pendant resout ; N60.c n'est mis à jour
+qu'APRÈS resout, à partir de la pose de la main qui vient d'être calculée. La main calculée ensuite lit donc la valeur de la main précédente
+(ou du personnage précédent). La clé du cache interne de la main (m.cleD) ne contient pas N60.c : une même pose peut donner deux formes selon l'histoire.
+Trois réglages comparés, sans autre changement (window.__n60, patch a4 du constructeur) :
+  original = comportement historique ; avant = N60.c calculé à partir de la pose courante juste avant resout ;
+  main = état explicite par main (chaque main relit SA valeur précédente).
+Protocole : calcul local (replay3.cjs, Node 24), T, chaque main comparée à son propre TÉMOIN INDÉPENDANT (la même main rejouée seule, même consigne).
+Remise à zéro entre essais des caches internes des mains (sinon un essai hérite des formes de l'essai précédent : piège corrigé dans mon script).
+  scénario                         original                                   avant          main
+  à froid, mains 0→1               main 1 : 1 image, 1,04055 px (image 66)    0              0
+  à froid, mains 1→0               main 0 : 1 image, 1,04055 px (image 66)    0              0
+  à chaud (2 passes)               main 1 : 2 images, 1,04055 px              0              0
+  A-B-A, mains dissymétriques      main 1 : 1 image, 1,04055 px (image 290)   0              0
+  deux personnages, gestes décalés perso 0 main 0 : 32 images, 5,21849 px     0              0
+  de 150 images, ordres opposés    perso 1 main 1 : 27 images, 5,77639 px
+Empreintes de l'image 66 : 52c41d (main lue avant mise à jour) / 0920d3 (valeur courante), comme l'audit.
+- Fuite entre PERSONNAGES (nouveau) : N60.c est global ; le personnage calculé en premier transmet sa valeur au second : jusqu'à 5,78 px modèle.
+- Pouce et contacts : pénétration max inchangée dans les trois réglages et tous les scénarios : global 13,03392 px modèle (pouce), commissure 6,18203.
+- Écart au T historique : « avant » diffère du T historique sur 1 à 2 images (1,04055 px) avec un personnage, sur 31 images (5,21849 px) avec deux.
+- Morphologies : dans ce banc, la forme LOCALE de la main ne dépend pas de la morphologie (seuls le coude et le raccord en dépendent) ; les deux
+  personnages ont donc des gestes différents mais la même morphologie. Le cas « deux morphologies simultanées » reste à établir (coude mono-morphologie).
+- Choix : « avant » et « main » passent tous les témoins. « avant » rend N60.c fonction de la seule pose : le cache interne, la bibliothèque et le partage
+  entre mains deviennent cohérents par construction ; « main » garde un retard d'une image dépendant de l'histoire. Recommandé : « avant ».
+Statut : IMPLÉMENTÉ (option), TESTÉ EN CALCUL LOCAL. Preuves : preuves_gh3/p1r1_T.json, p1r2_T.json.
+
+======================================================================================================
+3. POINT 2 · CONTRÔLE DU CHANGEMENT D'OBJET AVANT LA LECTURE DES VOISINES (mainInterp, TBQ seul, N60.c d'origine)
+======================================================================================================
+Option O64.interpAvant (une seule modification ; la branche de profondeur est intacte).
+  geste                    passe   lectures       interpolations commencées   calculs   recalculs exacts   empreintes 8 tableaux   évictions
+  original                 1       1951 → 1807    1008 → 936                  147       72                 672/672 égales          36 = 36
+  original                 2       1953 → 1809    1008 → 936                  147       72                 672/672 égales          75 = 75
+  prises inversées         1 / 2   idem                                                                    égales                  36 / 75, mêmes nombres
+  geste à rebours          1 / 2   1953 → 1809                                                             égales                  identiques
+Les 144 lectures et 72 interpolations évitées par passe sont confirmées ; les 147 calculs restent. Sur le geste original et les prises inversées,
+le NOMBRE d'évictions est le même mais les poses évincées ne sont pas toujours les mêmes (les lectures évitées ne rafraîchissent plus l'ordre LRU) ;
+les formes restent identiques sur ces trois gestes. Un geste plus long que la capacité pourrait diverger : c'est la seule réserve.
+Gain mesuré en CALCUL LOCAL PC (9 répétitions alternées, médianes, deux mains, 672 images) : passe 1 1943,9 → 1863,5 ms (−4,1 %),
+passe 2 1913,6 → 1882,4 ms (−1,6 %), soit 0,05 à 0,12 ms par image en moyenne ; autre calcul en cours sur la machine, donc bruit possible.
+Le gain tombe sur les images de changement d'objet, déjà les plus lentes (calcul exact). Sur S25 : inconnu, le banc GH3 le mesure (« TBQ+ctrl »).
+Non mélangé avec N60.c : « TBQ+N60 » et « TBQ+ctrl » sont deux variantes séparées du banc.
+Statut : IMPLÉMENTÉ (option), TESTÉ EN CALCUL LOCAL. Preuve : preuves_gh3/p2.json.
+
+======================================================================================================
+4. POINT 3 · QUALITÉ PAR MAIN, OBJET, PHASE ET IMAGE
+======================================================================================================
+Protocole (p3.js) : chaque variante rejoue le geste de 672 images ; chaque main est comparée à T à la même image (même réglage de N60.c),
+écart euclidien maximal par sommet ; triangles : angle des normales > 90° contre T, aire au repos, changement de signe de l'aire projetée sur le plan du dessin ;
+contacts : profondeur par sommet séparée entre sommets DÉJÀ dans l'objet chez T (« surplus ») et sommets hors de l'objet chez T (« pénétration nouvelle ») ;
+contrôle face aux voisines publié À PART (nœuds exacts 1/16, règle du garde-fou TBQ : Pi − max(P0, P1, 0) > 2 px natifs) ;
+auto-intersections triangle contre triangle (autoint.js) sur les images nommées, les images signalées et 1 image sur 24.
+Fichiers par image (une ligne par variante × main × image) : preuves_gh3/p3*_par_image.csv ; tables par objet et par phase : p3*_resume.txt.
+Résultats (les deux mains donnent les mêmes nombres dans chaque variante) :
+  variante (N60.c)            écart max   normales opposées   triangles   images   max/image   pén. nouvelle   surplus sur T   alertes voisines
+  TBc (original)              0 / 1,04*   0                   0           0        0           0               0               —
+  TBQ (original ou avant)     3,0337      146                 52          88       7 (img 158) 0,539           0,543 (img 158) 0
+  TBQ2 (original)             4,7322      218                 72          114      16          0,537           0,541           0
+  TBQ2 (avant)                8,3265      309                 83          119      33          0,537           0,541           0
+  TBQ2 sans nœud 0,998        3,0343      161                 56          97       8           0,537           0,541           0
+  TBQ2S (contrôle par case)   1,5434      31                  14          19       6           0,288           0,286           0
+  TBQ2S sans nœud 0,998       1,5434      25                  10          15       6           0,288           0,286           0
+  * main 1 de TBc : 1,04055 px à l'image 66, c'est le défaut de N60.c, pas la bibliothèque.
+- Les 52 triangles et les 7 signalements simultanés de l'audit sont reproduits exactement (TBQ, main 0, image 158 au relâchement).
+  Régions : majeur et index phalange proximale (84 cas), pouce phalange proximale (31), commissure (8), annulaire, auriculaire.
+  Dans 64 % des cas, le triangle est DÉJÀ écrasé dans T (aire < 10 % du repos) : c'est un pli de T dont l'orientation bascule, pas une inversion
+  nette d'un triangle sain. Aucun triangle n'est exclu pour sa petite aire ; la distinction est seulement rapportée.
+- CORRECTION DE GH2 : TBQ2 est moins bon que TBQ quand on contrôle chaque image. Cause isolée : le nœud supplémentaire à k = 0,998 (q2Noeud)
+  fait interpoler jusqu'au contact, là où les doigts s'enroulent vite (index, phalange distale : 8,33 px à l'image 625, 7,52 à l'image 520).
+  Sans ce nœud, TBQ2 revient au niveau de TBQ ; avec le contrôle par case (q2Sur), il descend à 25 cas sur 10 triangles et 1,54 px.
+- Le garde-fou face aux voisines ne se déclenche jamais (marge max 0,09 px natif en TBQ, 0,69 en TBQ2S) alors que, comparé à T, une centaine
+  d'images avec objet ont un surplus > 0,1 px modèle : le contrôle par voisines ne voit pas ce que voit la comparaison à T. Il ne suffit pas seul.
+- Contacts déjà présents dans T (séparés) : le pouce (phalange proximale) pénètre de 13,03 px (poignée), 7,99 (barre), 5,64 (barre fine) dans T lui-même.
+  Les variantes y ajoutent au plus 0,54 px (TBQ, TBQ2) ou 0,29 px (TBQ2S). Pénétration nouvelle hors des contacts de T : au plus 0,54 / 0,29 px.
+- Auto-intersections : T a lui-même en médiane 542 triangles en intersection (plis). TBQ ajoute des triangles en intersection absents de T sur
+  103 des 113 images contrôlées (au plus 173) ; TBQ2S sur 28 des 48 (au plus 68). Leur visibilité n'est pas démontrée ; à juger sur les gros plans.
+- Images demandées 66, 158, 274, 624 et nouveaux pires cas 101, 520, 625, 630 : rendu hors ligne (rendu.js), colonnes T | TBQ | TBQ2 | TBQ2+N60 | TBQ2S+N60,
+  deux mains, gros plans des deux côtés (± z du dessin), objet OPAQUE et objet TRANSPARENT avec la peau dans l'objet en rouge, contour de silhouette
+  (approximation du liseré : le banc combiné ne dessine ni le liseré ni l'objet), planches à l'échelle réelle des formats 360×640, 360×780,
+  360×800, 412×915 (et agrandies × 4). Vues de jeu WebGL (bras + mains) aux 4 formats : captures/essai_GH3/jeu/.
+  Écarts au pouce / commissure / bande du poignet par image : captures/essai_GH3/resume_rendu.txt (ex. image 274 : pouce 3,03, commissure 0,50,
+  bande du poignet 0,26 px modèle en TBQ ; 0 en TBQ2S+N60 qui y repasse en calcul exact).
+- Projection : le changement de signe de l'aire projetée est dominé par des triangles vus par la tranche (des milliers par geste, y compris
+  dans TBc main 1) ; ce n'est pas un indicateur fiable de défaut visible. Les gros plans servent de juge.
+- Vues de jeu (WebGL logiciel du banc, bras + mains, gh3_images.mjs, pixelmatch seuil 0,1) : pixels différents de T, en % des pixels du personnage,
+  au format 360×800 / gros plan × 4 :
+    image 66  : TBQ 0,35 / 1,23 % ; TBQ2 0,35 / 1,24 % ; TBQ2+N60 0,35 / 1,24 % ; TBQ2S+N60 0,14 / 0,71 % (le reste = correction N60.c, T historique ≠ « avant » à cette image)
+    image 158 : TBQ 0,24 / 0,45 % ; TBQ2 0,24 / 0,46 % ; TBQ2S+N60 0 / 0 %
+    image 274 : TBQ 1,38 / 5,29 % ; TBQ2 1,38 / 5,30 % ; TBQ2S+N60 0 / 0 %   (pire image visible : pouce sur la barre fine)
+    image 624 : 0 partout ; image 625 (pire cas de TBQ2+N60, 8,33 px) : TBQ2+N60 0,96 / 3,29 %, TBQ2 0,01 / 0,04 %, TBQ2S+N60 0 / 0 %
+  Les 4 formats Quest donnent les mêmes proportions (360×640 un peu plus bas). Détail : captures/essai_GH3/jeu/res_vues_de_jeu.txt et planches
+  GH3_jeu_f<image>_<format>.png (colonnes : T | puis pour chaque variante : image | différence en rouge).
+  Conséquence : TBQ2 + N60 « avant » SANS contrôle par case aggrave le pire cas (625) ; la mise à jour de N60.c ne doit pas être livrée sans q2Sur.
+Statut : TESTÉ EN CALCUL LOCAL et TESTÉ EN RENDU LOGICIEL ; visibilité à l'œil sur S25 : reste à établir.
+
+======================================================================================================
+5. POINT 4 · CACHE QUANTIFIÉ R3 ET TRONC
+======================================================================================================
+5a. Cache (p4.js, 76 poses distinctes réelles de la bibliothèque du geste, calcul local PC) :
+  format                                   octets/pose   40 poses   76 poses   erreur dec / pos (px modèle)   normales hors bande   décodage d'une pose   image interpolée
+  A TBQ v1 (float32 ×4)                    1 153 248     43,99 Mio  83,59      0 / 0                         0°                    0,19 ms               0,91 ms méd. (P99 1,39)
+  B TBQ2 actuel (int16 pos + nor)            288 312     11,00      20,90      0,0047 / 0,0039               0,0015°               0,35 ms               0,90 ms (P99 1,36)
+  B2 TBQ2 sans normales de bande             263 898     10,07      19,13      0,0047 / 0,0039               0,0015°               0,25 ms               (= B)
+  C R3 (uint16 dec + nor hors bande)         263 946     10,07      19,13      0,0020 / 0,0022               0,0015°               0,51 ms               3,39 ms (P99 6,04)
+  C0 R3 sans normales                        144 204      5,50      10,45      0,0020 / 0,0022               9,66° (119 > 1°)      2,35 ms               —
+- Mémoire mesurée (tableaux réellement alloués, process.memoryUsage après ramasse-miettes) = charge utile au octet près ; tas JS + 0,02 à 0,06 Mio.
+  À ajouter : penV 0,73 Mio (8 poses) ; R3 a besoin de deux jeux de tampons de décodage (2 × 4 × 282 Ko ≈ 2,2 Mio) ; B interpole directement
+  les entiers sans décoder (aucun tampon supplémentaire). Projection de l'audit (10,80 Mio) = C + penV : CONFIRMÉE en charge utile.
+- Stabilité : décodages déterministes, ré-encodage du décodé identique pour tous les formats. 3 044 sommets à normale nulle par pose ignorés (comme l'audit).
+- Conclusion : à taille égale, R3 est deux fois plus précis mais l'image interpolée coûte 3,8 fois plus cher (deux décodages complets avant le mélange)
+  et ajoute un pic de 2,2 Mio. Recommandé : B2 (format TBQ2 sans les normales de la bande, qui sont recalculées à chaque image de toute façon).
+  Statut : C et B2 TESTÉS EN CALCUL LOCAL (micro-banc) ; ni l'un ni l'autre branché dans le banc S25.
+5b. Tronc (tronc_gh3.mjs sur copie du rig, rien de modifié dans rig/src) :
+- 60 combinaisons sur 125 ont des triangles retournés, uniquement dans « tronc et tête » et « cuisse proche ».
+- Pour CHAQUE couple hanche × lombaires, les indices des triangles retournés sont les MÊMES aux cinq angles de genou (0, 60, 75, 90, 105°) :
+  le genou n'intervient pas. Un correctif à trois angles n'est pas justifié ; un correctif hanche × lombaires (2D) suffit à couvrir ces cas.
+- Zone : x 422 à 452, y 538 à 676 (pli de l'aine et bas du ventre), plus 1 à 5 triangles de la cuisse proche (y 664 à 676).
+  Le nombre augmente surtout avec les lombaires (20° : 1 à 6 ; 30° : 31 à 40 ; 40° : 79 à 94).
+- Squat (24 images) : jambe éloignée 43 triangles au plus (images 10 à 13 du clip, x 429 à 455, y 649 à 715, pli de l'aine éloignée),
+  et au même moment 41 triangles du tronc et 78 de la cuisse PROCHE. Le squat demande donc aussi le correctif hanche × lombaires côté proche.
+- Correctif à trois angles : NON lancé (inutile d'après ces indices). Correctif hanche × lombaires : PROPOSÉ, pas implémenté (rig/src intouchable).
+
+======================================================================================================
+6. POINT 5 · BANC S25 AUTONOME (dist/essai_mains_gh3.html, bandeau vert « BANC GH3 »)
+======================================================================================================
+Variantes (chacune repart à zéro, caches internes des mains compris) : T, TBc, TBQ (tel que testé le 19/12), TBQ2 (GH2), TBQ+N60 (point 1 seul),
+TBQ+ctrl (point 2 seul), TBQ2S+N60 (meilleure qualité mesurée) ; en complet aussi TBQ2+N60.
+RAPIDE (≈ 6 à 8 min sur S25, estimation) : 1 répétition ; gestes fixes 2 passes + bras mobiles 1 passe en protocole synchronisé (image + gl.finish) ;
+animation réelle 60 puis 30 i/s pour T, TBc, TBQ, TBQ2S+N60 ; deux personnages (TBQ2S+N60).
+COMPLET (≈ 25 à 35 min, estimation) : 3 répétitions en ordre direct / inverse / direct, 2 passes partout, animation 60 et 30 i/s pour toutes les variantes,
+deux personnages pour TBQ2, TBQ2+N60, TBQ2S+N60.
+Chaque image : processeur, attente gl.finish, total synchronisé, intervalle d'affichage (animation), temps carte graphique
+(EXT_disjoint_timer_query si présent, sinon « indisponible », rien n'est déduit par soustraction), variation du tas JS (si lisible), envois et octets,
+dessins, étapes (coude, main, contacts, déformation, raccord, monde, normales, rendu), issue de chaque main, poses calculées, réutilisations,
+interpolations, recalculs exacts, partages, nœuds, préparation après l'image. Résumé : médiane / P95 / P99 / max, images > 16,67 et > 33,33 ms,
+cadence observée, images les plus lentes avec les événements de la même image, image la plus lente du SERRAGE pour chaque variante.
+Export local : bouton « Exporter les mesures » = un fichier CSV (une ligne par image) + le résumé texte, téléchargés sur le téléphone ; rien n'est envoyé.
+Contrôle sur PC (SwiftShader, PAS un résultat mobile) : res_gh3_rapide_pc_1.txt / .csv (fonctionnement des boutons, des colonnes et de l'export).
+  Le passage PC complet (17,9 min, 18 144 lignes) a été fait avant l'ajout de TBQ2S+N60 ; la version finale a été rejouée en court (60 images,
+  1 800 lignes, toutes les séries présentes, aucune erreur). Sur PC sans écran, l'intervalle d'affichage en animation (≈ 50 à 70 ms) est un artefact
+  du navigateur sans écran : il ne dit rien du S25. Les temps PC ne sont cités que pour vérifier que le banc fonctionne.
+
+PROTOCOLE S25 SANS CODER
+1. Brancher le téléphone, luminosité normale, mode économie d'énergie désactivé, fermer les autres applications.
+2. Ouvrir le banc GH3 (lien donné dans le fil), attendre la fin du chargement, ne plus toucher l'écran.
+3. Appuyer sur « Banc GH3 : test S25 RAPIDE » ; attendre le texte final (≈ 6 à 8 min).
+4. Appuyer sur « Exporter les mesures » : deux fichiers arrivent dans Téléchargements (quest_gh3_s25_….csv et …_resume.txt).
+5. Appuyer sur « Copier le résumé » et le coller dans le fil ; joindre le CSV si possible.
+6. Plus tard, même chose avec « COMPLET », téléphone froid (après 10 min sans usage).
+
+======================================================================================================
+7. TABLEAU DES ÉCARTS (audit 04 ↔ mes résultats)
+======================================================================================================
+  #   sujet                                      audit 04                       GH3                                 statut de l'écart
+  E1  ordre des mains, image 66                  1,04055 px                     1,04055 px, empreintes identiques   confirmé
+  E2  deux personnages                           non mesuré                     jusqu'à 5,78 px                     NOUVEAU défaut
+  E3  correction N60.c                           écart disparu sur 672 images   0 sur 6 scénarios, 3 réglages       confirmé et étendu
+  E4  72 interpolations évitées                  144 / 72 / 147, empreintes     idem sur 3 gestes                   confirmé ; gain PC −1,6 à −4,1 %
+  E5  évictions                                  à vérifier                     même nombre, ordre différent        réserve documentée
+  E6  52 triangles, 7 simultanés                 146 / 52 / 88 / 7              idem                                confirmé ; 64 % déjà écrasés dans T
+  E7  écart 3,0337 > 3 px                        oui                            oui ; mon « ≤ 3 px » était faux      corrigé
+  E8  +0,54336 px à l'image 158                  oui                            0,54336 px                          confirmé
+  E9  qualité TBQ2                               non couvert                    pire que TBQ (nœud 0,998)           ERREUR DE GH2 corrigée
+  E10 10,80 Mio                                  projection                     charge utile confirmée ; R3 ×3,8 en interpolation   précisé
+  E11 genou                                      nombres égaux                  indices identiques                  confirmé
+  E12 squat éloigné 43                           à traiter à part               43 + 119 côté proche au même moment  étendu
+  E13 percentiles                                P95 = 58e valeur (GH)          GH2/GH3 = 57e (⌈p·n⌉)                deux méthodes ; export brut fourni
+  E14 Node                                       24.24.0                        24.22.3                             10 fichiers identiques malgré tout
+  E15 N60 « avant » sur TBQ2                     non couvert                    8,33 px image 625, visible (0,96 %)  NOUVEAU : N60 seulement avec q2Sur
+
+======================================================================================================
+8. RECOMMANDATION (aucune validation)
+======================================================================================================
+1. Adopter dans la COPIE la mise à jour anticipée de N60.c (« avant ») : défaut démontré, correction locale, zéro écart aux témoins, contacts inchangés.
+   C'est un préalable à toute mesure de qualité à deux mains ou deux personnages et au partage entre mains.
+2. Garder T comme témoin et TBc comme témoin de stabilité ; garder le contrôle d'objet avant lecture (« ctrl ») : sans effet sur les formes, petit gain.
+3. Candidat : TBQ2S sans nœud 0,998 + N60 « avant » + format B2. C'est la meilleure qualité mesurée (25 cas sur 10 triangles, 1,54 px, +0,29 px de
+   contact) ; mais pas encore « zéro nouvelle inversion confirmée » ni « zéro sommet visible dans l'objet ». Son coût S25 est inconnu.
+   Le banc S25 actuel mesure TBQ2S AVEC le nœud ; la variante sans nœud reste à y ajouter après ce premier passage.
+4. Ne pas brancher R3 : même taille que B2, interpolation 3,8 fois plus lente.
+5. Tronc : correctif hanche × lombaires (2D) d'abord, côté proche (squat compris), puis la jambe éloignée ; pas de troisième angle.
+6. Prochaine mesure décisive : le banc GH3 RAPIDE sur le S25 de Kenny.
+
+Ce qui reste à établir : temps S25 de toutes les variantes ; minuteur carte graphique disponible ou non sur la WebView ; visibilité à l'œil des
+auto-intersections ajoutées ; deux morphologies simultanées ; geste plus long que la capacité de la bibliothèque (évictions divergentes).
+
+======================================================================================================
+9. FICHIERS
+======================================================================================================
+Code (copie isolée) : rig/banc_main/essai_mains_gh3/ — membres_n65.js (option interpAvant), construire_essai_gh.py (patch a4 N60.c, bandeau GH3),
+banc_gh3.js (banc S25), gh3_pc.cjs (contrôle PC), gh3_images.mjs (vues de jeu), outils/ (replay3.cjs, p1.js à p4.js, rendu.js, analyse_p3.py, tronc_gh3.mjs).
+Banc : rig/dist/essai_mains_gh3.html. Preuves : preuves_gh3/. Images : prototypes/rig/captures/essai_GH3/.

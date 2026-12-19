@@ -1,0 +1,8 @@
+Preuves GH3 (contre-expertise 04), calcul local Node 24.22.3 sauf mention contraire. Indices d'image à partir de zéro.
+p1r1_T.json, p1r2_T.json : point 1 (N60.c), scénarios froid / chaud / A-B-A / deux personnages, réglages original / avant / main, chaque main contre son témoin indépendant.
+p2.json : point 2 (contrôle d'objet avant lecture des voisines), compteurs, empreintes, évictions, temps PC.
+p3o = TBc, TBQ, TBQ2 avec N60.c d'origine ; p3a = TBQ, TBQ2 avec N60.c « avant » ; p3b = TBQ2 sans nœud 0,998 et TBQ2S ; p3c = TBQ2S sans nœud 0,998 (N60.c « avant »).
+  *_par_image.csv.gz : une ligne par variante × main × image ; *_resume.txt : par objet et par phase ; *_triangles_normales_opposees.json ; *_intersections.json.
+p4.json : point 4, formats de cache (erreurs, octets, mémoire mesurée, décodage, image interpolée).
+tronc_gh3.json, grid_rejoue.csv : point 4, tronc (copie du rig ; grid.mjs du lot rejoué à l'identique).
+Scripts : ../outils_gh3/ (replay3.cjs lit dist/essai_mains_gh3.html ; node replay3.cjs p1.js T froid_01,froid_10 ; etc.).

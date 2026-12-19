@@ -1,0 +1,371 @@
+{
+ "mode": "T",
+ "noeud": "v24.22.3",
+ "scenarios": {
+  "froid_01": {
+   "original": {
+    "0:0": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "52c41d3ed182"
+    },
+    "0:1": {
+     "contre_temoin_independant": {
+      "images_differentes": 1,
+      "max_px_modele": 1.04055,
+      "premiere": 66
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "0920d3c7238d"
+    },
+    "ecart_entre_mains": {
+     "images": 1,
+     "max_px_modele": 1.04055,
+     "indice66": 1.04055
+    }
+   },
+   "avant": {
+    "0:0": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "0920d3c7238d"
+    },
+    "0:1": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "0920d3c7238d"
+    },
+    "ecart_entre_mains": {
+     "images": 0,
+     "max_px_modele": 0,
+     "indice66": 0
+    }
+   },
+   "main": {
+    "0:0": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "52c41d3ed182"
+    },
+    "0:1": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "52c41d3ed182"
+    },
+    "ecart_entre_mains": {
+     "images": 0,
+     "max_px_modele": 0,
+     "indice66": 0
+    }
+   }
+  },
+  "froid_10": {
+   "original": {
+    "0:1": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "52c41d3ed182"
+    },
+    "0:0": {
+     "contre_temoin_independant": {
+      "images_differentes": 1,
+      "max_px_modele": 1.04055,
+      "premiere": 66
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "0920d3c7238d"
+    },
+    "ecart_entre_mains": {
+     "images": 1,
+     "max_px_modele": 1.04055,
+     "indice66": 1.04055
+    }
+   },
+   "avant": {
+    "0:1": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "0920d3c7238d"
+    },
+    "0:0": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "0920d3c7238d"
+    },
+    "ecart_entre_mains": {
+     "images": 0,
+     "max_px_modele": 0,
+     "indice66": 0
+    }
+   },
+   "main": {
+    "0:1": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "52c41d3ed182"
+    },
+    "0:0": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "52c41d3ed182"
+    },
+    "ecart_entre_mains": {
+     "images": 0,
+     "max_px_modele": 0,
+     "indice66": 0
+    }
+   }
+  },
+  "chaud_01": {
+   "original": {
+    "0:0": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "52c41d3ed182"
+    },
+    "0:1": {
+     "contre_temoin_independant": {
+      "images_differentes": 2,
+      "max_px_modele": 1.04055,
+      "premiere": 66
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "0920d3c7238d"
+    },
+    "ecart_entre_mains": {
+     "images": 2,
+     "max_px_modele": 1.04055,
+     "indice66": 1.04055
+    }
+   },
+   "avant": {
+    "0:0": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "0920d3c7238d"
+    },
+    "0:1": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "0920d3c7238d"
+    },
+    "ecart_entre_mains": {
+     "images": 0,
+     "max_px_modele": 0,
+     "indice66": 0
+    }
+   },
+   "main": {
+    "0:0": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "52c41d3ed182"
+    },
+    "0:1": {
+     "contre_temoin_independant": {
+      "images_differentes": 0,
+      "max_px_modele": 0,
+      "premiere": -1
+     },
+     "pen_max_modele": {
+      "global": "13.03392",
+      "pouce": "13.03392",
+      "commissure": "6.18203"
+     },
+     "h66": "52c41d3ed182"
+    },
+    "ecart_entre_mains": {
+     "images": 0,
+     "max_px_modele": 0,
+     "indice66": 0
+    }
+   }
+  }
+ },
+ "contre_historique": {
+  "froid_01:avant:0:0": {
+   "images_differentes": 1,
+   "max_px_modele": 1.04055,
+   "premiere": 66
+  },
+  "froid_01:avant:0:1": {
+   "images_differentes": 0,
+   "max_px_modele": 0,
+   "premiere": -1
+  },
+  "froid_01:main:0:0": {
+   "images_differentes": 0,
+   "max_px_modele": 0,
+   "premiere": -1
+  },
+  "froid_01:main:0:1": {
+   "images_differentes": 1,
+   "max_px_modele": 1.04055,
+   "premiere": 66
+  },
+  "froid_10:avant:0:1": {
+   "images_differentes": 1,
+   "max_px_modele": 1.04055,
+   "premiere": 66
+  },
+  "froid_10:avant:0:0": {
+   "images_differentes": 0,
+   "max_px_modele": 0,
+   "premiere": -1
+  },
+  "froid_10:main:0:1": {
+   "images_differentes": 0,
+   "max_px_modele": 0,
+   "premiere": -1
+  },
+  "froid_10:main:0:0": {
+   "images_differentes": 1,
+   "max_px_modele": 1.04055,
+   "premiere": 66
+  },
+  "chaud_01:avant:0:0": {
+   "images_differentes": 2,
+   "max_px_modele": 1.04055,
+   "premiere": 66
+  },
+  "chaud_01:avant:0:1": {
+   "images_differentes": 0,
+   "max_px_modele": 0,
+   "premiere": -1
+  },
+  "chaud_01:main:0:0": {
+   "images_differentes": 0,
+   "max_px_modele": 0,
+   "premiere": -1
+  },
+  "chaud_01:main:0:1": {
+   "images_differentes": 2,
+   "max_px_modele": 1.04055,
+   "premiere": 66
+  }
+ }
+}

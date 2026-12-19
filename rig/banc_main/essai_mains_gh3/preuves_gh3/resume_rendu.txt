@@ -1,0 +1,64 @@
+image 66 (Prise d'une barre, approche puis contact) main 0 TBQ contre T : max 1.688 px modèle ; pouce 1.688 ; commissure 0.038 ; bande du poignet 0.049
+image 66 (Prise d'une barre, approche puis contact) main 0 TBQ2 contre T : max 1.692 px modèle ; pouce 1.692 ; commissure 0.038 ; bande du poignet 0.049
+image 66 (Prise d'une barre, approche puis contact) main 0 TBQ2+N60 contre T : max 1.692 px modèle ; pouce 1.692 ; commissure 0.038 ; bande du poignet 0.049
+image 66 (Prise d'une barre, approche puis contact) main 0 TBQ2S+N60 contre T : max 1.041 px modèle ; pouce 1.041 ; commissure 0.025 ; bande du poignet 0.000
+image 66 (Prise d'une barre, approche puis contact) main 1 TBQ contre T : max 1.370 px modèle ; pouce 0.652 ; commissure 0.016 ; bande du poignet 0.049
+image 66 (Prise d'une barre, approche puis contact) main 1 TBQ2 contre T : max 1.370 px modèle ; pouce 0.655 ; commissure 0.017 ; bande du poignet 0.049
+image 66 (Prise d'une barre, approche puis contact) main 1 TBQ2+N60 contre T : max 1.370 px modèle ; pouce 0.655 ; commissure 0.017 ; bande du poignet 0.049
+image 66 (Prise d'une barre, approche puis contact) main 1 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 101 (Prise d'une barre, serrage) main 0 TBQ contre T : max 1.956 px modèle ; pouce 0.032 ; commissure 0.004 ; bande du poignet 0.000
+image 101 (Prise d'une barre, serrage) main 0 TBQ2 contre T : max 1.959 px modèle ; pouce 0.034 ; commissure 0.007 ; bande du poignet 0.007
+image 101 (Prise d'une barre, serrage) main 0 TBQ2+N60 contre T : max 1.959 px modèle ; pouce 0.034 ; commissure 0.007 ; bande du poignet 0.007
+image 101 (Prise d'une barre, serrage) main 0 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 101 (Prise d'une barre, serrage) main 1 TBQ contre T : max 1.956 px modèle ; pouce 0.032 ; commissure 0.004 ; bande du poignet 0.000
+image 101 (Prise d'une barre, serrage) main 1 TBQ2 contre T : max 1.959 px modèle ; pouce 0.034 ; commissure 0.007 ; bande du poignet 0.007
+image 101 (Prise d'une barre, serrage) main 1 TBQ2+N60 contre T : max 1.959 px modèle ; pouce 0.034 ; commissure 0.007 ; bande du poignet 0.007
+image 101 (Prise d'une barre, serrage) main 1 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 158 (Prise d'une barre, relâchement) main 0 TBQ contre T : max 2.001 px modèle ; pouce 0.012 ; commissure 0.002 ; bande du poignet 0.000
+image 158 (Prise d'une barre, relâchement) main 0 TBQ2 contre T : max 2.005 px modèle ; pouce 0.015 ; commissure 0.006 ; bande du poignet 0.007
+image 158 (Prise d'une barre, relâchement) main 0 TBQ2+N60 contre T : max 2.005 px modèle ; pouce 0.015 ; commissure 0.006 ; bande du poignet 0.007
+image 158 (Prise d'une barre, relâchement) main 0 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 158 (Prise d'une barre, relâchement) main 1 TBQ contre T : max 2.001 px modèle ; pouce 0.012 ; commissure 0.002 ; bande du poignet 0.000
+image 158 (Prise d'une barre, relâchement) main 1 TBQ2 contre T : max 2.005 px modèle ; pouce 0.015 ; commissure 0.006 ; bande du poignet 0.007
+image 158 (Prise d'une barre, relâchement) main 1 TBQ2+N60 contre T : max 2.005 px modèle ; pouce 0.015 ; commissure 0.006 ; bande du poignet 0.007
+image 158 (Prise d'une barre, relâchement) main 1 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 274 (Prise d'une barre fine, approche puis contact) main 0 TBQ contre T : max 3.034 px modèle ; pouce 3.034 ; commissure 0.498 ; bande du poignet 0.262
+image 274 (Prise d'une barre fine, approche puis contact) main 0 TBQ2 contre T : max 3.034 px modèle ; pouce 3.034 ; commissure 0.497 ; bande du poignet 0.259
+image 274 (Prise d'une barre fine, approche puis contact) main 0 TBQ2+N60 contre T : max 3.034 px modèle ; pouce 3.034 ; commissure 0.497 ; bande du poignet 0.259
+image 274 (Prise d'une barre fine, approche puis contact) main 0 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 274 (Prise d'une barre fine, approche puis contact) main 1 TBQ contre T : max 3.034 px modèle ; pouce 3.034 ; commissure 0.498 ; bande du poignet 0.262
+image 274 (Prise d'une barre fine, approche puis contact) main 1 TBQ2 contre T : max 3.034 px modèle ; pouce 3.034 ; commissure 0.497 ; bande du poignet 0.259
+image 274 (Prise d'une barre fine, approche puis contact) main 1 TBQ2+N60 contre T : max 3.034 px modèle ; pouce 3.034 ; commissure 0.497 ; bande du poignet 0.259
+image 274 (Prise d'une barre fine, approche puis contact) main 1 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 520 (Prise d'une poignée épaisse, approche puis contact) main 0 TBQ contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 520 (Prise d'une poignée épaisse, approche puis contact) main 0 TBQ2 contre T : max 0.257 px modèle ; pouce 0.075 ; commissure 0.011 ; bande du poignet 0.020
+image 520 (Prise d'une poignée épaisse, approche puis contact) main 0 TBQ2+N60 contre T : max 7.519 px modèle ; pouce 0.086 ; commissure 0.254 ; bande du poignet 0.020
+image 520 (Prise d'une poignée épaisse, approche puis contact) main 0 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 520 (Prise d'une poignée épaisse, approche puis contact) main 1 TBQ contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 520 (Prise d'une poignée épaisse, approche puis contact) main 1 TBQ2 contre T : max 0.257 px modèle ; pouce 0.075 ; commissure 0.011 ; bande du poignet 0.020
+image 520 (Prise d'une poignée épaisse, approche puis contact) main 1 TBQ2+N60 contre T : max 7.519 px modèle ; pouce 0.086 ; commissure 0.254 ; bande du poignet 0.020
+image 520 (Prise d'une poignée épaisse, approche puis contact) main 1 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 624 (Prise d'une poignée épaisse, réouverture) main 0 TBQ contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 624 (Prise d'une poignée épaisse, réouverture) main 0 TBQ2 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 624 (Prise d'une poignée épaisse, réouverture) main 0 TBQ2+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 624 (Prise d'une poignée épaisse, réouverture) main 0 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 624 (Prise d'une poignée épaisse, réouverture) main 1 TBQ contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 624 (Prise d'une poignée épaisse, réouverture) main 1 TBQ2 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 624 (Prise d'une poignée épaisse, réouverture) main 1 TBQ2+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 624 (Prise d'une poignée épaisse, réouverture) main 1 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 625 (Prise d'une poignée épaisse, réouverture) main 0 TBQ contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 625 (Prise d'une poignée épaisse, réouverture) main 0 TBQ2 contre T : max 0.038 px modèle ; pouce 0.012 ; commissure 0.006 ; bande du poignet 0.007
+image 625 (Prise d'une poignée épaisse, réouverture) main 0 TBQ2+N60 contre T : max 8.326 px modèle ; pouce 0.093 ; commissure 0.282 ; bande du poignet 0.007
+image 625 (Prise d'une poignée épaisse, réouverture) main 0 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 625 (Prise d'une poignée épaisse, réouverture) main 1 TBQ contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 625 (Prise d'une poignée épaisse, réouverture) main 1 TBQ2 contre T : max 0.038 px modèle ; pouce 0.012 ; commissure 0.006 ; bande du poignet 0.007
+image 625 (Prise d'une poignée épaisse, réouverture) main 1 TBQ2+N60 contre T : max 8.326 px modèle ; pouce 0.093 ; commissure 0.282 ; bande du poignet 0.007
+image 625 (Prise d'une poignée épaisse, réouverture) main 1 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 630 (Prise d'une poignée épaisse, réouverture) main 0 TBQ contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 630 (Prise d'une poignée épaisse, réouverture) main 0 TBQ2 contre T : max 4.732 px modèle ; pouce 0.223 ; commissure 0.169 ; bande du poignet 0.050
+image 630 (Prise d'une poignée épaisse, réouverture) main 0 TBQ2+N60 contre T : max 2.761 px modèle ; pouce 0.223 ; commissure 0.102 ; bande du poignet 0.050
+image 630 (Prise d'une poignée épaisse, réouverture) main 0 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 630 (Prise d'une poignée épaisse, réouverture) main 1 TBQ contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000
+image 630 (Prise d'une poignée épaisse, réouverture) main 1 TBQ2 contre T : max 4.732 px modèle ; pouce 0.223 ; commissure 0.169 ; bande du poignet 0.050
+image 630 (Prise d'une poignée épaisse, réouverture) main 1 TBQ2+N60 contre T : max 2.761 px modèle ; pouce 0.223 ; commissure 0.102 ; bande du poignet 0.050
+image 630 (Prise d'une poignée épaisse, réouverture) main 1 TBQ2S+N60 contre T : max 0.000 px modèle ; pouce 0.000 ; commissure 0.000 ; bande du poignet 0.000

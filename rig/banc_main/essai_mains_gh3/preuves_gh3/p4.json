@@ -1,0 +1,134 @@
+{
+ "A_float32_v1": {
+  "octets_par_pose": 1153248,
+  "projection_40_poses_Mio": 43.993,
+  "projection_76_poses_Mio": 83.587,
+  "erreur_dec_px_modele": 0,
+  "erreur_loc_px_modele": 0,
+  "erreur_pos_px_modele": 0,
+  "normales_max_deg_hors_bande": 0,
+  "normales_sup_1deg": 0,
+  "normales_nulles_ignorees": 231344,
+  "decodage_ms_med": 0.185,
+  "decodage_ms_max": 1.019,
+  "deterministe": true,
+  "reencodage_identique": true,
+  "memoire_mesuree_40_poses_Mio": {
+   "tableaux": 43.993,
+   "tas_js": 0.011
+  },
+  "memoire_mesuree_76_poses_Mio": {
+   "tableaux": 83.587,
+   "tas_js": 0.063
+  }
+ },
+ "B_GH2_int16": {
+  "octets_par_pose": 288312,
+  "projection_40_poses_Mio": 10.998,
+  "projection_76_poses_Mio": 20.897,
+  "erreur_dec_px_modele": 0.00474,
+  "erreur_loc_px_modele": 0.00391,
+  "erreur_pos_px_modele": 0.00391,
+  "normales_max_deg_hors_bande": 0.0015,
+  "normales_sup_1deg": 0,
+  "normales_nulles_ignorees": 231344,
+  "decodage_ms_med": 0.354,
+  "decodage_ms_max": 1.433,
+  "deterministe": true,
+  "reencodage_identique": true,
+  "memoire_mesuree_40_poses_Mio": {
+   "tableaux": 10.998,
+   "tas_js": 0.021
+  },
+  "memoire_mesuree_76_poses_Mio": {
+   "tableaux": 20.897,
+   "tas_js": 0.039
+  }
+ },
+ "B2_GH2_int16_normales_hors_bande": {
+  "octets_par_pose": 263898,
+  "projection_40_poses_Mio": 10.067,
+  "projection_76_poses_Mio": 19.127,
+  "erreur_dec_px_modele": 0.00474,
+  "erreur_loc_px_modele": 0.00391,
+  "erreur_pos_px_modele": 0.00391,
+  "normales_max_deg_hors_bande": 0.0015,
+  "normales_sup_1deg": 0,
+  "normales_nulles_ignorees": 231344,
+  "decodage_ms_med": 0.248,
+  "decodage_ms_max": 0.386,
+  "deterministe": true,
+  "reencodage_identique": true,
+  "memoire_mesuree_40_poses_Mio": {
+   "tableaux": 10.067,
+   "tas_js": 0.023
+  },
+  "memoire_mesuree_76_poses_Mio": {
+   "tableaux": 19.127,
+   "tas_js": 0.043
+  }
+ },
+ "C_R3_uint16_dec": {
+  "octets_par_pose": 263946,
+  "projection_40_poses_Mio": 10.069,
+  "projection_76_poses_Mio": 19.131,
+  "erreur_dec_px_modele": 0.00201,
+  "erreur_loc_px_modele": 0.00223,
+  "erreur_pos_px_modele": 0.00223,
+  "normales_max_deg_hors_bande": 0.0015,
+  "normales_sup_1deg": 0,
+  "normales_nulles_ignorees": 231344,
+  "decodage_ms_med": 0.51,
+  "decodage_ms_max": 1.083,
+  "deterministe": true,
+  "reencodage_identique": true,
+  "memoire_mesuree_40_poses_Mio": {
+   "tableaux": 10.067,
+   "tas_js": 0.028
+  },
+  "memoire_mesuree_76_poses_Mio": {
+   "tableaux": 19.127,
+   "tas_js": 0.052
+  }
+ },
+ "C0_R3_sans_normales": {
+  "octets_par_pose": 144204,
+  "projection_40_poses_Mio": 5.501,
+  "projection_76_poses_Mio": 10.452,
+  "erreur_dec_px_modele": 0.00201,
+  "erreur_loc_px_modele": 0.00223,
+  "erreur_pos_px_modele": 0.00223,
+  "normales_max_deg_hors_bande": 9.6617,
+  "normales_sup_1deg": 119,
+  "normales_nulles_ignorees": 231344,
+  "decodage_ms_med": 2.348,
+  "decodage_ms_max": 4.547,
+  "deterministe": true,
+  "reencodage_identique": true,
+  "memoire_mesuree_40_poses_Mio": {
+   "tableaux": 5.499,
+   "tas_js": 0.029
+  },
+  "memoire_mesuree_76_poses_Mio": {
+   "tableaux": 10.448,
+   "tas_js": 0.055
+  }
+ },
+ "image_interpolee_ms": {
+  "A_float32_v1": {
+   "med": 0.906,
+   "p99": 1.387,
+   "max": 3.876
+  },
+  "B_GH2_int16": {
+   "med": 0.898,
+   "p99": 1.36,
+   "max": 4.854
+  },
+  "C_R3_uint16_dec": {
+   "med": 3.386,
+   "p99": 6.035,
+   "max": 10.393
+  }
+ }
+}
