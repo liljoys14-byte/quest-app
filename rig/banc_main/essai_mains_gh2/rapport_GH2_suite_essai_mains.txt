@@ -1,0 +1,259 @@
+QUEST · RIG · SUITE DE L'ESSAI GITHUB MAINS (GH2) · 19/12/2026
+Copie expérimentale réversible : rig/banc_main/essai_mains_gh2/ → dist/essai_mains_gh2.html.
+Rien n'est modifié dans rig/src, dans le banc N.65 (dist/membres_n65.html), ni dans le premier essai (dist/essai_mains_gh.html, étiquette essai-github-mains-1).
+Ta consigne du 19/12 16h51 : T = référence intégrale, TBc = référence de stabilité, TBQ = candidat principal ; 7 missions.
+
+STATUT DE CHAQUE ÉLÉMENT (envisagé / développé / testé PC / testé S25 / validé par Kenny)
+- Audit de la mesure ........................ développé, testé PC
+- Diagnostic des triangles retournés ........ développé, testé PC
+- Diagnostic des contacts ................... développé, testé PC
+- TBQ2 (7 améliorations séparées) .......... développé, testé PC, PAS testé S25
+- TBQ2S (TBQ2 + contrôle par case) ......... développé, testé PC, PAS testé S25
+- Coudes : C réutilisation, partage, D ...... développé, testé PC, PAS testé S25
+- Coudes : B sommets immobiles .............. développé, testé PC, REJETÉ (faux)
+- Coudes : E programme de sommets, G meshoptimizer : envisagés seulement ; F (précalcul) = TC déjà mesuré en N.64 / N.65
+- Nouveau banc S25 GH2 (rapide / approfondi) : développé, testé PC, à lancer sur ton S25
+- Rien n'est validé. Toutes les durées ci-dessous sont des durées PC (SwiftShader), sauf mention « S25 ».
+
+====================================================================
+1. AUDIT DE LA MÉTHODE DE MESURE (banc de l'essai 1)
+====================================================================
+1.1 « 90 images » mais 120 accès. En mode RAPIDE, le banc mesurait 60 images par série (R ? 60 : 90), alors que l'en-tête affichait 90 : en-tête faux.
+    120 = 60 images × 2 mains : les compteurs comptent un accès par main et par image.
+1.2 Échauffement, préparation, mesure. Pour chaque série :
+    - préparation : 60 calculs des trajectoires (chronométrés à part) ;
+    - échauffement : 30 images, ni mesurées ni comptées ;
+    - mesure : 60 images (rapide) ou 90 (complet).
+    Les compteurs étaient bien relevés après l'échauffement.
+1.3 Les compteurs des deux mains n'étaient pas exclusifs. Une même main pouvait incrémenter plusieurs compteurs dans la même image :
+    - « main calculée » comptait aussi les nœuds de grille calculés pendant une interpolation, et les recalculs exacts ;
+    - « bibliothèque » comptait 2 lectures par interpolation (les deux nœuds voisins).
+    C'est pourquoi TBQ affichait « bibliothèque 1951× » pour 1344 accès.
+    Avec des compteurs exclusifs (nouveau banc, PC), le même geste TBQ donne : interpolée 936, cache 326, exact pour changement d'état de l'objet 72, bibliothèque 10 (total 1344).
+    Les 72 recalculs = 36 images × 2 mains : les deux mains refaisaient le même calcul exact.
+1.4 Maximums par phase. Ils étaient calculés séparément pour chaque phase : pas de problème de réinitialisation.
+    En revanche, chaque phase regroupait les 3 objets. Le nouveau banc donne chaque phase et chaque objet séparément.
+1.5 Percentiles. Méthode = rang le plus proche (rang ⌈p × n⌉), sans être écrite dans le résultat. Conséquences :
+    - pour 60 ou 90 images, P99 = l'image la plus lente (d'où « P99 51,10 = max 51,10 » au curl T de ton S25) ;
+    - pour 672 images, P99 = la 7e image la plus lente.
+    Le nouveau banc écrit la méthode et n, et compte les images au-delà de 16,7 ms.
+1.6 Temps internes non détaillés.
+    - « main » = toute la fonction de la main. Les quatre sous-temps (doigts + contacts, déformation + correctifs, monde, normales) ne couvrent que le calcul de pose.
+    - Le reste (S25 T : 8,5 − 6,6 = 1,9 ms) correspond à : la conversion des 24 026 sommets dans le repère du coude ; la renumérotation et les normales de la bande ; une allocation de 288 Ko à chaque calcul (formeBande) ; les copies vers la bibliothèque (4 × 288 Ko).
+    - Le « main 1,70 » de TBQ sur S25 est entièrement non détaillé : c'est l'interpolation des 4 tableaux.
+    - Le nouveau banc affiche ce « non détaillé ».
+1.7 Pas de double comptage. Coudes, main et raccord sont des segments successifs ; normales et dessin sont mesurés dans le dessin.
+    Les médianes des étapes ne s'additionnent pas exactement à la médiane totale (ce sont des médianes séparées).
+1.8 Processeur, transferts, attente. L'ancien banc ne donnait que le total (image + gl.finish).
+    - « envoi + dessin » est le temps processeur des appels WebGL (copies bufferData), pas un temps de carte graphique.
+    - Le nouveau banc sépare « processeur » (jusqu'au retour de l'image) et « attente gl.finish ».
+    - Sur PC, l'attente vaut 0 : SwiftShader fait le travail pendant les appels, donc il ne permet pas de séparer.
+    - Seul ton S25 dira la part d'attente. Aucune minuterie GPU n'est disponible (déjà le cas sur ton S25).
+1.9 Défauts de la section qualité de l'essai 1. Elle était annoncée « deux mains » mais ne mesurait que la main 0, et les triangles retournés seulement une image sur 6, en gardant le maximum par phase (pas la somme).
+    Corrigé : deux mains, chaque cas compté.
+1.10 Rayons écrits comme des diamètres. « Barre 42, barre fine 30, poignée épaisse 75 » sont des RAYONS en px natifs de la main. Diamètres en px du modèle : barre fine 11,7, barre 16,4, poignée épaisse 29,3.
+    Ta « barre de 30 pixels » est la barre fine.
+1.11 Mémoire de la bibliothèque. Les 44,0 Mo affichés omettaient les pénétrations mémorisées de TBQ (0,73 Mo) et les tampons d'interpolation (1,1 Mo).
+1.12 Deuxième passe.
+    - Absente du test RAPIDE (passe unique), alors que l'en-tête l'annonçait.
+    - Plus important : la bibliothèque était limitée à 40 poses, alors que ce geste demande environ 75 nœuds. Même en passe 2, TBQ recalculait des nœuds évincés : la « bibliothèque remplie » n'était jamais atteinte.
+    - Le nouveau banc fait 3 passes : vide, rejouée, positions inédites.
+1.13 Allocations. Le tas JS lu image par image ne bouge pas de façon lisible (lecture arrondie) : les allocations ne sont pas observables par ce moyen.
+    Allocation connue : 288 Ko à chaque calcul exact (formeBande).
+1.14 Bibliothèques GitHub réellement utilisées. Aucune n'est intégrée au code du banc ni de l'app.
+    - pixelmatch 8.0.0 (licence ISC) et pngjs 7.0.0 (licence MIT), installés hors du dépôt (/tmp/outils), seulement pour comparer des images.
+    - Playwright 1.63.0 (Apache-2.0), déjà installé sur la machine, pour piloter Chrome sans écran (tests PC).
+    - Pillow 13.0.0 (Python), pour composer les planches.
+    - Aucun code repris. SAT.js : écarté (voir 3.5).
+
+====================================================================
+2. TRIANGLES RETOURNÉS (même geste, mêmes entrées, deux mains, chaque image)
+====================================================================
+Méthode : un triangle est « retourné » quand son orientation 3D est opposée à celle du calcul exact à la même entrée.
+« Pli inversé » : un triangle dont la normale s'oppose à celle de ses voisins, alors qu'il ne l'était pas dans la pose du dessin. C'est une vraie inversion géométrique, indépendante de la vue.
+Détail complet (main, triangle, image, objet, angles demandés) : rig/banc_main/essai_mains_gh2/diag_triangles_pc.json.gz.
+
+2.1 Résultats PC
+    - T : 0 retournement contre lui-même (contrôle de cohérence).
+    - TBc : 0.
+    - TBQ (essai 1) : 292 cas = 52 triangles différents, dans 88 images sur 672, identiques sur les deux mains (même forme partagée).
+      Par phase : approche 100, réouverture 82, serrage 56, relâchement 54.
+      Par région : phalanges proximales du majeur (86) et de l'index (82), phalange proximale du pouce (62), annulaire phalange moyenne (16), commissure du pouce (16).
+      Angle avec le calcul exact : de 90 à 180°.
+    - Exemple : triangle 14173 (index, phalange proximale), barre, image 190 (réouverture, k = 0,785), angles demandés MCP 70,6° / PIP 86,3° / DIP 62,8°, angle 179°.
+2.2 Cause géométrique. Ces triangles sont ÉCRASÉS dans le calcul exact : aire médiane 0,03 px² du modèle, contre 0,51 au repos (5 %), dans les plis MCP et IP.
+    Entre deux poses de grille, l'interpolation linéaire d'un triangle presque plat inverse facilement son orientation. La moitié d'entre eux sont déjà en pli inversé dans le calcul exact.
+2.3 Projection. 19 152 changements d'orientation à l'écran n'ont aucune inversion 3D. Ce sont des triangles vus par la tranche, sur la silhouette : un effet de projection, pas une inversion.
+2.4 Visibilité. Aire inférieure à 0,1 px² du modèle : invisible à taille réelle.
+    Gros plans ×4 (captures/essai_GH2/GH2_triangles_retournes_gros_plan.png) : aucune différence visible entre T, TBQ et TBQ2. Le marquage rouge du triangle n'apparaît pas : le triangle est caché dans le pli, ou mon marquage ne s'est pas rendu. Je ne peux pas trancher entre les deux.
+2.5 À SAVOIR : la référence T elle-même contient des plis inversés.
+    - 320 triangles différents, dans 1 108 des 1 344 mains-images du geste, jusqu'à 51 à la fois.
+    - Régions : bases des phalanges proximales du majeur, de l'index et de l'annulaire, commissure du pouce, éminence thénar.
+    - L'objectif « zéro retournement géométrique réel » n'est donc PAS atteint par la référence. C'est un défaut du pli MCP hérité de N.61, pas de TBQ.
+2.6 Corrections testées (une à la fois ; PC, une image sur 4, deux mains)
+    | Variante | Retournements | Triangles | Écart max | Commentaire |
+    |---|---|---|---|---|
+    | TBQ | 84 | 27 | 3,01 px | référence de l'essai 1 |
+    | TBQ2 | 104 | 35 | 3,01 px | le nœud avant l'objet interpole aussi la dernière case de l'approche, au lieu de la calculer exactement |
+    | TBQ2S | 38 | 10 | 1,81 px | contrôle par case : si un triangle tourne de plus de 90° ou se retourne à mi-chemin, subdivision 1/32 puis 1/64, sinon calcul exact |
+    Coût de TBQ2S : environ 175 cases en calcul exact sur ce geste.
+    Recalcul LOCAL des seules zones invalides : envisagé, non développé. La déformation actuelle ne se recalcule pas par région sans réécrire le solveur de la main.
+    Aucun triangle supprimé, aucune baisse de qualité du dessin.
+
+====================================================================
+3. CONTACTS AVEC LES OBJETS (calcul exact = référence T)
+====================================================================
+Mesure vérifiée :
+- même capsule que celle utilisée par le solveur (BARRE, posée sur la paume à rayon + 2 px) ;
+- deux mains identiques ;
+- pénétration = rayon − distance à l'axe, sommet par sommet.
+Classes : contact attendu (à moins de 3 px natifs de la surface) ; compression admissible (jusqu'à 10 px natifs pour la pulpe distale, hypothèse ANAT.pulpe, et 3 px ailleurs) ; pénétration géométrique (au-delà) ; superposition visuelle (dans le plan de la paume seulement, sans contact en profondeur).
+Visualisation : captures/essai_GH2/GH2_contacts_trois_diametres.png (plan de la paume et coupe le long de l'objet, pour chacun des trois objets).
+
+3.1 Pénétration maximale par objet, prise complète (px du modèle)
+    | Région | Barre fine (Ø 11,7) | Barre (Ø 16,4) | Poignée épaisse (Ø 29,3) |
+    |---|---|---|---|
+    | Pouce, phalange proximale | 5,64 (44 sommets) | 7,99 (73) | 13,03 (186) |
+    | Commissure du pouce | 5,52 (22) | 5,69 (25) | 6,18 (33) |
+    | Pouce, métacarpien | 1,75 | 3,44 | 6,18 |
+    | Auriculaire, phalange proximale | 1,78 (87 sommets) | 1,73 (99) | 1,72 (121) |
+    | Majeur, phalange proximale | 2,03 | sans pénétration | sans pénétration |
+    | Pulpes distales (index, majeur, annulaire, auriculaire) | 0,9 à 1,4 | 0,9 à 1,4 | 0,9 à 1,4 |
+    | Paume | 0,87 | 0,94 | 1,23 |
+    | Phalange distale du pouce | aucun contact | aucun contact | aucun contact |
+    Les pulpes distales sont en compression admissible (inférieure à 2 px du modèle).
+3.2 Pourquoi 13,03 dans presque toutes les phases. Le maximum vient du POUCE (phalange proximale) avec la poignée épaisse.
+    - Pendant le serrage, le maintien et le relâchement, seuls les doigts bougent vers le poing : le pouce garde la même pose.
+    - La réouverture commence à k = 0,99982 : l'objet est encore présent, dans la même prise.
+    - La valeur est donc la même. Ce n'est pas une erreur de mesure.
+3.3 Classement. Pouce et commissure = pénétration géométrique réelle, déjà dans la référence T.
+    Auriculaire phalange proximale = petite pénétration réelle (1,7 px). Pulpes = compression admissible.
+    L'objet n'est pas dessiné dans le banc, ce qui explique que ce défaut n'ait pas été vu jusqu'ici.
+3.4 Corrections essayées sur le pouce (calcul exact)
+    | Correction | Résultat |
+    |---|---|
+    | Flexions MCP + IP de 0 à 1,3 fois | aucun effet (5,64 / 7,99 / 13,03 → 5,45 / 7,85 / 12,96) |
+    | Opposition réduite | continue jusqu'à 50 %, puis le pouce quitte l'objet sans le toucher : aucun réglage ne donne un contact sans pénétration |
+    | Marge d'antépulsion du solveur (0,3 → 0) | aucun effet |
+    Cause probable : pour le pouce, le solveur teste le contact avec une chaîne de sphères qui ne pénètre pas, alors que la peau pénètre. Le modèle de collision du pouce est plus mince que sa peau.
+    Correction à faire, envisagée : régler les rayons de collision du pouce et de la commissure sur la peau réelle. C'est une modification du solveur de la main de référence, que je n'ai pas faite sans ton accord.
+3.5 SAT.js : non pertinent. Il traite des polygones et des polyèdres convexes ; nos objets sont des capsules et la peau un maillage déformé. La distance point-capsule est déjà exacte. Écarté.
+
+====================================================================
+4. MÉMOIRE DE LA BIBLIOTHÈQUE
+====================================================================
+4.1 Décomposition d'une pose de l'essai 1 : 1 126 Ko = 4 tableaux de 72 078 flottants (4 octets).
+    - positions dans le repère du coude (loc) ;
+    - positions natives de la main (dec) ;
+    - positions renumérotées pour l'envoi (pos) ;
+    - normales (nor).
+    loc, dec et pos sont LES MÊMES positions dans trois repères (transformations affines connues).
+    En plus : pénétrations mémorisées 0,73 Mo, tampons d'interpolation 1,1 Mo. Total TBQ : 44,7 Mo pour 40 poses.
+4.2 Solutions mesurées (PC ; écart mesuré contre le calcul exact)
+    | Solution | Mémoire | Effet |
+    |---|---|---|
+    | Poses compactes (pos + nor seulement) | 563 Ko par pose | loc et dec reconstruits ; écart 0 |
+    | + 16 bits centrés par pose (pas 1/128 px, normales 1/32767) | 282 Ko par pose ; 40 poses = 11,0 Mo au lieu de 44,7 | erreur de quantification ≤ 0,004 px du modèle |
+    | Budget en Mo au lieu de 40 poses (24 Mo ≈ 87 poses) | 23,9 Mo | supprime l'éviction en boucle sur ce geste (la passe 3 n'a plus aucun nœud à préparer) |
+    | Pénétrations par case | 471 candidats en tout au lieu de 96 Ko par pose | seuls les sommets qui peuvent entrer dans l'objet sont mémorisés (borne : max(p0, p1) + |Δ|/2) |
+4.3 Mutualisation
+    - Les deux mains partageaient déjà les mêmes poses (même clé). TBQ2 partage en plus le RÉSULTAT dans l'image quand les deux mains demandent la même configuration : environ 510 partages sur 1344.
+    - Personnages de même morphologie : bibliothèque commune (essai 2 personnages, section 6 du banc).
+4.4 Invalidation
+    - Morphologie : correcte, écart 0,00 px après chaque changement, dans les deux sens.
+    - Mais le retour à la morphologie initiale recalcule tout (la clé dépend de l'objet de bande, recréé à chaque changement). Piste : sous-bibliothèque par morphologie dans le budget.
+    - Diamètre : fait partie de la clé (nom de la prise) : correct.
+4.5 Non faits, envisagés : différences par rapport à une pose commune ; stockage des seules zones variables (paume et avant-bras fixes).
+    Gain estimé : 30 à 50 % de plus, à mesurer. Pas fait pour ne pas mélanger les changements.
+4.6 Le tas JavaScript n'est pas la mémoire totale. Les tampons de la carte graphique et les allocations du navigateur n'y figurent pas.
+
+====================================================================
+5. PICS DE TBQ (image par image)
+====================================================================
+5.1 Cause des 26,5 ms de ton S25. Les images lentes de TBQ sont de deux types (PC, même geste) :
+    a) Le nœud voisin manque dans la bibliothèque : deux calculs complets de la main dans la même image, pour préparer les deux nœuds. Exemple PC : image 80, serrage k = 0,00013, main 40,9 ms.
+    b) L'objet change d'état dans la case (la dernière case de l'approche, la première de la réouverture) : calcul exact, fait deux fois (une par main). Exemple PC : image 68, 43,0 ms.
+    Ni les transferts (2,2 Mo par image en 12 appels dans tous les cas) ni l'attente gl.finish (0,0 à 0,1 ms sur PC) n'expliquent les pics.
+5.2 TBQ2 = TBQ + ces sept changements, ajoutés UN PAR UN dans le banc approfondi :
+    - poses compactes ;
+    - 16 bits ;
+    - nœud juste avant l'apparition de l'objet (k = 0,998) ;
+    - partage du résultat entre les deux mains ;
+    - candidats au contact par case ;
+    - budget mémoire de 24 Mo ;
+    - préparation ANTICIPÉE : au premier passage sur une transition, ses nœuds sont mis en file. Aucun nœud n'est jamais calculé dans l'image qui le demande. Un nœud est préparé après l'image seulement si l'image + le coût estimé d'un nœud tiennent dans 14,7 ms (16,7 ms moins 2 ms de marge).
+5.3 Résultats PC, geste de 672 images (passe 1 vide / passe 2 rejouée / passe 3 positions inédites)
+    | Variante | Passe 1 méd. / P95 / P99 / max | Passe 2 | Passe 3 | Images > 16,7 ms (passe 1) |
+    |---|---|---|---|---|
+    | T | 17,0 / 25,8 / 30,7 / 40,3 | | | 371 |
+    | TBc | 12,9 / 20,0 / 23,4 / 33,7 | 13,0 / 17,8 / 22,1 / 30,1 | 12,4 / 18,0 / 20,0 / 32,8 | 96 |
+    | TBQ | 8,8 / 20,9 / 30,4 / 50,8 | 8,4 / 18,4 / 23,3 / 30,4 | 8,6 / 19,2 / 27,1 / 47,3 | 68 |
+    | TBQ2 | 7,9 / 13,0 / 16,2 / 18,0 | 7,1 / 11,7 / 13,1 / 14,7 | 7,1 / 9,7 / 12,2 / 12,8 | 3 |
+    Issues des deux mains, TBQ2 passe 1 : partage 597, exact « nœud en préparation » 270, cache 238, interpolée 231, exact 3, exact « changement d'état de l'objet » 3, bibliothèque 2.
+    Les images les plus lentes de TBQ2 sont des calculs exacts « nœud en préparation » au début de l'approche (16,5 à 18,0 ms PC), sans calcul de nœud dans l'image.
+5.4 Limites trouvées
+    - Deux mains INDÉPENDANTES (autre geste, autre objet) : la demande de préparation double. 950 mains-images en calcul exact « nœud en préparation » ; médiane PC 15,3 ms, contre 8,8 pour deux mains simultanées.
+    - Deux personnages : médiane PC 14,9 ms pour l'ensemble, 197 images sur 672 au-delà de 16,7 ms.
+    - La préparation se fait aujourd'hui sur le fil principal, dans le temps libre. La vraie réponse est un fil séparé (Worker, avec Comlink : piste 12 de la revue GitHub, toujours à étudier), ou une préparation pendant la phase précédente de l'exercice.
+
+====================================================================
+6. COUDES (mission 6 ; mains en TBQ2 ; un seul changement à la fois ; écart des positions du bras contre A, image par image)
+====================================================================
+| Option | Bras immobile (geste) | Curl en mouvement | Pompe en mouvement | Écart contre A |
+|---|---|---|---|---|
+| A calcul actuel | coudes 3,1 ms | coudes 3,5 ms | coudes 3,6 ms | — |
+| B sommets immobiles écrits une seule fois | — | — | — | 43 à 6 800 px : REJETÉ |
+| C réutilisation si la pose du coude n'a pas changé | 0,0 ms | 3,5 ms (aucune réutilisation) | — | 0 |
+| C + partage entre les deux bras | 0,0 ms | 1,7 ms | 1,7 ms | 0 |
+| D normales recalculées seulement si le bras a changé | — | — | — | 0 |
+| C + partage + D | image 6,1 → 1,4 ms (coudes et normales du bras à 0) | image 6,5 → 4,6 ms | image 7,5 → 6,2 ms | 0 |
+Détails :
+- B est faux : les corrections musculaires modifient aussi les sommets « immobiles » (biceps). Rejeté.
+- Le partage entre les deux bras fonctionne quand les deux bras ont la même pose (curl, pompe).
+- Les autres options :
+  - E (déformation dans le programme de sommets WebGL 1) : envisagée seulement. La déformation de base s'y prête, mais les correctifs (pli, muscles, butée) dépendent de son résultat sur le processeur. Il faudrait les porter aussi ; pas fait.
+  - F (précalcul des mouvements déterministes) : c'est TC, déjà mesuré sur ton S25 en N.64 / N.65.
+  - G (meshoptimizer) : envisagée seulement. Une simplification hors application touche les coutures et les reliefs musculaires. Je ne l'ai pas lancée sans protection des zones anatomiques définie avec toi.
+
+====================================================================
+7. NOUVEAU BANC S25 (dist/essai_mains_gh2.html, artifact « Banc GH2 »)
+====================================================================
+Deux boutons :
+- « Banc GH2 : test S25 RAPIDE » : environ 12 min sur PC, probablement moins sur ton S25 (non mesuré).
+- « Banc GH2 : test S25 APPROFONDI » : environ 30 à 45 min ; deux ordres et toutes les étapes une par une.
+Contenu :
+1. Contrôles : curl, pompe, traction en pronation, ouverture et fermeture des doigts ; T, TBc, TBQ, TBQ2.
+2. Geste continu : trois diamètres, serrage et relâchement, trois passes ; images les plus lentes détaillées.
+3. Qualité : retournements et écart contre le calcul exact ; contacts par région et par diamètre.
+4. Morphologies : changements rapides, deux sens, retour à la morphologie initiale.
+5. Deux mains simultanées et deux mains indépendantes.
+6. Plusieurs personnages, mesurés à part.
+7. Comparaison visuelle T / TBQ / TBQ2 : vignettes sous le résultat.
+8. Coudes A à D.
+Défaut de mesure trouvé et corrigé après le passage PC : dans la section qualité, la préparation différée réécrivait la main 0 avant la capture. Valeurs corrigées dans res_gh2_qualite_pc_3.txt ; le banc en ligne contient la correction.
+
+====================================================================
+8. RÉGRESSIONS ET POINTS OUVERTS
+====================================================================
+- TBQ2 a un peu plus de retournements que TBQ (104 contre 84) : c'est le prix du nœud avant l'objet. TBQ2S les réduit (38).
+- Deux mains indépendantes et plusieurs personnages : TBQ2 recalcule souvent en exact tant que la préparation n'a pas suivi.
+- Le retour à une morphologie déjà vue recalcule tout.
+- Référence T (pas TBQ) : plis inversés au pli MCP, pouce et commissure dans l'objet (13 px du modèle pour la poignée épaisse).
+
+====================================================================
+9. RECOMMANDATION ARGUMENTÉE
+====================================================================
+1. Garder TBQ2 comme candidat principal, à vérifier sur ton S25 avec le banc GH2 RAPIDE.
+   Sur PC, il divise la mémoire par 4 (282 Ko par pose) et supprime les pics doubles : P99 30,4 → 16,2 ms en passe 1, aucune image au-delà de 16,7 ms en passes 2 et 3. Il ne perd rien en écart (≤ 3 px).
+2. Garder TBQ2S en option tant que le S25 n'a pas dit ce que coûtent ses calculs exacts par case.
+3. Coudes : garder C + partage + D (exacts, sans perte). Écarter B.
+4. Avant toute validation des prises : corriger dans la RÉFÉRENCE la collision du pouce et de la commissure, et le pli MCP inversé. Ce sont des défauts de T, pas de l'optimisation. Il faut ton accord : c'est une modification du solveur de la main de référence.
+5. Ensuite seulement : la préparation dans un fil séparé (Comlink), pour les deux mains indépendantes et les combats à plusieurs.
+L'objectif expérimental de 3 ms pour deux bras et deux mains sur S25 n'est pas atteint. Sur PC, le geste TBQ2 coûte encore environ 3 ms de coudes + 1 ms de main + 1,1 ms de raccord + 1,5 ms de normales du bras. Avec C + partage + D, le bras immobile descend à 1,4 ms par image sur PC. Le S25 doit le confirmer.
+
+FICHIERS
+- Code (copie isolée) : rig/banc_main/essai_mains_gh2/ (membres_n65.js : TBQ2 et coudes ; n65_ui.js : normales et configuration par main ; coude_n62*.js : copies locales ; diag_gh2.js ; banc_gh2.js ; construire_essai_gh.py).
+- Résultats PC : res_gh2_rapide_pc_1.txt (premier passage), res_gh2_rapide_pc_2.txt (passage complet), res_gh2_qualite_pc_3.txt (qualité corrigée), diag_triangles_pc.json.gz, diag_contacts_pc.json.
+- Résultat S25 de l'essai 1 : rig/banc_main/essai_mains_gh/res_essai_rapide_S25_KENNY_2026-12-19.txt.
+- Captures : prototypes/rig/captures/essai_GH2/ (contacts, triangles retournés, vignettes du banc).
+- Revenir à la référence : rien à défaire. N.65, l'essai 1 et rig/src sont intacts.

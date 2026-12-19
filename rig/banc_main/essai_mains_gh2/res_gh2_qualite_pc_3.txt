@@ -1,0 +1,7 @@
+# Qualité TBQ2 / TBQ2S sur PC après correction du défaut de mesure du banc (la préparation différée réécrivait la main 0 avant la capture).
+# Remplace la section 3 « TBQ2 » de res_gh2_rapide_pc_2.txt (valeurs fausses : écart 87 px, 42 529 retournements = défaut du banc, pas de TBQ2).
+# Même protocole : une image sur 4 du geste (168 images), deux mains, référence = calcul exact à la même entrée.
+TBQ2 : 104 retournements, 35 triangles (index ph. prox. 12, majeur ph. prox. 8, pouce ph. prox. 4, auriculaire ph. distale 3, auriculaire ph. prox. 2, annulaire ph. moy. 2, commissure 2, annulaire ph. prox. 1, métacarpien du pouce 1)
+   main ouverte 0,01 px / 0 ; approche 3,01 / 38 ; serrage 1,54 / 18 ; maintien 0,31 / 0 ; relâchement 1,54 / 20 ; réouverture 1,77 / 28
+TBQ2S : 38 retournements, 10 triangles (majeur ph. prox. 5, auriculaire ph. distale 3, index ph. prox. 2)
+   main ouverte 0,01 / 0 ; approche 1,81 / 6 ; serrage 1,54 / 16 ; maintien 0,31 / 0 ; relâchement 1,54 / 16 ; réouverture 0,39 / 0
