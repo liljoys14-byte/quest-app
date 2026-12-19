@@ -187,9 +187,10 @@ Contrôle sur PC (SwiftShader, PAS un résultat mobile) : res_gh3_rapide_pc_1.tx
 
 PROTOCOLE S25 SANS CODER
 1. Brancher le téléphone, luminosité normale, mode économie d'énergie désactivé, fermer les autres applications.
-2. Ouvrir le banc GH3 (lien donné dans le fil), attendre la fin du chargement, ne plus toucher l'écran.
+2. Ouvrir le banc GH3 (artifact privé https://claude.ai/artifact/FxzyZ5MxPGJAiXAFYYLWhy, de préférence dans le navigateur du téléphone), attendre la fin du chargement, ne plus toucher l'écran.
 3. Appuyer sur « Banc GH3 : test S25 RAPIDE » ; attendre le texte final (≈ 6 à 8 min).
-4. Appuyer sur « Exporter les mesures » : deux fichiers arrivent dans Téléchargements (quest_gh3_s25_….csv et …_resume.txt).
+4. Appuyer sur « Exporter les mesures » et accepter les deux demandes d'enregistrement : quest_gh3_s25_….csv et …_resume.txt arrivent dans Téléchargements
+   (enregistrement local sur le téléphone, rien n'est envoyé ; si l'application Claude refuse, ouvrir le lien dans Chrome ou utiliser « Copier le résumé »).
 5. Appuyer sur « Copier le résumé » et le coller dans le fil ; joindre le CSV si possible.
 6. Plus tard, même chose avec « COMPLET », téléphone froid (après 10 min sans usage).
 

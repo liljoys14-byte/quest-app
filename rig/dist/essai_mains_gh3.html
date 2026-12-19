@@ -2969,8 +2969,14 @@ async function banc(o){o=o||{};GESTE=o.court?X.GESTE_GH.slice(0,o.court):X.GESTE
  depart("T",e0,0);regle({});window.__n60=undefined;X.ST.cfgForce=null;X.libere&&X.libere();const t=out.join("\n");$("res63").textContent=t;window.__GH3={texte:t,lignes,COLS};return t}
 function exporte(){const R=window.__GH3;if(!R){alert0("Lance d'abord un test.");return}const esc=v=>{if(v===undefined||v===null||(typeof v==="number"&&isNaN(v)))return "";const s=typeof v==="number"?String(+v.toFixed(4)):String(v);return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
  const csv="\ufeff"+R.COLS.join(";")+"\n"+R.lignes.map(l=>l.map(esc).join(";")).join("\n");const nom="quest_gh3_s25_"+new Date().toISOString().replace(/[:T]/g,"-").slice(0,16)+".csv";
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
- const r=new Blob([R.texte],{type:"text/plain"}),b=document.createElement("a");b.href=URL.createObjectURL(r);b.download=nom.replace(".csv","_resume.txt");document.body.appendChild(b);setTimeout(()=>{b.click();setTimeout(()=>{URL.revokeObjectURL(b.href);b.remove()},2000)},600)}
+ const nomR=nom.replace(".csv","_resume.txt"),blob=(t,y)=>new Blob([t],{type:y});
+ const parLien=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob(csv,"text/csv"));a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  const b=document.createElement("a");b.href=URL.createObjectURL(blob(R.texte,"text/plain"));b.download=nomR;document.body.appendChild(b);setTimeout(()=>{b.click();setTimeout(()=>{URL.revokeObjectURL(b.href);b.remove()},2000)},600)};
+ // dans l'artifact privé : enregistrement local par la fonction de téléchargement de Claude (confirmation du téléphone), rien n'est envoyé ailleurs
+ (async()=>{let d=null;try{d=window.claude&&window.claude.use?await Promise.race([window.claude.use("downloads"),new Promise(r=>setTimeout(()=>r(null),4000))]):null}catch(e){d=null}
+  if(!d){parLien();return}
+  const msg=[];for(const [n,t] of [[nom,csv],[nomR,R.texte]]){try{await d.save({filename:n,data:blob(t,"text/plain")});msg.push(n+" : enregistré")}catch(e){const c=e&&e.code||"erreur";msg.push(n+" : "+({declined:"refusé",host_unavailable:"impossible dans l'application Claude : ouvre le banc dans le navigateur du téléphone, ou utilise « Copier le résumé »",rate_limited:"une demande est déjà ouverte, réessaie"}[c]||c));if(c==="host_unavailable"||c==="unavailable")break}}
+  alert0(R.texte+"\n\nExport : "+msg.join(" ; "))})()}
 function alert0(t){$("res63").textContent=t}
 async function copie(){const R=window.__GH3;if(!R){alert0("Lance d'abord un test.");return}try{await navigator.clipboard.writeText(R.texte);alert0(R.texte+"\n\n(résumé copié)")}catch(e){alert0(R.texte+"\n\n(copie automatique refusée : sélectionne le texte à la main)")}}
 X.bancGH3=banc;X.exporteGH3=exporte;
