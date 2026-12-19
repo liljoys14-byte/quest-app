@@ -1,0 +1,79 @@
+TEST S25 RAPIDE N.65 (à lancer sur le téléphone ; un résultat sur PC n'est pas un résultat mobile). Morphologie athletique, couture oui, repère orthonormé oui.
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36 ; ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+Surface de rendu 720 × 900 (densité 1) ; minuterie de la carte graphique : indisponible ; mémoire au départ : 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 0.0 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 0.0 Mo ; poses en cache 0
+
+== 1. Un personnage, curl, phase continue (comme une vraie animation). « individuel » = image + gl.finish ; « animation » = requestAnimationFrame sans attente forcée
+-- ordre R → T → TB → TP → TPB → TCi
+R individuel : total avec attente méd. 24.40 / P95 39.50 / P99 50.90 / max 50.90 ms ; dont attente gl.finish méd. 0.00 / P99 0.20 ; main calculée 180×, cache 0×, bibliothèque 0×
+R animation : travail méd. 24.30 / P95 43.10 / P99 46.70 / max 46.70 ms ; cadence 9.8 i/s, intervalle méd. 66.70 / P99 866.60 / max 866.60, 34 > 20 ms et 34 > 34 ms sur 34
+T individuel : total avec attente méd. 9.20 / P95 11.70 / P99 24.40 / max 24.40 ms ; dont attente gl.finish méd. 0.00 / P99 0.30 ; main calculée 0×, cache 180×, bibliothèque 0×
+T animation : travail méd. 8.00 / P95 10.50 / P99 11.90 / max 11.90 ms ; cadence 11.4 i/s, intervalle méd. 66.50 / P99 1116.60 / max 1116.60, 36 > 20 ms et 35 > 34 ms sur 36
+TB individuel : total avec attente méd. 6.70 / P95 10.40 / P99 10.90 / max 10.90 ms ; dont attente gl.finish méd. 0.00 / P99 0.10 ; main calculée 0×, cache 180×, bibliothèque 0×
+TB animation : travail méd. 6.90 / P95 9.80 / P99 9.90 / max 9.90 ms ; cadence 13.9 i/s, intervalle méd. 50.00 / P99 916.60 / max 916.60, 44 > 20 ms et 42 > 34 ms sur 44
+TP individuel : total avec attente méd. 10.50 / P95 17.90 / P99 20.50 / max 20.50 ms ; dont attente gl.finish méd. 0.00 / P99 0.20 ; main calculée 0×, cache 260×, bibliothèque 0×
+TP animation : travail méd. 7.00 / P95 11.80 / P99 18.30 / max 18.30 ms ; cadence 14.0 i/s, intervalle méd. 50.00 / P99 916.60 / max 916.60, 44 > 20 ms et 40 > 34 ms sur 44
+TPB individuel : total avec attente méd. 9.80 / P95 16.90 / P99 17.40 / max 17.40 ms ; dont attente gl.finish méd. 0.00 / P99 0.20 ; main calculée 0×, cache 260×, bibliothèque 0×
+TPB animation : travail méd. 7.00 / P95 11.80 / P99 11.80 / max 11.80 ms ; cadence 12.2 i/s, intervalle méd. 50.00 / P99 983.30 / max 983.30, 39 > 20 ms et 39 > 34 ms sur 39
+TCi individuel : total avec attente méd. 1.30 / P95 10.10 / P99 12.10 / max 12.10 ms ; dont attente gl.finish méd. 0.00 / P99 0.20 ; main calculée 0×, cache 260×, bibliothèque 0×
+TCi animation : travail méd. 1.90 / P95 11.70 / P99 19.10 / max 19.10 ms ; cadence 16.0 i/s, intervalle méd. 50.00 / P99 816.50 / max 816.50, 49 > 20 ms et 37 > 34 ms sur 49
+-- ordre TCi → TPB → TP → TB → T → R
+TCi individuel : total avec attente méd. 1.40 / P95 10.30 / P99 11.30 / max 11.30 ms ; dont attente gl.finish méd. 0.00 / P99 0.20 ; main calculée 0×, cache 260×, bibliothèque 0×
+TCi animation : travail méd. 1.80 / P95 8.80 / P99 8.80 / max 8.80 ms ; cadence 16.6 i/s, intervalle méd. 50.00 / P99 800.00 / max 800.00, 51 > 20 ms et 36 > 34 ms sur 51
+TPB individuel : total avec attente méd. 9.30 / P95 15.20 / P99 15.90 / max 15.90 ms ; dont attente gl.finish méd. 0.00 / P99 0.10 ; main calculée 0×, cache 260×, bibliothèque 0×
+TPB animation : travail méd. 6.80 / P95 12.40 / P99 12.40 / max 12.40 ms ; cadence 14.9 i/s, intervalle méd. 50.00 / P99 883.30 / max 883.30, 47 > 20 ms et 42 > 34 ms sur 47
+TP individuel : total avec attente méd. 7.10 / P95 12.40 / P99 17.60 / max 17.60 ms ; dont attente gl.finish méd. 0.00 / P99 0.10 ; main calculée 0×, cache 260×, bibliothèque 0×
+TP animation : travail méd. 7.30 / P95 13.40 / P99 14.90 / max 14.90 ms ; cadence 13.2 i/s, intervalle méd. 50.10 / P99 916.60 / max 916.60, 42 > 20 ms et 40 > 34 ms sur 42
+TB individuel : total avec attente méd. 6.70 / P95 7.60 / P99 8.50 / max 8.50 ms ; dont attente gl.finish méd. 0.00 / P99 0.20 ; main calculée 0×, cache 180×, bibliothèque 0×
+TB animation : travail méd. 6.70 / P95 8.10 / P99 9.30 / max 9.30 ms ; cadence 14.4 i/s, intervalle méd. 50.00 / P99 883.30 / max 883.30, 45 > 20 ms et 44 > 34 ms sur 45
+T individuel : total avec attente méd. 6.60 / P95 8.30 / P99 8.90 / max 8.90 ms ; dont attente gl.finish méd. 0.00 / P99 0.10 ; main calculée 0×, cache 180×, bibliothèque 0×
+T animation : travail méd. 6.70 / P95 9.90 / P99 12.30 / max 12.30 ms ; cadence 14.1 i/s, intervalle méd. 50.00 / P99 866.60 / max 866.60, 44 > 20 ms et 40 > 34 ms sur 44
+R individuel : total avec attente méd. 24.70 / P95 28.80 / P99 36.20 / max 36.20 ms ; dont attente gl.finish méd. 0.00 / P99 0.10 ; main calculée 180×, cache 0×, bibliothèque 0×
+R animation : travail méd. 24.60 / P95 36.30 / P99 39.40 / max 39.40 ms ; cadence 11.5 i/s, intervalle méd. 66.70 / P99 816.70 / max 816.70, 40 > 20 ms et 40 > 34 ms sur 40
+
+== 2. Deux personnages indépendants (combat simplifié : gardes tenues, attaques rapides, changement de prise, tempo excentrique lent, interruptions, phases décalées)
+T contexte partagé (N.64) individuel : total avec attente méd. 68.20 / P95 138.00 / P99 238.00 / max 238.00 ms ; dont attente gl.finish méd. 0.00 / P99 0.20 ; main calculée 360×, cache 0×, bibliothèque 0×
+T contexte partagé (N.64) animation : travail méd. 36.30 / P95 70.10 / P99 72.30 / max 72.30 ms ; cadence 4.0 i/s, intervalle méd. 116.70 / P99 2983.20 / max 2983.20, 22 > 20 ms et 22 > 34 ms sur 22
+T contextes propres individuel : total avec attente méd. 39.50 / P95 118.60 / P99 1318.90 / max 1318.90 ms ; dont attente gl.finish méd. 0.00 / P99 0.20 ; main calculée 6×, cache 354×, bibliothèque 0×
+T contextes propres animation : travail méd. 18.30 / P95 64.80 / P99 93.70 / max 93.70 ms ; cadence 4.4 i/s, intervalle méd. 116.60 / P99 2599.90 / max 2599.90, 22 > 20 ms et 22 > 34 ms sur 22
+TB contextes propres individuel : total avec attente méd. 42.90 / P95 127.00 / P99 1693.10 / max 1693.10 ms ; dont attente gl.finish méd. 0.00 / P99 0.10 ; main calculée 2×, cache 354×, bibliothèque 4×
+TB contextes propres animation : travail méd. 15.70 / P95 51.80 / P99 53.70 / max 53.70 ms ; cadence 5.1 i/s, intervalle méd. 100.00 / P99 2433.30 / max 2433.30, 26 > 20 ms et 26 > 34 ms sur 26
+TP contextes propres individuel : total avec attente méd. 41.60 / P95 112.20 / P99 1404.60 / max 1404.60 ms ; dont attente gl.finish méd. 0.00 / P99 0.60 ; main calculée 6×, cache 374×, bibliothèque 0×
+TP contextes propres animation : travail méd. 18.90 / P95 28.30 / P99 86.10 / max 86.10 ms ; cadence 4.5 i/s, intervalle méd. 116.70 / P99 2499.90 / max 2499.90, 22 > 20 ms et 22 > 34 ms sur 22
+TPB contextes propres individuel : total avec attente méd. 41.60 / P95 119.50 / P99 1392.30 / max 1392.30 ms ; dont attente gl.finish méd. 0.00 / P99 0.20 ; main calculée 2×, cache 374×, bibliothèque 4×
+TPB contextes propres animation : travail méd. 21.30 / P95 22.90 / P99 23.30 / max 23.30 ms ; cadence 4.1 i/s, intervalle méd. 100.00 / P99 2716.50 / max 2716.50, 20 > 20 ms et 20 > 34 ms sur 20
+TCi contextes propres individuel : total avec attente méd. 38.40 / P95 103.70 / P99 1578.00 / max 1578.00 ms ; dont attente gl.finish méd. 0.00 / P99 0.10 ; main calculée 2×, cache 374×, bibliothèque 4×
+TCi contextes propres animation : travail méd. 2.50 / P95 33.20 / P99 33.30 / max 33.30 ms ; cadence 5.6 i/s, intervalle méd. 83.40 / P99 2616.60 / max 2616.60, 28 > 20 ms et 28 > 34 ms sur 28
+HYBRIDE A en TCi (programmé) + B en TPB individuel : total avec attente méd. 35.40 / P95 110.40 / P99 1410.30 / max 1410.30 ms ; dont attente gl.finish méd. 0.00 / P99 0.20 ; main calculée 2×, cache 374×, bibliothèque 4×
+HYBRIDE A en TCi (programmé) + B en TPB animation : travail méd. 9.80 / P95 12.60 / P99 44.90 / max 44.90 ms ; cadence 4.4 i/s, intervalle méd. 100.00 / P99 2766.60 / max 2766.60, 21 > 20 ms et 21 > 34 ms sur 21
+HYBRIDE A en TCi + B en T (dynamique) individuel : total avec attente méd. 41.40 / P95 123.50 / P99 379.30 / max 379.30 ms ; dont attente gl.finish méd. 0.00 / P99 0.20 ; main calculée 2×, cache 374×, bibliothèque 4×
+HYBRIDE A en TCi + B en T (dynamique) animation : travail méd. 13.60 / P95 55.40 / P99 69.20 / max 69.20 ms ; cadence 4.7 i/s, intervalle méd. 100.00 / P99 2533.20 / max 2533.20, 24 > 20 ms et 24 > 34 ms sur 24
+
+== 3. Deux personnages, exercices fixes
+même exercice décalé, T, contextes propres : travail méd. 15.90 / P95 18.60 / P99 18.60 / max 18.60 ms ; cadence 9.4 i/s, intervalle méd. 100.00 / P99 133.40 / max 133.40, 13 > 20 ms et 13 > 34 ms sur 13
+même exercice décalé, TPB, contextes propres : travail méd. 13.00 / P95 20.20 / P99 20.20 / max 20.20 ms ; cadence 10.4 i/s, intervalle méd. 100.00 / P99 116.60 / max 116.60, 13 > 20 ms et 13 > 34 ms sur 13
+même exercice décalé, TCi, contextes propres : travail méd. 4.40 / P95 5.50 / P99 5.50 / max 5.50 ms ; cadence 8.4 i/s, intervalle méd. 133.30 / P99 150.00 / max 150.00, 9 > 20 ms et 9 > 34 ms sur 9
+exercices différents, T, contextes propres : travail méd. 12.60 / P95 16.60 / P99 16.60 / max 16.60 ms ; cadence 10.8 i/s, intervalle méd. 99.90 / P99 116.70 / max 116.70, 16 > 20 ms et 16 > 34 ms sur 16
+exercices différents, TPB, contextes propres : travail méd. 12.50 / P95 15.30 / P99 15.30 / max 15.30 ms ; cadence 11.3 i/s, intervalle méd. 83.40 / P99 100.00 / max 100.00, 18 > 20 ms et 18 > 34 ms sur 18
+exercices différents, TCi, contextes propres : travail méd. 3.80 / P95 4.40 / P99 4.40 / max 4.40 ms ; cadence 12.2 i/s, intervalle méd. 83.30 / P99 100.00 / max 100.00, 20 > 20 ms et 20 > 34 ms sur 20
+
+== 4. Changements de voie en cours de mouvement (même phase)
+Curl avec haltère : saut maximal au changement de voie T↔TP 0.57 px, T↔TCi 0.87 px, TP↔TCi 0.88 px (99e centile ≤ 0.39 px ; pixels du modèle, ×0,83 à la taille réelle)
+Traction en pronation : saut maximal au changement de voie T↔TP 3.20 px, T↔TCi 3.20 px, TP↔TCi 1.12 px (99e centile ≤ 3.16 px ; pixels du modèle, ×0,83 à la taille réelle)
+Pompe (paumes au sol) : saut maximal au changement de voie T↔TP 1.52 px, T↔TCi 1.53 px, TP↔TCi 0.36 px (99e centile ≤ 1.38 px ; pixels du modèle, ×0,83 à la taille réelle)
+
+== 5. Mémoire
+départ (après libération) : 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 5.1 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 0.0 Mo ; poses en cache 0
+après précalcul de 2 exercices (TCi, grille 60) : 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 5.1 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 22.7 Mo ; poses en cache 120
+pendant / après 4 s de combat simplifié TCi : 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 3.0 Mo ; poses en cache 16 ; travail méd. 2.50 ms
+après précalcul des 6 exercices (12641.9 ms ; plafond 24 Mo, précalculs évincés 249) : 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 23.8 Mo ; poses en cache 360
+poses seules des 6 exercices (TP, sans peau précalculée) : 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 23.8 Mo ; poses en cache 360
+grille 30 poses par cycle, curl TCi : préparation 192.5 ms ; 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 5.7 Mo ; poses en cache 30
+grille 120 poses par cycle, curl TCi : préparation 750.0 ms ; 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 22.7 Mo ; poses en cache 120
+après libération : 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 5.1 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 0.0 Mo ; poses en cache 0 (le ramasse-miettes peut rendre la mémoire plus tard)
+
+== 6. Niveaux de détail réels (main × coude), voie T puis TCi, curl
+main maille 1 (24026 sommets par main), coude 4.5 px (23296 sommets par bras) ; changement BLOQUANT 1768.4 ms ; T individuel méd. 7.90 / P95 9.20 / P99 9.60 / max 9.60 ms ; T animation travail méd. 6.80 / P99 11.10, 41 > 20 ms ; TCi animation travail méd. 2.30 / P99 11.70 ; mémoire 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 6.1 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 1.7 Mo ; poses en cache 9
+main maille 2 (11778 sommets par main), coude 4.5 px (23296 sommets par bras) ; changement BLOQUANT 2577.0 ms ; T individuel méd. 8.20 / P95 9.00 / P99 9.50 / max 9.50 ms ; T animation travail méd. 8.20 / P99 9.10, 37 > 20 ms ; TCi animation travail méd. 1.60 / P99 10.10 ; mémoire 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 4.5 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 2.0 Mo ; poses en cache 12
+main maille 2 (11778 sommets par main), coude 6 px (12936 sommets par bras) ; changement BLOQUANT 1239.6 ms ; T individuel méd. 4.00 / P95 5.30 / P99 6.10 / max 6.10 ms ; T animation travail méd. 5.40 / P99 9.60, 53 > 20 ms ; TCi animation travail méd. 1.30 / P99 7.20 ; mémoire 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 3.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 1.7 Mo ; poses en cache 17
+main maille 1 (24026 sommets par main), coude 6 px (12936 sommets par bras) ; changement BLOQUANT 2324.8 ms ; T individuel méd. 6.90 / P95 9.80 / P99 10.50 / max 10.50 ms ; T animation travail méd. 4.70 / P99 6.90, 43 > 20 ms ; TCi animation travail méd. 1.30 / P99 6.80 ; mémoire 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 4.8 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 1.4 Mo ; poses en cache 11
+main maille 1 (24026 sommets par main), coude 3 px (52138 sommets par bras) ; changement BLOQUANT 1825.3 ms ; T individuel méd. 14.30 / P95 17.50 / P99 983.60 / max 983.60 ms ; T animation travail méd. 8.90 / P99 17.70, 20 > 20 ms ; TCi animation travail méd. 3.10 / P99 29.10 ; mémoire 68.9 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 9.8 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 2.6 Mo ; poses en cache 7

@@ -1,0 +1,35 @@
+TEST S25 PROLONGÉ N.65 (à lancer sur le téléphone ; un résultat sur PC n'est pas un résultat mobile). Morphologie athletique, couture oui, repère orthonormé oui.
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36 ; ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+Surface de rendu 720 × 900 (densité 1) ; minuterie de la carte graphique : indisponible ; mémoire au départ : 73.1 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 0.0 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 0.0 Mo ; poses en cache 0
+
+== 1. Séries répétées, ordre alterné (A B B A), un personnage, animation 3 s
+rep 1 T : travail méd. 7.00 / P99 9.70 ; 43 > 20 ms sur 43
+rep 1 TP : travail méd. 7.50 / P99 20.00 ; 40 > 20 ms sur 40
+rep 1 TCi : travail méd. 2.20 / P99 12.20 ; 37 > 20 ms sur 37
+rep 1 TCi : travail méd. 1.90 / P99 13.30 ; 41 > 20 ms sur 41
+rep 1 TP : travail méd. 8.70 / P99 17.20 ; 36 > 20 ms sur 36
+rep 1 T : travail méd. 6.80 / P99 10.50 ; 40 > 20 ms sur 40
+rep 2 T : travail méd. 7.10 / P99 10.20 ; 37 > 20 ms sur 37
+rep 2 TP : travail méd. 7.30 / P99 12.10 ; 37 > 20 ms sur 37
+rep 2 TCi : travail méd. 2.30 / P99 11.20 ; 32 > 20 ms sur 32
+rep 2 TCi : travail méd. 2.10 / P99 11.90 ; 37 > 20 ms sur 37
+rep 2 TP : travail méd. 7.20 / P99 22.00 ; 41 > 20 ms sur 41
+rep 2 T : travail méd. 7.30 / P99 10.50 ; 28 > 20 ms sur 28
+
+== 2. Changements d'exercice (combat simplifié, 8 s)
+combat, TCi sans anticipation : travail méd. 3.30 / P95 58.50 / P99 170.80 / max 170.80 ms ; cadence 9.8 i/s, intervalle méd. 83.40 / P99 233.30 / max 233.30, 61 > 20 ms et 61 > 34 ms sur 61
+combat, TCi avec anticipation (3 ms par image) : travail méd. 4.40 / P95 136.00 / P99 142.40 / max 142.40 ms ; cadence 7.2 i/s, intervalle méd. 116.70 / P99 266.60 / max 266.60, 48 > 20 ms et 48 > 34 ms sur 48
+combat, TP sans anticipation : travail méd. 19.30 / P95 73.60 / P99 84.70 / max 84.70 ms ; cadence 8.0 i/s, intervalle méd. 116.70 / P99 199.90 / max 199.90, 50 > 20 ms et 50 > 34 ms sur 50
+combat, TP avec anticipation (3 ms par image) : travail méd. 21.40 / P95 141.30 / P99 183.10 / max 183.10 ms ; cadence 7.3 i/s, intervalle méd. 116.70 / P99 266.60 / max 266.60, 44 > 20 ms et 44 > 34 ms sur 44
+
+== 3. Stabilité : combat hybride (A TCi + B TPB) pendant 5 min, par tranches de 30 s
+30 s : travail méd. 20.40 / P99 147.70 / max 180.00 ; cadence 8.0 i/s ; 226 > 20 ms, 226 > 34 ms ; 73.1 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 26.7 Mo ; poses en cache 201
+60 s : travail méd. 10.80 / P99 89.30 / max 102.70 ; cadence 9.4 i/s ; 282 > 20 ms, 282 > 34 ms ; 73.1 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 37.4 Mo ; poses en cache 271
+90 s : travail méd. 9.60 / P99 60.60 / max 133.10 ; cadence 10.4 i/s ; 312 > 20 ms, 312 > 34 ms ; 73.1 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 38.8 Mo ; poses en cache 281
+120 s : travail méd. 11.30 / P99 144.90 / max 184.60 ; cadence 9.3 i/s ; 280 > 20 ms, 280 > 34 ms ; 73.1 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 41.0 Mo ; poses en cache 308
+150 s : travail méd. 9.40 / P99 103.80 / max 239.80 ; cadence 11.0 i/s ; 330 > 20 ms, 329 > 34 ms ; 73.1 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 42.9 Mo ; poses en cache 332
+180 s : travail méd. 10.20 / P99 119.30 / max 162.90 ; cadence 11.0 i/s ; 331 > 20 ms, 328 > 34 ms ; 73.1 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 45.4 Mo ; poses en cache 360
+210 s : travail méd. 9.80 / P99 14.70 / max 21.00 ; cadence 11.7 i/s ; 352 > 20 ms, 349 > 34 ms ; 73.1 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 45.4 Mo ; poses en cache 360
+240 s : travail méd. 9.80 / P99 15.50 / max 23.10 ; cadence 12.1 i/s ; 364 > 20 ms, 356 > 34 ms ; 73.1 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 45.4 Mo ; poses en cache 360
+270 s : travail méd. 10.20 / P99 16.80 / max 25.00 ; cadence 11.5 i/s ; 345 > 20 ms, 336 > 34 ms ; 73.1 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 45.4 Mo ; poses en cache 360
+300 s : travail méd. 10.50 / P99 16.40 / max 30.50 ; cadence 11.6 i/s ; 349 > 20 ms, 349 > 34 ms ; 73.1 Mo (tas JS utilisé) / 110.6 Mo alloués ; tampons carte graphique 11.2 Mo (comptés à l'envoi) + image ≈ 7.4 Mo ; précalcul de la peau 45.4 Mo ; poses en cache 360

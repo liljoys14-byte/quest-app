@@ -1,0 +1,19 @@
+Section au repos (largeur dans le plan du dessin y × épaisseur z, pixels du modèle P00) ; u = distance au poignet le long de l'avant-bras
+mince (L1 197.0, L2 168.7 px du modèle) :
+  u -60 px : coude 58.4 × 47.2, main 47.2 × 38.5 (rapport largeur 0.81, épaisseur 0.82)
+  u -40 px : coude 58.5 × 41.4, main 44.2 × 34.4 (rapport largeur 0.75, épaisseur 0.83)
+  u -25 px : coude 56.9 × 37.5, main 46.9 × 34.1 (rapport largeur 0.82, épaisseur 0.91)
+  u -10 px : coude 54.0 × 33.8, main 47.2 × 34.0 (rapport largeur 0.87, épaisseur 1.01)
+  u -3 px : coude 52.1 × 32.0, main 49.4 × 34.1 (rapport largeur 0.95, épaisseur 1.07)
+athletique (L1 197.0, L2 168.7 px du modèle) :
+  u -60 px : coude 65.8 × 52.8, main 47.2 × 38.5 (rapport largeur 0.72, épaisseur 0.73)
+  u -40 px : coude 64.6 × 45.0, main 44.2 × 34.4 (rapport largeur 0.68, épaisseur 0.76)
+  u -25 px : coude 61.0 × 40.3, main 46.9 × 34.1 (rapport largeur 0.77, épaisseur 0.85)
+  u -10 px : coude 56.6 × 36.3, main 47.2 × 34.0 (rapport largeur 0.83, épaisseur 0.94)
+  u -3 px : coude 54.9 × 34.0, main 49.4 × 34.1 (rapport largeur 0.90, épaisseur 1.00)
+massif (L1 197.0, L2 168.7 px du modèle) :
+  u -60 px : coude 74.0 × 58.6, main 47.2 × 38.5 (rapport largeur 0.64, épaisseur 0.66)
+  u -40 px : coude 70.6 × 49.5, main 44.2 × 34.4 (rapport largeur 0.63, épaisseur 0.69)
+  u -25 px : coude 65.7 × 43.5, main 46.9 × 34.1 (rapport largeur 0.71, épaisseur 0.79)
+  u -10 px : coude 60.0 × 37.3, main 47.2 × 34.0 (rapport largeur 0.79, épaisseur 0.91)
+  u -3 px : coude 58.1 × 37.0, main 49.4 × 34.1 (rapport largeur 0.85, épaisseur 0.92)

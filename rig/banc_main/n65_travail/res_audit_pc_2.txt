@@ -1,0 +1,48 @@
+AUDIT DES MESURES N.65 (curl haltère, détail du coude 4.5 px). Un résultat sur PC n'est pas un résultat mobile.
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36 ; ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+Surface de rendu : 720 × 900 pixels (toile 720 × 900 CSS, densité 1) ; minuterie de la carte graphique (EXT_disjoint_timer_query) : indisponible
+
+== R
+A individuel, grille, gl.finish : total méd. 36.80 / P95 43.40 / P99 44.20 / max 44.20 ms ; calcul 27.40, envoi+dessin 8.60, texte 0.00, attente gl.finish 0.10 (P95 0.10) ; positions non encore résolues : 0 / 90 images
+B individuel, grille, sans gl.finish : total méd. 35.70 / P95 38.90 / P99 42.50 / max 42.50 ms ; calcul 27.50, envoi+dessin 8.30, texte 0.00, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 90 images
+C individuel, t continu, gl.finish : total méd. 31.20 / P95 33.30 / P99 33.90 / max 33.90 ms ; calcul 23.80, envoi+dessin 7.40, texte 0.00, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 0 / 90 images
+D animation, grille : total méd. 24.40 / P95 29.80 / P99 34.10 / max 34.10 ms ; calcul 18.50, envoi+dessin 5.80, texte 0.00, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 59 images ; cadence 14.3 i/s, intervalle méd. 66.70 / P95 83.30 / P99 316.56, 58 > 20 ms sur 58
+E animation, t continu (protocole N.64) : total méd. 26.30 / P95 35.70 / P99 37.80 / max 37.80 ms ; calcul 19.60, envoi+dessin 6.20, texte 0.10, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 51 images ; cadence 13.5 i/s, intervalle méd. 66.70 / P95 100.00 / P99 100.10, 50 > 20 ms sur 50
+F animation, t continu, gl.finish : total méd. 24.40 / P95 29.70 / P99 31.10 / max 31.10 ms ; calcul 18.60, envoi+dessin 5.70, texte 0.10, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 0 / 59 images ; cadence 15.5 i/s, intervalle méd. 66.60 / P95 66.80 / P99 83.40, 58 > 20 ms sur 58
+taille du cache des positions après E et F : 0 entrées ; précalcul en mémoire : 0.0 Mo
+
+== T
+A individuel, grille, gl.finish : total méd. 6.20 / P95 6.70 / P99 7.80 / max 7.80 ms ; calcul 4.40, envoi+dessin 1.70, texte 0.00, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 0 / 90 images
+B individuel, grille, sans gl.finish : total méd. 6.30 / P95 8.40 / P99 9.00 / max 9.00 ms ; calcul 4.60, envoi+dessin 1.80, texte 0.00, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 90 images
+C individuel, t continu, gl.finish : total méd. 6.50 / P95 7.70 / P99 8.60 / max 8.60 ms ; calcul 4.60, envoi+dessin 1.80, texte 0.00, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 90 / 90 images
+D animation, grille : total méd. 7.00 / P95 8.80 / P99 9.30 / max 9.30 ms ; calcul 4.90, envoi+dessin 2.00, texte 0.00, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 74 images ; cadence 18.2 i/s, intervalle méd. 50.00 / P95 50.10 / P99 683.30, 73 > 20 ms sur 73
+E animation, t continu (protocole N.64) : total méd. 8.90 / P95 11.60 / P99 13.10 / max 13.10 ms ; calcul 6.30, envoi+dessin 2.60, texte 0.10, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 59 / 59 images ; cadence 17.3 i/s, intervalle méd. 66.60 / P95 66.70 / P99 66.70, 58 > 20 ms sur 58
+F animation, t continu, gl.finish : total méd. 7.20 / P95 8.10 / P99 10.40 / max 10.40 ms ; calcul 5.00, envoi+dessin 2.10, texte 0.10, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 68 / 68 images ; cadence 20.2 i/s, intervalle méd. 50.00 / P95 66.70 / P99 83.40, 67 > 20 ms sur 67
+taille du cache des positions après E et F : 128 entrées ; précalcul en mémoire : 0.0 Mo
+
+== TP (T + poses de la grille interpolées)
+A individuel, grille, gl.finish : total méd. 6.20 / P95 7.10 / P99 8.90 / max 8.90 ms ; calcul 4.50, envoi+dessin 1.60, texte 0.00, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 0 / 90 images
+B individuel, grille, sans gl.finish : total méd. 6.90 / P95 9.00 / P99 10.10 / max 10.10 ms ; calcul 4.90, envoi+dessin 2.00, texte 0.00, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 90 images
+C individuel, t continu, gl.finish : total méd. 6.60 / P95 8.40 / P99 23.70 / max 23.70 ms ; calcul 4.70, envoi+dessin 1.70, texte 0.00, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 0 / 90 images
+D animation, grille : total méd. 7.50 / P95 11.20 / P99 11.70 / max 11.70 ms ; calcul 5.30, envoi+dessin 2.30, texte 0.00, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 59 images ; cadence 14.4 i/s, intervalle méd. 50.10 / P95 66.80 / P99 816.66, 58 > 20 ms sur 58
+E animation, t continu (protocole N.64) : total méd. 7.90 / P95 10.80 / P99 12.00 / max 12.00 ms ; calcul 5.50, envoi+dessin 2.40, texte 0.10, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 64 images ; cadence 19.2 i/s, intervalle méd. 50.00 / P95 66.70 / P99 66.70, 63 > 20 ms sur 63
+F animation, t continu, gl.finish : total méd. 7.10 / P95 10.00 / P99 12.10 / max 12.10 ms ; calcul 5.10, envoi+dessin 2.00, texte 0.10, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 0 / 72 images ; cadence 21.3 i/s, intervalle méd. 50.00 / P95 66.70 / P99 66.80, 71 > 20 ms sur 71
+taille du cache des positions après E et F : 60 entrées ; précalcul en mémoire : 0.0 Mo
+
+== TC
+A individuel, grille, gl.finish : total méd. 0.60 / P95 1.20 / P99 2.00 / max 2.00 ms ; calcul 0.20, envoi+dessin 0.40, texte 0.00, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 0 / 90 images
+B individuel, grille, sans gl.finish : total méd. 0.60 / P95 0.90 / P99 1.00 / max 1.00 ms ; calcul 0.20, envoi+dessin 0.40, texte 0.00, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 90 images
+C individuel, t continu, gl.finish : total méd. 8.10 / P95 9.10 / P99 12.20 / max 12.20 ms ; calcul 6.30, envoi+dessin 1.70, texte 0.00, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 90 / 90 images
+D animation, grille : total méd. 0.90 / P95 1.10 / P99 1.40 / max 1.40 ms ; calcul 0.30, envoi+dessin 0.50, texte 0.00, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 87 images ; cadence 21.3 i/s, intervalle méd. 33.40 / P95 50.00 / P99 716.56, 86 > 20 ms sur 86
+E animation, t continu (protocole N.64) : total méd. 8.80 / P95 11.30 / P99 16.30 / max 16.30 ms ; calcul 6.80, envoi+dessin 2.00, texte 0.00, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 70 / 70 images ; cadence 20.6 i/s, intervalle méd. 50.00 / P95 50.10 / P99 66.60, 69 > 20 ms sur 69
+F animation, t continu, gl.finish : total méd. 8.70 / P95 14.00 / P99 19.60 / max 19.60 ms ; calcul 6.70, envoi+dessin 2.00, texte 0.00, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 69 / 69 images ; cadence 20.3 i/s, intervalle méd. 50.00 / P95 66.70 / P99 66.70, 68 > 20 ms sur 68
+taille du cache des positions après E et F : 129 entrées ; précalcul en mémoire : 24.7 Mo
+
+== TCi (TC + interpolation)
+A individuel, grille, gl.finish : total méd. 0.60 / P95 0.90 / P99 1.00 / max 1.00 ms ; calcul 0.20, envoi+dessin 0.40, texte 0.00, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 0 / 90 images
+B individuel, grille, sans gl.finish : total méd. 0.60 / P95 1.10 / P99 5.70 / max 5.70 ms ; calcul 0.20, envoi+dessin 0.40, texte 0.00, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 90 images
+C individuel, t continu, gl.finish : total méd. 1.70 / P95 3.50 / P99 7.20 / max 7.20 ms ; calcul 1.40, envoi+dessin 0.40, texte 0.00, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 0 / 90 images
+D animation, grille : total méd. 1.00 / P95 1.40 / P99 3.30 / max 3.30 ms ; calcul 0.30, envoi+dessin 0.70, texte 0.10, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 76 images ; cadence 18.6 i/s, intervalle méd. 50.00 / P95 66.70 / P99 749.92, 75 > 20 ms sur 75
+E animation, t continu (protocole N.64) : total méd. 2.40 / P95 4.00 / P99 7.20 / max 7.20 ms ; calcul 1.60, envoi+dessin 0.70, texte 0.10, attente gl.finish 0.00 (P95 0.00) ; positions non encore résolues : 0 / 59 images ; cadence 19.7 i/s, intervalle méd. 50.00 / P95 66.70 / P99 66.70, 58 > 20 ms sur 58
+F animation, t continu, gl.finish : total méd. 2.20 / P95 3.90 / P99 6.70 / max 6.70 ms ; calcul 1.50, envoi+dessin 0.60, texte 0.10, attente gl.finish 0.00 (P95 0.10) ; positions non encore résolues : 0 / 72 images ; cadence 22.9 i/s, intervalle méd. 50.00 / P95 50.10 / P99 66.70, 71 > 20 ms sur 71
+taille du cache des positions après E et F : 60 entrées ; précalcul en mémoire : 11.5 Mo

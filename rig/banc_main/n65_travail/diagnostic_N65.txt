@@ -1,0 +1,196 @@
+RAPPORT N.65 : CONSOLIDATION DE L'ARCHITECTURE HYBRIDE T / TB / TC (bras + coudes + poignets + mains)
+19/12/2026. Référence de travail : N.64 (retenue par Kenny le 19/12, rien de validé définitivement, rien dans AAE).
+Banc : rig/dist/membres_n65.html (sources rig/banc_main/n65_travail/). Moteur AAE non modifié.
+
+TOUTES LES MESURES DE CE RAPPORT SONT DES MESURES PC (Chrome sans écran, rendu logiciel SwiftShader).
+Ce ne sont PAS des résultats mobiles. Le S25 tranchera avec les boutons « Test S25 N.65 RAPIDE », « PROLONGÉ » et « Audit ».
+
+Statuts utilisés : ENVISAGÉ (analysé, pas codé) / IMPLÉMENTÉ (codé dans le banc) / TESTÉ PC / TESTÉ MOBILE / VALIDÉ KENNY.
+Aucun point n'est TESTÉ MOBILE ni VALIDÉ KENNY à ce jour.
+
+==========================================================================================
+0. RÉPONSE COURTE
+==========================================================================================
+- L'écart N.64 « 4,2 ms individuel / 9,6 ms en animation » (T) et « 0,4 / 11,5 ms » (TC) vient du PROTOCOLE :
+  le test individuel N.64 rejouait 60 phases déjà en cache ; l'animation réelle tombe sur des phases neuves
+  à chaque image, donc TC recalculait et recuisait la peau à chaque image (et sa mémoire grossissait sans fin).
+  Les 0,4 ms de TC ne sont PAS un budget disponible.
+- Correction : grille de 60 poses par cycle + interpolation entre poses (voies TP, TPB, TCi).
+  PC : TCi en animation réelle 2,2-2,4 ms (TC 8,8) ; écart à la pose exacte méd. ≤ 0,13 px, max 4,5 px modèle.
+- Deux personnages indépendants : contextes propres par personnage (main, solveur, tampons) au lieu du cache unique.
+  PC, combat simplifié, TCi préparé au chargement : 3,1 ms méd. / P99 4,4 ms de travail pour les DEUX personnages.
+- BLOCAGES restants (avant épaules et torse) :
+  1. résoudre une pose neuve coûte 20-40 ms (solveur des prises) : la préparation au chargement prend 13-15 s sur PC
+     pour 6 exercices, et la préparation « par tranches » ne marche pas (une pose ne se coupe pas en morceaux) ;
+  2. un seul modèle de coude pour toute l'appli : deux morphologies différentes à l'écran ne sont pas possibles ;
+  3. changer de niveau de détail bloque 1 à 2,4 s ;
+  4. peau précuite de 6 exercices = 64 Mo (trop pour la voie TC « tout précuit »).
+- Proposition argumentée (section 9) : corriger ces blocages d'abord, en commençant par les poses articulaires
+  précalculées hors ligne (données livrées avec l'appli), puis épaules et torse.
+
+==========================================================================================
+1. AUDIT DES MESURES (point 1)                                   statut : IMPLÉMENTÉ, TESTÉ PC
+==========================================================================================
+Bouton « Audit des protocoles N.65 » (audit65.js). Six protocoles, cinq voies (R, T, TP, TC, TCi), curl haltère :
+  A individuel, phases de la grille, gl.finish après chaque image (= protocole du test individuel N.64)
+  B individuel, phases de la grille, sans gl.finish
+  C individuel, phase continue (une phase neuve à chaque image), gl.finish
+  D animation requestAnimationFrame, phases de la grille
+  E animation, phase continue, sans attente forcée (= protocole « animation » N.64)
+  F animation, phase continue, gl.finish à la fin du travail
+Chaque ligne sépare : calcul processeur / envoi + dessin / texte affiché / attente gl.finish / cadence affichée,
+et compte les « positions non encore résolues ». Taille de rendu affichée (PC : 720 × 900, densité 1).
+Minuterie de la carte graphique (EXT_disjoint_timer_query) : indisponible sur PC ; le test dit si le S25 l'a.
+
+Résultats PC (res_audit_pc_2.txt), total médian :
+  T   : A 6,2 / C 6,5 / E 8,9 ms ; E = 59 positions neuves sur 59 images (solveur du curl peu coûteux)
+  TC  : A 0,6 / C 8,1 / E 8,8 ms ; en E chaque image recuit la peau ; 24,7 Mo après 2 passes
+  TCi : A 0,6 / C 1,7 / E 2,4 ms ; 60 entrées, 11,5 Mo, aucune position neuve
+  attente gl.finish ≈ 0 partout sur PC : SwiftShader dessine de façon synchrone. Cela NE dit RIEN du S25.
+Ce que « T » précalcule : les résultats du solveur des prises et du squelette (angles, repères, poignet) pour
+les 60 phases de la grille (1 471 ms en pompe sur le S25 : ≈ 24 ms par pose). La peau (coudes, mains, normales,
+raccord) reste calculée à chaque image. Hors grille, T sans interpolation relance le solveur.
+Non expliqué sur PC : la part de l'écart S25 qui viendrait de l'attente GPU (C vs A et F vs E le diront).
+
+==========================================================================================
+2. ARCHITECTURE HYBRIDE (point 2)                         statut : IMPLÉMENTÉ, TESTÉ PC (partiel)
+==========================================================================================
+Modèle maître unique, conventions communes ; les voies ne diffèrent que par ce qui est précalculé :
+  R   rien ; T poses de la grille + peau à chaque image ; TB T + bibliothèque de poses de main ;
+  TP  T + interpolation du squelette entre poses ; TPB TP + bibliothèque ; TC poses + peau précuite ;
+  TCi TC + interpolation de la peau précuite (positions et normales quantifiées, repère du poignet).
+Choix par personnage (voies différentes pour A et B : testé).
+Changement de voie en cours de mouvement, même phase (PC, saut maximal, px du modèle ; ×0,83 à la taille réelle) :
+  curl 0,57-0,88 ; traction pronation 3,20 (99e centile 3,17) ; pompe 1,52.
+  Le saut de 3,2 px en traction est l'écart d'interpolation : à fondre sur quelques images si on change de voie
+  en plein mouvement (ENVISAGÉ, pas codé).
+Programmes (moteur sportif simplifié, indépendant du moteur d'animation : il ne fournit qu'exercice + phase) :
+  cycles à vitesse libre, tenues isométriques, tempo concentrique rapide / excentrique lent, interruptions
+  (changement de segment). TESTÉ PC dans le combat simplifié.
+  Unilatéral (un bras en phase différente de l'autre) : ENVISAGÉ ; demande une phase par côté dans la grille.
+
+==========================================================================================
+3. PERSONNAGES INDÉPENDANTS (point 3)                     statut : IMPLÉMENTÉ, TESTÉ PC
+==========================================================================================
+Hypothèse N.64 « un cache unique par côté » : instrumentée (compteurs main calculée / cache / bibliothèque /
+trajets / invalidations / évictions). Confirmée sur PC : à 2 personnages d'exercices différents, contexte partagé =
+main recalculée 360 fois sur 360 (72,6 ms méd.) ; contextes propres = 6 fois (39,9 ms en T, dont premières poses).
+Séparation :
+  partagé immuable : maillages, topologie, bande du poignet, régions, bibliothèque de mains, poses de la grille,
+                     peau précuite (clé : exercice, phase, activation, morphologie) ;
+  propre à chaque personnage : état des deux mains, départs du solveur, état de la bande, dernière image,
+                     tampons de la carte graphique.
+Personnage 0 redessiné après un passage par le personnage 1 : 0 px d'écart.
+Combat simplifié 2 personnages (gardes tenues, attaques rapides, changement de prise, tempo lent, interruptions,
+phases décalées), PC, travail en animation pour les deux personnages :
+  T contexte partagé 50,7 ms ; T propres 16,0 ; TP 15,9 ; TPB 18,0 ; TCi 2,6 (P95 36,9 : poses neuves) ;
+  TCi préparé au chargement 3,1 / P99 4,4 ms ; hybride A TCi + B TPB préparé 13,2 / P99 14,6 ms.
+Deux personnages, exercices fixes : TCi 5,6-6,0 ms ; T 13-14 ms ; TPB 15 ms.
+Pics : la première rencontre d'une phase de la grille relance le solveur (90-290 ms sur PC en traction et
+développé couché). La préparation au chargement les supprime, au prix de 13-15 s de calcul sur PC.
+La préparation anticipée « 3 ms par image » ne les supprime PAS : une pose ne se découpe pas, chaque image en
+paie une entière (P95 62 ms). Il faut la sortir du fil principal (Worker) ou la faire hors ligne.
+NON SUPPORTÉ : deux morphologies différentes à l'écran. Le module du coude N.62 est un module à morphologie
+unique ; il faut le transformer en instances (ENVISAGÉ).
+Anomalie PC isolée : un envoi de tampon de 280 Ko bloque environ 1 s une fois par série (toujours au même endroit,
+pas le ramasse-miettes, pas l'attente de la carte). Cause probable : compilation tardive de SwiftShader.
+Non démontrée ; elle explique les P99 de 1,3 à 1,8 s des lignes « individuel » du combat sur PC.
+Ne pas l'attribuer au téléphone : le test S25 dira si elle existe.
+
+==========================================================================================
+4. MÉMOIRE (point 4)                                       statut : IMPLÉMENTÉ, TESTÉ PC (partiel)
+==========================================================================================
+Mesuré : tas JS (performance.memory, figé et arrondi sur PC : pas fiable ici), tampons de la carte graphique
+(comptés à l'envoi), image (surface de rendu), peau précuite, nombre de poses. Le tas JS n'est pas le total.
+  départ 5,1 Mo de tampons ; 2 exercices précuits 22,7 Mo ; 6 exercices 63,9 Mo (≈ 178 Ko par pose cuite) ;
+  poses seules des 6 exercices (TP) : peau 0 Mo ; grille 30 : 5,7 Mo et 241 ms par exercice ; grille 120 : 22,7 Mo.
+  libération : tampons et caches rendus (le ramasse-miettes rend le tas plus tard).
+Cache borné : plafond 64 Mo, éviction du MOINS RÉCEMMENT UTILISÉ (N.65 ; l'ancienne file évinçait le plus ancien,
+même en service, d'où des recuissons en boucle à 2 personnages).
+Stratégies : poses articulaires seules (IMPLÉMENTÉ : voie TP) ; images clés + interpolation (IMPLÉMENTÉ) ;
+quantification 16 bits (IMPLÉMENTÉ) ; partage entre personnages (IMPLÉMENTÉ) ; libération réelle (IMPLÉMENTÉ) ;
+chargement à la demande / préparation anticipée hors fil principal, compression des poses, invalidation ciblée
+par morphologie, séparation morphologie / cosmétique : ENVISAGÉ.
+
+==========================================================================================
+5. NIVEAUX DE DÉTAIL (point 5)                             statut : IMPLÉMENTÉ, TESTÉ PC
+==========================================================================================
+Combinaisons réelles main × coude (curl, voie T, PC) :
+  main 1 × coude 4,5 : 7,3 ms ; main 2 × coude 4,5 : 6,1 ; main 2 × coude 6 : 4,7 ; main 1 × coude 6 : 4,6 ;
+  main 1 × coude 3 : 18,4 ms. En T, la main n'est pas recalculée en curl : la maille 2 change peu ; le coude
+  6 px est le vrai levier. Maître gardé ; maille 3 toujours écartée.
+CHANGEMENT DE NIVEAU BLOQUANT : 1,0 à 2,4 s sur PC. Niveaux résidents ou préparés à l'avance : ENVISAGÉ
+(contextes de maillage multiples, mémoire à mesurer).
+Rendus à la taille réelle 4 formats : échelle N.63 reprise (0,83 px physique par px modèle à 360 × 800 et
+412 × 915 ; 0,44 à 360 × 640). Pas de nouvelle planche N.65.
+
+==========================================================================================
+6. ANATOMIE (point 6)                                      statut : IMPLÉMENTÉ, TESTÉ PC
+==========================================================================================
+Couture N.64 : gardée comme candidate, activée par défaut.
+Section « S06e −40 % » : le chiffre était FAUX. Mesure station par station, mêmes unités (px du modèle) :
+  athlétique, largeur × épaisseur main / avant-bras : 0,68 × 0,76 à 40 px du poignet ; 0,90 × 1,00 au poignet.
+  La main ne suit pas la morphologie (poignet 49 px pour un avant-bras de 52 / 55 / 58 px en mince /
+  athlétique / massif). N.64 suit déjà la section du bras jusqu'à 28 px du poignet ; le « cou » visible vient
+  surtout de l'affinement propre du bras P00. Main et poignet NON grossis. Variante « section du bras station
+  par station » codée, gain marginal, laissée éteinte. Captures N65_section_avant_bras.png, N65_section_uW.png.
+Repères non orthonormés : CORRIGÉS (projection dans le plan du bras). Cisaillement max 0,62 → 0 (traction
+  supination), 0,38 → 0 (pronation), 0,12 → 0 (développé couché). Erreurs de prise inchangées (≤ 0,23 px).
+Fuite d'état : l'épaule se déplace de 0,51 px selon l'ordre des exercices (départs du solveur) ; 0 px d'image.
+Points flottants : pixels de bord de silhouette (écart sous le pixel processeur / carte), pas un défaut visible.
+Encoche ponctuelle et densité de facettes bras / main : documentées en N.64, non retraitées.
+Texture quadrillée provisoire (case « quadrillage provisoire ») : continue au raccord pour les 3 morphologies.
+  Capture N65_quadrillage_raccord.png. Aucune production artistique.
+
+==========================================================================================
+7. BANC S25 (point 7)                                      statut : IMPLÉMENTÉ, TESTÉ PC
+==========================================================================================
+« Test S25 N.65 RAPIDE » (≈ 5 min) : un personnage (6 voies, deux ordres opposés), individuel + animation,
+méd. / P95 / P99 / max, intervalles > 20 et > 34 ms ; combat 2 personnages (10 configurations dont préparé au
+chargement, anticipé, hybrides) ; exercices fixes ; transitions de voie ; mémoire ; niveaux de détail.
+« Test S25 N.65 PROLONGÉ » (≈ 9 min) : séries répétées A B B A ; changements d'exercice 8 s avec et sans
+anticipation ; stabilité 5 min du combat hybride par tranches de 30 s.
+« Audit des protocoles N.65 » : section 1.
+Résultats PC bruts : n65_travail/res_rapide_pc_2.txt, res_prolonge_pc_1.txt, res_audit_pc_2.txt.
+Test prolongé sur PC : stabilité 5 min du combat hybride (A TCi + B TPB, anticipation 3 ms) : pics de 100-240 ms
+pendant les 3 premières minutes (poses encore jamais vues), puis travail méd. 9,8-10,5 / P99 14,7-16,8 ms ;
+peau précuite plafonnée d'elle-même à 45,4 Mo (360 poses), aucune croissance après 180 s ; tampons stables 11,2 Mo.
+Séries A B B A : pas de dérive d'ordre (T 6,8-7,3 ; TP 7,2-8,7 ; TCi 1,9-2,3 ms méd.).
+Attention : sur PC la cadence affichée est bridée (Chrome sans écran) ; seules les durées de travail comptent.
+
+==========================================================================================
+8. TABLEAU DES STATUTS
+==========================================================================================
+  Audit des protocoles ...................... IMPLÉMENTÉ, TESTÉ PC
+  Interpolation (TP, TPB, TCi) .............. IMPLÉMENTÉ, TESTÉ PC
+  Contextes par personnage .................. IMPLÉMENTÉ, TESTÉ PC
+  Combat simplifié 2 personnages ............ IMPLÉMENTÉ, TESTÉ PC
+  Cache borné, éviction du moins utilisé .... IMPLÉMENTÉ, TESTÉ PC
+  Préparation au chargement ................. IMPLÉMENTÉ, TESTÉ PC (13-15 s : trop long)
+  Préparation anticipée sur le fil principal  IMPLÉMENTÉ, TESTÉ PC, INEFFICACE
+  Repère orthonormé ......................... IMPLÉMENTÉ, TESTÉ PC
+  Quadrillage provisoire .................... IMPLÉMENTÉ, TESTÉ PC
+  Poses précalculées hors ligne ............. ENVISAGÉ
+  Préparation dans un Worker ................ ENVISAGÉ
+  Morphologie par personnage ................ ENVISAGÉ
+  Mouvement unilatéral ...................... ENVISAGÉ
+  Niveaux résidents, changement non bloquant  ENVISAGÉ
+  Fondu au changement de voie ............... ENVISAGÉ
+  Tout ce qui précède sur S25 ............... À FAIRE (Kenny)
+  Validation ................................ AUCUNE
+
+==========================================================================================
+9. L'ARCHITECTURE PEUT-ELLE ACCUEILLIR LE PERSONNAGE COMPLET + 2 COMBATTANTS ? PROPOSITION
+==========================================================================================
+Sur PC, la forme de la réponse est « oui en coût par image, non en préparation » :
+  - par image, TCi tient deux personnages (bras + mains) en ≈ 3 ms PC ; il reste à le vérifier sur S25 ;
+  - mais tout repose sur des poses résolues à l'avance, et les résoudre coûte cher (≈ 24 ms par pose sur S25) ;
+    la mémoire de la peau précuite grimpe vite (≈ 11 Mo par exercice pour les seuls bras).
+Recommandation : CORRIGER LES BLOCAGES AVANT ÉPAULES ET TORSE, dans cet ordre :
+  1. poses articulaires calculées hors ligne et livrées comme données (quelques nombres par pose, pas de peau) ;
+     la peau se cuit au chargement en quelques centaines de ms, ou pas du tout en voie TP ;
+  2. coude en instances : une morphologie par personnage ;
+  3. préparation et changement de niveau de détail hors du fil principal (Worker), donc jamais bloquants.
+Raison : ajouter épaules et torse multiplierait le coût du solveur et de la mémoire ; mieux vaut que le
+mécanisme de préparation tienne d'abord avec les bras seuls.
+Avant cela, le test S25 N.65 doit confirmer (ou non) les chiffres PC.

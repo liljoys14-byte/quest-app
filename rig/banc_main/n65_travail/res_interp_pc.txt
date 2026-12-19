@@ -1,0 +1,7 @@
+Écart de position (pixels du modèle ; ×0,83 = pixels physiques à la taille réelle) entre l'interpolation et le calcul exact, au milieu des intervalles de la grille
+Curl avec haltère : TP méd. 0.07 / P99 0.37 / max 1.06 px ; TCi méd. 0.09 / P99 0.37 / max 0.88 px
+Curl avec barre (deux mains) : TP méd. 0.07 / P99 1.01 / max 1.50 px ; TCi méd. 0.10 / P99 1.01 / max 1.50 px
+Traction en pronation : TP méd. 0.12 / P99 2.80 / max 4.41 px ; TCi méd. 0.13 / P99 2.80 / max 4.42 px
+Traction en supination : TP méd. 0.13 / P99 1.88 / max 3.67 px ; TCi méd. 0.13 / P99 1.88 / max 3.39 px
+Pompe (paumes au sol) : TP méd. 0.08 / P99 1.70 / max 2.73 px ; TCi méd. 0.09 / P99 1.70 / max 2.73 px
+Développé couché : TP méd. 0.07 / P99 2.26 / max 4.46 px ; TCi méd. 0.08 / P99 2.26 / max 4.46 px

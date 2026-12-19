@@ -1,0 +1,12 @@
+Curl avec haltère sans correction : max |h·n|,|h·a|,|a·n| 0.000 ; erreur de position de la prise max 0.00 px ; erreur d'orientation max 10.58
+Curl avec haltère AVEC correction : max |h·n|,|h·a|,|a·n| 0.000 ; erreur de position de la prise max 0.00 px ; erreur d'orientation max 10.58
+Curl avec barre (deux mains) sans correction : max |h·n|,|h·a|,|a·n| 0.000 ; erreur de position de la prise max 0.00 px ; erreur d'orientation max 5.59
+Curl avec barre (deux mains) AVEC correction : max |h·n|,|h·a|,|a·n| 0.000 ; erreur de position de la prise max 0.00 px ; erreur d'orientation max 5.59
+Traction en pronation sans correction : max |h·n|,|h·a|,|a·n| 0.380 ; erreur de position de la prise max 0.05 px ; erreur d'orientation max 0.17
+Traction en pronation AVEC correction : max |h·n|,|h·a|,|a·n| 0.000 ; erreur de position de la prise max 0.23 px ; erreur d'orientation max 0.15
+Traction en supination sans correction : max |h·n|,|h·a|,|a·n| 0.620 ; erreur de position de la prise max 0.10 px ; erreur d'orientation max 0.17
+Traction en supination AVEC correction : max |h·n|,|h·a|,|a·n| 0.000 ; erreur de position de la prise max 0.11 px ; erreur d'orientation max 0.16
+Pompe (paumes au sol) sans correction : max |h·n|,|h·a|,|a·n| 0.042 ; erreur de position de la prise max 0.02 px ; erreur d'orientation max 6.00
+Pompe (paumes au sol) AVEC correction : max |h·n|,|h·a|,|a·n| 0.000 ; erreur de position de la prise max 0.03 px ; erreur d'orientation max 5.71
+Développé couché sans correction : max |h·n|,|h·a|,|a·n| 0.120 ; erreur de position de la prise max 0.05 px ; erreur d'orientation max 7.38
+Développé couché AVEC correction : max |h·n|,|h·a|,|a·n| 0.000 ; erreur de position de la prise max 0.04 px ; erreur d'orientation max 5.38
