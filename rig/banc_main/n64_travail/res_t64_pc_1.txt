@@ -1,0 +1,59 @@
+TEST S25 N.64 (à lancer sur le téléphone ; un résultat sur PC n'est pas un résultat mobile). Morphologie athletique, main N.61 « étape 6 + contrainte ».
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36 ; carte graphique : ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+Chargement de la page jusqu'au banc prêt : 2735.80 ms ; mémoire JavaScript : 57.5 Mo utilisés / 87.5 Mo alloués ; temps de la carte graphique : non mesurable en WebGL 1 (minuteries désactivées), seul le temps processeur + attente de fin (gl.finish) est mesuré.
+
+== Scénario : curl haltère (prise fixe, doigts immobiles) (détail du coude 4.5 px)
+R  référence N.63 : méd. 26.50 / P95 29.70 / P99 37.10 / max 37.10 ms ; prises 0.10, coudes 4.20, mains 10.90, raccord 4.80, monde 0.50, normales 5.20, envoi + dessin 0.60
+C1 cache de la main : méd. 12.80 / P95 20.10 / P99 22.90 / max 22.90 ms ; prises 0.00, coudes 3.10, mains 0.00, raccord 4.00, monde 0.50, normales 4.60, envoi + dessin 0.50
+C2 sans sorties inutiles de la main : méd. 24.00 / P95 26.00 / P99 28.90 / max 28.90 ms ; prises 0.10, coudes 3.40, mains 9.40, raccord 4.60, monde 0.50, normales 5.10, envoi + dessin 0.60
+C3 main sur la carte graphique : méd. 7.40 / P95 8.00 / P99 8.40 / max 8.40 ms ; prises 0.00, coudes 3.50, mains 0.00, raccord 0.40, monde 0.30, normales 2.50, envoi + dessin 0.50
+C3b C3 + poignet sur la carte graphique : méd. 8.60 / P95 10.00 / P99 10.50 / max 10.50 ms ; prises 0.00, coudes 3.70, mains 0.00, raccord 1.30, monde 0.30, normales 2.60, envoi + dessin 0.50
+C4 bras sur la carte graphique : méd. 25.90 / P95 28.70 / P99 29.90 / max 29.90 ms ; prises 0.00, coudes 3.40, mains 11.30, raccord 4.70, monde 0.30, normales 5.20, envoi + dessin 0.60
+C5 C4 + normales du bras par région : méd. 24.90 / P95 27.20 / P99 28.40 / max 28.40 ms ; prises 0.00, coudes 3.90, mains 10.80, raccord 4.70, monde 0.30, normales 4.20, envoi + dessin 0.60
+C6 couleurs fixes : méd. 27.50 / P95 30.10 / P99 31.10 / max 31.10 ms ; prises 0.10, coudes 4.10, mains 11.60, raccord 4.70, monde 0.60, normales 5.30, envoi + dessin 0.40
+C7 trajectoires précalculées : méd. 26.70 / P95 28.50 / P99 29.10 / max 29.10 ms ; prises 0.00, coudes 4.00, mains 11.20, raccord 4.70, monde 0.60, normales 5.20, envoi + dessin 0.60 ; précalcul de 60 images : 1127.90 ms
+T  tout : méd. 6.40 / P95 10.20 / P99 11.80 / max 11.80 ms ; prises 0.00, coudes 3.50, mains 0.00, raccord 1.10, monde 0.00, normales 1.50, envoi + dessin 0.20 ; précalcul de 60 images : 234.40 ms
+
+== Scénario : pompe (poignet qui bouge, appui fixe) (détail du coude 4.5 px)
+R  référence N.63 : méd. 72.50 / P95 107.40 / P99 108.70 / max 108.70 ms ; prises 46.30, coudes 3.70, mains 11.80, raccord 4.60, monde 0.60, normales 5.20, envoi + dessin 1.00
+C1 cache de la main : méd. 73.40 / P95 89.10 / P99 111.50 / max 111.50 ms ; prises 51.80, coudes 4.10, mains 6.50, raccord 5.00, monde 0.60, normales 5.30, envoi + dessin 0.80
+C2 sans sorties inutiles de la main : méd. 66.30 / P95 96.10 / P99 103.00 / max 103.00 ms ; prises 41.70, coudes 3.70, mains 10.60, raccord 4.80, monde 0.60, normales 5.20, envoi + dessin 0.80
+C3 main sur la carte graphique : méd. 64.50 / P95 101.90 / P99 122.10 / max 122.10 ms ; prises 44.30, coudes 3.80, mains 15.70, raccord 0.40, monde 0.30, normales 2.60, envoi + dessin 0.80
+C3b C3 + poignet sur la carte graphique : méd. 51.10 / P95 77.20 / P99 79.30 / max 79.30 ms ; prises 40.50, coudes 4.20, mains 0.00, raccord 2.10, monde 0.30, normales 2.60, envoi + dessin 0.70
+C4 bras sur la carte graphique : méd. 75.10 / P95 101.10 / P99 126.00 / max 126.00 ms ; prises 46.10, coudes 4.30, mains 12.50, raccord 4.70, monde 0.30, normales 5.50, envoi + dessin 0.80
+C5 C4 + normales du bras par région : méd. 80.00 / P95 101.00 / P99 125.60 / max 125.60 ms ; prises 51.10, coudes 4.20, mains 12.60, raccord 4.80, monde 0.30, normales 4.40, envoi + dessin 0.90
+C6 couleurs fixes : méd. 82.20 / P95 111.90 / P99 122.80 / max 122.80 ms ; prises 53.20, coudes 4.40, mains 12.60, raccord 4.80, monde 0.70, normales 5.80, envoi + dessin 0.50
+C7 trajectoires précalculées : méd. 29.40 / P95 38.00 / P99 40.60 / max 40.60 ms ; prises 0.00, coudes 4.20, mains 12.70, raccord 4.80, monde 0.60, normales 5.40, envoi + dessin 0.70 ; précalcul de 60 images : 4167.90 ms
+T  tout : méd. 8.10 / P95 10.30 / P99 12.10 / max 12.10 ms ; prises 0.00, coudes 4.00, mains 0.00, raccord 2.10, monde 0.00, normales 1.60, envoi + dessin 0.30 ; précalcul de 60 images : 3645.50 ms
+
+== Scénario : curl, doigts recalculés à chaque image (pire cas) (détail du coude 4.5 px)
+R  référence N.63 : méd. 26.90 / P95 29.20 / P99 36.60 / max 36.60 ms ; prises 0.00, coudes 4.10, mains 11.40, raccord 4.60, monde 0.60, normales 5.20, envoi + dessin 0.60
+C1 cache de la main : méd. 26.90 / P95 30.80 / P99 31.30 / max 31.30 ms ; prises 0.00, coudes 4.00, mains 11.50, raccord 4.70, monde 0.60, normales 5.10, envoi + dessin 0.60
+C2 sans sorties inutiles de la main : méd. 24.80 / P95 27.20 / P99 31.10 / max 31.10 ms ; prises 0.00, coudes 4.10, mains 9.50, raccord 4.60, monde 0.50, normales 5.10, envoi + dessin 0.60
+C3 main sur la carte graphique : méd. 22.50 / P95 24.50 / P99 29.40 / max 29.40 ms ; prises 0.00, coudes 4.00, mains 14.40, raccord 0.40, monde 0.30, normales 2.50, envoi + dessin 0.60
+C3b C3 + poignet sur la carte graphique : méd. 23.50 / P95 25.60 / P99 28.90 / max 28.90 ms ; prises 0.00, coudes 4.10, mains 14.30, raccord 1.20, monde 0.30, normales 2.60, envoi + dessin 0.70
+C4 bras sur la carte graphique : méd. 26.50 / P95 29.30 / P99 31.60 / max 31.60 ms ; prises 0.00, coudes 4.10, mains 11.40, raccord 4.70, monde 0.30, normales 5.10, envoi + dessin 0.60
+C5 C4 + normales du bras par région : méd. 23.50 / P95 28.10 / P99 30.60 / max 30.60 ms ; prises 0.00, coudes 3.60, mains 10.70, raccord 4.40, monde 0.30, normales 4.00, envoi + dessin 0.60
+C6 couleurs fixes : méd. 26.40 / P95 28.00 / P99 34.40 / max 34.40 ms ; prises 0.00, coudes 4.10, mains 11.30, raccord 4.70, monde 0.60, normales 5.10, envoi + dessin 0.40
+C7 trajectoires précalculées : méd. 26.20 / P95 33.00 / P99 35.70 / max 35.70 ms ; prises 0.00, coudes 4.00, mains 11.10, raccord 4.60, monde 0.60, normales 5.00, envoi + dessin 0.60 ; précalcul de 60 images : 1136.60 ms
+T  tout : méd. 18.80 / P95 22.60 / P99 22.70 / max 22.70 ms ; prises 0.00, coudes 3.70, mains 12.10, raccord 1.10, monde 0.00, normales 1.50, envoi + dessin 0.30 ; précalcul de 60 images : 867.30 ms
+
+== Niveaux de détail du coude, configuration T, curl haltère
+détail 3 px (52138 + 24026 sommets par côté ; changement 1927.70 ms) R  référence N.63 : méd. 35.30 / P95 38.80 / P99 40.60 / max 40.60 ms ; prises 0.00, coudes 8.90, mains 11.00, raccord 4.70, monde 0.90, normales 8.30, envoi + dessin 1.00
+détail 3 px (52138 + 24026 sommets par côté ; changement 1927.70 ms) T  tout : méd. 14.30 / P95 15.90 / P99 16.00 / max 16.00 ms ; prises 0.00, coudes 9.00, mains 0.00, raccord 1.20, monde 0.00, normales 3.60, envoi + dessin 0.40
+détail 4.5 px (23296 + 24026 sommets par côté ; changement 1306.60 ms) R  référence N.63 : méd. 26.70 / P95 30.10 / P99 33.10 / max 33.10 ms ; prises 0.00, coudes 4.10, mains 11.30, raccord 4.60, monde 0.60, normales 5.10, envoi + dessin 0.60
+détail 4.5 px (23296 + 24026 sommets par côté ; changement 1306.60 ms) T  tout : méd. 7.60 / P95 9.20 / P99 10.90 / max 10.90 ms ; prises 0.00, coudes 4.20, mains 0.00, raccord 1.20, monde 0.00, normales 1.60, envoi + dessin 0.20
+détail 6 px (12936 + 24026 sommets par côté ; changement 959.10 ms) R  référence N.63 : méd. 23.90 / P95 28.10 / P99 28.60 / max 28.60 ms ; prises 0.00, coudes 2.20, mains 11.60, raccord 4.70, monde 0.40, normales 4.00, envoi + dessin 0.50
+détail 6 px (12936 + 24026 sommets par côté ; changement 959.10 ms) T  tout : méd. 4.70 / P95 6.00 / P99 6.20 / max 6.20 ms ; prises 0.00, coudes 2.20, mains 0.00, raccord 1.30, monde 0.00, normales 0.90, envoi + dessin 0.20
+
+== Cadence réelle (requestAnimationFrame, 10 s, curl haltère)
+R  référence N.63 : 14.2 images/s, intervalle méd. 66.70 / P95 83.40 / P99 83.40 ms, 143 intervalles > 20 ms sur 143 ; travail méd. 28.20 / P99 37.50 ms
+T  tout : 21.6 images/s, intervalle méd. 50.00 / P95 50.10 / P99 66.70 ms, 216 intervalles > 20 ms sur 216 ; travail méd. 8.00 / P99 12.00 ms
+
+== Plusieurs personnages simulés (chaque personnage = deux bras + deux mains, calculés et dessinés)
+T : 1 personnage(s) au même exercice : méd. 7.70 / P95 9.30 / P99 13.10 ms par image
+T : 2 personnage(s) au même exercice : méd. 15.00 / P95 16.40 / P99 18.10 ms par image
+T : 4 personnage(s) au même exercice : méd. 26.50 / P95 37.90 / P99 111.60 ms par image
+T : 8 personnage(s) au même exercice : méd. 60.60 / P95 266.60 / P99 280.30 ms par image
+T : 2 personnage(s) aux exercices différents : méd. 38.20 / P95 44.00 / P99 50.10 ms par image
+T : 4 personnage(s) aux exercices différents : méd. 64.50 / P95 68.80 / P99 131.60 ms par image

@@ -1,0 +1,7 @@
+Mesure de Kenny sur Galaxy S25 (SM-S931B, Android 16, application Claude, WebView Chrome 159), reçue le 19/12/2026 à 0h58 (Bruxelles), texte intégral :
+TEST S25 COMBINÉ (à lancer sur le téléphone ; un résultat sur PC n'est pas un résultat mobile)
+Banc combiné N.63, exercice « Curl avec haltère », morphologie athletique ; main N.61 référence « étape 6 + contrainte », calcul processeur ; Mozilla/5.0 (Linux; Android 16; SM-S931B Build/BP4A.251205.006; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.107 Mobile Safari/537.36 ClaudeAndroid/1.261216.19 Claude/1.261216.19
+Détail du coude 3 px (52138 + 24026 sommets par côté) : image complète méd. 20.9 / 95 % 23.4 / 99 % 24.2 ms ; deux coudes 5.30, deux mains N.61 7.80, raccord + pronation 2.10, monde 0.50, normales 4.70, envoi + dessin 0.40 ms (médianes)
+Détail du coude 4.5 px (23296 + 24026 sommets par côté) : image complète méd. 17.1 / 95 % 20.1 / 99 % 45.5 ms ; deux coudes 2.80, deux mains N.61 8.20, raccord + pronation 2.20, monde 0.30, normales 3.10, envoi + dessin 0.30 ms (médianes)
+Détail du coude 6 px (12936 + 24026 sommets par côté) : image complète méd. 14.7 / 95 % 17.1 / 99 % 17.7 ms ; deux coudes 1.20, deux mains N.61 8.30, raccord + pronation 2.20, monde 0.30, normales 2.40, envoi + dessin 0.20 ms (médianes)
+Rendu animé 10 s (détail 4.5 px) : 52.3 images/s, pire intervalle 27.2 ms, 77 intervalles > 20 ms
