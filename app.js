@@ -47,7 +47,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-17 · lot 1B protection des données, arbitrages finaux (branche de test, non déployée)';
+const APPV='2026-12-19 · lot 1B, essai sans Web Locks (copie isolée, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -497,7 +497,9 @@ async function finir(A,reprise){
  // Phase B, seulement maintenant. Première fois, ou reprise d'une ligne restée à « debut » : les effets sont donnés à tous les abonnés,
  // pour la séance telle qu'elle est ENREGISTRÉE. Une séance déjà comptée par le journal du corps ne l'est pas une seconde fois.
  const rec=S.seances.find(s=>s&&s.id===se.id)||se;let effets=true,corps=null;
- if(aDonner){const d=donnerEffets(rec,fin);effets=d.effets;corps=d.corps}
+ // Sans Web Locks (copie isolée du 19/12) : si la transaction de CET onglet n'a rien ajouté (la séance était déjà enregistrée par un autre
+ // onglet au même instant), c'est l'autre onglet qui donne les effets ; celui-ci ne les redonne pas (une seule émission).
+ if(aDonner&&(r.ecrit||!premiere)){const d=donnerEffets(rec,fin);effets=d.effets;corps=d.corps}
  ui.last=se.id;go('resume','train');
  if(r.perime)try{sessionStorage.setItem(APRES_K,JSON.stringify({resume:se.id}))}catch(e){} // l'onglet va se recharger : le résumé sera réaffiché
  if(!effets)toast('Séance enregistrée. Le journal du corps n\'a pas pu être mis à jour : Quest réessaiera au prochain démarrage.');
