@@ -1,0 +1,201 @@
+QUEST — N.66 — VIABILITÉ STRUCTURELLE DU MOTEUR ANATOMIQUE MOBILE (blocages d'abord)
+Rapport du 20/12/2026 (Claude, Opus 5.5). Copie isolée rig/banc_main/n66_travail ; rig/src intact ; rien validé, rien intégré, rien fusionné.
+N.65 conservé tel quel comme référence expérimentale (contrôle : 9 images N.65 / N.66 identiques, 0 px).
+
+TOUTES LES MESURES DE CE RAPPORT SONT DES MESURES PC (rendu logiciel SwiftShader) SAUF MENTION CONTRAIRE.
+Aucune n'est un résultat mobile. Le S25 tranchera avec le banc automatisé (section 9).
+Statuts : ENVISAGÉ / IMPLÉMENTÉ / TESTÉ PC / TESTÉ S25 / VALIDÉ KENNY.
+
+==========================================================================================
+0. RÉSUMÉ
+==========================================================================================
+Démontré sur PC :
+ - Gel du changement de niveau du coude : 2,1 s bloquantes (mesuré dans le banc) → préparation en arrière-plan
+   (Worker) + niveaux résidents. Reste un résidu sur le fil principal de 48 à 139 ms à la réception d'un niveau
+   (surtout la préparation des mains), puis un échange de niveau en 0,1 ms. Image identique au niveau construit
+   sur le fil principal (0 px).
+ - Poses du squelette préparées hors ligne : 1 080 poses (6 exercices × 3 morphologies × 60), 1,4 Mo en JSON
+   (≈ 320 Ko en flottants 32 bits), chargées en 0,5 à 2 ms ; plus aucune pose neuve calculée par le solveur
+   pendant l'animation (une pose neuve coûtait 39 ms méd. / 62 ms max sur PC).
+ - Deux personnages indépendants (coude 4,5 px athlétique + coude 6 px massif, programmes aléatoires différents,
+   interruptions, changements de prise) : géométrie identique à chaque personnage calculé seul (0,00 px).
+ - Deux défauts réels trouvés et corrigés à deux personnages (voir registre A1, A2) : coût par personnage en TCi
+   ramené de 10-18 ms à 1,3-2,3 ms ; deux personnages TP hors ligne 15 ms au lieu de 26 ms.
+ - Le « saut de 3,2 px en traction » n'est pas un problème d'interpolation : le solveur donne des poses
+   différentes selon son point de départ, jusqu'à 19,4 px (traction pronation), 11,8 px (curl barre).
+   Les poses hors ligne suppriment cette dépendance (une phase = une pose, quel que soit l'historique).
+Non résolu :
+ - La peau précalculée (TCi) coûte ≈ 10-11 Mo par exercice et par personnage au coude 4,5 px : 6 exercices × 2
+   personnages dépassent le plafond de 64 Mo (évictions). TCi ne peut pas tout précalculer.
+ - Le changement de maillage de la MAIN reste bloquant (0,75-1,4 s PC), non traité, maillage fixé par séance.
+ - Le changement de niveau du coude modifie la main dans la zone de couture (jusqu'à 3,3 px modèle).
+ - Réserve corps complet : seulement SIMULÉE ; sur PC le rendu logiciel est inutilisable pour la juger.
+
+==========================================================================================
+1. RAPPROCHEMENT N.65 / GH3 (point 1)                         statut : ANALYSÉ, conclusion EN ATTENTE du S25 COMPLET GH3
+==========================================================================================
+ - N60.c (bug confirmé GH3, 1,04 px / 5,78 px à deux personnages ; réglage « avant » = 0 écart) concerne le
+   calcul de la MAIN (voies TB/TBQ). N.66 ne touche pas à la main : il est indépendant de N60.c et compatible.
+   Le réglage « avant » n'est pas activé dans N.66 (pas de validation sans les résultats mobiles).
+ - TBQ2S : réduit le coût de la main dans les voies où la main est recalculée (T, TP). En N.66 la main n'est
+   presque plus recalculée en TCi (cache par personnage, corrigé ici), mais elle l'est en TP. Le gain mobile de
+   TBQ2S (S25 RAPIDE GH3 : TBQ2S+N60 13,0 ms méd. avec pics de 44-50 ms à la préparation du nœud) ne peut pas être
+   jugé avant le S25 COMPLET GH3. Rien n'a été refait.
+ - Combinaison possible plus tard : poses hors ligne N.66 (squelette) + TBQ2S (main) en voie TP. Non testée.
+
+==========================================================================================
+2. PRÉPARATION HORS LIGNE (point 2)
+==========================================================================================
+Principe retenu pour l'essai : le rig maître reste le seul modèle (solveur, correctifs, coude N.62, main N.61) ;
+il sert hors ligne à produire des DONNÉES D'EXÉCUTION légères. Sur mobile, l'exécution lit ces données.
+
+Option                                   Stockage / mémoire           Chargement        Coût par image (PC)           Fidélité                       Statut
+---------------------------------------  ---------------------------  ----------------  ----------------------------  -----------------------------  ------------------
+Poses du squelette précalculées           1,4 Mo JSON (6 ex × 3 morpho) 0,5-2 ms / ex.    TP : 7,6-7,8 ms (1 perso)      identique au solveur à froid   IMPLÉMENTÉ, TESTÉ PC
+ (grille 60 / cycle) + peau calculée       0,2 Mo en cache par 3 ex.                       aucun pic de solveur           (0 écart, 1 080 poses)
+Images clés + interpolation linéaire      inclus ci-dessus              —                 inclus                         0-12,5 px entre nœuds,         IMPLÉMENTÉ, TESTÉ PC
+                                                                                                                         dominé par le solveur
+Interpolation cubique (Catmull-Rom)       inclus                        —                 ≈ même coût                    curl 1,06 → 0,00 px ; ailleurs IMPLÉMENTÉ (option),
+                                                                                                                         pas de gain                    TESTÉ PC
+Peau précalculée interpolée (TCi)         ≈ 10-11 Mo / ex. / perso       455-486 ms / ex.  1,9-2,2 ms (1 perso)           bascule TP↔TCi : 15-47 px de   IMPLÉMENTÉ, TESTÉ PC
+ cuite depuis les poses hors ligne         (coude 4,5 px)                (sans solveur ;   pic 10-13 ms si cuite à la     silhouette sur 40-71 000
+                                                                         7 ms / pose)      demande                        (≤ 0,13 %) ; 0 à 0,13 % aux
+                                                                                                                         tailles réelles
+Trajectoires compressées (16 bits,        ≈ 160 Ko estimé                —                 —                              non mesurée                    ENVISAGÉ
+ moins de clés)
+Bibliothèques de poses mutualisées        poses communes par            —                 —                              exacte                         IMPLÉMENTÉ : deux
+                                          (exercice, morphologie)                                                                                       personnages de même morpho
+                                                                                                                                                         partagent poses et peaux
+                                                                                                                                                         (59 → 34 Mo, mesuré)
+Calcul GPU                                 déformation du bras et de la  —                 déjà utilisé par TCi            —                              existant (N.57-N.64)
+                                           main en carte graphique
+Déformations correctives locales           correctifs N.62 du coude,     —                 dans le coût de la peau        —                              existant
+                                           calculés à l'exécution
+Dynamique réservée aux interactions        solveur coupé à l'exécution   —                 —                              —                              ENVISAGÉ (contacts,
+                                           pour les exercices connus                                                                                    prises d'objets, combat)
+Rejeté : précalculer chaque sommet de chaque image et de chaque morphologie (TCi de tous les exercices pour
+toutes les morphologies ≈ 200 Mo et plus au coude 4,5 px : contraire à la consigne et mesuré non viable).
+Rejeté : grille 120 linéaire (l'écart vient du solveur, pas de la densité de la grille).
+
+==========================================================================================
+3. SUPPRESSION DES GELS (point 3)                              statut : IMPLÉMENTÉ, TESTÉ PC
+==========================================================================================
+ a) Ancienne reconstruction bloquante en pleine animation : 2 110 ms sur le fil principal (une image de 2,18 s).
+ b) Worker : le coude (maillage, recouvrement des muscles, butée, région des normales) est préparé en arrière-plan.
+    Coude 3 px athlétique : 1 544 ms en arrière-plan, 139 ms à l'application (mains 96, région 34).
+    Coude 6 px athlétique : 345 ms / 48 ms. Coude 4,5 px massif : 1 886 ms / 76 ms.
+    Pendant la préparation l'animation continue (intervalle max 83-150 ms sur PC, sans pic de 2 s).
+ c) Niveaux résidents : échange de référence 0,10 ms (toutes les 8 images en pleine animation, sans pic).
+ d) Continuité au changement de niveau, même phase : silhouette 0,14 à 0,35 % de pixels différents ;
+    squelette et prises identiques (mêmes poses) ; MAIS la surface de la main diffère près de la couture :
+    jusqu'à 3,3 px modèle (56 sommets sur 6 993 à plus de 1 px) entre coudes 4,5 et 6 ; 2,6 px (1 sommet) entre 4,5 et 3.
+    Recommandation : changer de niveau à un moment choisi (entre deux exercices), pas au milieu d'une répétition.
+ e) Limite : le résidu de 48-139 ms reste une image sautée au moment de l'application. Le placer pendant une pause.
+    Le maillage de la main n'est pas couvert (0,75-1,4 s, fixé par séance).
+
+==========================================================================================
+4. MÉMOIRE (point 4)                                           statut : IMPLÉMENTÉ, TESTÉ PC
+==========================================================================================
+Mesures par catégorie (le tas JS n'est pas la mémoire totale) :
+ - niveaux de coude résidents : 9,6 Mo chacun (4,5 px) ; 5 niveaux = 52,5 Mo → il faudra un plafond de niveaux.
+ - poses hors ligne en cache : 0,2 Mo par 3 exercices (estimation 8 octets par nombre).
+ - peau précalculée TCi : 34,0 Mo pour 3 exercices ; 63,9 Mo (plafond) pour 6, avec évictions.
+ - tampons de la carte graphique (comptés à l'envoi) : 10,1 à 15,1 Mo ; image ≈ 7,4 Mo (surface du banc).
+ - tableaux typés alloués par image : TP 11,4 tableaux / 1,6 Ko ; TCi 0.
+Cycles charger / changer / déchargé (2 sur PC, 3 au COMPLET) : identiques d'un cycle à l'autre
+(34,0 → 63,9 → 0 Mo de peau ; tampons stables à 10,1 Mo) : pas de croissance mesurée.
+Plafond réduit à 16 Mo à deux personnages : 9 évictions, aucun gel, coût A 4,1 / B 2,3 ms méd. (PC).
+Tas JS : FIGÉ à 54,2 Mo sur 48 lectures sur PC (comme 73,1 Mo sur le S25) : aucune conclusion tirée.
+
+==========================================================================================
+5. DEUX PERSONNAGES INDÉPENDANTS (point 5)                      statut : IMPLÉMENTÉ, TESTÉ PC
+==========================================================================================
+A = coude 4,5 px athlétique, B = coude 6 px massif (deux niveaux, deux morphologies), programmes aléatoires à
+graine fixe : 6 exercices, tenues isométriques, tempos excentriques lents, vitesses 0,3-1,6 cycle/s, durées de
+15 à 120 images, entrée en pleine phase (interruptions), changements de prise (pronation / supination, haltère / barre).
+Pas de synchronisation, pas de préparation des mêmes animations.
+Travail par image, PC (méd. / P99) :
+  TP solveur des deux (N.65)                   25,3 / 57,0 ms   A 14,4  B 10,6   (77 poses neuves au solveur)
+  TP poses hors ligne                          15,0 / 36,2      A  8,5  B  6,2
+  TPB poses hors ligne                         16,1 / 24,9      A  9,0  B  6,4
+  TCi peau à la demande                        18,4 / 32,4      A 10,7  B  7,5
+  TCi peau des 6 exercices au chargement       12,4 / 22,0      A 10,4  B  1,8   (5,4 s de préparation, 43 évictions : A déborde du plafond)
+  HYBRIDE A TCi (au chargement) + B TP         10,5 / 33,1      A  2,9  B  6,1   (3,1 s de préparation)
+  A seul, TP hors ligne                         8,1 / 10,8
+Coût cumulé ≈ somme des coûts séparés (alternance de niveaux : 0,1 ms).
+Contrôle d'indépendance : 12 instants, écart maximal 0,00 px.
+Sur PC la cadence affichée (9-11 i/s) est un artefact du rendu logiciel : non interprétée.
+
+==========================================================================================
+6. RÉSERVE POUR LE CORPS COMPLET (point 6)                     statut : SIMULATION IMPLÉMENTÉE, NON CONCLUANTE SUR PC
+==========================================================================================
+CE N'EST PAS LE CORPS COMPLET. Charge simulée par personnage : autant de sommets que les membres supérieurs
+(94 644, torse + jambes simulés), déformés sur le processeur à 2 os, envoyés et dessinés ; plus 3 couches plein
+écran semi-transparentes (interface, effets). Charge 2 = le double et 6 couches.
+PC : coût processeur de la charge simulée 12,5-13,6 ms (charge 1), 25,7-26,9 ms (charge 2). Le rendu logiciel des
+petits triangles ajoutés prend ≈ 3 s par image affichée (alors qu'avec attente forcée il prend quelques ms) :
+artefact du rendu logiciel probable, NON DÉMONTRÉ. Seul le S25 peut répondre.
+
+==========================================================================================
+7. FIDÉLITÉ VISUELLE (point 7)                                 statut : MESURÉ PC (géométrie indépendante de l'appareil)
+==========================================================================================
+ a) Solveur avec historique (animation N.65 entrée à mi-cycle) contre pose hors ligne, même phase (px modèle) :
+    curl haltère 0,00 ; curl barre 11,77 ; traction pronation 19,37 ; supination 11,00 ; pompe 2,72 ; développé 3,62.
+    Cause : le solveur a plusieurs solutions et dépend de son point de départ. C'est ce qui produisait le
+    « saut de 3,2 px » (et pire selon l'historique). Les poses hors ligne fixent UNE solution, toujours la même.
+    ATTENTION : la solution fixée doit être vérifiée visuellement (planches ci-dessous) ; ce n'est pas une validation.
+ b) Aux tailles réelles (planches captures/N66/, rendu du banc, sans liseré manga ni objet) :
+    curl barre : solveur avec historique ↔ hors ligne 5,3-7,1 % des pixels du personnage (poings orientés
+    différemment) ; traction 1,2-1,8 % ; curl haltère 0,3-0,9 % ; pompe 0,2-0,9 %.
+    Bascule TCi : 0 à 0,13 %. Coude 6 px : 0,9-3,2 % ; coude 3 px : 0,3-1,1 % (contours et couture).
+ c) Linéaire / cubique : seule le curl haltère gagne (1,06 → 0,00 px) ; option gardée, non activée par défaut.
+La direction artistique n'est pas modifiée (aucune texture, aucun effet ajouté pour masquer un écart) ;
+la personnalisation par morphologie passe par les données hors ligne (une bibliothèque par morphologie, 470 Ko).
+
+==========================================================================================
+8. REGISTRE DES ANOMALIES
+==========================================================================================
+A1 CORRIGÉ  Deux personnages de niveaux différents : la bande de la main était reconstruite à chaque échange
+            (mode du poignet différent du niveau mémorisé), main recalculée à chaque image : 10-18 ms par
+            personnage au lieu de 2 ms. Correction : une bande par niveau et par mode, gardée dans le niveau.
+A2 CORRIGÉ  perso(k) n'activait pas le niveau quand k était déjà le personnage courant : poses chargées avec la
+            mauvaise morphologie (54 poses neuves au solveur), peaux cuites sur le mauvais niveau.
+A3 OUVERTE  Le solveur dépend de son historique : jusqu'à 19,4 px. Remède proposé : poses hors ligne.
+A4 OUVERTE  Couture main / coude dépendante du niveau du coude : jusqu'à 3,3 px modèle.
+A5 OUVERTE  Résidu sur le fil principal à la réception d'un niveau : 48-139 ms (PC), surtout la préparation des mains.
+A6 OUVERTE  Maillage de la main hors du mécanisme de niveaux : changement bloquant 0,75-1,4 s (PC).
+A7 OUVERTE  Peau TCi ≈ 10-11 Mo par exercice et par personnage au coude 4,5 px : 6 exercices × 2 personnages > 64 Mo.
+A8 OUVERTE  Niveaux résidents 9,6 Mo chacun, sans plafond pour l'instant.
+A9 LATENTE  Clé de cache : l'activation (actG / actD) s'écrit « [object Object] » ; sans effet tant que l'activation
+            reste à 0 (cas du banc).
+A10 NON EXPLIQUÉE  Premier calcul de traction dans une page neuve : image différente (25 043 px) alors que les poses
+            sont identiques ; non reproduit ensuite.
+A11 PC      Rendu logiciel : réserve simulée ≈ 3 s par image affichée ; tas JS figé ; premier intervalle long après
+            une préparation (exclu : 3 images de chauffe non comptées).
+Variantes rejetées : grille 120 linéaire ; peau précalculée de tout ; anticipation sur le fil principal (N.65) ;
+copie du module de main par niveau (trop risquée, reportée) ; tampon de réserve partagé par bufferSubData.
+
+==========================================================================================
+9. TEST S25 AUTOMATISÉ
+==========================================================================================
+Artifact privé (usage exclusif de Kenny, aucune donnée envoyée, export local par la fonction de téléchargement) :
+« Banc N.66 », https://claude.ai/artifact/BUEHQd23fG979SJg1NWouo
+Boutons verts : « Test S25 N.66 RAPIDE » (≈ 8 min sur téléphone, 13 min sur PC) ; « COMPLET » (≈ 20 min, + 3 min de
+stabilité à deux personnages avec charge simulée, + individuel avec attente de la carte graphique) ;
+« Exporter les mesures » (CSV image par image + résumé) ; « Copier le résumé ».
+Sections : 1 poses hors ligne / solveur ; 2 niveaux sans gel ; 4 deux personnages ; 5 réserve simulée ;
+3 mémoire ; 6 fidélité. Ne pas toucher l'écran pendant le test ; téléphone branché ou batterie > 50 %.
+Résultats PC de référence : res_banc66_rapide_pc_3.txt / .csv.
+
+==========================================================================================
+10. DÉCISIONS D'ARCHITECTURE À PRENDRE (après le S25)
+==========================================================================================
+D1 Adopter la séparation « rig maître hors ligne → poses précalculées par exercice et morphologie » comme donnée
+   d'exécution mobile, le solveur n'étant plus utilisé à l'exécution que pour les interactions. Conséquence :
+   chaque pose retenue devra être contrôlée visuellement (A3).
+D2 Peau : TP (peau calculée) par défaut ; TCi seulement pour l'exercice en cours et le suivant, sous plafond.
+D3 Niveaux de détail : choisis au chargement et changés seulement entre deux exercices (A4, A5).
+D4 Ce n'est qu'après ces mesures mobiles que la question « épaules + torse » pourra être reposée.
+Fichiers de preuve : rig/banc_main/n66_travail (banc66.js, niveaux_n66.js, poses_n66.json, gen_poses66.cjs,
+test_niv66.cjs, test_fond66.cjs, regress66.cjs, interp66.cjs, n66_images.mjs, res_banc66_rapide_pc_*.txt/.csv) ;
+planches captures/N66/ ; banc dist/membres_n66.html.

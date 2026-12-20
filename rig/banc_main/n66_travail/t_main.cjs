@@ -1,8 +1,0 @@
-// N.66 : où la main diffère-t-elle entre niveaux de coude ? (sommets dessinés seulement, distance au plus proche, position le long de l'avant-bras)
-const L=require('./lib65.cjs');(async()=>{const {b,p}=await L.ouvre();p.setDefaultTimeout(0);
-const t=await p.evaluate(async()=>{const X=N63,B=X.B66,o=[];X.construitNiveau(4.5,"athletique");X.construitNiveau(6,"athletique");X.construitNiveau(3,"athletique");
- const cap={};for(const c of [4.5,6,3]){X.activeNiveau(c,"athletique");X.libere();X.videCache();B.regle(B.V.TP);X.chargePosesHL("Curl avec haltère","athletique");X.ST.ex="Curl avec haltère";X.ST.t=.41;X.calcule();X.mondeComplet();
-  const P=Float32Array.from(X.ETAT.P.main0),Ix=X.HAND.IH,used=new Uint8Array(P.length/3);for(const i of Ix)used[i]=1;const Ixp=X.BD?X.BD.IHp:null;cap[c]={P,used,nv:X.HAND.nv,nI:Ix.length,coutn:X.HAND.cout?X.HAND.cout.n:0}}
- for(const c of [6,3]){const A=cap[4.5],Bc=cap[c];const D=[];for(let i=0;i<A.P.length/3;i++){if(!A.used[i])continue;let m=Infinity,jm=-1;for(let j=0;j<Bc.P.length/3;j++){if(!Bc.used[j])continue;const x=A.P[i*3]-Bc.P[j*3],y=A.P[i*3+1]-Bc.P[j*3+1],z=A.P[i*3+2]-Bc.P[j*3+2],e=x*x+y*y+z*z;if(e<m){m=e;jm=j}}D.push([Math.sqrt(m),i])}
-  D.sort((a,b)=>b[0]-a[0]);const n1=D.filter(d=>d[0]>1).length,n05=D.filter(d=>d[0]>.5).length;o.push(`4,5↔${c} : ${D.length} sommets dessinés ; > 1 px : ${n1} ; > 0,5 px : ${n05} ; max ${D[0][0].toFixed(2)} (sommet ${D[0][1]}) ; 10 pires : ${D.slice(0,10).map(d=>d[1]+':'+d[0].toFixed(1)).join(' ')} ; nv ${A.nv}/${Bc.nv}, indices ${A.nI}/${Bc.nI}, couture ${A.coutn}/${Bc.coutn}`)}
- return o.join('\n')});console.log(t);await b.close()})();
