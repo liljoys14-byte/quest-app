@@ -23,7 +23,7 @@ window.N63.setGrille=n=>{NG=n;TRAJ.clear();BAKES.length=0;BAKEo=0};
 // window.__POSES66 = {NG, morphos, ex:{nom:{morpho:[pose k=0..NG-1]}}}, une pose = [côté 0, côté 1] tels que le solveur les rend.
 // chargePosesHL remplit le cache des trajectoires sans lancer le solveur. Ne contient AUCUNE peau : la peau reste calculée (T, TP) ou cuite (TC, TCi).
 window.N63.poseGrille=poseGrille;window.N63.cleGrille=cleGrille;window.N63.NG=()=>NG;
-window.N63.chargePosesHL=(ex,morpho)=>{const D=window.__POSES66;if(!D||D.NG!==NG||!D.ex[ex]||!D.ex[ex][morpho])return -1;const t0=performance.now(),e0=ST.ex,m0=X.B.morpho,L=D.ex[ex][morpho];ST.ex=ex;X.B.morpho=morpho;let n=0;
+window.N63.chargePosesHL=(ex,morpho)=>{const D=window.__POSES66;if(!D||D.NG!==NG||!D.ex[ex]||!D.ex[ex][morpho])return -1;if((+ST.actG||0)!==0||(+ST.actD||0)!==0)return -2;/* poses préparées à activation nulle seulement */const t0=performance.now(),e0=ST.ex,m0=X.B.morpho,L=D.ex[ex][morpho];ST.ex=ex;X.B.morpho=morpho;let n=0;
  for(let k=0;k<NG;k++){const c=cleGrille(k);if(TRAJ.has(c))continue;const r=[Object.assign({},L[k][0]),Object.assign({},L[k][1])];TRAJ.set(c,r);n++}ST.ex=e0;X.B.morpho=m0;X.STC.posesHL=(X.STC.posesHL||0)+n;return performance.now()-t0};
 window.N63.grille=()=>NG;
 // préparation anticipée d'un exercice (poses de la grille et précalcul), par tranches de budget ms ; renvoie true quand c'est fini
@@ -33,9 +33,11 @@ function poseGrille(k){const t=ST.t;ST.t=k/NG;const r=calculeExact();ST.t=t;retu
 function calcule(){const O=X.O64;if(O.trajPre&&O.interp){const g=ST.t*NG,k0=Math.floor(g+1e-9)%NG,u=g-Math.floor(g+1e-9);if(u>1e-6){const t0=performance.now();const c=cleGrille(k0),c1=cleGrille((k0+1)%NG);let r0=TRAJ.get(c),r1=TRAJ.get(c1);
    const cuit=O.cuisson&&O.gpuBras&&O.normBrasRegion&&O.gpuMain&&O.gpuPoignet;if(!r0||(cuit&&!r0.bake)){STI.neuf++;r0=poseGrille(k0)}if(!r1||(cuit&&!r1.bake)){STI.neuf++;r1=poseGrille((k0+1)%NG)}
    let r;if(O.interpCub){const km=(k0-1+NG)%NG,k2=(k0+2)%NG;let rm=TRAJ.get(cleGrille(km)),r2=TRAJ.get(cleGrille(k2));if(!rm){STI.neuf++;rm=poseGrille(km)}if(!r2){STI.neuf++;r2=poseGrille(k2)}r=lerpC(rm,r0,r1,r2,u)}else r=lerpR(r0,r1,u);r.length=2;if(cuit&&r0.bake&&r1.bake){r0.u=++HORL;r1.u=HORL;r.bake=lerpBake(r0.bake,r1.bake,u)}STI.interp++;ETAT.c=r;X.T63.prises+=performance.now()-t0;return suiteCalcule(r)}STI.grille++}return calculeExact()}
-function cleGrille(k){const acts=[X.ACT(ST.actG),X.ACT(ST.actD)];return ST.ex+"|"+(k/NG).toFixed(5)+"|"+acts[0]+"|"+acts[1]+"|"+X.B.morpho}
+// N.67 (A9) : la clé portait l'objet d'activation (« [object Object] ») ; elle porte maintenant les deux activations numériques
+const cleAct=()=>(+ST.actG||0).toFixed(3)+"|"+(+ST.actD||0).toFixed(3);window.N63.cleAct=cleAct;
+function cleGrille(k){return ST.ex+"|"+(k/NG).toFixed(5)+"|"+cleAct()+"|"+X.B.morpho}
 function calculeExact(){const t0=performance.now(),E=X.EX[ST.ex],acts=[X.ACT(ST.actG),X.ACT(ST.actD)];
- const O=X.O64,cleT=ST.ex+"|"+ST.t.toFixed(5)+"|"+acts[0]+"|"+acts[1]+"|"+X.B.morpho;let r=O.trajPre?TRAJ.get(cleT):null;
+ const O=X.O64,cleT=ST.ex+"|"+ST.t.toFixed(5)+"|"+cleAct()+"|"+X.B.morpho;let r=O.trajPre?TRAJ.get(cleT):null;
  if(r){X.STC.trajHit++;ETAT.c=r;X.T63.prises+=performance.now()-t0;return suiteCalcule(r)}if(O.trajPre)X.STC.trajMiss++;
  r=[0,1].map(i=>X.etatCote(ST.ex,i,ST.t,acts[i]));
  if(E.type==="lie"&&Math.abs(r[0].fE-r[1].fE)>.01){ // barre liée : le bras qui plie le plus se règle sur l'autre (demande réduite, jamais d'os allongé)
@@ -96,7 +98,7 @@ function normalesRegion(P,I,p){if(!REG||REG.nv!==X.ARM.nv||REG.I!==I)prepRegion(
  for(let t=0;t<T.length;t+=3){const a=T[t]*3,b=T[t+1]*3,c=T[t+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
   const F=REG.aff;if(F[T[t]]){Nn[a]+=nx;Nn[a+1]+=ny;Nn[a+2]+=nz}if(F[T[t+1]]){Nn[b]+=nx;Nn[b+1]+=ny;Nn[b+2]+=nz}if(F[T[t+2]]){Nn[c]+=nx;Nn[c+1]+=ny;Nn[c+2]+=nz}}
  for(let k=0;k<V.length;k++){const o=V[k]*3,l=Math.hypot(Nn[o],Nn[o+1],Nn[o+2])||1;Nn[o]/=l;Nn[o+1]/=l;Nn[o+2]/=l}}
-window.N63.prepRegion=prepRegion;
+window.N63.prepRegion=prepRegion;window.N63.matNormale=R=>matNormale(R);
 // matrice des normales = inverse transposée du repère du bras (le repère N.63 n'est pas exactement orthonormé : h·n jusqu'à −0,077 en traction, mesuré)
 function matNormale(R){const [h,a,z]=R,M=[[h[0],a[0],z[0]],[h[1],a[1],z[1]],[h[2],a[2],z[2]]],c=(i,j)=>{const r=[0,1,2].filter(k=>k!==i),q=[0,1,2].filter(k=>k!==j);return M[r[0]][q[0]]*M[r[1]][q[1]]-M[r[0]][q[1]]*M[r[1]][q[0]]},C=[0,1,2].map(i=>[0,1,2].map(j=>((i+j)%2?-1:1)*c(i,j)));/* cofacteurs = det·(M⁻¹)ᵀ : la longueur est renormalisée dans le programme de fragments */return [C[0][0],C[1][0],C[2][0],C[0][1],C[1][1],C[2][1],C[0][2],C[1][2],C[2][2]]}
 const QP=32,QN=32767;function memeCote(r){const a=r[0],b=r[1];return X.ST.actG===X.ST.actD&&Math.abs(a.fR-b.fR)<1e-9&&Math.abs(a.p-b.p)<1e-9&&Math.abs((a.wf||0)-(b.wf||0))<1e-9&&Math.abs((a.wd||0)-(b.wd||0))<1e-9}
@@ -105,10 +107,13 @@ function cuire(r){if(!REG||REG.nv!==X.ARM.nv||REG.I!==X.ARM.IA)prepRegion();cons
   normalesRegion(L,X.ARM.IA,tmpP);const V=REG.V,n=new Int16Array(V.length*3);for(let k=0;k<V.length;k++){const o=V[k]*3;n[k*3]=Math.round(tmpP.N[o]*QN);n[k*3+1]=Math.round(tmpP.N[o+1]*QN);n[k*3+2]=Math.round(tmpP.N[o+2]*QN)}
   const hp=new Int16Array(D.k0*3),hn=new Int16Array(D.k0*3);for(let k=0;k<D.k0*3;k++){hp[k]=Math.round(D.pos[i][k]*QP);hn[k]=Math.round(D.nor[i][k]*QN)}bk.q.push(q);bk.n.push(n);bk.hp.push(hp);bk.hn.push(hn);bk.mw.push(X.HL.mw[i]);bk.octets+=q.byteLength+n.byteLength+hp.byteLength+hn.byteLength;
   if(i===0&&memeCote(r)){bk.q.push(q);bk.n.push(n);bk.hp.push(hp);bk.hn.push(hn);bk.mw.push(X.HL.mw[0]);bk.partage=true;break}}
- r.bake=bk;r.u=++HORL;BAKES.push(r);BAKEo+=bk.octets;const cap=(X.B.capMo||1e9)*1048576;
+ r.bake=bk;r.u=++HORL;r.cle67=ST.ex+"|"+X.B.morpho;BAKES.push(r);BAKEo+=bk.octets;const cap=(X.B.capMo||1e9)*1048576;
  // éviction du moins récemment UTILISÉ (N.65 : l'ancienne file évinçait le plus ancien cuit, même s'il servait encore → re-cuisson en boucle à 2 personnages)
  while(BAKEo>cap&&BAKES.length>1){let j=-1,m=Infinity;for(let k=0;k<BAKES.length;k++){const v=BAKES[k];if(v!==r&&v.u<m){m=v.u;j=k}}if(j<0)break;const v=BAKES.splice(j,1)[0];if(v.bake){BAKEo-=v.bake.octets;v.bake=null;X.STC.bakeEvict=(X.STC.bakeEvict||0)+1}}}
 const BAKES=[];let BAKEo=0,HORL=0;window.N63.videCache=()=>{TRAJ.clear();BAKES.length=0;BAKEo=0};window.N63.bakeOctets=()=>BAKEo;
+// N.67 : libère les peaux précalculées dont la clé de pose ne doit pas être gardée (politique « exercice en cours + suivant »)
+window.N63.liberePeau=garder=>{let n=0;for(let k=BAKES.length-1;k>=0;k--){const r=BAKES[k];if(r.cle67&&garder(r.cle67))continue;if(r.bake){BAKEo-=r.bake.octets;r.bake=null;n++}BAKES.splice(k,1)}X.STC.bakeLibere=(X.STC.bakeLibere||0)+n;return n};
+window.N63.peauPrete=(ex)=>{const e0=ST.ex;ST.ex=ex;let n=0;for(let k=0;k<NG;k++){const r=TRAJ.get(cleGrille(k));if(r&&r.bake)n++}ST.ex=e0;return n/NG};
 function lisNormalesCuites(p,i){const B=ETAT.bake,V=REG.V,n=B.n[i],Nn=p.N;if(p.reg!==REG){Nn.set(REG.N0);p.reg=REG}for(let k=0;k<V.length;k++){const o=V[k]*3;Nn[o]=n[k*3]/QN;Nn[o+1]=n[k*3+1]/QN;Nn[o+2]=n[k*3+2]/QN}}
 window.N63.octetsCuisson=()=>{let t=0,nf=0;for(const r of X.TRAJ.values())if(r.bake){t+=r.bake.octets;nf++}return {octets:t,images:nf}};
 const VS=`attribute vec3 p;attribute vec3 n;attribute vec3 c;attribute float sh;uniform vec4 V;uniform vec2 R;uniform vec3 Q;uniform vec2 O;
@@ -157,6 +162,7 @@ function dessine(r){const t0=performance.now();const W=CV.width,H=CV.height;gl.v
   if(g===3){const w=X.HL.mw[i];gl.uniformMatrix3fv(U("Mw"),false,[w.M[0][0],w.M[1][0],w.M[2][0],w.M[0][1],w.M[1][1],w.M[2][1],w.M[0][2],w.M[1][2],w.M[2][2]]);gl.uniform3fv(U("Tw"),w.t)}
   if(g>=2){const AX=X.AXPS;gl.uniform1f(U("axe"),K.N62.axePS?1:0);gl.uniform3fv(U("Pa"),AX.a);gl.uniform3fv(U("Pu"),AX.u);gl.uniform1f(U("tw"),-PE.p*D2R);gl.uniform1f(U("fl"),PE.f*D2R);gl.uniform1f(U("L1"),A.L1)}
   const Ix=g>=2?X.BD.IHp:I;if(p.Ix!==Ix){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,p.b.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,Ix,gl.STATIC_DRAW);p.Ix=Ix}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,p.b.i);gl.drawElements(gl.TRIANGLES,Ix.length,gl.UNSIGNED_INT,0)}
+ if(X.dessineExtra){const te=performance.now();X.dessineExtra(gl,PR,r);X.T63.extra=(X.T63.extra||0)+performance.now()-te}
  X.T63.rendu+=performance.now()-tr;
  // sur-impression : squelette, supports, mesures
  ctx.clearRect(0,0,OV.width,OV.height);const pr=(P)=>{const cy=Math.cos(ST.yaw*D2R),sy=Math.sin(ST.yaw*D2R),q=[P[0]-ST.cx,P[1]-ST.cy,P[2]+X.B.epaules/2];const x=q[0]*cy+q[2]*sy;let y=q[1],z=-q[0]*sy+q[2]*cy;const cp=Math.cos(ST.pitch*D2R),sp=Math.sin(ST.pitch*D2R);y=y*cp-z*sp;return [W/2+(x-(ST.ox||0))*ST.zoom,H/2+(y-(ST.oy||0))*ST.zoom]};

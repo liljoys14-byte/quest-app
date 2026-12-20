@@ -1,0 +1,32 @@
+Curl avec barre (deux mains) — poses préparées, départ t=0 : ecartAxe max 25.34 px (t=0.217) ; long max 0.45 px (t=0.833) ; angle max 11.18° (t=0.242) ; errOr max 5.59° (t=0.950) ; errPos max 0.00 px (t=0.000) ; penMax max 8.02 px (t=0.958) ; sommets > 1 px max 640
+Curl avec barre (deux mains) — poses préparées, départ à mi-cycle : ecartAxe max 25.34 px (t=0.217) ; long max 0.33 px (t=0.833) ; angle max 11.18° (t=0.758) ; errOr max 5.59° (t=0.950) ; errPos max 0.00 px (t=0.000) ; penMax max 8.02 px (t=0.958) ; sommets > 1 px max 640
+Curl avec barre (deux mains) — solveur avec historique, 2e cycle : ecartAxe max 25.42 px (t=0.067) ; long max 0.17 px (t=0.258) ; angle max 11.18° (t=0.758) ; errOr max 5.59° (t=0.758) ; errPos max 0.00 px (t=0.000) ; penMax max 7.76 px (t=0.258) ; sommets > 1 px max 628
+Curl avec barre (deux mains) — solveur démarré à mi-cycle : ecartAxe max 25.42 px (t=0.967) ; long max 0.84 px (t=0.783) ; angle max 11.18° (t=0.967) ; errOr max 5.59° (t=0.967) ; errPos max 0.00 px (t=0.000) ; penMax max 7.93 px (t=0.608) ; sommets > 1 px max 638
+Curl avec barre (deux mains) — solveur après interruption (pompe puis reprise à t=0,3) : ecartAxe max 25.42 px (t=0.967) ; long max 0.84 px (t=0.783) ; angle max 11.18° (t=0.967) ; errOr max 5.59° (t=0.967) ; errPos max 0.00 px (t=0.000) ; penMax max 7.93 px (t=0.392) ; sommets > 1 px max 638
+Traction en pronation — poses préparées, départ t=0 : ecartAxe max 0.24 px (t=0.517) ; long max 0.14 px (t=0.592) ; errOr max 0.17° (t=0.117) ; errPos max 0.24 px (t=0.517) ; penMax max 8.10 px (t=0.408) ; sommets > 1 px max 382
+Traction en pronation — poses préparées, départ à mi-cycle : ecartAxe max 0.24 px (t=0.517) ; long max 0.15 px (t=0.592) ; errOr max 0.17° (t=0.117) ; errPos max 0.24 px (t=0.517) ; penMax max 8.10 px (t=0.408) ; sommets > 1 px max 382
+Traction en pronation — solveur avec historique, 2e cycle : ecartAxe max 0.24 px (t=0.517) ; long max 0.15 px (t=0.883) ; errOr max 0.18° (t=0.000) ; errPos max 0.24 px (t=0.517) ; penMax max 8.07 px (t=0.392) ; sommets > 1 px max 380
+Traction en pronation — solveur démarré à mi-cycle : ecartAxe max 0.24 px (t=0.492) ; long max 0.15 px (t=0.883) ; errOr max 0.16° (t=0.867) ; errPos max 0.24 px (t=0.492) ; penMax max 8.07 px (t=0.883) ; sommets > 1 px max 380
+Traction en pronation — solveur après interruption (pompe puis reprise à t=0,3) : ecartAxe max 0.24 px (t=0.492) ; long max 0.09 px (t=0.208) ; errOr max 0.20° (t=0.325) ; errPos max 0.24 px (t=0.492) ; penMax max 8.06 px (t=0.325) ; sommets > 1 px max 382
+Traction en supination — poses préparées, départ t=0 : ecartAxe max 0.10 px (t=0.658) ; long max 0.10 px (t=0.667) ; errOr max 0.16° (t=0.100) ; errPos max 0.12 px (t=0.667) ; penMax max 8.06 px (t=0.417) ; sommets > 1 px max 434
+Traction en supination — poses préparées, départ à mi-cycle : ecartAxe max 0.10 px (t=0.658) ; long max 0.09 px (t=0.667) ; errOr max 0.16° (t=0.100) ; errPos max 0.12 px (t=0.667) ; penMax max 8.06 px (t=0.417) ; sommets > 1 px max 434
+Traction en supination — solveur avec historique, 2e cycle : ecartAxe max 0.09 px (t=0.725) ; long max 0.10 px (t=0.725) ; errOr max 0.16° (t=0.000) ; errPos max 0.13 px (t=0.725) ; penMax max 8.07 px (t=0.100) ; sommets > 1 px max 382
+Traction en supination — solveur démarré à mi-cycle : ecartAxe max 0.09 px (t=0.833) ; long max 0.09 px (t=0.167) ; errOr max 0.16° (t=0.933) ; errPos max 0.13 px (t=0.833) ; penMax max 8.08 px (t=0.067) ; sommets > 1 px max 382
+Traction en supination — solveur après interruption (pompe puis reprise à t=0,3) : ecartAxe max 0.09 px (t=0.725) ; long max 0.09 px (t=0.725) ; errOr max 0.16° (t=0.000) ; errPos max 0.13 px (t=0.725) ; penMax max 8.07 px (t=0.100) ; sommets > 1 px max 382
+
+Pires images (pénétration + écart à l'axe) :
+Curl avec barre (deux mains) / poses préparées, départ t=0 : t=0.950 (image 114), pénétration 8.02 px, écart à l'axe 25.29 px
+Curl avec barre (deux mains) / poses préparées, départ à mi-cycle : t=0.950 (image 54), pénétration 8.02 px, écart à l'axe 25.29 px
+Curl avec barre (deux mains) / solveur avec historique, 2e cycle : t=0.758 (image 91), pénétration 7.76 px, écart à l'axe 25.40 px
+Curl avec barre (deux mains) / solveur démarré à mi-cycle : t=0.750 (image 30), pénétration 7.93 px, écart à l'axe 25.34 px
+Curl avec barre (deux mains) / solveur après interruption (pompe puis reprise à t=0,3) : t=0.750 (image 54), pénétration 7.93 px, écart à l'axe 25.34 px
+Traction en pronation / poses préparées, départ t=0 : t=0.408 (image 49), pénétration 8.10 px, écart à l'axe 0.17 px
+Traction en pronation / poses préparées, départ à mi-cycle : t=0.408 (image 109), pénétration 8.10 px, écart à l'axe 0.17 px
+Traction en pronation / solveur avec historique, 2e cycle : t=0.517 (image 62), pénétration 7.99 px, écart à l'axe 0.24 px
+Traction en pronation / solveur démarré à mi-cycle : t=0.517 (image 2), pénétration 8.00 px, écart à l'axe 0.23 px
+Traction en pronation / solveur après interruption (pompe puis reprise à t=0,3) : t=0.525 (image 27), pénétration 8.01 px, écart à l'axe 0.23 px
+Traction en supination / poses préparées, départ t=0 : t=0.692 (image 83), pénétration 8.03 px, écart à l'axe 0.09 px
+Traction en supination / poses préparées, départ à mi-cycle : t=0.692 (image 23), pénétration 8.03 px, écart à l'axe 0.09 px
+Traction en supination / solveur avec historique, 2e cycle : t=0.325 (image 39), pénétration 8.06 px, écart à l'axe 0.08 px
+Traction en supination / solveur démarré à mi-cycle : t=0.550 (image 6), pénétration 8.07 px, écart à l'axe 0.06 px
+Traction en supination / solveur après interruption (pompe puis reprise à t=0,3) : t=0.325 (image 3), pénétration 8.06 px, écart à l'axe 0.08 px

@@ -13,9 +13,11 @@ function code(){return "self.window=self;\n"+window.__SRC_COUDE66+"\n;("+functio
   postMessage({id:d.id,cell:d.cell,morpho:d.morpho,ki,ni,IA,dyn,xC,ms:performance.now()-t0,buteeCache:N.buteeCache},[...bufs])}catch(err){postMessage({id:d.id,erreur:String(err&&err.stack||err)})}}}.toString()+")();";}
 function ouvre(){if(W)return W;W=new Worker(URL.createObjectURL(new Blob([code()],{type:"text/javascript"})));W.onmessage=e=>{const d=e.data,r=att.get(d.id);att.delete(d.id);X.STW.recus++;if(d.erreur){X.STW.erreurs++;r.rej(new Error(d.erreur));return}if(d.buteeCache){N.buteeCache=Object.assign(N.buteeCache||{},d.buteeCache)}r.res(d)};return W}
 // prépare un niveau sans bloquer : renvoie une promesse ; finit (fil principal) par instSet + prepareMains, mesuré à part
-X.prepareNiveauFond=(cell,morpho)=>new Promise((res,rej)=>{const k=++id;att.set(k,{res,rej});X.STW.envois++;ouvre().postMessage({id:k,cell,morpho,C62:X.C62,buteeCache:N.buteeCache||{},uCut:X.B.uCut,recouvre:X.B.recouvre})}).then(d=>{const t0=performance.now();
- // fil principal : primitives de la morphologie (1 ms), instance reçue, puis main posée sur ce coude
- K.appliqueMorpho(d.morpho);K.prepareStations();K.preparePrims();const ki=Object.assign(d.ki,{PRIMS:K.PRIMS});const e=X.construitNiveauDepuis(d.cell,d.morpho,ki,d.ni,d);
- const tf=performance.now()-t0;X.STW.tWorker.push(d.ms);X.STW.tFil.push(tf);e.msWorker=d.ms;e.msFil=tf;return e});
+// N.67 : la RÉCEPTION (données du Worker arrivées) est séparée de l'APPLICATION (fil principal), pour l'appliquer au moment choisi (entre deux exercices).
+X.recoitNiveauFond=(cell,morpho)=>new Promise((res,rej)=>{const k=++id;att.set(k,{res,rej});X.STW.envois++;ouvre().postMessage({id:k,cell,morpho,C62:X.C62,buteeCache:N.buteeCache||{},uCut:X.B.uCut,recouvre:X.B.recouvre})}).then(d=>{d.tRecu=performance.now();return d});
+// application : t.morpho = primitives de la morphologie, t.mains = préparation des mains sur ce coude, t.reste = bande, région, instantané ; le niveau construit devient courant
+X.appliqueNiveauRecu=d=>{const t0=performance.now();K.appliqueMorpho(d.morpho);K.prepareStations();K.preparePrims();const t1=performance.now();const ki=Object.assign(d.ki,{PRIMS:K.PRIMS});const e=X.construitNiveauDepuis(d.cell,d.morpho,ki,d.ni,d);
+ const tf=performance.now()-t0;X.STW.tWorker.push(d.ms);X.STW.tFil.push(tf);e.msWorker=d.ms;e.msFil=tf;e.t67={morpho:t1-t0,mains:e.parts.mains,reste:tf-(t1-t0)-e.parts.mains};return e};
+X.prepareNiveauFond=(cell,morpho)=>X.recoitNiveauFond(cell,morpho).then(d=>X.appliqueNiveauRecu(d));
 X.fermeWorker=()=>{if(W){W.terminate();W=null}};
 })();

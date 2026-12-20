@@ -1,0 +1,6 @@
+// N.67 : vue de contrôle du prototype torse + épaules + barre opaque (poses hors ligne, TP)
+const L=require('./lib65.cjs'),fs=require('fs');(async()=>{const {b,p}=await L.ouvre();p.setDefaultTimeout(0);const out=process.argv[2]||'/tmp/v67';fs.mkdirSync(out,{recursive:true});
+const R=await p.evaluate(async()=>{const X=N63,B=X.B66,res={};const CV=document.getElementById("gl63");
+ for(const [ex,t,yaw,zoom,cx,cy] of [["Curl avec barre (deux mains)",.5,35,.75,500,600],["Traction en pronation",.5,35,.6,500,400],["Pompe (paumes au sol)",.3,15,.55,800,650]]){for(const on of [false,true]){X.libere();X.videCache();B.regle(B.V.TP);X.chargePosesHL(ex,X.B.morpho);X.TORSE.on=on;X.TORSE.barre=true;X.ST.ex=ex;X.ST.t=t;X.ST.yaw=yaw;X.ST.zoom=zoom;X.ST.cx=cx;X.ST.cy=cy;X.ST.ox=0;X.ST.oy=0;X.ST.squelette=false;const r=X.calcule();X.dessine(r);res[ex+(on?'_torse':'_bras')]=CV.toDataURL();if(on)res[ex+'_rac']=JSON.stringify(X.raccordTorse(ex,r).map(o=>({lat:+o.ecartLateral.toFixed(1),rec:+o.recouvrement.toFixed(1),s:+o.s.toFixed(3),e:+o.e.toFixed(2)})))}}
+ X.TORSE.on=false;X.TORSE.barre=false;return res});
+for(const k in R){if(k.endsWith('_rac')){console.log(k,R[k]);continue}fs.writeFileSync(out+'/'+k.replace(/[^A-Za-z_]+/g,'_')+'.png',Buffer.from(R[k].split(',')[1],'base64'))}await b.close()})();
