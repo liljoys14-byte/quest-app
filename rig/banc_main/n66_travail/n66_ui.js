@@ -8,19 +8,31 @@ let gl,PR,CV,OV,ctx,BUF={};const BUFS=[BUF];window.__persoBUF=k=>{if(!BUFS[k])BU
 const ETAT={c:[null,null],P:{},CN:{},mes:{},PE:[null,null]};window.ETAT63=ETAT;
 function miroirZ(P,n){const W=X.B.epaules;for(let v=0;v<n;v++)P[v*3+2]=-P[v*3+2]-W}
 // N.65 : poses de la grille (60 par cycle) résolues une fois ; entre deux poses de la grille, interpolation (squelette, et précalcul de la peau si cuisson) : aucun calcul ni précalcul neuf en cours d'animation
-let NG=60;function lerpR(a,b,u){if(typeof a==="number"&&typeof b==="number")return a+(b-a)*u;if(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length)return a.map((x,k)=>lerpR(x,b[k],u));if(a&&b&&typeof a==="object"&&typeof b==="object"&&!(a instanceof Int16Array)&&!(a instanceof Float32Array)){const o={};for(const k in a){if(k==="bake")continue;o[k]=k in b?lerpR(a[k],b[k],u):a[k]}return o}return a}
+let NG=60;// N.66 : interpolation CUBIQUE (Catmull-Rom sur 4 poses voisines de la grille) du squelette, option O64.interpCub ; la peau cuite (TCi) reste interpolée linéairement entre 2 poses
+function lerpC(a,b,c,d,u){if(typeof b==="number"&&typeof a==="number"&&typeof c==="number"&&typeof d==="number"){const u2=u*u,u3=u2*u;return .5*(2*b+(-a+c)*u+(2*a-5*b+4*c-d)*u2+(-a+3*b-3*c+d)*u3)}
+ if(Array.isArray(b)&&Array.isArray(a)&&Array.isArray(c)&&Array.isArray(d)&&a.length===b.length&&c.length===b.length&&d.length===b.length)return b.map((x,k)=>lerpC(a[k],x,c[k],d[k],u));
+ if(b&&typeof b==="object"&&a&&c&&d&&typeof a==="object"&&!(b instanceof Int16Array)&&!(b instanceof Float32Array)){const o={};for(const k in b){if(k==="bake")continue;o[k]=(k in a&&k in c&&k in d)?lerpC(a[k],b[k],c[k],d[k],u):lerpR(b[k],c[k],u)}return o}return lerpR(b,c,u)}
+function lerpR(a,b,u){if(typeof a==="number"&&typeof b==="number")return a+(b-a)*u;if(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length)return a.map((x,k)=>lerpR(x,b[k],u));if(a&&b&&typeof a==="object"&&typeof b==="object"&&!(a instanceof Int16Array)&&!(a instanceof Float32Array)){const o={};for(const k in a){if(k==="bake")continue;o[k]=k in b?lerpR(a[k],b[k],u):a[k]}return o}return a}
 const BI={};function lerpBake(a,b,u){const o=BI.o&&BI.o.reg===a.reg&&BI.o.bd===a.bd?BI.o:(BI.o={reg:a.reg,bd:a.bd,q:[],n:[],hp:[],hn:[],mw:[],octets:0,interp:true});
  for(const k of ["q","n","hp","hn"])for(let i=0;i<2;i++){const A=a[k][i],B=b[k][i];if(!o[k][i]||o[k][i].length!==A.length)o[k][i]=new Int16Array(A.length);const R=o[k][i];for(let j=0;j<A.length;j++)R[j]=Math.round(A[j]+(B[j]-A[j])*u)}
  for(let i=0;i<2;i++)o.mw[i]={M:lerpR(a.mw[i].M,b.mw[i].M,u),t:lerpR(a.mw[i].t,b.mw[i].t,u)};return o}
 const STI={grille:0,interp:0,neuf:0};window.N63.STI=STI;
-window.N63.setGrille=n=>{NG=n;TRAJ.clear();BAKES.length=0;BAKEo=0};window.N63.grille=()=>NG;
+window.N63.setGrille=n=>{NG=n;TRAJ.clear();BAKES.length=0;BAKEo=0};
+// ---------- N.66 : POSES ARTICULAIRES PRÉPARÉES HORS LIGNE ----------
+// Données produites par gen_poses66.cjs (solveur des prises, départ à froid par exercice, grille parcourue dans l'ordre) et livrées avec la page :
+// window.__POSES66 = {NG, morphos, ex:{nom:{morpho:[pose k=0..NG-1]}}}, une pose = [côté 0, côté 1] tels que le solveur les rend.
+// chargePosesHL remplit le cache des trajectoires sans lancer le solveur. Ne contient AUCUNE peau : la peau reste calculée (T, TP) ou cuite (TC, TCi).
+window.N63.poseGrille=poseGrille;window.N63.cleGrille=cleGrille;window.N63.NG=()=>NG;
+window.N63.chargePosesHL=(ex,morpho)=>{const D=window.__POSES66;if(!D||D.NG!==NG||!D.ex[ex]||!D.ex[ex][morpho])return -1;const t0=performance.now(),e0=ST.ex,m0=X.B.morpho,L=D.ex[ex][morpho];ST.ex=ex;X.B.morpho=morpho;let n=0;
+ for(let k=0;k<NG;k++){const c=cleGrille(k);if(TRAJ.has(c))continue;const r=[Object.assign({},L[k][0]),Object.assign({},L[k][1])];TRAJ.set(c,r);n++}ST.ex=e0;X.B.morpho=m0;X.STC.posesHL=(X.STC.posesHL||0)+n;return performance.now()-t0};
+window.N63.grille=()=>NG;
 // préparation anticipée d'un exercice (poses de la grille et précalcul), par tranches de budget ms ; renvoie true quand c'est fini
 window.N63.prepareEx=(ex,budget)=>{const e0=ST.ex,t0=ST.t,d=performance.now();ST.ex=ex;let fini=true;for(let k=0;k<NG;k++){const c=cleGrille(k),r=TRAJ.get(c),O=X.O64,cuit=O.cuisson&&O.gpuBras&&O.normBrasRegion&&O.gpuMain&&O.gpuPoignet;if(r&&(!cuit||r.bake))continue;if(performance.now()-d>budget){fini=false;break}poseGrille(k)}ST.ex=e0;ST.t=t0;return fini};
 window.N63.libere=()=>{if(X.CTXcur!==0)window.N63.perso(0);TRAJ.clear();BAKES.length=0;BAKEo=0;if(X.BIB)X.BIB.clear();for(let k=1;k<BUFS.length;k++){const B=BUFS[k];if(!B)continue;for(const n in B)for(const q in B[n].b)gl.deleteBuffer(B[n].b[q]);BUFS[k]=null}BUFS.length=1;BUF=BUFS[0];ETATS.length=0;PRECS.length=0;X.libereCtx();for(const k in UVC)delete UVC[k]};
 function poseGrille(k){const t=ST.t;ST.t=k/NG;const r=calculeExact();ST.t=t;return r}
 function calcule(){const O=X.O64;if(O.trajPre&&O.interp){const g=ST.t*NG,k0=Math.floor(g+1e-9)%NG,u=g-Math.floor(g+1e-9);if(u>1e-6){const t0=performance.now();const c=cleGrille(k0),c1=cleGrille((k0+1)%NG);let r0=TRAJ.get(c),r1=TRAJ.get(c1);
    const cuit=O.cuisson&&O.gpuBras&&O.normBrasRegion&&O.gpuMain&&O.gpuPoignet;if(!r0||(cuit&&!r0.bake)){STI.neuf++;r0=poseGrille(k0)}if(!r1||(cuit&&!r1.bake)){STI.neuf++;r1=poseGrille((k0+1)%NG)}
-   const r=lerpR(r0,r1,u);r.length=2;if(cuit&&r0.bake&&r1.bake){r0.u=++HORL;r1.u=HORL;r.bake=lerpBake(r0.bake,r1.bake,u)}STI.interp++;ETAT.c=r;X.T63.prises+=performance.now()-t0;return suiteCalcule(r)}STI.grille++}return calculeExact()}
+   let r;if(O.interpCub){const km=(k0-1+NG)%NG,k2=(k0+2)%NG;let rm=TRAJ.get(cleGrille(km)),r2=TRAJ.get(cleGrille(k2));if(!rm){STI.neuf++;rm=poseGrille(km)}if(!r2){STI.neuf++;r2=poseGrille(k2)}r=lerpC(rm,r0,r1,r2,u)}else r=lerpR(r0,r1,u);r.length=2;if(cuit&&r0.bake&&r1.bake){r0.u=++HORL;r1.u=HORL;r.bake=lerpBake(r0.bake,r1.bake,u)}STI.interp++;ETAT.c=r;X.T63.prises+=performance.now()-t0;return suiteCalcule(r)}STI.grille++}return calculeExact()}
 function cleGrille(k){const acts=[X.ACT(ST.actG),X.ACT(ST.actD)];return ST.ex+"|"+(k/NG).toFixed(5)+"|"+acts[0]+"|"+acts[1]+"|"+X.B.morpho}
 function calculeExact(){const t0=performance.now(),E=X.EX[ST.ex],acts=[X.ACT(ST.actG),X.ACT(ST.actD)];
  const O=X.O64,cleT=ST.ex+"|"+ST.t.toFixed(5)+"|"+acts[0]+"|"+acts[1]+"|"+X.B.morpho;let r=O.trajPre?TRAJ.get(cleT):null;
@@ -195,7 +207,7 @@ function trajet(ex,n0,profond){ST.ex=ex;const R=[],snap=[],cle=["bras0","main0"]
 window.N63.trajet=trajet;
 window.N63.mesureImageSansRendu=function(i,r){const c=r[i],rc=interRaccord(i,c.fE),er=ecartRaccord(i,{f:c.fE}),VU=K.volumeUnion(X.ARM.loc[i],85,3);if(!window.__VU0)window.__VU0={};const kk=X.B.morpho+X.B.cell;if(!window.__VU0[kk])window.__VU0[kk]=K.volumeUnion(K.MESH.P,85,3);return {raccord_lignes:rc.longueur,raccord_paires:rc.paires,raccord_ecart_max:er.max,raccord_ecart_moy:er.moy,vol_coude:(VU/window.__VU0[kk]-1)*100,fE:c.fE,fR:c.fR}};
 window.N63.couture=on=>{X.B.couture=!!on;X.prepareMains();chargeTout();for(const k in X.PREC)delete X.PREC[k];X.TRAJ.clear();image()};const ETATS=[],PRECS=[];window.N63.perso=k=>{const cur=X.CTXcur;if(k===cur)return;ETATS[cur]={c:ETAT.c,P:ETAT.P,CN:ETAT.CN,mes:ETAT.mes,PE:ETAT.PE,bake:ETAT.bake};PRECS[cur]=Object.assign({},X.PREC);
- const e=ETATS[k]||{c:[null,null],P:{},CN:{},mes:{},PE:[null,null],bake:null};Object.assign(ETAT,e);for(const q in X.PREC)delete X.PREC[q];Object.assign(X.PREC,PRECS[k]||{});window.__persoBUF(k);X.changePersoMembres(k)};
+ const e=ETATS[k]||{c:[null,null],P:{},CN:{},mes:{},PE:[null,null],bake:null};Object.assign(ETAT,e);for(const q in X.PREC)delete X.PREC[q];Object.assign(X.PREC,PRECS[k]||{});window.__persoBUF(k);const nk=X.NIVPERSO&&X.NIVPERSO[k];if(nk)X.activeNiveau(nk.cell,nk.morpho);X.changePersoMembres(k)};
 window.N63.image=image;window.N63.affiche=affiche;window.N63.calcule=calcule;window.N63.suiteCalcule=suiteCalcule;window.N63.dessine=dessine;window.N63.mesureImage=mesureImage;window.N63.ST=ST;window.N63.ETAT=ETAT;window.N63.chargeTout=chargeTout;window.N63.normales=normales;
 // ---------- interface ----------
 window.N63.init=function(){X.prepareCoude();X.prepareMains();initGL();const $=id=>document.getElementById(id);

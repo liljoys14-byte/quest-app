@@ -172,7 +172,7 @@ function construitNiveauDepuis(cell,morpho,ki,ni,w){const t0=performance.now();K
  const e={parts:{coupe:tp[0]-t0,arm:tp[1]-tp[0],mains:tp[2]-tp[1],bande:tp[3]-tp[2],region:tp[4]-tp[3]},cle:cleNiv(cell,morpho),cell,morpho,K:K.instGet(),N:N.instGet(),ARM,HAND,AXPS,BD,REG:window.N63.regGet?window.N63.regGet():null,ms:performance.now()-t0};NIV.set(e.cle,e);NIVcur=e.cle;for(let i=0;i<2;i++)HL.cle[i]="";return e}
 function oublieNiveau(cell,morpho){const c=cleNiv(cell,morpho);if(c===NIVcur)return false;return NIV.delete(c)}
 function activeNiveau(cell,morpho){const c=cleNiv(cell,morpho);if(c===NIVcur)return 0;const e=NIV.get(c);if(!e)return -1;const t0=performance.now();
- K.instSet(e.K);N.instSet(e.N);ARM=e.ARM;HAND=e.HAND;AXPS=e.AXPS;BD=e.BD;if(window.N63.regSet)window.N63.regSet(e.REG);B.cell=cell;B.morpho=morpho;if(window.N63.chargeTout)window.N63.chargeTout();for(let i=0;i<2;i++)HL.cle[i]="";NIVcur=c;STC.nivSwitch=(STC.nivSwitch||0)+1;return performance.now()-t0}
+ K.instSet(e.K);N.instSet(e.N);ARM=e.ARM;HAND=e.HAND;AXPS=e.AXPS;BD=e.BD;if(window.N63.regSet)window.N63.regSet(e.REG);B.cell=cell;B.morpho=morpho;for(let i=0;i<2;i++)HL.cle[i]="";NIVcur=c;STC.nivSwitch=(STC.nivSwitch||0)+1;return performance.now()-t0}
 function octetsNiveau(e){const vu=new Set();let o=0;const f=x=>{if(!x||typeof x!=="object"||vu.has(x))return;vu.add(x);if(ArrayBuffer.isView(x)){o+=x.byteLength;return}if(Array.isArray(x)){for(const y of x)f(y);return}for(const k in x)f(x[k])};f([e.K,e.N,e.ARM,e.HAND,e.AXPS,e.BD,e.REG]);return o}
-Object.assign(window.N63,{NIV,construitNiveau,construitNiveauDepuis,oublieNiveau,activeNiveau,octetsNiveau,get NIVcur(){return NIVcur},cleNiv});
+Object.assign(window.N63,{NIVPERSO:[],NIV,construitNiveau,construitNiveauDepuis,oublieNiveau,activeNiveau,octetsNiveau,get NIVcur(){return NIVcur},cleNiv});
 })();

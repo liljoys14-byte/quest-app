@@ -1,0 +1,12 @@
+// N.66 : poses hors ligne : temps de chargement, exactitude (image identique au solveur dans le même protocole), écart au solveur avec historique, pics en animation (PC)
+const L=require('./lib65.cjs');(async()=>{const pm=(await import('/tmp/outils/node_modules/pixelmatch/index.js')).default;const {PNG}=require('/tmp/outils/node_modules/pngjs');const {b,p}=await L.ouvre();p.setDefaultTimeout(0);
+const R=await p.evaluate(async()=>{const X=N63,O=X.O64,o=[],img={};const reset=()=>{for(const k in X.PREC)delete X.PREC[k];X.TRAJ.clear();X.BIB.clear();for(const m of MAINS){m.cleD=m.cleM=""}CACHE.gen++;for(let i=0;i<2;i++)X.HL.cle[i]=""};
+ O.trajPre=true;O.interp=false;
+ // 1) exactitude : solveur (départ à froid, grille dans l'ordre jusqu'à k) contre poses hors ligne
+ for(const [ex,k] of [["Pompe (paumes au sol)",40],["Traction en pronation",17],["Développé couché",9],["Traction en pronation",17]]){reset();X.ST.ex=ex;for(let j=0;j<=k;j++)X.poseGrille(j);X.ST.t=k/X.NG();X.dessine(X.calcule());img["sol_"+ex+k+(img["sol_"+ex+k]?"b":"")]=document.getElementById("gl63").toDataURL();
+  reset();const t=X.chargePosesHL(ex,X.B.morpho);X.ST.ex=ex;X.ST.t=k/X.NG();X.dessine(X.calcule());img["hl_"+ex+k+(img["hl_"+ex+k]?"b":"")]=document.getElementById("gl63").toDataURL();o.push(`${ex} : chargement des 60 poses hors ligne ${t.toFixed(2)} ms`)}
+ // 2) solveur AVEC historique (autres exercices avant, départs chauds) contre hors ligne : écart de position max des os (px du modèle)
+ reset();for(const ex of Object.keys(X.EX).filter(e=>!e.startsWith("__"))){X.ST.ex=ex;for(let j=0;j<X.NG();j+=7)X.poseGrille(j)}
+ let mx=0,lieu="";for(const ex of Object.keys(X.EX).filter(e=>!e.startsWith("__"))){X.ST.ex=ex;for(let j=0;j<X.NG();j++){const r=X.TRAJ.get(X.cleGrille(j))||(X.poseGrille(j),X.TRAJ.get(X.cleGrille(j)));const h=window.__POSES66.ex[ex][X.B.morpho][j];for(let i=0;i<2;i++){const W1=r[i].W,W2=h[i].W;if(W1&&W2){const d=Math.hypot(W1[0]-W2[0],W1[1]-W2[1],W1[2]-W2[2]);if(d>mx){mx=d;lieu=ex+" k="+j+" côté "+i}}}}}
+ o.push(`solveur avec historique contre poses hors ligne : écart max du poignet ${mx.toFixed(3)} px du modèle (${lieu})`);return {o,img}});
+console.log(R.o.join('\n'));const dec=u=>PNG.sync.read(Buffer.from(u.split(',')[1],'base64'));for(const k of Object.keys(R.img).filter(k=>k.startsWith('hl_'))){const a=dec(R.img[k]),n=dec(R.img['sol_'+k.slice(3)]);console.log(k.slice(3),': pixels différents solveur / hors ligne :',pm(a.data,n.data,null,a.width,a.height,{threshold:0}))}await b.close()})();
