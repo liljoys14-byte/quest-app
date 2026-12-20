@@ -1,0 +1,11 @@
+A5 (PC, temps non mobiles) : référence (mains sur le fil principal) → mains préparées dans le Worker
+athletique coude 3 : fil principal : application 144.3 → 27.9 ms dont mains 115.9 → 0.1 ms ; mains préparées dans le Worker 124.2 ms ; identique au bit près
+athletique coude 6 : fil principal : application 48 → 30.5 ms dont mains 33.5 → 0 ms ; mains préparées dans le Worker 43.4 ms ; identique au bit près
+athletique coude 4.5 : fil principal : application 61.7 → 8.8 ms dont mains 48 → 0 ms ; mains préparées dans le Worker 47.4 ms ; identique au bit près
+massif coude 3 : fil principal : application 129.2 → 15.8 ms dont mains 114.2 → 0.4 ms ; mains préparées dans le Worker 82.7 ms ; identique au bit près
+massif coude 6 : fil principal : application 44.4 → 6.2 ms dont mains 39.6 → 0 ms ; mains préparées dans le Worker 50.9 ms ; identique au bit près
+massif coude 4.5 : fil principal : application 81.1 → 7.4 ms dont mains 70.9 → 0 ms ; mains préparées dans le Worker 63.7 ms ; identique au bit près
+mince coude 3 : fil principal : application 123.4 → 12.2 ms dont mains 110.5 → 0.3 ms ; mains préparées dans le Worker 90 ms ; identique au bit près
+mince coude 6 : fil principal : application 40.9 → 7.2 ms dont mains 35.6 → 0 ms ; mains préparées dans le Worker 57.8 ms ; identique au bit près
+mince coude 4.5 : fil principal : application 55 → 7.1 ms dont mains 48 → 0 ms ; mains préparées dans le Worker 41 ms ; identique au bit près
+tous identiques au bit près
