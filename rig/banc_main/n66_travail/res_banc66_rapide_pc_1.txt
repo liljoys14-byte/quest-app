@@ -1,0 +1,80 @@
+TEST S25 N.66 RAPIDE (à lancer sur le téléphone ; un résultat sur PC n'est pas un résultat mobile).
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36 ; ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+Surface de rendu 720 × 900 (densité 1) ; Worker disponible ; minuterie carte graphique indisponible
+niveau de départ 4.5 px athletique construit au lancement : 699 ms (au chargement, pas en animation)
+mémoire au départ : poses en cache 0 (0.0 Mo) ; peau précalculée 0.0 Mo ; niveaux résidents 1 (9.6 Mo) ; tampons CPU des pièces 2.2 Mo ; tampons carte graphique 0.0 Mo (max 0.0) + image ≈ 7.4 Mo ; tas JS 54.2 Mo (indicatif)
+
+== 1. Poses hors ligne (préparées sur PC, chargées sans solveur) contre solveur à l'exécution — un personnage, animation réelle
+Curl avec haltère, TP solveur (N.65) (chargement poses 0.0 ms, peau 0.0 ms) : travail méd. 7.50 / P95 13.40 / P99 18.70 / max 18.70 ms ; cadence 8.3 i/s, intervalle P99 1433.20 / max 1433.20 ms, 24 > 20 ms et 24 > 34 ms sur 24 ; poses neuves calculées par le solveur 3
+Curl avec haltère, TP poses hors ligne (chargement poses 0.9 ms, peau 0.0 ms) : travail méd. 7.20 / P95 12.20 / P99 12.40 / max 12.40 ms ; cadence 16.1 i/s, intervalle P99 100.00 / max 100.00 ms, 25 > 20 ms et 25 > 34 ms sur 25
+Curl avec haltère, TCi poses hors ligne + peau précalculée au chargement (chargement poses 1.3 ms, peau 505.6 ms) : travail méd. 2.10 / P95 3.40 / P99 3.40 / max 3.40 ms ; cadence 17.3 i/s, intervalle P99 83.20 / max 83.20 ms, 26 > 20 ms et 26 > 34 ms sur 26
+Curl avec haltère, TCi poses hors ligne + peau précalculée À LA DEMANDE (chargement poses 1.0 ms, peau 0.0 ms) : travail méd. 2.90 / P95 13.90 / P99 13.90 / max 13.90 ms ; cadence 13.9 i/s, intervalle P99 83.40 / max 83.40 ms, 19 > 20 ms et 19 > 34 ms sur 19
+Traction en pronation, TP solveur (N.65) (chargement poses 0.0 ms, peau 0.0 ms) : travail méd. 9.90 / P95 63.10 / P99 64.50 / max 64.50 ms ; cadence 17.5 i/s, intervalle P99 116.70 / max 116.70 ms, 30 > 20 ms et 24 > 34 ms sur 30 ; poses neuves calculées par le solveur 5
+Traction en pronation, TP poses hors ligne (chargement poses 1.4 ms, peau 0.0 ms) : travail méd. 9.00 / P95 13.40 / P99 13.70 / max 13.70 ms ; cadence 20.4 i/s, intervalle P99 66.70 / max 66.70 ms, 34 > 20 ms et 25 > 34 ms sur 34
+Traction en pronation, TCi poses hors ligne + peau précalculée au chargement (chargement poses 0.6 ms, peau 452.8 ms) : travail méd. 2.30 / P95 3.40 / P99 4.90 / max 4.90 ms ; cadence 25.6 i/s, intervalle P99 66.70 / max 66.70 ms, 43 > 20 ms et 15 > 34 ms sur 44
+Traction en pronation, TCi poses hors ligne + peau précalculée À LA DEMANDE (chargement poses 0.5 ms, peau 0.0 ms) : travail méd. 2.20 / P95 14.40 / P99 15.50 / max 15.50 ms ; cadence 26.7 i/s, intervalle P99 50.10 / max 50.10 ms, 44 > 20 ms et 12 > 34 ms sur 45
+pose neuve par le solveur (traction, grille) méd. 45.20 / P95 72.90 / P99 72.90 / max 72.90 ms ; cuisson d'une pose depuis la pose hors ligne (sans solveur) méd. 7.60 / P95 12.30 / P99 12.30 / max 12.30 ms
+Poses hors ligne embarquées : 6 exercices × 3 morphologies × 60 poses
+
+== 2. Niveaux de détail du coude : ancienne reconstruction bloquante contre préparation en arrière-plan (Worker) + niveaux résidents (échange de références)
+a) reconstruction BLOQUANTE (coude 3 px mince) en pleine animation, 0 ms sur le fil principal : travail méd. 6.80 / P95 8.90 / P99 10.80 / max 10.80 ms ; cadence 17.1 i/s, intervalle P99 66.80 / max 66.80 ms, 26 > 20 ms et 26 > 34 ms sur 26
+b) Worker 3 px athletique : arrière-plan 1534 ms, application sur le fil principal 148 ms (coupe 0, arm 0, mains 98, bande 18, region 31) : travail méd. 7.00 / P95 11.00 / P99 11.50 / max 11.50 ms ; cadence 17.1 i/s, intervalle P99 83.40 / max 83.40 ms, 35 > 20 ms et 35 > 34 ms sur 35
+b) Worker 6 px athletique : arrière-plan 343 ms, application sur le fil principal 44 ms (coupe 0, arm 0, mains 35, bande 4, region 5) : travail méd. 7.40 / P95 15.80 / P99 37.20 / max 37.20 ms ; cadence 12.6 i/s, intervalle P99 633.30 / max 633.30 ms, 33 > 20 ms et 33 > 34 ms sur 33
+b) Worker 4.5 px massif : arrière-plan 1734 ms, application sur le fil principal 67 ms (coupe 0, arm 0, mains 53, bande 4, region 10) : travail méd. 7.20 / P95 10.40 / P99 11.70 / max 11.70 ms ; cadence 17.3 i/s, intervalle P99 83.20 / max 83.20 ms, 36 > 20 ms et 36 > 34 ms sur 36
+c) échange de niveau résident toutes les 30 images (coût de l'échange méd. ? / P95 ? / P99 ? / max ? ms) : travail méd. 6.90 / P95 9.00 / P99 9.60 / max 9.60 ms ; cadence 13.1 i/s, intervalle P99 550.00 / max 550.00 ms, 28 > 20 ms et 28 > 34 ms sur 28
+continuité au changement de niveau (même phase ; pixels du modèle pour les mains ; silhouette sur la surface de rendu du banc) :
+Curl avec haltère t=0.13 : mains (prise) 4,5↔6 11.58 px, 4,5↔3 12.15 px ; silhouette 4,5↔6 156 px différents sur 72069 (0.22 %), 4,5↔3 100 (0.14 %)
+Curl avec haltère t=0.41 : mains (prise) 4,5↔6 11.58 px, 4,5↔3 12.15 px ; silhouette 4,5↔6 156 px différents sur 58680 (0.27 %), 4,5↔3 85 (0.14 %)
+Curl avec haltère t=0.77 : mains (prise) 4,5↔6 11.58 px, 4,5↔3 12.15 px ; silhouette 4,5↔6 156 px différents sur 69103 (0.23 %), 4,5↔3 76 (0.11 %)
+Traction en pronation t=0.13 : mains (prise) 4,5↔6 11.31 px, 4,5↔3 4.81 px ; silhouette 4,5↔6 161 px différents sur 47864 (0.34 %), 4,5↔3 115 (0.24 %)
+Traction en pronation t=0.41 : mains (prise) 4,5↔6 11.30 px, 4,5↔3 4.67 px ; silhouette 4,5↔6 63 px différents sur 19826 (0.32 %), 4,5↔3 41 (0.21 %)
+Traction en pronation t=0.77 : mains (prise) 4,5↔6 11.31 px, 4,5↔3 5.24 px ; silhouette 4,5↔6 173 px différents sur 45037 (0.38 %), 4,5↔3 142 (0.31 %)
+Pompe (paumes au sol) t=0.13 : mains (prise) 4,5↔6 15.12 px, 4,5↔3 11.42 px ; silhouette 4,5↔6 181 px différents sur 67881 (0.27 %), 4,5↔3 121 (0.18 %)
+Pompe (paumes au sol) t=0.41 : mains (prise) 4,5↔6 15.12 px, 4,5↔3 11.42 px ; silhouette 4,5↔6 230 px différents sur 66288 (0.35 %), 4,5↔3 156 (0.24 %)
+Pompe (paumes au sol) t=0.77 : mains (prise) 4,5↔6 14.93 px, 4,5↔3 11.24 px ; silhouette 4,5↔6 234 px différents sur 68414 (0.34 %), 4,5↔3 148 (0.22 %)
+Limite connue : le maillage de la MAIN (maille 1 / 2) n'est pas dans ce mécanisme ; son changement reste bloquant (0,75-1,4 s sur PC) et reste fixé pour la séance.
+
+== 4. Deux personnages INDÉPENDANTS : A = coude 4.5 px athletique, B = coude 6 px massif ; programmes aléatoires différents (graines fixes) : exercices, prises, tenues, tempos, interruptions en pleine phase
+niveau 6 px massif préparé en arrière-plan : 338 ms (Worker), 61 ms (fil principal)
+TP solveur des deux (N.65) (préparation 497 ms dont poses 0.0, peau 0 ; peau 0.0 Mo) : travail méd. 35.90 / P95 41.70 / P99 44.80 / max 44.80 ms ; cadence 7.2 i/s, intervalle P99 816.70 / max 816.70 ms, 29 > 20 ms et 29 > 34 ms sur 29 ; coût séparé A méd. 18.60 / P99 26.90, B méd. 14.40 / P99 18.20 ; poses neuves calculées par le solveur 41
+TP poses hors ligne (préparation 317 ms dont poses 1.0, peau 0 ; peau 0.0 Mo) : travail méd. 26.60 / P95 37.40 / P99 41.10 / max 41.10 ms ; cadence 9.3 i/s, intervalle P99 133.20 / max 133.20 ms, 30 > 20 ms et 30 > 34 ms sur 30 ; coût séparé A méd. 13.00 / P99 22.90, B méd. 10.10 / P99 15.60
+TPB poses hors ligne (préparation 291 ms dont poses 1.1, peau 0 ; peau 0.0 Mo) : travail méd. 23.60 / P95 31.00 / P99 31.50 / max 31.50 ms ; cadence 9.7 i/s, intervalle P99 116.70 / max 116.70 ms, 32 > 20 ms et 32 > 34 ms sur 32 ; coût séparé A méd. 11.90 / P99 18.00, B méd. 9.10 / P99 13.40
+TCi hors ligne, peau à la demande (préparation 438 ms dont poses 1.1, peau 0 ; peau 17.4 Mo) : travail méd. 36.50 / P95 49.40 / P99 56.50 / max 56.50 ms ; cadence 8.5 i/s, intervalle P99 149.90 / max 149.90 ms, 29 > 20 ms et 29 > 34 ms sur 29 ; coût séparé A méd. 23.30 / P99 43.70, B méd. 10.60 / P99 15.90
+TCi hors ligne, peau des 6 exercices au chargement (préparation 5527 ms dont poses 1.0, peau 5178 ; peau 63.9 Mo) : travail méd. 30.60 / P95 33.80 / P99 35.40 / max 35.40 ms ; cadence 9.3 i/s, intervalle P99 116.80 / max 116.80 ms, 31 > 20 ms et 31 > 34 ms sur 31 ; coût séparé A méd. 23.10 / P99 29.20, B méd. 5.00 / P99 8.60
+HYBRIDE A TCi (peau au chargement) + B TP hors ligne (préparation 3396 ms dont poses 1.8, peau 3008 ; peau 63.9 Mo) : travail méd. 36.90 / P95 49.10 / P99 64.20 / max 64.20 ms ; cadence 8.3 i/s, intervalle P99 166.60 / max 166.60 ms, 28 > 20 ms et 28 > 34 ms sur 28 ; coût séparé A méd. 23.60 / P99 45.70, B méd. 10.40 / P99 21.30
+A seul, TP hors ligne : travail méd. 8.40 / P95 8.90 / P99 9.30 / max 9.30 ms ; cadence 17.6 i/s, intervalle P99 66.70 / max 66.70 ms, 27 > 20 ms et 27 > 34 ms sur 27
+contrôle d'indépendance (12 instants, géométrie en alternance contre personnage recalculé seul) : écart maximal 0.00 px
+
+== 5. RÉSERVE POUR LE CORPS COMPLET : CHARGE SIMULÉE ajoutée aux deux personnages réels (ce n'est PAS la mesure du corps complet, qui reste à construire)
+charge 1 = par personnage 94644 sommets de plus (autant que les membres supérieurs : torse + jambes) déformés sur le processeur (2 os), envoyés et dessinés derrière les personnages (petits triangles) + 3 couches plein écran (interface, effets) ; charge 2 = le double et 6 couches
+HYBRIDE A TCi + B TP hors ligne, sans charge : travail méd. 35.80 / P95 43.90 / P99 50.20 / max 50.20 ms ; cadence 8.9 i/s, intervalle P99 133.40 / max 133.40 ms, 21 > 20 ms et 21 > 34 ms sur 21 ; coût séparé A méd. 23.10 / P99 28.10, B méd. 10.50 / P99 15.00
+HYBRIDE A TCi + B TP hors ligne, charge 1 : travail méd. 40.90 / P95 40.90 / P99 40.90 / max 40.90 ms ; cadence ? i/s, intervalle P99 ? / max ? ms, 0 > 20 ms et 0 > 34 ms sur 0 ; coût séparé A méd. 16.50 / P99 16.50, B méd. 8.80 / P99 8.80 ; réserve simulée méd. 12.50 / P99 12.50
+HYBRIDE A TCi + B TP hors ligne, charge 2 : travail méd. 86.70 / P95 86.70 / P99 86.70 / max 86.70 ms ; cadence ? i/s, intervalle P99 ? / max ? ms, 0 > 20 ms et 0 > 34 ms sur 0 ; coût séparé A méd. 22.00 / P99 22.00, B méd. 25.80 / P99 25.80 ; réserve simulée méd. 35.50 / P99 35.50
+TP hors ligne des deux, sans charge : travail méd. 27.20 / P95 27.20 / P99 27.20 / max 27.20 ms ; cadence ? i/s, intervalle P99 ? / max ? ms, 0 > 20 ms et 0 > 34 ms sur 0 ; coût séparé A méd. 14.40 / P99 14.40, B méd. 9.80 / P99 9.80
+TP hors ligne des deux, charge 1 : travail méd. 43.50 / P95 43.50 / P99 43.50 / max 43.50 ms ; cadence ? i/s, intervalle P99 ? / max ? ms, 0 > 20 ms et 0 > 34 ms sur 0 ; coût séparé A méd. 16.90 / P99 16.90, B méd. 9.40 / P99 9.40 ; réserve simulée méd. 14.20 / P99 14.20
+TP hors ligne des deux, charge 2 : travail méd. 66.90 / P95 66.90 / P99 66.90 / max 66.90 ms ; cadence ? i/s, intervalle P99 ? / max ? ms, 0 > 20 ms et 0 > 34 ms sur 0 ; coût séparé A méd. 14.10 / P99 14.10, B méd. 10.10 / P99 10.10 ; réserve simulée méd. 39.50 / P99 39.50
+
+== 3. Mémoire : cycles charger / changer / décharger, plafond du précalcul, allocations de tableaux. Le tas JS n'est PAS la mémoire totale
+départ : poses en cache 720 (0.4 Mo) ; peau précalculée 0.0 Mo ; niveaux résidents 5 (52.5 Mo) ; tampons CPU des pièces 4.0 Mo ; tampons carte graphique 11.2 Mo (max 13.4) + image ≈ 7.4 Mo ; tas JS 54.2 Mo (indicatif)
+cycle 1 chargé (3 exercices TCi, 1452 ms) : poses en cache 360 (0.2 Mo) ; peau précalculée 34.0 Mo ; niveaux résidents 5 (52.5 Mo) ; tampons CPU des pièces 2.2 Mo ; tampons carte graphique 6.1 Mo (max 13.4) + image ≈ 7.4 Mo ; tas JS 54.2 Mo (indicatif)
+cycle 1 changé (+3 exercices, 1408 ms, évictions 627) : poses en cache 360 (0.2 Mo) ; peau précalculée 63.9 Mo ; niveaux résidents 5 (52.5 Mo) ; tampons CPU des pièces 2.2 Mo ; tampons carte graphique 6.1 Mo (max 13.4) + image ≈ 7.4 Mo ; tas JS 54.2 Mo (indicatif)
+cycle 1 déchargé : poses en cache 0 (0.0 Mo) ; peau précalculée 0.0 Mo ; niveaux résidents 5 (52.5 Mo) ; tampons CPU des pièces 2.2 Mo ; tampons carte graphique 6.1 Mo (max 13.4) + image ≈ 7.4 Mo ; tas JS 54.2 Mo (indicatif)
+cycle 2 chargé (3 exercices TCi, 1384 ms) : poses en cache 360 (0.2 Mo) ; peau précalculée 34.0 Mo ; niveaux résidents 5 (52.5 Mo) ; tampons CPU des pièces 2.2 Mo ; tampons carte graphique 6.1 Mo (max 13.4) + image ≈ 7.4 Mo ; tas JS 54.2 Mo (indicatif)
+cycle 2 changé (+3 exercices, 1418 ms, évictions 649) : poses en cache 360 (0.2 Mo) ; peau précalculée 63.9 Mo ; niveaux résidents 5 (52.5 Mo) ; tampons CPU des pièces 2.2 Mo ; tampons carte graphique 6.1 Mo (max 13.4) + image ≈ 7.4 Mo ; tas JS 54.2 Mo (indicatif)
+cycle 2 déchargé : poses en cache 0 (0.0 Mo) ; peau précalculée 0.0 Mo ; niveaux résidents 5 (52.5 Mo) ; tampons CPU des pièces 2.2 Mo ; tampons carte graphique 6.1 Mo (max 13.4) + image ≈ 7.4 Mo ; tas JS 54.2 Mo (indicatif)
+plafond 64 Mo, 2 personnages TCi à la demande (programmes aléatoires) : évictions 0, peau 22.5 Mo : travail méd. 31.00 / P95 38.90 / P99 41.50 / max 41.50 ms ; cadence 11.4 i/s, intervalle P99 100.10 / max 100.10 ms, 51 > 20 ms et 51 > 34 ms sur 51 ; coût séparé A méd. 23.60 / P99 32.30, B méd. 4.50 / P99 14.80
+plafond 24 Mo, 2 personnages TCi à la demande (programmes aléatoires) : évictions 0, peau 22.5 Mo : travail méd. 30.40 / P95 38.90 / P99 49.10 / max 49.10 ms ; cadence 11.5 i/s, intervalle P99 116.60 / max 116.60 ms, 51 > 20 ms et 51 > 34 ms sur 51 ; coût séparé A méd. 23.70 / P99 34.70, B méd. 4.20 / P99 22.00
+allocations de tableaux typés, TP hors ligne, un personnage : 11.4 tableaux et 1.6 Ko par image
+allocations de tableaux typés, TCi, un personnage : 0.0 tableaux et 0.0 Ko par image
+TAS JS FIGÉ à 54.2 Mo sur 48 lectures : lecture NON FIABLE sur ce navigateur, aucune conclusion tirée
+
+== 6. Fidélité : sauts à une même phase entre modes de calcul (pixels du modèle ; ×0,83 à la taille réelle en 360×800 et 412×915, ×0,44 en 360×640)
+Curl avec haltère : solveur avec historique ↔ pose hors ligne 0.00 px ; TP ↔ TCi (quantification de la peau) 0.00 px
+Curl avec barre (deux mains) : solveur avec historique ↔ pose hors ligne 0.00 px ; TP ↔ TCi (quantification de la peau) 0.00 px
+Traction en pronation : solveur avec historique ↔ pose hors ligne 13.92 px ; TP ↔ TCi (quantification de la peau) 0.00 px
+Traction en supination : solveur avec historique ↔ pose hors ligne 0.00 px ; TP ↔ TCi (quantification de la peau) 0.00 px
+Pompe (paumes au sol) : solveur avec historique ↔ pose hors ligne 0.00 px ; TP ↔ TCi (quantification de la peau) 0.00 px
+Développé couché : solveur avec historique ↔ pose hors ligne 0.00 px ; TP ↔ TCi (quantification de la peau) 0.00 px
+Lecture : l'écart solveur ↔ hors ligne vient de la dépendance du solveur à son point de départ (plusieurs solutions) ; avec les poses hors ligne, une phase donne toujours la même pose, quel que soit l'historique.
+
+Durée du banc 5.4 min ; 963 lignes image par image prêtes (bouton « Exporter les mesures »).

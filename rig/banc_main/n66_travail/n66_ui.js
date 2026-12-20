@@ -138,7 +138,7 @@ const UVC={};function uvPiece(nom,n,perm){const K=window.__coude,H=X.HAND,cle=no
  else if(nom.startsWith("main"))for(let v=0;v<n;v++){const o=perm?X.BD.perm[v]:v,q=main(o);U[v*2]=q[0];U[v*2+1]=q[1]}
  else{const C=H.cout;C.A.forEach((v,k)=>{const q=bras(v);U[k*2]=q[0];U[k*2+1]=q[1]});C.H.forEach((v,k)=>{const q=main(v),o=C.A.length+k;U[o*2]=q[0];U[o*2+1]=q[1]})}
  UVC[cle]=U;return U}
-function dessine(r){const t0=performance.now();const W=CV.width,H=CV.height;gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+function dessine(r){const t0=performance.now();const W=CV.width,H=CV.height;gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);if(!X.sansEffacer)gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
  gl.uniform4f(gl.getUniformLocation(PR,"V"),ST.cx,ST.cy,ST.zoom,0);gl.uniform2f(gl.getUniformLocation(PR,"R"),W,H);gl.uniform3f(gl.getUniformLocation(PR,"Q"),ST.yaw*D2R,ST.pitch*D2R,-X.B.epaules/2);gl.uniform2f(gl.getUniformLocation(PR,"O"),ST.ox||0,ST.oy||0);
  const tn=performance.now(),O=X.O64,U=k=>gl.getUniformLocation(PR,k);const L=[["bras0",X.ARM.IA,X.ARM.nv,false,0],["bras1",X.ARM.IA,X.ARM.nv,true,1],["main0",X.HAND.IH,X.HAND.nv,false,0],["main1",X.HAND.IH,X.HAND.nv,true,1]];if(X.HAND.cout){const C=X.HAND.cout;L.push(["cout0",C.I,C.n,false,0],["cout1",C.I,C.n,true,1])}
  for(const [nom,I,n,inv,i] of L){const p=piece(nom,I,n,inv),main=nom.startsWith("main");if(nom.startsWith("cout")){p.N.set(ETAT.CN[nom]);p.reg=null;continue}
@@ -206,8 +206,8 @@ function trajet(ex,n0,profond){ST.ex=ex;const R=[],snap=[],cle=["bras0","main0"]
  return {ex,morpho:X.B.morpho,n0,ms_par_image:ms,saut_median:med,R,fins}}
 window.N63.trajet=trajet;
 window.N63.mesureImageSansRendu=function(i,r){const c=r[i],rc=interRaccord(i,c.fE),er=ecartRaccord(i,{f:c.fE}),VU=K.volumeUnion(X.ARM.loc[i],85,3);if(!window.__VU0)window.__VU0={};const kk=X.B.morpho+X.B.cell;if(!window.__VU0[kk])window.__VU0[kk]=K.volumeUnion(K.MESH.P,85,3);return {raccord_lignes:rc.longueur,raccord_paires:rc.paires,raccord_ecart_max:er.max,raccord_ecart_moy:er.moy,vol_coude:(VU/window.__VU0[kk]-1)*100,fE:c.fE,fR:c.fR}};
-window.N63.couture=on=>{X.B.couture=!!on;X.prepareMains();chargeTout();for(const k in X.PREC)delete X.PREC[k];X.TRAJ.clear();image()};const ETATS=[],PRECS=[];window.N63.perso=k=>{const cur=X.CTXcur;if(k===cur)return;ETATS[cur]={c:ETAT.c,P:ETAT.P,CN:ETAT.CN,mes:ETAT.mes,PE:ETAT.PE,bake:ETAT.bake};PRECS[cur]=Object.assign({},X.PREC);
- const e=ETATS[k]||{c:[null,null],P:{},CN:{},mes:{},PE:[null,null],bake:null};Object.assign(ETAT,e);for(const q in X.PREC)delete X.PREC[q];Object.assign(X.PREC,PRECS[k]||{});window.__persoBUF(k);const nk=X.NIVPERSO&&X.NIVPERSO[k];if(nk)X.activeNiveau(nk.cell,nk.morpho);X.changePersoMembres(k)};
+window.N63.couture=on=>{X.B.couture=!!on;X.prepareMains();chargeTout();for(const k in X.PREC)delete X.PREC[k];X.TRAJ.clear();image()};const ETATS=[],PRECS=[];window.N63.perso=k=>{const cur=X.CTXcur;if(k===cur){X.basculePerso(k,X.NIVPERSO&&X.NIVPERSO[k]);return}ETATS[cur]={c:ETAT.c,P:ETAT.P,CN:ETAT.CN,mes:ETAT.mes,PE:ETAT.PE,bake:ETAT.bake};PRECS[cur]=Object.assign({},X.PREC);
+ const e=ETATS[k]||{c:[null,null],P:{},CN:{},mes:{},PE:[null,null],bake:null};Object.assign(ETAT,e);for(const q in X.PREC)delete X.PREC[q];Object.assign(X.PREC,PRECS[k]||{});window.__persoBUF(k);X.basculePerso(k,X.NIVPERSO&&X.NIVPERSO[k])};
 window.N63.image=image;window.N63.affiche=affiche;window.N63.calcule=calcule;window.N63.suiteCalcule=suiteCalcule;window.N63.dessine=dessine;window.N63.mesureImage=mesureImage;window.N63.ST=ST;window.N63.ETAT=ETAT;window.N63.chargeTout=chargeTout;window.N63.normales=normales;
 // ---------- interface ----------
 window.N63.init=function(){X.prepareCoude();X.prepareMains();initGL();const $=id=>document.getElementById(id);

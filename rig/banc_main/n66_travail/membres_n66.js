@@ -95,6 +95,9 @@ const STC={mainCalc:0,mainCache:0,bibHit:0,trajHit:0,trajMiss:0,invalid:0};const
 function sauveCtx(){return {cle:HL.cle,loc:HL.loc,ver:HL.ver,dec:HL.dec,mw:HL.mw,cleP:HL.cleP,mains:[MAINS[0],MAINS[1]],bd:BD,bdpos:BD?BD.pos:null,bdnor:BD?BD.nor:null}}
 function chargeCtx(c){HL.cle=c.cle;HL.loc=c.loc;HL.ver=c.ver;HL.dec=c.dec;HL.mw=c.mw;HL.cleP=c.cleP;MAINS[0]=c.mains[0];MAINS[1]=c.mains[1];const D=bandeOK();if(c.bd===D&&c.bdpos){D.pos=c.bdpos;D.nor=c.bdnor}else{D.pos=[new Float32Array(D.nv*3),new Float32Array(D.nv*3)];D.nor=[new Float32Array(D.nv*3),new Float32Array(D.nv*3)];c.bd=D;c.bdpos=D.pos;c.bdnor=D.nor;HL.cle=c.cle=["",""];STC.invalid++}}
 function libereCtx(){for(let k=1;k<CTX.length;k++)CTX[k]=null;CTX.length=1;if(CTXcur!==0){CTX[CTXcur]=null}}
+// N.66 : bascule de personnage AVEC son niveau. Le contexte du personnage quitté est sauvé AVANT l'échange de niveau (sinon ses clés de main étaient effacées
+// et sa bande rattachée au niveau suivant : main recalculée à chaque image, mesuré 10-18 ms par personnage sur PC). Un changement de niveau du même personnage invalide sa bande (chargeCtx).
+function basculePerso(k,nk){if(k===CTXcur&&(!nk||cleNiv(nk.cell,nk.morpho)===NIVcur))return;CTX[CTXcur]=sauveCtx();if(nk)activeNiveau(nk.cell,nk.morpho,true);if(!CTX[k]){const m=[Main([520,0]),Main([520,0])];CTX[k]={cle:["",""],loc:[null,null],ver:[0,0],dec:[null,null],mw:[null,null],cleP:["",""],mains:m,bd:null}}chargeCtx(CTX[k]);CTXcur=k}
 function changePersoMembres(k){if(k===CTXcur)return;CTX[CTXcur]=sauveCtx();if(!CTX[k]){const m=[Main([520,0]),Main([520,0])];CTX[k]={cle:["",""],loc:[null,null],ver:[0,0],dec:[null,null],mw:[null,null],cleP:["",""],mains:m,bd:null}}chargeCtx(CTX[k]);CTXcur=k} // main dans le repère local du coude AVANT torsion (versCoude + raccord), par côté
 // gpuMain, BANDE DE TORSION : dans la bande de raccord la torsion varie d'un sommet à l'autre ; tourner la normale du repos d'un angle par sommet donne jusqu'à 24° d'erreur (mesuré).
 // On renumérote les sommets de la main : d'abord la zone A (sommets des triangles qui touchent la bande), dont les normales sont recalculées à chaque image sur le processeur
@@ -108,7 +111,9 @@ let BD=null;function prepBande(){const nv=HAND.nv,I=HAND.IH,SH=HAND.SH,us=new Ui
  const IHp=new Uint32Array(I.length);for(let k=0;k<I.length;k++)IHp[k]=inv[I[k]];const shp=new Float32Array(nv);for(let n=0;n<nv;n++){const o=perm[n];shp[n]=P2?(n<k0?3:cl[o]):SH[o]+(n<k0?2:0)}
  const L2=[];for(let v=0;v<nv;v++)if(A2[v])L2.push(v);
  BD={P2,cl,nv,I,k0,perm:Uint32Array.from(perm),inv,IHp,shp,TA:Uint32Array.from(TA),A,L2:Uint32Array.from(L2),tw:new Float32Array(nv*3),pos:[new Float32Array(nv*3),new Float32Array(nv*3)],nor:[new Float32Array(nv*3),new Float32Array(nv*3)],nb:bd.reduce((a,b)=>a+b,0)};return BD}
-function bandeOK(){if(!BD||BD.nv!==HAND.nv||BD.I!==HAND.IH||BD.P2!==!!O64.gpuPoignet)prepBande();return BD}
+// N.66 : une bande par niveau ET par mode du poignet (P2), gardée dans le niveau : sans cela, deux personnages de niveaux différents (ou une voie TCi à côté d'une voie TP)
+// reconstruisaient la bande à chaque échange (prepBande, ≈ 10 ms PC par personnage et par image, mesuré).
+function bandeOK(){const p2=!!O64.gpuPoignet;if(!BD||BD.nv!==HAND.nv||BD.I!==HAND.IH||BD.P2!==p2){const e=NIVcur?NIV.get(NIVcur):null,alt=e&&e.BDs?e.BDs[p2]:null;if(alt&&alt.nv===HAND.nv&&alt.I===HAND.IH){BD=alt;STC.bandeReprise=(STC.bandeReprise||0)+1}else{prepBande();STC.bandeNeuve=(STC.bandeNeuve||0)+1}if(e){e.BDs=e.BDs||{};e.BDs[p2]=BD}}return BD}
 // normales de la zone A, dans le repère local tordu (avant flexion), écrites en tête du tableau renuméroté
 function normalesBande(i,pr){const D=bandeOK(),H=HL.loc[i],SH=HAND.SH,T=D.tw,L2=D.L2,TA=D.TA,A=D.A,N=D.nor[i],tmp=D.tmpN||(D.tmpN=new Float32Array(D.nv*3));
  for(let k=0;k<L2.length;k++){const v=L2[k],o=v*3;rotAxe(H[o],H[o+1],H[o+2],pr*SH[v],T,o);tmp[o]=tmp[o+1]=tmp[o+2]=0}
@@ -157,7 +162,7 @@ function ikPlan(S,W,n){const L1=A.L1,L2=A.L2,dv=sub(W,S),d=Math.hypot(...dv),dd=
 const dist=(f)=>{const L1=A.L1,L2=A.L2;return Math.sqrt(L1*L1+L2*L2+2*L1*L2*Math.cos(f*D2R))};
 // angle demandé qui donne l'angle atteint voulu (inverse de la butée, monotone) ; null si inaccessible
 function demandePour(fE,act){N.act=act;if(!N.butee)return fE<=N.amplitude?fE:null;if(N.angleAtteint(N.amplitude).f<fE-1e-6)return null;let lo=fE,hi=N.amplitude;for(let i=0;i<40;i++){const m=(lo+hi)/2;N.angleAtteint(m).f<fE?lo=m:hi=m}return hi}
-window.N63={STC,changePersoMembres,libereCtx,get CTXcur(){return CTXcur},B,T63,anneauBras,boucles,REF61,C62,prepareCoude,prepareMains,deformeCote,versMonde,ikPlan,dist,demandePour,pointMain,rot,cross,dot,nrm,add,sub,get ARM(){return ARM},get HAND(){return HAND},S_C4,versCoude,O64,HL,get AXPS(){return AXPS},poseMain,rotAxe,flexion,get BD(){return bandeOK()},BIB,BIBst,get WZ(){return WZ}};
+window.N63={STC,changePersoMembres,basculePerso,libereCtx,get CTXcur(){return CTXcur},B,T63,anneauBras,boucles,REF61,C62,prepareCoude,prepareMains,deformeCote,versMonde,ikPlan,dist,demandePour,pointMain,rot,cross,dot,nrm,add,sub,get ARM(){return ARM},get HAND(){return HAND},S_C4,versCoude,O64,HL,get AXPS(){return AXPS},poseMain,rotAxe,flexion,get BD(){return bandeOK()},BIB,BIBst,get WZ(){return WZ}};
 // ---------- N.66 : NIVEAUX RÉSIDENTS ET INSTANCES DE COUDE (détail × morphologie) ----------
 // Un niveau = tout ce que prepareCoude + prepareMains + prepRegion construisent pour un détail du coude et une morphologie :
 // instance du module du coude (maillage extrait, tables de stations, poids, tables de butée), ARM, HAND, AXPS, bande du poignet, région des normales.
@@ -171,8 +176,8 @@ function construitNiveauDepuis(cell,morpho,ki,ni,w){const t0=performance.now();K
  const tp=[performance.now()];ARM={IA:w.IA,nv:M.nv,loc:[new Float32Array(M.nv*3),new Float32Array(M.nv*3)],xC,ms:0};prepPS();tp.push(performance.now());prepareMains();tp.push(performance.now());if(window.N63.chargeTout)window.N63.chargeTout();bandeOK();tp.push(performance.now());if(window.N63.regDepuisDyn)window.N63.regDepuisDyn(w.dyn);tp.push(performance.now());
  const e={parts:{coupe:tp[0]-t0,arm:tp[1]-tp[0],mains:tp[2]-tp[1],bande:tp[3]-tp[2],region:tp[4]-tp[3]},cle:cleNiv(cell,morpho),cell,morpho,K:K.instGet(),N:N.instGet(),ARM,HAND,AXPS,BD,REG:window.N63.regGet?window.N63.regGet():null,ms:performance.now()-t0};NIV.set(e.cle,e);NIVcur=e.cle;for(let i=0;i<2;i++)HL.cle[i]="";return e}
 function oublieNiveau(cell,morpho){const c=cleNiv(cell,morpho);if(c===NIVcur)return false;return NIV.delete(c)}
-function activeNiveau(cell,morpho){const c=cleNiv(cell,morpho);if(c===NIVcur)return 0;const e=NIV.get(c);if(!e)return -1;const t0=performance.now();
- K.instSet(e.K);N.instSet(e.N);ARM=e.ARM;HAND=e.HAND;AXPS=e.AXPS;BD=e.BD;if(window.N63.regSet)window.N63.regSet(e.REG);B.cell=cell;B.morpho=morpho;for(let i=0;i<2;i++)HL.cle[i]="";NIVcur=c;STC.nivSwitch=(STC.nivSwitch||0)+1;return performance.now()-t0}
+function activeNiveau(cell,morpho,garde){const c=cleNiv(cell,morpho);if(c===NIVcur)return 0;const e=NIV.get(c);if(!e)return -1;const t0=performance.now();
+ K.instSet(e.K);N.instSet(e.N);ARM=e.ARM;HAND=e.HAND;AXPS=e.AXPS;BD=e.BD;if(window.N63.regSet)window.N63.regSet(e.REG);B.cell=cell;B.morpho=morpho;if(!garde)for(let i=0;i<2;i++)HL.cle[i]="";NIVcur=c;STC.nivSwitch=(STC.nivSwitch||0)+1;return performance.now()-t0}
 function octetsNiveau(e){const vu=new Set();let o=0;const f=x=>{if(!x||typeof x!=="object"||vu.has(x))return;vu.add(x);if(ArrayBuffer.isView(x)){o+=x.byteLength;return}if(Array.isArray(x)){for(const y of x)f(y);return}for(const k in x)f(x[k])};f([e.K,e.N,e.ARM,e.HAND,e.AXPS,e.BD,e.REG]);return o}
 Object.assign(window.N63,{NIVPERSO:[],NIV,construitNiveau,construitNiveauDepuis,oublieNiveau,activeNiveau,octetsNiveau,get NIVcur(){return NIVcur},cleNiv});
 })();

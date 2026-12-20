@@ -1,0 +1,8 @@
+const L=require('./lib65.cjs');(async()=>{const {b,p}=await L.ouvre();p.setDefaultTimeout(0);
+const t=await p.evaluate(async()=>{const X=N63,B=X.B66,o=[];for(const [c,m] of [[4.5,"athletique"],[6,"massif"],[6,"athletique"]])X.construitNiveau(c,m);X.B.capMo=400;
+ const progs=[B.programmeAlea(101,6000),B.programmeAlea(202,6000)];
+ for(const [nA,nB] of [[{cell:4.5,morpho:"athletique"},{cell:6,morpho:"massif"}],[{cell:6,morpho:"massif"},{cell:4.5,morpho:"athletique"}],[{cell:4.5,morpho:"athletique"},{cell:4.5,morpho:"athletique"}],[{cell:6,morpho:"athletique"},{cell:6,morpho:"massif"}]]){
+  X.NIVPERSO.length=0;X.NIVPERSO.push(nA,nB);const mode={voies:[B.V.TCi,B.V.TCi],horsLigne:true,cuit:[true,true],exs:["Curl avec haltère","Pompe (paumes au sol)","Traction en pronation"]};const progs2=progs.map(P=>f=>{const r=P(f);if(!mode.exs.includes(r.ex))r.ex=mode.exs[f%3];return r});
+  B.prepare(progs2,mode);const s0={...X.STC},t0=JSON.parse(JSON.stringify(X.T63));const A=[],Bb=[];for(let f=0;f<80;f++){const M=B.image(f,progs2,mode);if(f>5){A.push(M.c[0]);Bb.push(M.c[1])}}A.sort((a,b)=>a-b);Bb.sort((a,b)=>a-b);
+  const dS=Object.fromEntries(Object.keys(X.STC).map(k=>[k,X.STC[k]-(s0[k]||0)]).filter(x=>x[1]));const dT=Object.fromEntries(Object.keys(X.T63).filter(k=>typeof X.T63[k]==='number').map(k=>[k,+(X.T63[k]-(t0[k]||0)).toFixed(0)]).filter(x=>x[1]));o.push(JSON.stringify(dS)+' '+JSON.stringify(dT));o.push(`A ${nA.cell} ${nA.morpho} calc méd ${A[A.length>>1].toFixed(1)} ; B ${nB.cell} ${nB.morpho} calc méd ${Bb[Bb.length>>1].toFixed(1)} ; évictions ${X.STC.bakeEvict||0} ; peau ${(X.bakeOctets()/1048576).toFixed(0)} Mo`)}
+ return o.join('\n')});console.log(t);await b.close()})();
