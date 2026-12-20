@@ -1,0 +1,14 @@
+// N.67 : contrôle PC du module d'export (claude.use simulé : base et téléchargements factices) ; vérifie ZIP, blocs, base, copie locale
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:780,height:1400}});
+await p.addInitScript(()=>{const M=new Map(),F=[];window.__F=F;window.__M=M;const ref=pa=>({path:pa,set:async d=>{if(JSON.stringify(d).length>262144)throw {code:"invalid_argument"};M.set(pa,JSON.parse(JSON.stringify(d)))},update:async d=>{M.set(pa,Object.assign({},M.get(pa),d))},get:async()=>({exists:M.has(pa),data:()=>M.get(pa)})});
+ window.claude={use:async n=>n==="db"?{doc:ref}:n==="downloads"?{save:async({filename,data})=>{const u=data instanceof Blob?new Uint8Array(await data.arrayBuffer()):new TextEncoder().encode(data);F.push({filename,b64:btoa(Array.from(u,c=>String.fromCharCode(c)).join(""))});return {status:"saved"}}}:null}});
+p.on('pageerror',e=>console.log('PE',String(e)));await p.goto('file://'+path.resolve(__dirname,'../../dist/membres_n66.html'));await p.waitForFunction('window.__pret63',{timeout:300000});
+const r=await p.evaluate(async()=>{const L=[];for(let i=0;i<5020;i++)L.push(["4","TP; hors \"ligne\"",i,Math.random()*20,16.7,1,2,3,4,NaN,"Curl avec barre (deux mains)",i/60,"Pompe",0.5,i%97?"":"A:interruption "]);
+ window.__N66={texte:"résumé de test é ü\nligne 2",lignes:L,COLS:["section","scenario","image","travail_ms","intervalle_ms","calc_A_ms","dessin_A_ms","calc_B_ms","dessin_B_ms","reserve_ms","ex_A","t_A","ex_B","t_B","evenement"],prefixe:"quest_n67_s25_rapide_"};
+ await new Promise(r=>setTimeout(r,3000));document.getElementById("exc67").click();await new Promise(r=>setTimeout(r,800));document.getElementById("exzz67").click();await new Promise(r=>setTimeout(r,800));document.getElementById("exr67").click();await new Promise(r=>setTimeout(r,800));
+ const E=N63.EXPORT67,S=E.SERIE,csv=E.csvDe(S),B=E.blocs(S),rec=B.map(x=>x.t).join("\n");
+ const docs=[...window.__M.keys()].sort(),blocsDb=docs.filter(k=>k.includes("/blocs/")).map(k=>window.__M.get(k).csv).join("");
+ const loc=await E.depuisLocal();
+ return {F:window.__F,nb:B.length,blocsOK:rec===csv.replace(/^\ufeff/,""),dbOK:blocsDb===csv,docs,meta:window.__M.get(docs.find(k=>!k.includes("/blocs/"))),local:loc&&loc.lignes.length,journal:document.getElementById("exj67").textContent,boutonAncien:document.getElementById("n66e").textContent}});
+fs.mkdirSync('/tmp/ex67',{recursive:true});for(const f of r.F)fs.writeFileSync('/tmp/ex67/'+f.filename,Buffer.from(f.b64,'base64'));
+console.log(JSON.stringify({fichiers:r.F.map(f=>f.filename),blocs:r.nb,blocsOK:r.blocsOK,dbOK:r.dbOK,docs:r.docs,local:r.local,boutonAncien:r.boutonAncien,meta:{nbLignes:r.meta.nbLignes,nbBlocs:r.meta.nbBlocs}},null,1));console.log(r.journal);await b.close()})();
