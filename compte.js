@@ -238,9 +238,11 @@ function formulaire(nouveau, apres) {
 
 /* ---------- classement régional par muscle puis par exercice ---------- */
 const UI = { zone: null, exo: null, portee: 'ville' };
-/* C14 (lot 1B) : SANS COMPTE, rien ne part tout seul et aucune caractéristique du joueur ne part.
+/* C14 (lot 1B), correctif APP-10 du 19/12 (assemblé le 20/12) : SANS COMPTE, rien ne part tout seul et aucune caractéristique du joueur ne part.
  * Le classement public ne s'ouvre que sur demande ; portée « Tout Quest » (pas de ville) ; catégorie choisie par le joueur
- * (pas déduite de son profil) ; exercice par défaut = le premier du catalogue (pas celui qu'il pratique le plus). */
+ * (pas déduite de son profil) ; exercice par défaut = le premier du catalogue (pas celui qu'il pratique le plus).
+ * Contre-vérification du 19/12 : le choix n'est jamais gardé d'un affichage à l'autre ; chaque nouvelle entrée dans le classement
+ * (onglet, rafraîchissement, déconnexion) repart du bouton, donc aucune requête sans un geste du joueur sur cet écran. */
 const PUB = { sexe: null, zone: 'pectoraux', exo: null };
 async function classementPublic(el) {
   if (!PUB.sexe) { el.innerHTML = `<h2>Classement</h2><div class="card"><b>Classement public</b><p class="small" style="margin-top:6px">Tu n'es pas connecté : Quest n'interroge pas le classement tant que tu ne le demandes pas. La consultation porte sur tout Quest, sans ta ville ni ton profil.</p>
@@ -268,7 +270,7 @@ function exoParDefaut(zone) { const L = exosDe(zone); if (!L.length) return null
 async function classement(el) {
   if (!el) return; const P = Q.S.profil;
   if (!ON) { el.innerHTML = `<h2>Classement</h2><div class="card"><b>Classement de ta ville</b><p class="small" style="margin-top:6px">Il s'ouvrira avec les comptes : force relative au poids de corps, par muscle et par exercice, avec une vidéo exigée pour le top 10.</p></div>`; return; }
-  if (!ses) return classementPublic(el);   // C14 : sans compte, voir classementPublic
+  if (!ses) { PUB.sexe = null; return classementPublic(el); }   // C14 : sans compte, voir classementPublic (le choix repart de zéro à chaque entrée)
   UI.zone = UI.zone || 'pectoraux'; if (!UI.exo || !exosDe(UI.zone).some(e => e.id === UI.exo)) UI.exo = exoParDefaut(UI.zone);
   const sexe = String(P.corps || '').startsWith('fille') ? 'fille' : 'garcon', ville = (P.ville || '').trim(), portee = ville ? UI.portee : 'tout';
   el.innerHTML = `<h2>Classement</h2><div class="chips cz">${Object.keys(ZL).filter(z => exosDe(z).length).map(z => `<button class="chip ${z === UI.zone ? 'on' : ''}" data-z2="${z}">${ZL[z]}</button>`).join('')}</div>
