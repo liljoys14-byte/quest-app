@@ -113,6 +113,8 @@ function cuire(r){if(!REG||REG.nv!==X.ARM.nv||REG.I!==X.ARM.IA)prepRegion();cons
 const BAKES=[];let BAKEo=0,HORL=0;window.N63.videCache=()=>{TRAJ.clear();BAKES.length=0;BAKEo=0};window.N63.bakeOctets=()=>BAKEo;
 // N.67 : libère les peaux précalculées dont la clé de pose ne doit pas être gardée (politique « exercice en cours + suivant »)
 window.N63.liberePeau=garder=>{let n=0;for(let k=BAKES.length-1;k>=0;k--){const r=BAKES[k];if(r.cle67&&garder(r.cle67))continue;if(r.bake){BAKEo-=r.bake.octets;r.bake=null;n++}BAKES.splice(k,1)}X.STC.bakeLibere=(X.STC.bakeLibere||0)+n;return n};
+// N.67b : octets de peau précalculée par clé « exercice|morphologie » (politique LRU par exercice)
+window.N63.peauParCle=()=>{const m=new Map();for(const r of BAKES)if(r.bake&&r.cle67)m.set(r.cle67,(m.get(r.cle67)||0)+r.bake.octets);return m};
 window.N63.peauPrete=(ex)=>{const e0=ST.ex;ST.ex=ex;let n=0;for(let k=0;k<NG;k++){const r=TRAJ.get(cleGrille(k));if(r&&r.bake)n++}ST.ex=e0;return n/NG};
 function lisNormalesCuites(p,i){const B=ETAT.bake,V=REG.V,n=B.n[i],Nn=p.N;if(p.reg!==REG){Nn.set(REG.N0);p.reg=REG}for(let k=0;k<V.length;k++){const o=V[k]*3;Nn[o]=n[k*3]/QN;Nn[o+1]=n[k*3+1]/QN;Nn[o+2]=n[k*3+2]/QN}}
 window.N63.octetsCuisson=()=>{let t=0,nf=0;for(const r of X.TRAJ.values())if(r.bake){t+=r.bake.octets;nf++}return {octets:t,images:nf}};

@@ -24,6 +24,23 @@ function politique(base,mode,ks){const S={repli:0,images:0,tranches:[],libere:0,
   let fait=false;for(const urg of [true,false]){if(fait)break;for(const k of ks){const p=M.p[k];if(!p)continue;X.perso(k);B.regle(V.TCi);const cible=urg?p.ex:p.nx;if(X.peauPrete(cible)<1){const a=performance.now();X.prepareEx(cible,0);const d=performance.now()-a;S.tranches.push(d);tot+=d;fait=true;break}}}
   X.perso(0);S.maxPeau=Math.max(S.maxPeau,X.bakeOctets());return tot};
  return {progs,apres,S}}
+// ---------- P1b (N.67b) : politique LRU PAR EXERCICE + cuisson PAR BUDGET ----------
+// Différences avec « en cours + suivant » : rien n'est libéré au changement d'exercice ; on garde les peaux des exercices récemment utilisés
+// tant que le total reste sous capMo (éviction de l'exercice le moins récemment utilisé, jamais l'exercice en cours ni le suivant d'un personnage) ;
+// une pose n'est cuite que si le travail de l'image (calcul + dessin mesurés) + le coût estimé d'une tranche tient dans budgetMs ;
+// garde-fou : si l'exercice EN COURS attend depuis plus de 20 images (repli TP), les tranches sont cuites quand même jusqu'à ce qu'il soit prêt (sinon repli sans fin quand le budget n'est jamais libre).
+// Aucun seuil de qualité n'est touché : une image sans peau prête passe par TP (même géométrie, calcul plus cher).
+function politiqueLRU(base,mode,ks,capMo,budgetMs){const S={repli:0,images:0,tranches:[],libere:0,maxPeau:0,prepInit:0,reportees:0,urgHors:0,cap:capMo,budget:budgetMs};const morpho=[],vu=new Map(),FORCE=20;let H=0,est=9,attU=0;S.forcees=0;
+ const progs=base.map((p,k)=>ks.includes(k)?(f=>{const r=p(f);S.images++;const pret=X.peauPrete(r.ex)>=1;mode.voies[k]=pret?V.TCi:V.TP;if(!pret)S.repli++;morpho[k]=X.B.morpho;vu.set(r.ex+"|"+X.B.morpho,++H);return r}):p);
+ const evince=(M)=>{const prot=new Set();for(const k of ks){const p=M.p[k];if(!p)continue;prot.add(p.ex+"|"+morpho[k]);prot.add(p.nx+"|"+morpho[k])}
+  const m=X.peauParCle();let tot=0;for(const v of m.values())tot+=v;const cap=capMo*1048576;
+  while(tot>cap){let c=null,u=Infinity;for(const [k] of m){if(prot.has(k))continue;const x=vu.get(k)||0;if(x<u){u=x;c=k}}if(!c)break;S.libere+=X.liberePeau(k=>k!==c);tot-=m.get(c);m.delete(c)}};
+ const apres=(f,M)=>{const a0=performance.now();const travail=(M.c||[]).reduce((s,x)=>s+(x||0),0)+(M.d||[]).reduce((s,x)=>s+(x||0),0)+(M.r||0);
+  let cible=null,kc=-1,urg=false;for(const u of [true,false]){for(const k of ks){const p=M.p[k];if(!p)continue;X.perso(k);B.regle(V.TCi);const c=u?p.ex:p.nx;if(X.peauPrete(c)<1){cible=c;kc=k;urg=u;break}}if(cible)break}
+  if(!cible||!urg)attU=0;if(cible){if(urg)attU++;const force=urg&&attU>FORCE;if(force)S.forcees++;if(travail+est<=budgetMs||force){X.perso(kc);B.regle(V.TCi);const a=performance.now();X.prepareEx(cible,0);const d=performance.now()-a;S.tranches.push(d);est=.8*est+.2*d;evince(M)}else{S.reportees++;if(urg)S.urgHors++}}
+  X.perso(0);S.maxPeau=Math.max(S.maxPeau,X.bakeOctets());return performance.now()-a0};
+ return {progs,apres,S}}
+const ligneLRU=S=>`plafond ${S.cap} Mo, budget ${S.budget} ms ; images en repli TP ${S.repli} sur ${S.images} (${f1(100*S.repli/Math.max(1,S.images))} %) ; tranches de cuisson ${S.tranches.length} : ${S.tranches.length?st(S.tranches):"aucune"} ; tranches reportées faute de budget ${S.reportees} (dont exercice en cours ${S.urgHors}) ; tranches forcées après 20 images de repli ${S.forcees} ; exercices évincés ${S.libere} poses ; peau max ${Mo(S.maxPeau)} Mo ; cuisson initiale ${f0(S.prepInit)} ms`;
 const ligneP=S=>`images en repli TP ${S.repli} sur ${S.images} (${f1(100*S.repli/Math.max(1,S.images))} %) ; tranches de cuisson ${S.tranches.length} : ${S.tranches.length?st(S.tranches):"aucune"} ; peaux libérées ${S.libere} ; peau max ${Mo(S.maxPeau)} Mo ; cuisson initiale ${f0(S.prepInit)} ms`;
 function cuitInitial(progs,ks,S){const a=performance.now();for(const k of ks){X.perso(k);B.regle(V.TCi);const p=progs[k](0);X.prepareEx(p.ex,1e9)}X.perso(0);S.prepInit=performance.now()-a}
 async function p1(out,dit,ms){out.push("\n== P1. Peau TCi LIMITÉE à l'exercice en cours + le suivant (une pose cuite par image au plus, repli TP tant que la peau n'est pas prête ; pas de cuisson à la demande en pleine répétition)");
@@ -82,24 +99,36 @@ async function p5(out,dit,ms){const T=X.TORSE;out.push("\n== P5. Bras seuls cont
   for(const [on,res] of [[false,null],[true,null],[true,{niv:1,couches:3}]]){avec(on);const mode=Object.assign({},base,{reserve:res});const lib=`${nom}, ${on?"bras + torse + épaules":"bras seuls"}${res?" + CHARGE SIMULÉE 1":""}`;dit("2 persos "+lib);B.prepare(progs,mode);B.setSEC("P5");const r=await B.anim(lib,progs,mode,ms,null,res?20:45);out.push(L67(lib,r))}
  avec(false);B.persos(1)}
 // ---------- tests ----------
+// ---------- P1b : comparaison des politiques de peau sur programmes aléatoires (changements d'exercice fréquents) ----------
+async function p1b(out,dit,ms1,ms2){out.push("\n== P1b (N.67b). Peaux : LRU PAR EXERCICE plafonné + cuisson PAR BUDGET, comparé à « en cours + suivant » (N.67) et à la peau cuite au chargement (N.66). Programmes ALÉATOIRES (changements toutes les 15-120 images : cas défavorable)");
+ const cap0=X.B.capMo;const lance=async(nom,base,mode,ks,pol,ms)=>{dit(nom);const i=B.prepare(base,mode);let progs=base,apres=null,S=null,lig=null;
+   if(pol){const P=pol==="lim"?politique(base,mode,ks):politiqueLRU(base,mode,ks,pol.cap,pol.bud);progs=P.progs;apres=P.apres;S=P.S;lig=pol==="lim"?ligneP:ligneLRU;X.liberePeau(()=>false);cuitInitial(base,ks,S)}
+   const ev0=X.STC.bakeEvict||0;B.setSEC("P1b");const r=await B.anim(nom,progs,mode,ms,null,45,apres);
+   out.push(L67(`${nom} (préparation ${f0(i.tot)} ms, peau ${f0(i.peau)} ms ; peau en fin ${Mo(X.bakeOctets())} Mo ; évictions LRU par pose ${(X.STC.bakeEvict||0)-ev0})`,r)+(S?"\n   "+lig(S)+` ; travail de cuisson par image ${st(r.AP.filter(x=>x>0))}`:""));X.libere();X.videCache()};
+ B.persos(1);X.activeNiveau(NA.cell,NA.morpho);const p1=B.programmeAlea(101,6000);
+ for(const [nom,pol,mode] of [["1 perso : TCi limité en cours + suivant (N.67)","lim",{voies:[V.TCi],horsLigne:true}],["1 perso : TCi LRU 24 Mo, budget 16 ms",{cap:24,bud:16},{voies:[V.TCi],horsLigne:true}],["1 perso : TCi LRU 44 Mo, budget 16 ms",{cap:44,bud:16},{voies:[V.TCi],horsLigne:true}],["1 perso : TCi peau des 6 exercices au chargement (N.66)",null,{voies:[V.TCi],horsLigne:true,cuit:[true]}]])await lance(nom,[p1],mode,[0],pol,ms1);
+ B.persos(2);X.TORSE.on=X.TORSE.barre=X.TORSE.epaules=true;const b2=()=>[B.programmeAlea(303,40000),B.programmeAlea(404,40000)];
+ for(const [nom,pol,cuit] of [["2 persos + torse : HYBRIDE A limité en cours + suivant (N.67) + B TP","lim",null],["2 persos + torse : HYBRIDE A LRU 32 Mo, budget 16 ms + B TP",{cap:32,bud:16},null],["2 persos + torse : HYBRIDE A LRU 44 Mo, budget 16 ms + B TP",{cap:44,bud:16},null],["2 persos + torse : HYBRIDE A LRU 44 Mo SANS budget + B TP",{cap:44,bud:1e9},null],["2 persos + torse : HYBRIDE N.66 A peau au chargement + B TP",null,[true,false]]]){
+  const mode={voies:[V.TCi,V.TP],horsLigne:true};if(cuit)mode.cuit=cuit;await lance(nom,b2(),mode,[0],pol,ms2)}
+ X.TORSE.on=X.TORSE.barre=X.TORSE.epaules=false;X.B.capMo=cap0;B.persos(1)}
 let EN=false;
-async function banc67(opt={}){if(EN)return;EN=true;B.suivi();B.setLIG([]);const pro=!!opt.prolonge,out=[],t0=performance.now(),e0=X.ST.ex,dit=t=>{$("res63").textContent=`TEST ${pro?"PROLONGÉ":"RAPIDE"} N.67 en cours (ne touche pas l'écran, garde l'écran allumé)…\n`+out.join("\n")+"\n→ "+t};
- B.entete(out,`TEST S25 N.67 ${pro?"PROLONGÉ":"RAPIDE"}`);if(!X.NIV.has(X.cleNiv(NA.cell,NA.morpho))){dit("niveau de départ");const a=performance.now();X.construitNiveau(NA.cell,NA.morpho);out.push(`niveau de départ construit au lancement : ${f0(performance.now()-a)} ms (au chargement)`)}
+async function banc67(opt={}){if(EN)return;EN=true;B.suivi();B.setLIG([]);const pro=!!opt.prolonge,out=[],t0=performance.now(),e0=X.ST.ex,dit=t=>{$("res63").textContent=`TEST ${pro?"PROLONGÉ":"RAPIDE"} N.67${opt.lru?"b":""} en cours (ne touche pas l'écran, garde l'écran allumé)…\n`+out.join("\n")+"\n→ "+t};
+ B.entete(out,`TEST S25 N.67${opt.lru?"b PEAUX LRU":""} ${pro?"PROLONGÉ":"RAPIDE"}`);if(!X.NIV.has(X.cleNiv(NA.cell,NA.morpho))){dit("niveau de départ");const a=performance.now();X.construitNiveau(NA.cell,NA.morpho);out.push(`niveau de départ construit au lancement : ${f0(performance.now()-a)} ms (au chargement)`)}
  out.push("mémoire au départ : "+B.bilan().txt);
- try{if(!pro){await p1(out,dit,4000);await p3(out,dit,8000,20);await p4(out,dit,2500);await p5(out,dit,2500);out.push("\nmémoire à la fin : "+B.bilan().txt)}
-  else{out.push("\n== PROLONGÉ : 2 personnages, HYBRIDE A TCi limité (en cours + suivant) + B TP, bras + torse + épaules, 10 min par tranches de 60 s (calcul et intervalles affichés séparés ; chauffe possible du téléphone : noter la température si possible)");
-   B.persos(2);X.TORSE.on=X.TORSE.barre=X.TORSE.epaules=true;const base=[B.programmeAlea(303,40000),B.programmeAlea(404,40000)],mode={voies:[V.TCi,V.TP],horsLigne:true};B.prepare(base,mode);const P=politique(base,mode,[0]);X.liberePeau(()=>false);cuitInitial(base,[0],P.S);
+ try{if(opt.lru&&!pro){await p1b(out,dit,20000,30000);out.push("\nmémoire à la fin : "+B.bilan().txt)}else if(!pro){await p1(out,dit,4000);await p3(out,dit,8000,20);await p4(out,dit,2500);await p5(out,dit,2500);out.push("\nmémoire à la fin : "+B.bilan().txt)}
+  else{out.push("\n== PROLONGÉ : 2 personnages, HYBRIDE A TCi "+(opt.lru?"LRU 44 Mo + budget 16 ms (N.67b)":"limité (en cours + suivant)")+" + B TP, bras + torse + épaules, 10 min par tranches de 60 s (calcul et intervalles affichés séparés ; chauffe possible du téléphone : noter la température si possible)");
+   B.persos(2);X.TORSE.on=X.TORSE.barre=X.TORSE.epaules=true;const base=[B.programmeAlea(303,40000),B.programmeAlea(404,40000)],mode={voies:[V.TCi,V.TP],horsLigne:true};B.prepare(base,mode);const P=opt.lru?politiqueLRU(base,mode,[0],44,16):politique(base,mode,[0]);X.liberePeau(()=>false);cuitInitial(base,[0],P.S);
    for(let w=0;w<10;w++){dit("prolongé "+(w+1)+"/10");B.setSEC("PRO");const r=await B.anim("prolongé "+(w+1),P.progs,mode,60000,null,45,P.apres);out.push(L67(`${w+1} min`,r)+` ; calcul A méd. ${f2(q(r.CA,.5))} / P99 ${f2(q(r.CA,.99))}, B méd. ${f2(q(r.CB,.5))} / P99 ${f2(q(r.CB,.99))} ; `+B.bilan().txt)}
-   out.push("   "+ligneP(P.S));X.TORSE.on=X.TORSE.barre=X.TORSE.epaules=false;B.persos(1)}
+   out.push("   "+(opt.lru?ligneLRU:ligneP)(P.S));X.TORSE.on=X.TORSE.barre=X.TORSE.epaules=false;B.persos(1)}
  }catch(e){out.push("ERREUR : "+(e&&e.stack||e))}
  B.regle({});B.persos(1);X.ST.actG=0;X.ST.actD=0;X.libere();X.videCache();X.activeNiveau(NA.cell,NA.morpho);X.ST.ex=e0;out.push(`\nDurée du banc ${((performance.now()-t0)/60000).toFixed(1)} min ; ${B.getLIG().length} lignes image par image prêtes (bouton « Exporter les mesures »).`);
- const t=out.join("\n");$("res63").textContent=t;window.__N66={texte:t,lignes:B.getLIG(),COLS:["section","scenario","image","travail_ms","intervalle_ms","calc_A_ms","dessin_A_ms","calc_B_ms","dessin_B_ms","reserve_ms","ex_A","t_A","ex_B","t_B","evenement"],prefixe:"quest_n67_s25_"+(pro?"prolonge_":"rapide_")};EN=false;return t}
+ const t=out.join("\n");$("res63").textContent=t;window.__N66={texte:t,lignes:B.getLIG(),COLS:["section","scenario","image","travail_ms","intervalle_ms","calc_A_ms","dessin_A_ms","calc_B_ms","dessin_B_ms","reserve_ms","ex_A","t_A","ex_B","t_B","evenement"],prefixe:"quest_n67"+(opt.lru?"b":"")+"_s25_"+(pro?"prolonge_":"rapide_")};EN=false;return t}
 // A10 : à lancer JUSTE APRÈS l'ouverture de la page (avant tout autre test) ; compare le tout premier calcul de traction aux suivants
 function a10(){const g=B.G(),w=g.drawingBufferWidth,h=g.drawingBufferHeight;const lit=()=>{const px=new Uint8Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,px);return px};
  const un=()=>{X.libere();X.videCache();B.regle(V.TP);X.chargePosesHL("Traction en pronation",X.B.morpho);X.ST.ex="Traction en pronation";X.ST.t=31/60;const a=performance.now();const r=X.calcule();const tc=performance.now()-a;X.dessine(r);g.finish();return {c:B.capture(),px:lit(),tc}};
  const R=[un(),un(),un()],d=(a,b)=>{let n=0,s=0;for(let i=0;i<a.length;i+=4){if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2]||a[i+3]!==b[i+3])n++;if((a[i+3]>0)!==(b[i+3]>0))s++}return {n,s}};const d12=d(R[0].px,R[1].px),d23=d(R[1].px,R[2].px);
  const t=`CONTRÔLE A10 (${new Date().toLocaleTimeString()}, à lancer juste après une ouverture neuve) : positions 1er↔2e calcul ${f2(B.ecart(R[0].c,R[1].c))} px, 2e↔3e ${f2(B.ecart(R[1].c,R[2].c))} px ; pixels différents 1↔2 ${d12.n} (silhouette ${d12.s}), 2↔3 ${d23.n} (silhouette ${d23.s}) ; calcul ${R.map(x=>f1(x.tc)).join(" / ")} ms`;
  window.__A10=(window.__A10||[]).concat([t]);$("res63").textContent=t+"\n(ferme puis rouvre le banc pour une nouvelle ouverture à froid ; recopie chaque ligne)";X.ST.ex="Curl avec haltère";return t}
-X.banc67=banc67;X.a1067=a10;X.B67={p1,p3,p4,p5,politique,cuitInitial};
-const go=()=>{const r=$("n67r"),p=$("n67p"),a=$("n67a");if(r){r.onclick=()=>banc67();p.onclick=()=>banc67({prolonge:true});a.onclick=a10}else setTimeout(go,200)};go()}
+X.banc67=banc67;X.a1067=a10;X.B67={p1,p1b,p3,p4,p5,politique,politiqueLRU,cuitInitial};
+const go=()=>{const r=$("n67r"),p=$("n67p"),a=$("n67a");if(r){r.onclick=()=>banc67();p.onclick=()=>banc67({prolonge:true});a.onclick=a10;const lr=$("n67lr"),lp=$("n67lp");if(lr){lr.onclick=()=>banc67({lru:true});lp.onclick=()=>banc67({lru:true,prolonge:true})}}else setTimeout(go,200)};go()}
 })();
