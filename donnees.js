@@ -78,10 +78,14 @@ const GEN = 'gen', GEN_LS = 'quest_gen', MOTEUR_LS = 'quest_moteur';
 let genConnu = null, perime = false, surPerime = null, occupe = 0, perimeEnAttente = null, surEchec = null, surRefus = null;
 // Aucun magasin n'a confirmé l'écriture de ces clés : l'app doit le dire au joueur (jamais de réussite annoncée sans persistance).
 let genSec = null;          // secours COMPLET : compteur du marqueur (m.g) connu de cet onglet ; null tant que le démarrage ne l'a pas lu
-// Verrou commun aux onglets pour tout ce qui touche au secours. Le même onglet ne le redemande pas quand il le tient déjà.
-let jeTiens = 0;
-const sousVerrouSecours = fn => { if (!jeTiens) { try { if (navigator.locks && navigator.locks.request) return navigator.locks.request('quest-secours', async () => { jeTiens++; try { return await fn(); } finally { jeTiens--; } }); } catch (e) {} }
-  return Promise.resolve().then(fn); };
+// Verrou commun aux onglets pour tout ce qui touche au secours. Lot 1C-0 (réserve R01) : le droit de repasser sans attendre appartient à
+// l'OPÉRATION qui tient le verrou (son jeton, transmis à fn), plus à l'onglet. Toute autre opération, du même onglet ou d'un autre, fait la
+// queue, même quand celle qui tient le verrou attend une lecture. Une opération ne repasse que si elle donne son propre jeton.
+let jetonEnCours = null, nJetons = 0;
+const sousVerrouSecours = (fn, jeton) => { if (jeton && jeton === jetonEnCours) return Promise.resolve().then(() => fn(jeton));
+  try { if (navigator.locks && navigator.locks.request) return navigator.locks.request('quest-secours', async () => { const j = { n: ++nJetons }; jetonEnCours = j;
+    try { return await fn(j); } finally { if (jetonEnCours === j) jetonEnCours = null; } }); } catch (e) {}
+  return Promise.resolve().then(() => fn(null)); };
 const aLAbri = new Map();   // clé -> texte exact que CET onglet a mis dans le secours partiel : il ne retire que cette copie-là (audit B01)
 let marqueurAMoi = null;    // dernier texte du marqueur de secours écrit par cet onglet (un autre texte = un autre onglet a mis des données à l'abri)
 const signalerEchec = cles => { if (surEchec) { try { surEchec({ cles: cles.slice() }); } catch (e) { console.error(e); } } };
@@ -696,9 +700,13 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
   if (lotCoupe) R.avis.push(lotCoupe); else if (lotCoupe === false) R.avis.push('Une écriture interrompue n\'a pas pu être annulée (téléphone plein) : libère de la place puis rouvre Quest. Rien n\'est effacé.');
   if (!JOURNAL) { const rep = await sousVerrouSecours(() => jVersAncien(ok)); if (typeof rep === 'string') R.avis.push(rep); }   // retour de Web Locks : le journal d'une période sans verrou est repris avant toute lecture
   if (!ok) { // IndexedDB ne répond pas : l'app tourne sur le secours. Si IndexedDB contenait un profil, il faut le DIRE au joueur.
-    genSec = genDe((lsJson(K.secours, null) || {}).g);
+    // Lot 1C-0 (réserve R02) : le compteur du secours complet et les données sont lus ensemble, sous le verrou ; le compteur est relu après
+    // les données et la lecture recommence s'il a changé (un onglet sans verrou ne peut pas glisser une écriture entre les deux).
+    const compteur = () => genDe((lsJson(K.secours, null) || {}).g); let luSec = null;
+    if (!JOURNAL) await sousVerrouSecours(async () => { for (let i = 0; i < 5 && !luSec; i++) { const g = compteur(), b = await lirePlusieurs(CLES); if (compteur() === g) { genSec = g; luSec = b; } } });
+    if (!luSec) genSec = compteur();
     if (JOURNAL) { const V = jConsolider(jLire()); for (const [k, t] of Object.entries(V.tete)) jConnaitre(k, t.toutes); jCharge = true; if (V.neufs) R.avis.push(avisGarde(V.neufs)); }   // journal : consolidé, puis ce qui est lu est connu de cet onglet
-    R.indisponible = lsGet(K.vu) === '1'; const brut = await lirePlusieurs(CLES), n = normaliser(brut);
+    R.indisponible = lsGet(K.vu) === '1'; const brut = luSec || await lirePlusieurs(CLES), n = normaliser(brut);
     R.etat = n.etat; if (n.quarantaine.length) { // la donnée d'origine n'est réécrite que si sa copie a bien été mise de côté ; sinon elle reste en place, telle quelle
       if (JOURNAL ? jGarder(n.quarantaine) : lsSet('quest_quarantaine', JSON.stringify(quarLs().concat(n.quarantaine)))) { R.avis.push(avisQuarantaine(n.quarantaine)); const o = {}; for (const k of n.change) o[k] = n.etat[k] === undefined ? null : n.etat[k]; await sousVerrouSecours(() => secoursEcrire(o, null, { lu: true })); }
       else R.avis.push(n.quarantaine.length + ' donnée' + (n.quarantaine.length > 1 ? 's' : '') + ' illisible' + (n.quarantaine.length > 1 ? 's' : '') + ' : le téléphone n\'a plus de place pour les mettre de côté. Elles sont laissées à leur place, rien n\'est effacé.'); }
