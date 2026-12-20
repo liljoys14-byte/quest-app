@@ -175,10 +175,12 @@ function jRetirerMiennes(cles) { const E = jLire(), r = {};
 // Données mises de côté sans réécrire une liste commune : chaque ajout est une entrée.
 const jGarder = items => !!jPoser({ r: {}, g: items.map(x => ({ id: idUnique(), ...x })) });
 // Consolidation (secours complet, au démarrage) : une entrée qui contient toute la vue, puis suppression des entrées LUES seulement.
-function jConsolider(E) { const V = jVue(E); if (E.filter(x => x.e).length < 2 && !V.garde.length) return V;
+// 20/12 : une donnée mise de côté par le journal est ANNONCÉE au joueur une fois (V.neufs = combien ne l'avaient pas encore été) ;
+// elle est ensuite marquée « annonce » et ce marquage la suit d'un format à l'autre (pas de second avis pour la même donnée).
+function jConsolider(E) { const V = jVue(E), neufs = V.garde.filter(g => !g.annonce).length; V.neufs = neufs; if (E.filter(x => x.e).length < 2 && !neufs) return V;
   const r = {}; for (const [k, t] of Object.entries(V.tete)) r[k] = { v: V.val[k] != null ? V.val[k] : null, s: t.s, le: t.le, u: t.toutes, b: V.b[k] };
-  const p = jPoser({ r, g: V.garde, c: 1 }); if (!p) return V;
-  for (const x of E) if (x.e && x.cle !== p.cle) jSuppr(x); return jVue(jLire()); }
+  const p = jPoser({ r, g: V.garde.map(g => ({ ...g, annonce: 1 })), c: 1 }); if (!p) return V;
+  for (const x of E) if (x.e && x.cle !== p.cle) jSuppr(x); const V2 = jVue(jLire()); V2.neufs = neufs; return V2; }
 // Passage au journal (une seule fois, à chaque démarrage tant qu'il en reste) : le secours de l'ancien format (quest_<clé> + marqueur)
 // devient UNE entrée, dont les origines sont calculées à partir du contenu : deux onglets qui migrent au même instant écrivent la même
 // chose. Un lot de l'ancien format resté annoncé : ses clés reprennent leur valeur d'avant, ce qu'il avait commencé à écrire est gardé.
@@ -191,11 +193,41 @@ function jMigrer() { const m = lsJson(K.secours, null), lot = estObjet(m) && est
     if (lot && lot.cles.includes(k)) { const av = estObjet(lot.avant) && typeof lot.avant[k] === 'string' ? lot.avant[k] : null; if (t != null && t !== av) g.push({ id: 'ancien:lot:' + k + ':' + hache(t), le, cle: 'secours.' + k, raison: 'écriture interrompue avant la fin (ancien format) : non appliquée, gardée ici', valeur: t }); v = av; }
     if (v != null) r[k] = { v, s: 'ancien:' + k + ':' + hache(v), le, b: db ? (typeof bases[k] === 'string' ? bases[k] : '?') : undefined, u: [] }; }
   const q = lsGet('quest_quarantaine'); let ql = null; try { ql = JSON.parse(q || 'null'); } catch (e) {}
-  if (Array.isArray(ql)) for (const x of ql) if (estObjet(x)) g.push({ ...x, id: 'ancien:q:' + hache(JSON.stringify(x)) });
+  if (Array.isArray(ql)) for (const x of ql) if (estObjet(x)) g.push({ ...x, id: typeof x.id === 'string' ? x.id : 'ancien:q:' + hache(JSON.stringify(x)), annonce: 1 });   // un id déjà donné est gardé : aller-retour entre les deux formats sans doublon
   if (!Object.keys(r).length && !g.length) { if (m) lsDel(K.secours); return true; }
   if (!jPoser({ r, g, c: 1 })) return false;
   for (const k of ANCIENNES) if (lus[k] != null && lsGet('quest_' + k) === lus[k]) lsDel('quest_' + k);
   if (q != null && lsGet('quest_quarantaine') === q) lsDel('quest_quarantaine'); if (lsGet(K.secours) != null) lsDel(K.secours); return true; }
+// RETOUR DE WEB LOCKS (copie isolée du 20/12, non validée). Le mode est choisi à chaque démarrage : un même téléphone peut passer
+// d'une période sans verrou (journal) à une période avec verrou (secours « classique »), et inversement. Sans cette reprise, ce que le
+// journal gardait restait dans localStorage mais n'était plus lu avec verrou : invisible, sans avertissement (contrôle de ChatGPT du 20/12).
+// Au démarrage avec verrou, sous le verrou du secours et AVANT toute lecture, chaque valeur du journal redevient une valeur du secours
+// (même mode : complet, ou partiel avec son empreinte d'IndexedDB) ; ses données mises de côté rejoignent la liste habituelle
+// (dédoublonnées par leur id). Si le secours avec verrou a DÉJÀ une autre valeur pour la même clé, celle-ci (écrite avec verrou, donc la
+// plus récente en pratique) reste courante et la valeur du journal va dans les données mises de côté : rien n'est remplacé en silence.
+// Le journal n'est effacé qu'après confirmation de tout cela ; une reprise coupée (coupure, téléphone plein) laisse le journal en place
+// et sera refaite au démarrage suivant. Le sens inverse (secours avec verrou -> journal) est jMigrer.
+// Rend null (aucun journal), true (repris) ou le message pour le joueur.
+async function jVersAncien(idbOk) { const E = jLire(); if (!E.length) return null;
+  const V = jVue(E), obj = {}, bases = {}, gardes = []; let neufs = 0;
+  for (const [k, v] of Object.entries(V.val)) { const ov = lsGet('quest_' + k);
+    if (ov == null || ov === v) { obj[k] = v; if (typeof V.b[k] === 'string') bases[k] = V.b[k]; }
+    else gardes.push({ id: 'repris:' + V.tete[k].s + ':' + k, le: V.tete[k].le, cle: 'secours.' + k, raison: 'enregistrée pendant une période sans verrou ; le secours avec verrou avait une autre valeur, gardée comme valeur courante : celle-ci est gardée ici', valeur: v }); }
+  for (const g of V.garde) gardes.push(g);
+  for (const x of V.illisibles) gardes.push({ id: 'illisible:' + hache(x.cle + '|' + x.txt), le: Date.now(), cle: 'secours.journal', raison: 'entrée du journal de secours illisible, gardée telle quelle', valeur: x.txt });
+  const plein = 'Des données enregistrées pendant une période sans verrou n\'ont pas pu être reprises (téléphone plein ?) : elles restent gardées telles quelles et seront reprises au prochain démarrage. Libère de la place puis rouvre Quest.';
+  if (gardes.length) { const q = idbOk ? await lire(K.quar) : quarLs(), L = Array.isArray(q) ? q : [], dej = new Set(L.map(x => estObjet(x) && x.id).filter(Boolean)), aj = gardes.filter(g => !dej.has(g.id));
+    neufs = aj.filter(g => !g.annonce).length; const ajm = aj.map(g => ({ ...g, annonce: 1 }));
+    const ok = !aj.length || (idbOk ? await ecrire(K.quar, L.concat(ajm), { sansSecours: true }) : lsSet('quest_quarantaine', JSON.stringify(L.concat(ajm))));
+    if (!ok) return plein; }
+  const cles = Object.keys(obj);
+  if (cles.length) { const val = {}; for (const k of cles) { try { val[k] = JSON.parse(obj[k]); } catch (e) { return plein; } }
+    const mode = idbOk && cles.every(k => typeof V.b[k] === 'string') ? 'partiel' : 'complet';
+    if (secoursEcrire(val, mode === 'partiel' ? bases : null, { mode }) !== true) return plein;
+    for (const k of cles) if (lsGet('quest_' + k) !== JSON.stringify(val[k])) return plein; }   // relu avant d'effacer quoi que ce soit
+  for (const x of E) jSuppr(x);
+  return neufs ? avisGarde(neufs) : true; }
+const avisGarde = n => (n > 1 ? n + ' données de secours ont été mises de côté sans être effacées' : '1 donnée de secours a été mise de côté sans être effacée') + ' (écrite au même moment qu\'une autre valeur, écriture interrompue ou donnée illisible). Tu la retrouves dans Mon âme, « Sauvegarde », données mises de côté.';
 // Lecture d'une clé dans la vue (null si absente)
 const jValeur = (V, k) => { if (V.val[k] == null) return undefined; try { return JSON.parse(V.val[k]); } catch (e) { return undefined; } };
 // SECOURS : écrit dans localStorage ce qu'IndexedDB n'a pas pris. « partiel » = IndexedDB répondait mais cette écriture a échoué.
@@ -214,7 +246,7 @@ const jValeur = (V, k) => { if (V.val[k] == null) return undefined; try { return
 //    du marqueur), l'écriture rend 'perime' et rien n'est posé. Sans o.entier (modifier : lecture puis écriture sous le verrou),
 //    l'écriture est faite puis l'onglet se met à jour. À appeler sous le verrou du secours.
 function secoursEcrire(obj, bases, o) { if (JOURNAL) return jEcrire(obj, bases, o);   // sans Web Locks : journal sans écrasement
-  const mode = db ? 'partiel' : 'complet', cles = Object.keys(obj);
+  const mode = (o && o.mode) || (db ? 'partiel' : 'complet'), cles = Object.keys(obj);   // o.mode : reprise du journal au retour de Web Locks (le mode d'origine est gardé)
   const coupe = secoursLotInterrompu(); if (coupe === false) return false;   // un lot laissé incomplet par une coupure doit être défait avant toute nouvelle écriture
   if (coupe) lsSet('quest_avis_reprise', coupe);   // le joueur en sera prévenu au prochain démarrage
   const brutM = lsGet(K.secours), lu = lsJson(K.secours, null), m = estObjet(lu) ? lu : {};
@@ -351,7 +383,7 @@ const journalRemplace = () => lsSet('quest_moteur_remplace', Date.now().toString
 // (un autre onglet vient d'y mettre une écriture) reste en place, avec le marqueur ; elle sera récupérée au démarrage suivant.
 function secoursEffacer(vus) { let reste = false; for (const k of CLES) { const cur = lsGet('quest_' + k); if (cur == null) continue; if (!vus || cur === vus[k]) lsDel('quest_' + k); else reste = true; }
   if (!reste) lsDel(K.secours); }
-const stockage = { open: ouvrir, get: lire, set: ecrire, lot, lotR, modifier, lirePlusieurs, effacer, aJour, occuper, get idb() { return !!db; }, get perime() { return perime; },
+const stockage = { get modeSecours() { return JOURNAL ? 'journal' : 'verrou'; }, open: ouvrir, get: lire, set: ecrire, lot, lotR, modifier, lirePlusieurs, effacer, aJour, occuper, get idb() { return !!db; }, get perime() { return perime; },
   surPerime(f) { surPerime = f; if (perime && !occupe) devenirPerime('données'); }, surEchec(f) { surEchec = f; }, surRefus(f) { surRefus = f; } };
 
 /* ====================== C1 : LECTURE TOLÉRANTE ====================== */
@@ -425,7 +457,7 @@ async function mettreDeCote(cle, raison, valeur) { const x = { le: Date.now(), c
   if (JOURNAL) return jGarder([x]);   // journal : un ajout = une entrée, aucune liste commune réécrite
   return lsSet('quest_quarantaine', JSON.stringify(quarLs().concat([x]))); }
 // Vidage EXPLICITE, demandé par le joueur (jamais automatique). Rend le nombre d'éléments retirés, ou -1 si l'écriture a échoué.
-async function quarantaineVider() { const q = await lire(K.quar), n = (Array.isArray(q) ? q.length : 0) + quarLs().length;
+async function quarantaineVider() { const q = db ? await lire(K.quar) : null, n = (Array.isArray(q) ? q.length : 0) + quarLs().length;
   if (db && !(await ecrire(K.quar, [], { sansSecours: true }))) return -1;
   if (JOURNAL) { const V = jVueMaintenant(), r = {}; if (!db && V.tete[K.quar]) r[K.quar] = { v: '[]', s: '@', u: V.tete[K.quar].toutes };
     if ((Object.keys(r).length || V.garde.length) && !jPoser({ r, gu: V.garde.map(g => g.id) })) return -1; return n; }
@@ -662,9 +694,10 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
   if (JOURNAL && !jMigrer()) R.avis.push('Le secours de l\'ancien format n\'a pas pu être converti (téléphone plein) : il est laissé tel quel, rien n\'est effacé.');
   const lotCoupe = await sousVerrouSecours(secoursLotInterrompu);   // audit B01 : un lot de secours coupé entre deux clés est défait avant toute lecture
   if (lotCoupe) R.avis.push(lotCoupe); else if (lotCoupe === false) R.avis.push('Une écriture interrompue n\'a pas pu être annulée (téléphone plein) : libère de la place puis rouvre Quest. Rien n\'est effacé.');
+  if (!JOURNAL) { const rep = await sousVerrouSecours(() => jVersAncien(ok)); if (typeof rep === 'string') R.avis.push(rep); }   // retour de Web Locks : le journal d'une période sans verrou est repris avant toute lecture
   if (!ok) { // IndexedDB ne répond pas : l'app tourne sur le secours. Si IndexedDB contenait un profil, il faut le DIRE au joueur.
     genSec = genDe((lsJson(K.secours, null) || {}).g);
-    if (JOURNAL) { const V = jConsolider(jLire()); for (const [k, t] of Object.entries(V.tete)) jConnaitre(k, t.toutes); jCharge = true; }   // journal : consolidé, puis ce qui est lu est connu de cet onglet
+    if (JOURNAL) { const V = jConsolider(jLire()); for (const [k, t] of Object.entries(V.tete)) jConnaitre(k, t.toutes); jCharge = true; if (V.neufs) R.avis.push(avisGarde(V.neufs)); }   // journal : consolidé, puis ce qui est lu est connu de cet onglet
     R.indisponible = lsGet(K.vu) === '1'; const brut = await lirePlusieurs(CLES), n = normaliser(brut);
     R.etat = n.etat; if (n.quarantaine.length) { // la donnée d'origine n'est réécrite que si sa copie a bien été mise de côté ; sinon elle reste en place, telle quelle
       if (JOURNAL ? jGarder(n.quarantaine) : lsSet('quest_quarantaine', JSON.stringify(quarLs().concat(n.quarantaine)))) { R.avis.push(avisQuarantaine(n.quarantaine)); const o = {}; for (const k of n.change) o[k] = n.etat[k] === undefined ? null : n.etat[k]; await sousVerrouSecours(() => secoursEcrire(o, null, { lu: true })); }
@@ -682,7 +715,8 @@ async function charger() { const R = { etat: {}, avis: [], conflit: null, indisp
   const illis = [], EJ = JOURNAL ? jLire() : null, VJ = JOURNAL ? jVue(EJ) : null, sec = secoursLire(illis), vus = {}; for (const k of CLES) vus[k] = lsGet('quest_' + k);
   let gardeOk = true;
   if (JOURNAL && VJ.garde.length) { const quar = Array.isArray(brut[K.quar]) ? brut[K.quar] : [], dej = new Set(quar.map(x => x && x.id).filter(Boolean)), aj = VJ.garde.filter(g => !dej.has(g.id));   // journal : ce qui était gardé passe dans IndexedDB AVANT toute suppression
-    gardeOk = !aj.length || await ecrire(K.quar, quar.concat(aj), { sansSecours: true }); if (gardeOk && aj.length) { brut[K.quar] = quar.concat(aj); R.avis.push(avisQuarantaine(aj)); } }
+    const neufs = aj.filter(g => !g.annonce).length, ajm = aj.map(g => ({ ...g, annonce: 1 }));
+    gardeOk = !aj.length || await ecrire(K.quar, quar.concat(ajm), { sansSecours: true }); if (gardeOk && aj.length) { brut[K.quar] = quar.concat(ajm); if (neufs) R.avis.push(avisGarde(neufs)); } }
   const secoursEffacerLu = () => { if (!JOURNAL) return secoursEffacer(vus); if (!gardeOk) return;
     const reste = {}; for (const [k, t] of Object.entries(VJ.tete)) if (!CLES.includes(k) && VJ.val[k] != null) reste[k] = { v: VJ.val[k], s: t.s, le: t.le, u: t.toutes };   // clés hors données du joueur : reportées telles quelles
     if (Object.keys(reste).length && !jPoser({ r: reste, c: 1 })) return; for (const x of EJ) if (x.e) jSuppr(x); };
@@ -747,5 +781,5 @@ async function conflitResoudre(choix) { const c = await lire(K.conflit); if (!c 
 window.QuestDonnees = { FORMAT, CLES, CLES_LS, MAX_OCTETS, stockage, charger, normaliser, mettreDeCote, significatif, canonique, egal, assainir, court,
   instantane, empreinte, fabriquer, valider, resume, appliquer, pointCreer, pointAvantTransition, pointObligatoire, pointsLister, pointContenu, quarantaineVider,
   retenirAttente, attenteRetenue, attenteLiberer, attenteAbandonner, conflitResoudre, secoursLire, panneDebut,
-  quarantaine: async () => { const q = await lire(K.quar); return (Array.isArray(q) ? q : []).concat(quarLs()); } };
+  quarantaine: async () => { const q = db ? await lire(K.quar) : null; return (Array.isArray(q) ? q : []).concat(quarLs()); } };   // 20/12 : sans IndexedDB, lire(K.quar) relisait quest_quarantaine, déjà dans quarLs() : chaque donnée était comptée deux fois
 })();
