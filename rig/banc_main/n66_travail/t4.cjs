@@ -1,0 +1,2 @@
+const L=require('./lib65.cjs');(async()=>{const {b,p}=await L.ouvre();p.setDefaultTimeout(0);
+const r=await p.evaluate(()=>{const X=N63,o=[];for(let k=0;k<3;k++){const m=MAINS[0];let t=performance.now();X.poseMain(m,"Main ouverte",0,0);const a=performance.now()-t;t=performance.now();X.prepareMains();const b=performance.now()-t;t=performance.now();X.HAND.cout=X.B.couture?null:null;o.push(`poseMain ${a.toFixed(0)} ms ; prepareMains total ${b.toFixed(0)} ms`)}return o.join('\n')});console.log(r);await b.close()})();

@@ -1,0 +1,4 @@
+const L=require('./lib65.cjs');const K=+process.argv[2];
+(async()=>{const {b,p}=await L.ouvre();const r=await p.evaluate(async(K)=>{const X=N63,O=X.O64;for(const k in O)O[k]=false;Object.assign(O,{bibMain:true,cuisson:true,trajPre:true,cacheMain:true,sansSortieMain:true,gpuMain:true,gpuPoignet:true,gpuBras:true,normBrasRegion:true,couleursFixes:true});
+for(const k in X.PREC)delete X.PREC[k];X.ST.ex="Curl avec haltère";X.TRAJ.clear();for(let k=0;k<60;k++){X.ST.t=k/60;X.calcule()}const gl=document.getElementById("gl63").getContext("webgl");const out=[];
+for(let r=0;r<40;r++){const s={...X.T63};const t0=performance.now();const miss0=X.TRAJ.size;for(let k=0;k<K;k++){X.ST.t=((r+k*7)%60)/60;X.image()}gl.finish();const d={};for(const k in X.T63)d[k]=+(X.T63[k]-s[k]).toFixed(1);out.push([+(performance.now()-t0).toFixed(1),X.TRAJ.size-miss0,JSON.stringify(d)].join(' '))}return out},K);console.log(r.join('\n'));await b.close()})();

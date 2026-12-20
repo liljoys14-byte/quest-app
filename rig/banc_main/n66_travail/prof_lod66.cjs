@@ -1,0 +1,4 @@
+// N.66 : décompose le changement de niveau de détail (PC SwiftShader, pas un temps mobile)
+const L=require('./lib65.cjs');(async()=>{const {b,p}=await L.ouvre();p.setDefaultTimeout(0);
+const r=await p.evaluate(()=>{const X=N63,o=[];for(const [ma,cell] of [[1,4.5],[2,4.5],[2,6],[1,6],[1,3],[1,4.5]]){X.libere();const t=[performance.now()];window.__main.opt({maille:ma});t.push(performance.now());X.B.cell=cell;X.prepareCoude();t.push(performance.now());X.prepareMains();t.push(performance.now());X.chargeTout();t.push(performance.now());
+ o.push(`main ${ma} coude ${cell} : opt ${(t[1]-t[0]).toFixed(0)} / prepareCoude ${(t[2]-t[1]).toFixed(0)} / prepareMains ${(t[3]-t[2]).toFixed(0)} / chargeTout ${(t[4]-t[3]).toFixed(0)} ms ; ${X.HAND.nv} / ${X.ARM.nv} sommets`)}return o.join('\n')});console.log(r);await b.close()})();

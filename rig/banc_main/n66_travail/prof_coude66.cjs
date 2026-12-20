@@ -1,0 +1,4 @@
+const L=require('/home/user/quest-app/rig/banc_main/n66_travail/lib65.cjs');(async()=>{const {b,p}=await L.ouvre();p.setDefaultTimeout(0);
+const r=await p.evaluate(()=>{const o=[];const K=window.__coude,N=window.N62,C62=window.C62||N63.C62;o.push('K='+typeof K+' N='+typeof window.N+' keys '+Object.keys(K||{}).slice(0,40).join(','));
+for(const cell of [4.5,6,3]){N63.B.cell=cell;const t=[performance.now()];K.appliqueMorpho(N63.B.morpho);t.push(performance.now());K.prepareStations();K.preparePrims();K.resetV0();t.push(performance.now());K.prepareMaillage(cell);t.push(performance.now());Object.assign(N,C62);N.reprepare();if(N.apresMorpho)N.apresMorpho();t.push(performance.now());
+o.push(`cell ${cell}: morpho ${(t[1]-t[0]).toFixed(0)} stations+prims ${(t[2]-t[1]).toFixed(0)} maillage ${(t[3]-t[2]).toFixed(0)} reprepare ${(t[4]-t[3]).toFixed(0)}`)}return o.join('\n')});console.log(r);await b.close()})();
