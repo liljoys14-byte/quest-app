@@ -1,0 +1,35 @@
+ANALYSE DU TEST S25 RAPIDE N.66 (Kenny, 20/12 9h57 ; Galaxy S25, WebView de l'app Claude Android, Adreno 830)
+Mesures MOBILES réelles. Comparaison avec N.65 S25 (19/12 22h16) quand elle existe.
+
+1. POSES HORS LIGNE — DÉMONTRÉ SUR S25
+ - Traction, solveur à l'exécution (N.65) : 38,5 i/s, 16 intervalles > 34 ms, pic 172,8 ms (pose neuve : 16 ms méd., 92 ms max).
+ - Traction, poses hors ligne : 60,0 i/s, 0 intervalle > 20 ms, max 16,3 ms de travail. Curl : 60,0 i/s.
+ - Peau précalculée depuis les poses hors ligne : 285-302 ms par exercice (4,3 ms par pose, sans solveur).
+ - Peau précalculée À LA DEMANDE : 52 i/s, pics de 38-41 ms → à préparer avant l'exercice, pas pendant.
+2. GELS DES NIVEAUX — LARGEMENT RÉDUITS, PAS SUPPRIMÉS
+ - Ancienne reconstruction : 1 984 ms bloquantes (confirmé).
+ - Worker : arrière-plan 0,5-1,8 s, puis 64-90 ms sur le fil principal = UNE image de 83-133 ms (une seule par changement).
+ - Échange de niveau résident : 0,1-0,2 ms, mais l'image suivante recalcule la main (P99 43,8 ms, 10 images > 20 ms
+   pour 13 échanges) : un échange = un à-coup d'environ 30-40 ms. À faire entre deux exercices.
+ - Continuité : silhouette 0,13-0,34 % ; main jusqu'à 3,3 px modèle près de la couture (identique au PC).
+3. MÉMOIRE — STABLE
+ - Cycles charger / changer / décharger identiques (34,0 → 63,9 → 0 Mo de peau ; tampons 10,1 Mo).
+ - Plafond 16 Mo (136 évictions) : 55,5 i/s contre 56,0 à 64 Mo → un plafond bas ne coûte presque rien.
+ - Niveaux résidents : 9,6 Mo chacun (5 = 52,5 Mo) → plafond de niveaux nécessaire.
+ - Tas JS figé à 82,4 Mo : non interprété.
+4. DEUX PERSONNAGES INDÉPENDANTS (programmes aléatoires, morphologies et coudes différents) — VIABLE EN HYBRIDE
+ - Solveur des deux (N.65) : 46,4 i/s, pic 174,5 ms.
+ - TP hors ligne des deux : 51,8 i/s, 18,2 ms méd. (A 10,5 + B 6,7) : PAS 60 i/s.
+ - HYBRIDE A TCi + B TP hors ligne : 59,0 i/s, 0 intervalle > 34 ms, 11,7 ms méd., P99 26,8 ; préparation 2,0 s.
+   (N.65 : 60 i/s seulement avec 2 animations fixes et 6,7-10,4 s de préparation ; ici programmes imprévisibles.)
+ - TCi des deux, 6 exercices au chargement : 58,8 i/s mais 212 évictions (plafond 64 Mo dépassé).
+ - Indépendance : 0,00 px.
+5. RÉSERVE CORPS COMPLET (SIMULATION) — LE BUDGET ACTUEL NE SUFFIT PAS
+ - Sans charge : 57 i/s ; charge 1 (corps doublé + 3 couches) : 45 i/s, réserve 7,8-9,2 ms méd., pics 217-249 ms ;
+   charge 2 : 21 i/s, pics de 420-430 ms.
+ - Lecture : avec la déformation sur le processeur, un corps complet à deux personnages ne tiendrait pas 60 i/s.
+   La déformation du torse et des jambes devra passer par la carte graphique ou par la peau précalculée. Pics de
+   200-430 ms : cause non démontrée (envoi de 1,1-2,2 Mo par personnage et par image probable).
+6. FIDÉLITÉ — identique au PC au centième de pixel (géométrie indépendante de l'appareil) : solveur avec
+   historique jusqu'à 19,4 px ; bascule TP ↔ TCi 15-48 px de silhouette sur 40-71 000.
+Remarque : durée réelle 2,3 min (annoncé ≈ 8 min).
