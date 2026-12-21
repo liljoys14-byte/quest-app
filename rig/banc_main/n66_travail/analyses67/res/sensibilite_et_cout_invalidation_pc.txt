@@ -1,0 +1,13 @@
+n66_ui.js:1
+a16_cout_67.cjs:2
+/home/user/quest-app/rig/dist/membres_n66.html 2248654
+morphologies : mince, athletique, massif ; exercices : 6 ; prises : Prise d'un haltère / Prise d'une barre / Appui de pompe
+540 transitions contrôlées (morphologie × niveau × paire d'exercices × phase) : écart max 0.0000
+2 personnages, politique N.67c complète sur 1 500 images : 150 contrôles du personnage B contre recalcul complet : écart max 0.0000
+bibliothèque après ce scénario : 3 formes, 3.30 Mo de tableaux (1.100 Mo par forme) ; plafond du code 40 formes
+SANS invalidation, N.67b : main calculée 22, bibliothèque 944, inchangée 4914 ; calcul A+B moyen 11.12 ms (PC)
+SANS invalidation, N.67c : main calculée 0, bibliothèque 782, inchangée 5098 ; calcul A+B moyen 11.12 ms (PC)
+AVEC invalidation, N.67b : main calculée 263, bibliothèque 1303, inchangée 4314 ; calcul A+B moyen 10.19 ms (PC)
+AVEC invalidation, N.67c : main calculée 0, bibliothèque 1574, inchangée 4306 ; calcul A+B moyen 11.62 ms (PC)
+
+[exited with code 0]
