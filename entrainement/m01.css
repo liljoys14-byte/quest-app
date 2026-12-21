@@ -1,0 +1,54 @@
+/* Quest — Entraînement, lot 2 : menu M01 (21/12/2026, branche isolée).
+   Ressources : lot artistique M01 validé par Kenny (illustrations, cadres, icône Historique), Design System V1
+   (bandeau DS-01F1, bouton DS-02C, icônes DS-03), décor officiel et polices de l'accueil. Aucun texte dans les images.
+   Préfixe « m1 » : rien d'autre dans l'app n'est touché. Les dimensions sont posées par entrainement/m01.js (MASTER §10.25). */
+body.m01 #app{padding:0;max-width:none;min-height:0;background:#07060c}
+#m01{position:relative;margin:0 auto;overflow:hidden;background:#140a28;font-family:Montserrat,system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
+#m01 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#m01 img{display:block;max-width:none;pointer-events:none;-webkit-user-drag:none}
+#m01 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;min-height:0;border-radius:0;text-align:left}
+#m1h{position:absolute;left:0;top:0;width:100%;overflow:hidden}
+#m1decor,#m1decor>*{position:absolute}
+#m1decor{inset:0}
+#m1lueur{border-radius:50%;background:radial-gradient(circle,rgba(255,196,120,.55) 0%,rgba(255,150,80,.18) 40%,rgba(255,120,60,0) 70%)}
+#m1ame{position:absolute;filter:drop-shadow(0 0 2.4px rgba(178,90,255,.75)) drop-shadow(0 0 1px rgba(178,90,255,.5))}
+#m1logo{position:absolute;left:8px;width:118px}
+#m1titre{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+#m1titre h1{margin:0;font:400 36px/1 Knewave,Anton,sans-serif;letter-spacing:.5px;color:#fff;-webkit-text-stroke:5px #0d0716;paint-order:stroke fill;text-shadow:0 3px 0 #0d0716,0 0 14px rgba(0,0,0,.55);transform:rotate(-2deg)}
+#m1titre.court h1{font-size:30px}#m1titre.court p{font-size:12px}
+#m1titre p{margin:6px 0 0;font:700 14px/1.2 Montserrat,system-ui,sans-serif;color:#fff;-webkit-text-stroke:3px #0d0716;paint-order:stroke fill;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#m1pan{position:absolute;left:0;width:100%;border-style:solid;border-color:transparent}
+#m1in{position:relative;display:flex;flex-direction:column;align-items:center}
+#m1poignee{width:44px;height:5px;margin:7px 0 8px;border-radius:3px;background:rgba(200,150,255,.55)}
+.m1press{transition:transform .08s ease-out,filter .08s ease-out}
+.m1press:active{transform:scale(.97);filter:brightness(1.12)}
+.m1press:focus-visible{outline:2px solid #c896ff;outline-offset:3px}
+/* bandeau de reprise : DS-01F1 entier, à ses proportions */
+#m1rep{position:relative;display:block}
+#m1rep>img{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+#m1rep .m1t{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;min-width:0}
+#m1rep b{font:400 18px/1 Knewave,Anton,sans-serif;-webkit-text-stroke:3px #2a0508;paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#m1rep small{margin-top:3px;font:700 12px/1.15 Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-text-stroke:2px #2a0508;paint-order:stroke fill}
+/* cartes : fond sombre, illustration à gauche (fondu vers le texte), cadre peint par-dessus (seuls les rails s'allongent) */
+.m1carte{position:relative;display:block;height:80px}
+.m1carte .m1fond{position:absolute;inset:5px 6px;border-radius:6px}
+.m1carte.r .m1fond{background:linear-gradient(90deg,#3a0a12 0%,#24070d 55%,#1a0610 100%)}
+.m1carte.v .m1fond{background:linear-gradient(90deg,#2a1147 0%,#1c0c33 55%,#150a27 100%)}
+.m1carte .m1ill{position:absolute;left:0;top:0;bottom:4px;overflow:hidden;border-radius:6px}
+.m1carte .m1ill img{position:absolute;left:0;bottom:-4px;height:80px;width:192px;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 128.75px,transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 128.75px,transparent 100%)}
+.m1carte .m1cadre{position:absolute;inset:0;border-style:solid;border-width:25px 76.25px;border-color:transparent;pointer-events:none}
+.m1carte.r .m1cadre{border-image:url(assets/cadre_rouge.webp) 100 305 100 305 / 25px 76.25px 25px 76.25px stretch}
+.m1carte.v .m1cadre{border-image:url(assets/cadre_violet.webp) 100 305 100 305 / 25px 76.25px 25px 76.25px stretch}
+.m1carte .m1t{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.m1carte b{font:400 20px/1.02 Knewave,Anton,sans-serif;color:#fff;-webkit-text-stroke:4px #0d0716;paint-order:stroke fill}
+.m1carte small{margin-top:4px;font:600 13px/1.15 Montserrat,system-ui,sans-serif;color:#f1ecf8;-webkit-text-stroke:2px #0d0716;paint-order:stroke fill}
+.m1chev{position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;background:#fff;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;filter:drop-shadow(0 0 2px #000)}
+/* rangée Mes séances / Progression / Historique : bouton DS-02C, embouts et encoche entiers */
+#m1rang{display:flex;justify-content:space-between}
+.m1bt{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;height:44px;padding:0 10px}
+.m1bt::before,.m1bt::after{content:"";position:absolute;top:50%;height:var(--bh);margin-top:calc(var(--bh) / -2);width:50%;border-style:solid;border-color:transparent;pointer-events:none}
+.m1bt::before{left:0;border-width:0 var(--n) 0 var(--e);border-image:url(assets/bouton_neutre_g.webp) 0 105 0 120 fill / 0 var(--n) 0 var(--e) stretch}
+.m1bt::after{right:0;border-width:0 var(--e) 0 var(--n);border-image:url(assets/bouton_neutre_d.webp) 0 120 0 105 fill / 0 var(--e) 0 var(--n) stretch}
+.m1bt img{position:relative;z-index:1;width:20px;height:20px;flex:none}
+.m1bt span{position:relative;z-index:1;font:700 11px/1 Montserrat,system-ui,sans-serif;letter-spacing:-.1px;color:#fff;-webkit-text-stroke:2px #0d0716;paint-order:stroke fill;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.m1press{transition:none}}

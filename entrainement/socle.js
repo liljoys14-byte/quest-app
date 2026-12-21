@@ -1,6 +1,6 @@
 /* Quest — Entraînement, lot 2 : SOCLE TECHNIQUE (autorisé par Kenny le 21/12/2026, branche isolée seulement).
  *
- * Ce fichier ne dessine RIEN. Il prépare le menu M01 (S'entraîner, Comprendre son corps, Grimoire ; Mes séances, Progression,
+ * Ce fichier ne dessine RIEN (le menu M01 est dans entrainement/m01.js, ajouté le 21/12 après validation du lot artistique). Il prépare le menu M01 (S'entraîner, Comprendre son corps, Grimoire ; Mes séances, Progression,
  * Historique ; bandeau de reprise) sans l'afficher :
  *  1. BASCULE « nouvel Entraînement », ÉTEINTE PAR DÉFAUT. L'allumer prend d'abord un point de restauration confirmé
  *     (« avant le nouvel Entraînement ») ; l'éteindre est un simple changement d'affichage, aucune donnée touchée.
@@ -18,7 +18,7 @@
 'use strict';
 const CLE = 'quest_entrainement';            // préférence d'affichage, comme quest_accueil : 'nouveau' ou 'ancien' ; absente = éteinte
 const MOTIF_POINT = 'avant le nouvel Entraînement';
-const ECRANS_PREVUS = ['menu', 'seances', 'progression', 'historique']; // M01 et ses trois destinations distinctes (Q20, 21/12)
+const ECRANS_PREVUS = ['menu', 'seances', 'progression', 'historique', 'corps', 'grimoire']; // M01, ses trois destinations distinctes (Q20, 21/12) et ses deux voies en consultation
 let api = null;                               // fourni par app.js après charger()
 const ecrans = new Map();                     // nom -> { afficher(racine, facade) } : vide dans ce commit
 
@@ -80,6 +80,10 @@ function historique(n) {
     volume: s.volume || 0, records: (s.records || []).length, xp: Number.isFinite(s.xp) ? s.xp : null }));
 }
 
+// Âme du joueur pour l'en-tête de M01 : SA morphologie réelle (image fournie par app.js), et son sexe pour choisir
+// la version masculine ou féminine des illustrations (décision de Kenny, 21/12 16 h 20).
+function ame() { const k = (S_().profil || {}).corps || ''; return { src: api.image ? api.image() : null, sexe: k.startsWith('fille_') ? 'fille' : 'garcon', corps: k }; }
+
 /* ---------- 4. commandes (le code de l'écran actuel, fourni par app.js) ---------- */
 const commande = nom => (...a) => { if (!api || !api.commandes || typeof api.commandes[nom] !== 'function') return false; api.commandes[nom](...a); return true; };
 
@@ -87,9 +91,9 @@ function installer(a) { api = a; }
 G.QuestEntrainement = Object.freeze({
   CLE, MOTIF_POINT, ECRANS_PREVUS,
   installer, actif, activer, desactiver, enregistrer, ecran,
-  reprise, mesSeances, progression, historique,
+  reprise, mesSeances, progression, historique, ame,
   reprendre: commande('reprendre'), nouvelleSeance: commande('nouvelle'), reprendreBrouillon: commande('brouillon'),
   lancerModele: commande('lancer'), modifierModele: commande('modifier'), supprimerModele: commande('supprimer'),
-  ouvrirHistorique: commande('historique'), ouvrirSeance: commande('detail')
+  ouvrirHistorique: commande('historique'), ouvrirSeance: commande('detail'), ouvrir: commande('ouvrir')
 });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -47,7 +47,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé, série tenue par une seule fenêtre, rechargement sans écriture, heure ambiguë gardée à part) sur 1C-0 ; socle du lot 2, bascule éteinte (branche isolée, non déployée)';
+const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé, série tenue par une seule fenêtre, rechargement sans écriture, heure ambiguë gardée à part) sur 1C-0 ; lot 2 : menu M01 derrière la bascule, éteinte par défaut (branche isolée, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -125,38 +125,81 @@ function eqLabel(e){return e.equip||'—'}
 
 /* ---------- rendu général ---------- */
 function go(s,t){if(t)tab=t;screen=s;render();window.scrollTo(0,0)}
+const menuL2=()=>{const QE=window.QuestEntrainement;return!!(QE&&QE.ecran('menu'))};
+const ECR_L2={home:'menu',seances:'seances',progression:'progression',corps:'corps',grimoire:'grimoire'}; // écran de l'app -> écran du lot 2
 function render(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));clearInterval(render.tick);arreterOverlays();
  accueilBetaStop();
  document.body.classList.toggle('acc',tab==='accueil');if(tab!=='course'&&CR.run&&!CR.run.demo){}else if(tab!=='course'&&CR.run&&CR.run.demo){gpsStop();CR.run=null;wakeOff()}if(tab==='accueil')return accueilBeta()?vAccueilBeta():vAccueil();if(tab==='course')return vCourse();if(tab==='quete')return vQuete();if(tab==='ame')return vAme();
- if(screen==='home'||!screen){const QE=window.QuestEntrainement,ec=QE&&QE.ecran('menu');if(ec){try{return ec.afficher(app,QE)}catch(e){console.error(e)}}} // lot 2 : nouveau menu seulement si la bascule est allumée ET si l'écran existe (aucun dans le socle)
+ document.body.classList.remove('m01');if(!screen||ECR_L2[screen]){const QE=window.QuestEntrainement,ec=QE&&QE.ecran(ECR_L2[screen||'home']);if(ec){try{return ec.afficher(app,QE)}catch(e){document.body.classList.remove('m01');console.error(e)}}} // lot 2 : écrans de M01 seulement si la bascule est allumée ET si l'écran existe ; sinon (ou en cas d'erreur) l'écran actuel
  ({home:vHome,build:vBuild,plan:vPlan,run:vRun,resume:vResume,hist:vHist}[screen]||vHome)()}
-document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;if(tab==='train'&&S.active)screen='run';else if(tab==='train'&&!['build','plan','hist'].includes(screen))screen='home';render();window.scrollTo(0,0)};
+document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;if(tab==='train'&&S.active&&!menuL2())screen='run'; // lot 2 : menu M01 allumé = on y arrive, son bandeau de reprise mène à la séance (Q20)
+ else if(tab==='train'&&S.active)screen='home';else if(tab==='train'&&!['build','plan','hist'].includes(screen))screen='home';render();window.scrollTo(0,0)};
 function topbar(){const{n,p}=niveau();return`<div class="top"><div class="brand">QUEST <span>·</span></div><div class="lvl" title="Niveau"><b>${n}</b><div><div>Niveau ${n}</div><div class="bar"><i style="width:${Math.round(p*100)}%"></i></div></div></div></div>`}
 
 /* ---------- accueil Entraînement ---------- */
-function vHome(){const z=semaine(),k=S.profil.corps,now=Date.now();
+// Lot 2 (intégration M01) : l'écran Entraînement actuel est découpé en sections, réutilisées telles quelles par
+// « Mes séances » et « Progression » (aucun contenu nouveau). vHome produit exactement le même écran qu'avant.
+function homeData(){const z=semaine(),k=S.profil.corps,now=Date.now();
  const wk=S.seances.filter(s=>s.fin>=now-7*864e5),xpW=wk.reduce((a,s)=>a+(+s.xp||0),0),setsW=wk.reduce((a,s)=>a+nbS(s),0);
  const lights=Object.entries(z).filter(([m])=>ORDER.includes(m)).map(([m,n])=>({z:m,op:Math.min(1,.25+n/10),pulse:false}));
  const bars=ORDER.map(m=>[m,z[m]||0]).sort((a,b)=>b[1]-a[1]);
- app.innerHTML=topbar()+(S.active?`<div class="resume"><div class="grow"><b>Séance en cours</b><div class="small">${esc(S.active.nom)} · commencée à ${new Date(S.active.debut).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div></div><button class="btn p sm" id="rep">Reprendre</button></div>`:'')+
- `<div class="hero"><div class="ame" id="heroAme">${ameSVG(k,'front',lights)}</div><div class="kpis">
+ return{z,k,now,wk,xpW,setsW,lights,bars}}
+const HSEC={
+ reprise:()=>(S.active?`<div class="resume"><div class="grow"><b>Séance en cours</b><div class="small">${esc(S.active.nom)} · commencée à ${new Date(S.active.debut).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div></div><button class="btn p sm" id="rep">Reprendre</button></div>`:''),
+ hero:({k,wk,xpW,setsW,lights})=>`<div class="hero"><div class="ame" id="heroAme">${ameSVG(k,'front',lights)}</div><div class="kpis">
   <div class="kpi"><b>${wk.length}</b><span>séance${wk.length>1?'s':''} sur 7 jours</span></div>
   <div class="kpi"><b>${nf(setsW)}</b><span>séries validées</span></div>
-  <div class="kpi"><b>${nf(xpW)}</b><span>XP gagnée sur 7 jours</span></div></div></div>
- ${!S.active&&!brouillonVide(S.plan)?`<div class="resume" style="margin-top:14px"><div class="grow"><b>Brouillon de séance</b><div class="small">${esc(S.plan.nom||autoNom(S.plan.items))} · ${S.plan.items.length} exercice${S.plan.items.length>1?'s':''}</div></div><button class="btn sm" id="brouillon">Reprendre</button></div>`:''}
- <button class="btn p w" id="new" style="margin-top:14px">Nouvelle séance</button>
- <h2>Mes modèles</h2>${S.modeles.length?S.modeles.map(m=>`<div class="card"><div class="row"><div class="grow"><h3>${esc(m.nom)}</h3><div class="small">${m.items.length} exercice${m.items.length>1?'s':''} · environ ${estimeMin(m.items)} min${nbInconnus(m.items)?` · <span class="indispo">${nbInconnus(m.items)} temporairement indisponible${nbInconnus(m.items)>1?'s':''}</span>`:''}</div></div><button class="btn p sm" data-go="${esc(m.id)}">Lancer</button></div><div class="row" style="margin-top:8px"><button class="btn sm ghost" data-ed="${esc(m.id)}">Modifier</button><button class="btn sm ghost danger" data-del="${esc(m.id)}">Supprimer</button></div></div>`).join(''):`<div class="empty">Aucun modèle pour l'instant. Compose une séance, puis enregistre-la comme modèle pour la relancer en un geste.</div>`}
- <h2>Cette semaine</h2><div class="card"><div class="small" style="margin-bottom:8px">Séries par muscle sur 7 jours (muscle principal 1, secondaire 0,5). Repère : environ 10 séries par muscle et par semaine.</div><div class="bars">${bars.map(([m,n])=>`<div class="bar2"><span>${ZL[m]}</span><div class="tr"><i style="width:${Math.min(100,n*10)}%"></i></div><span class="v">${nf(n)}</span></div>`).join('')}</div></div>
- <div class="card"><h3>Tes stats de la semaine</h3><div class="small">Forme des 7 derniers jours (XP par stat). La partie « capacité » viendra avec tes performances mesurées.</div>${radar(statsSemaine())}</div>
- <h2>Historique</h2>${histList(S.seances.slice(-3).reverse())}${S.seances.length>3?`<button class="btn ghost w" id="allh">Voir tout l'historique (${S.seances.length})</button>`:''}`;
- $('#new').onclick=ENT_CMD.nouvelle;
+  <div class="kpi"><b>${nf(xpW)}</b><span>XP gagnée sur 7 jours</span></div></div></div>`,
+ brouillon:()=>`${!S.active&&!brouillonVide(S.plan)?`<div class="resume" style="margin-top:14px"><div class="grow"><b>Brouillon de séance</b><div class="small">${esc(S.plan.nom||autoNom(S.plan.items))} · ${S.plan.items.length} exercice${S.plan.items.length>1?'s':''}</div></div><button class="btn sm" id="brouillon">Reprendre</button></div>`:''}`,
+ nouvelle:()=>`<button class="btn p w" id="new" style="margin-top:14px">Nouvelle séance</button>`,
+ modeles:()=>`<h2>Mes modèles</h2>${S.modeles.length?S.modeles.map(m=>`<div class="card"><div class="row"><div class="grow"><h3>${esc(m.nom)}</h3><div class="small">${m.items.length} exercice${m.items.length>1?'s':''} · environ ${estimeMin(m.items)} min${nbInconnus(m.items)?` · <span class="indispo">${nbInconnus(m.items)} temporairement indisponible${nbInconnus(m.items)>1?'s':''}</span>`:''}</div></div><button class="btn p sm" data-go="${esc(m.id)}">Lancer</button></div><div class="row" style="margin-top:8px"><button class="btn sm ghost" data-ed="${esc(m.id)}">Modifier</button><button class="btn sm ghost danger" data-del="${esc(m.id)}">Supprimer</button></div></div>`).join(''):`<div class="empty">Aucun modèle pour l'instant. Compose une séance, puis enregistre-la comme modèle pour la relancer en un geste.</div>`}`,
+ semaine:({bars},repere)=>`<h2>Cette semaine</h2><div class="card"><div class="small" style="margin-bottom:8px">Séries par muscle sur 7 jours (muscle principal 1, secondaire 0,5).${repere?' Repère : environ 10 séries par muscle et par semaine.':''}</div><div class="bars">${bars.map(([m,n])=>`<div class="bar2"><span>${ZL[m]}</span><div class="tr"><i style="width:${Math.min(100,n*10)}%"></i></div><span class="v">${nf(n)}</span></div>`).join('')}</div></div>`,
+ radar:()=>`<div class="card"><h3>Tes stats de la semaine</h3><div class="small">Forme des 7 derniers jours (XP par stat). La partie « capacité » viendra avec tes performances mesurées.</div>${radar(statsSemaine())}</div>`,
+ historique:()=>`<h2>Historique</h2>${histList(S.seances.slice(-3).reverse())}${S.seances.length>3?`<button class="btn ghost w" id="allh">Voir tout l'historique (${S.seances.length})</button>`:''}`};
+function bindHome(){
+ $('#new')&&($('#new').onclick=ENT_CMD.nouvelle);
  $('#brouillon')&&($('#brouillon').onclick=ENT_CMD.brouillon);
  $('#rep')&&($('#rep').onclick=ENT_CMD.reprendre);$('#allh')&&($('#allh').onclick=ENT_CMD.historique);
  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ENT_CMD.lancer(b.dataset.go));
  app.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>ENT_CMD.modifier(b.dataset.ed));
  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>ENT_CMD.supprimer(b.dataset.del));
  bindHist();
+}
+function vHome(){const d=homeData(),k=d.k,lights=d.lights;
+ app.innerHTML=topbar()+HSEC.reprise()+HSEC.hero(d)+'\n '+HSEC.brouillon()+'\n '+HSEC.nouvelle()+'\n '+HSEC.modeles()+'\n '+HSEC.semaine(d,true)+'\n '+HSEC.radar()+'\n '+HSEC.historique();
+ bindHome();
  labels(k).then(()=>{if(screen==='home'&&tab==='train'){const h=$('#heroAme');if(h)h.innerHTML=ameSVG(k,'front',lights)}})}
+// Lot 2 (intégration M01, 21/12) : destinations du menu, faites UNIQUEMENT de contenus qui existent déjà.
+// Mes séances = brouillon, nouvelle séance, modèles ; Progression = 7 jours, séries par muscle, radar (sans le « Repère »
+// non justifié, Q5) ; Comprendre son corps et Grimoire = consultation en lecture seule de la carte des muscles et du catalogue.
+const retourL2=t=>`<div class="row"><button class="btn sm ghost" id="back">← Retour</button><h1 class="grow">${t}</h1></div>`;
+function vSeances(){app.innerHTML=topbar()+retourL2('Mes séances')+'<div style="margin-top:4px"></div>'+HSEC.brouillon()+'\n '+HSEC.nouvelle()+'\n '+HSEC.modeles();
+ $('#back').onclick=()=>go('home');bindHome()}
+function vProgression(){const d=homeData(),k=d.k;
+ app.innerHTML=topbar()+retourL2('Progression')+HSEC.hero(d)+'\n '+HSEC.semaine(d,false)+'\n '+HSEC.radar();
+ $('#back').onclick=()=>go('home');
+ labels(k).then(()=>{if(screen==='progression'&&tab==='train'){const h=$('#heroAme');if(h)h.innerHTML=ameSVG(k,'front',d.lights)}})}
+const CO={view:'front',z:null,q:''};
+const exLigneRO=e=>`<div class="ex"><div class="b" data-i="${esc(e.id)}"><div class="t">${esc(e.nom)} <span class="stars">${stars(e.tier)}</span></div><div class="m">${Object.entries(e.zones).map(([z,[r]])=>`<span class="badge ${r}">${ZL[z]}${r==='p'?'':' (aide)'}</span>`).join('')}${esc(e.diff)} · ${esc(eqLabel(e))}</div></div></div>`;
+function bindRO(){app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>exInfo(exo(b.dataset.i),false))}
+function vCorps(){const k=S.profil.corps,v=CO.view,lights=CO.z&&zonesView(k,v).includes(CO.z)?[{z:CO.z,op:1,pulse:true}]:[];
+ const L=CO.z?EX.filter(e=>e.zones[CO.z]).sort((a,b)=>(a.zones[CO.z][0]==='p'?0:1)-(b.zones[CO.z][0]==='p'?0:1)):[];
+ app.innerHTML=topbar()+retourL2('Comprendre son corps')+`<div class="row" style="justify-content:space-between"><div class="small">Touche un muscle de ton âme pour voir les exercices qui le travaillent. Consultation seulement : rien n'est ajouté à une séance.</div><div class="views"><button data-v="front" class="${v==='front'?'on':''}">Face</button><button data-v="back" class="${v==='back'?'on':''}">Dos</button></div></div>
+ <div class="ame" id="cAme">${ameSVG(k,v,lights)}</div>
+ <div class="chips">${ORDER.map(z=>`<button class="chip${CO.z===z?' on':''}" data-z="${z}">${ZL[z]}<small>${EX.filter(e=>e.zones[z]).length}</small></button>`).join('')}</div>
+ <div id="list">${CO.z?`<div class="lab">${ZL[CO.z]} : ${L.length} exercice${L.length>1?'s':''}</div>`+L.map(exLigneRO).join(''):`<div class="empty" style="margin-top:10px">Choisis un muscle pour voir ses exercices.</div>`}</div>`;
+ $('#back').onclick=()=>go('home');
+ app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{CO.view=b.dataset.v;vCorps()});
+ const choisir=z=>{CO.z=CO.z===z?null:z;if(CO.z&&!zonesView(k,CO.view).includes(CO.z))CO.view=CO.view==='front'?'back':'front';vCorps()};
+ app.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>choisir(b.dataset.z));
+ const lier=()=>{const sv=$('#cAme svg');if(sv)sv.onclick=ev=>{const z=zoneAt(sv,ev);if(z)choisir(z)}};lier();bindRO();
+ labels(k).then(()=>{if(screen!=='corps')return;const h=$('#cAme');if(h){h.innerHTML=ameSVG(k,CO.view,CO.z&&zonesView(k,CO.view).includes(CO.z)?[{z:CO.z,op:1,pulse:true}]:[]);lier()}})}
+function vGrimoire(){
+ app.innerHTML=topbar()+retourL2('Grimoire des techniques')+`<div class="small">Tous les exercices de Quest, avec leurs consignes. Consultation seulement : rien n'est ajouté à une séance.</div>
+ <input class="search" id="q" type="search" placeholder="Chercher un exercice (nom, muscle, numéro)" value="${esc(CO.q)}" aria-label="Chercher un exercice"><div id="list"></div>`;
+ const dessiner=()=>{const q=CO.q.trim().toLowerCase(),L=EX.filter(e=>!q||(e.nom+' '+e.id+' '+Object.keys(e.zones).map(z=>ZL[z]).join(' ')).toLowerCase().includes(q)).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
+  $('#list').innerHTML=`<div class="lab">${L.length} exercice${L.length>1?'s':''}</div>`+L.map(exLigneRO).join('');bindRO()};
+ $('#back').onclick=()=>go('home');const q=$('#q');q.oninput=()=>{CO.q=q.value;dessiner()};dessiner()}
 // Lot 2 (socle) : les gestes de l'écran Entraînement, écrits une seule fois, partagés avec entrainement/socle.js (futur menu M01).
 // Même code qu'avant, déplacé ici sans changement de comportement.
 const ENT_CMD={
@@ -167,7 +210,8 @@ const ENT_CMD={
  lancer:id=>{const m=S.modeles.find(x=>x.id===id);startRun(m.nom,JSON.parse(JSON.stringify(m.items)),m.id)},
  modifier:id=>{const m=S.modeles.find(x=>x.id===id);remplacerPlan({nom:m.nom,items:JSON.parse(JSON.stringify(m.items)),modeleId:m.id},()=>go('plan','train'))},
  supprimer:id=>confirmBox('Supprimer ce modèle ?','Supprimer',()=>{S.modeles=S.modeles.filter(x=>x.id!==id);save('modeles');render()}),
- detail:id=>histDetail(id)};
+ detail:id=>histDetail(id),
+ ouvrir:e=>{if(['seances','progression','corps','grimoire'].includes(e))go(e,'train')}}; // lot 2 : destinations de M01 (écrans existants)
 function radar(st){const W=300,c=150,R=105,vals=STATS.map(s=>st[s]),mx=Math.max(200,...vals);
  const pt=(i,r)=>{const a=-Math.PI/2+i*Math.PI/3;return[c+r*Math.cos(a),c+r*Math.sin(a)]};
  const ring=f=>STATS.map((_,i)=>pt(i,R*f).join(',')).join(' ');
@@ -710,9 +754,12 @@ function vAme(){
  <div id="sauvBox"></div>
  <button class="btn ghost w" id="intro" style="margin-top:10px">Revoir l'intro et refaire le bilan d'éveil</button>
  <button class="btn ghost w" id="bascAcc" style="margin-top:10px">${accueilBeta()?'Utiliser l\'ancien accueil (secours)':'Revenir au nouvel accueil'}</button>
+ ${window.QuestEntrainement?`<button class="btn ghost w" id="bascEnt" style="margin-top:10px">${QuestEntrainement.actif()?'Utiliser l\'ancien Entraînement (secours)':'Essayer le nouvel Entraînement'}</button>`:''}
  <div class="small" style="margin-top:14px;text-align:center;opacity:.7">Version ${APPV}</div>`;
  $('#intro').onclick=()=>onboarding();
  $('#bascAcc').onclick=async()=>{await basculerAccueil(!accueilBeta());if(tab==='ame')vAme()};
+ $('#bascEnt')&&($('#bascEnt').onclick=async()=>{const QE=QuestEntrainement,r=QE.actif()?QE.desactiver():await QE.activer(); // lot 2 : allumer prend d'abord un point de restauration confirmé
+  if(!r.ok)toast(r.raison==='point_refuse'?'Le point de restauration n\'a pas pu être créé : l\'Entraînement ne change pas.':'Le téléphone n\'a pas pu enregistrer ce choix : l\'Entraînement ne change pas.');else toast(QE.actif()?'Nouvel Entraînement activé':'Ancien Entraînement rétabli');if(tab==='ame')vAme()});
  if(Quest.compte)Quest.compte.carte($('#compteBox'));
  if(Quest.sauvegarde)Quest.sauvegarde.carte($('#sauvBox'))}
 function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k.replace(/^(garcon|fille)_/,'');
@@ -954,7 +1001,7 @@ const ACC_API={
  entrainer:()=>{const q=S.profil.quete;if(S.active)return go('run','train');
   if(q&&!q.faite&&Date.now()<=q.fin&&q.seance&&q.seance.items.length)return remplacerPlan({nom:q.seance.nom,items:JSON.parse(JSON.stringify(q.seance.items)),modeleId:null},()=>go('plan','train'));
   remplacerPlan({nom:'',items:[],modeleId:null},()=>{ui.sel=[];ui.autre=null;go('build','train')})},
- onglet:t=>{if(t==='train')return go(S.active?'run':'home','train');go('home',t)},
+ onglet:t=>{if(t==='train')return go(S.active&&!menuL2()?'run':'home','train');go('home',t)}, // lot 2 : avec M01, on arrive au menu (bandeau de reprise)
  classement:()=>{go('home','quete');setTimeout(()=>{const b=$('#classBox');if(b)b.scrollIntoView({block:'start'})},60)},
  ancienAccueil:()=>{basculerAccueil(false).then(render)},
  toast:m=>toast(m),modal:(h,b)=>modal(h,b),esc
@@ -1097,7 +1144,8 @@ async function boot(){try{const C=await D.charger();
  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})); // attend accueil/accueil.js (chargé après app.js)
  {const CS=window.QuestSeance;CS.installer({active:()=>S.active,ecrire:()=>save('active'),emit:(e,d)=>hooks.emit(e,d),signal:signalSeance,perime:()=>store.perime});CS.restaurer(id=>{const e=EXI[id];return e?e.mode:null});Quest.seance=CS} // lot 1C : aucune écriture avant charger()
  {const QE=window.QuestEntrainement;if(QE){QE.installer({etat:()=>S,instantane:()=>window.QuestSeance.instantane(),point:m=>D.pointObligatoire(m).catch(e=>{console.error(e);return{ok:false,id:null}}),
-   brouillonVide,autoNom,estimeMin,nbInconnus,nbS,semaine,statsSemaine,commandes:ENT_CMD});Quest.entrainement=QE; // lot 2 (socle) : installé après charger(), comme le contrôleur
+   brouillonVide,autoNom,estimeMin,nbInconnus,nbS,semaine,statsSemaine,commandes:ENT_CMD,image:()=>ameSrc(S.profil.corps,'front')});Quest.entrainement=QE;
+  QE.enregistrer('seances',{afficher:()=>vSeances()});QE.enregistrer('progression',{afficher:()=>vProgression()});QE.enregistrer('corps',{afficher:()=>vCorps()});QE.enregistrer('grimoire',{afficher:()=>vGrimoire()}); // lot 2 : destinations de M01 (écrans existants) // lot 2 (socle) : installé après charger(), comme le contrôleur
   try{const a=new URLSearchParams(location.search).get('entrainement');if(a==='nouveau'||a==='ancien'){ // essais seulement : aucun réglage visible tant que le menu n'existe pas
    const r=a==='nouveau'?await QE.activer():QE.desactiver();if(!r.ok)C.avis.push(r.raison==='point_refuse'?'Le point de restauration n\'a pas pu être créé : l\'Entraînement ne change pas.':'Le téléphone n\'a pas pu enregistrer ce choix : l\'Entraînement ne change pas.');
    const u=new URLSearchParams(location.search);u.delete('entrainement');history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:''))}}catch(e){console.error(e)}}}
