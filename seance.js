@@ -22,6 +22,10 @@
  *  - guidé : la série est figée au dernier cycle COMPLET observé et passe en pause ; aucun cycle n'est crédité pendant l'absence ;
  *  - au temps : le chrono continue (proposition technique), la partie non observée est ESTIMÉE et signalée à la confirmation ;
  *  - changement d'heure sans trou (l'horloge monotone a continué normalement) : seule l'horloge monotone compte, aucune durée négative.
+ * Le temps écoulé depuis le dernier battement est CONSTATÉ avant chaque commande (constater) : arrêter, mettre en pause ou masquer juste
+ * après une suspension donne le même résultat que si le battement était passé avant (audit du 21/12, ordre des rappels du navigateur).
+ * Arrière-plan, au temps : l'intervalle entre le masquage et le retour (ou l'arrêt, la pause, la fermeture) est gardé tel quel (E.masque,
+ * puis une interruption « arriere_plan ») et compté ESTIMÉ (incertainMs), que les battements aient continué ou non.
  */
 (function (G) {
 'use strict';
@@ -128,20 +132,21 @@ const CMD = {
       depart: c.depart === 1 ? 1 : 0, cible: mode === 'guide' ? { reps: cible.reps } : { sec: cible.sec }, cibleAuDepart: cible, accMs: 0, cycles: 0, seg: null, dernier: { mono: null, mur: w, accMs: 0 },
       cibleSignalee: false, debutMur: null, interruptions: [], motif: null, propose: null, incertainMs: 0 };
     if (dec > 0) { E.etat = 'decompte'; E.decompte = { totalMs: dec * 1000, finMono: m + dec * 1000, page: PAGE }; } else demarrerSegment(E, m, w);
-    it.dernierMode = mode;   // D16 : le mode est gardé pour la série suivante
+    it.dernierMode = mode; if (mode === 'guide') A.dernierMode = mode;   // D16 : le mode est gardé pour la série suivante (et l'exercice suivant)
     return { ok: true }; },
   pause(A, c) {
     const E = A.effort, st = etat(A), w = horloge.mur();
     if (st === 'decompte') { annulerEffort(A, 'decompte_interrompu'); return { ok: true, res: { retour: 'pret' } }; }
+    if (st === 'pause') return { ok: true, res: { deja: true } };   // déjà en pause (une suspension vient d'être constatée) : rien à faire
     if (st !== 'effort') return refus('etat', { etat: st });
-    figer(E, ecoule(E, horloge.mono()), c.motif || 'manuel', w); return { ok: true }; },
+    const m = horloge.mono(); fermerMasque(E, m, w); figer(E, ecoule(E, m), c.motif || 'manuel', w); return { ok: true }; },
   reprendre(A) {
     const E = A.effort; if (etat(A) !== 'pause') return refus('etat', { etat: etat(A) });
     E.etat = 'effort'; E.motif = null; E.reprise = null; demarrerSegment(E, horloge.mono(), horloge.mur()); return { ok: true }; },
   // arrêt volontaire : ouvre la confirmation (D05) avec les valeurs observées, modifiables ; rien n'est validé ici
   arreter(A) {
     const E = A.effort, st = etat(A); if (st !== 'effort' && st !== 'pause') return refus('etat', { etat: st });
-    if (st === 'effort') { const el = ecoule(E, horloge.mono()); E.accMs = el; if (E.mode === 'guide') E.cycles = Math.min(E.cible.reps, Math.floor(el / E.cycleMs)); }
+    if (st === 'effort') { const m = horloge.mono(); fermerMasque(E, m, horloge.mur()); const el = ecoule(E, m); E.accMs = el; if (E.mode === 'guide') E.cycles = Math.min(E.cible.reps, Math.floor(el / E.cycleMs)); }
     versConfirmation(E); return { ok: true, res: { propose: E.propose } }; },
   // abandon explicite (décompte, effort, pause ou confirmation) : l'effort non confirmé est écarté, rien n'est crédité (1C-10)
   annuler(A) { if (!A.effort) return refus('etat', { etat: etat(A) }); annulerEffort(A, 'abandon'); return { ok: true }; },
@@ -160,6 +165,7 @@ const CMD = {
     s.resultat = { reps: v.reps, kg: v.kg, sec: v.sec, source, cyclesGuides: mode === 'guide' ? E.cycles : null, dureeEffortMs: E ? E.accMs : null, incertainMs: E && E.incertainMs ? E.incertainMs : null, le: w };
     if (!s.cibleAuDepart) s.cibleAuDepart = s.cibleCourante || cibleDe(s);
     s.mode = mode; s.etat = 'confirmee'; s.validationId = s.validationId || 'va-' + uid(); s.revision = (s.revision || 0) + 1;
+    if (mode === 'libre') { it.dernierMode = 'libre'; A.dernierMode = 'libre'; }   // D16 : ✓ dans le tableau = choix du mode libre, repris ensuite
     if (E) { s.effort = { debut: E.debutMur, fin: w, interruptions: E.interruptions.length ? E.interruptions : null }; }
     const premiere = !s.valide; s.valide = true;
     // adaptateur historique : done, ts, reps/kg/sec ; guide = tempo (bonus guidé de 20 %, règle actuelle INCHANGÉE) ; declare (hors classement)
@@ -202,6 +208,13 @@ const CMD = {
     if (c.tempo) it.tempo = txt(c.tempo);
     if (!c.saisie) { s.cibleCourante = cibleDe(s); s.cibleModifiee = true; }
     return { ok: true, sansRevision: true }; },   // préparation, pas une transition : la révision ne bouge pas (une saisie suivie d'un ✓ n'est pas périmée)
+  // « − Série » : retire une série PRÉVUE (jamais une série confirmée, partielle ou en cours ; jamais la dernière de l'exercice).
+  // Passe par la file et l'écriture confirmée comme une validation : refusée par le stockage, la série revient.
+  supprimerSerie(A, c) {
+    const x = serieDe(A, c.serieId); if (!x) return refus('serie'); const { s, it } = x;
+    if (s.done || s.valide || s.etat === 'confirmee' || s.etat === 'partielle' || (A.effort && A.effort.serieId === s.id)) return refus('deja_confirmee');
+    if (it.sets.length <= 1) return refus('derniere');
+    it.sets.splice(x.si, 1); return { ok: true, critique: true }; },
   repos(A, c) {   // D01 : ± 15 s (jamais négatif), pause manuelle (proposition technique), passer
     const st = etat(A), w = horloge.mur();
     if (c.action === 'passer') { if (st !== 'repos' && st !== 'repos_pause') return refus('etat', { etat: st }); A.restEnd = null; A.restPause = null; return { ok: true }; }
@@ -246,9 +259,10 @@ async function executer(nom, c) {
   if (c.rev !== A.rev) return refus('revision', { nom, attendu: c.rev, actuel: A.rev });
   if (!c.op || A.ops.includes(c.op)) return refus('operation_repetee', { nom });
   const f = CMD[nom]; if (!f) return refus('commande_inconnue', { nom });
+  const constat = constater(A);   // une suspension survenue avant cette commande est traitée d'abord, battement passé ou non
   const avant = JSON.stringify(A);
-  let r; try { r = f(A, c); } catch (e) { console.error(e); restaurerObjet(A, JSON.parse(avant)); return refus('erreur', { nom, err: String(e) }); }
-  if (!r || !r.ok) return r || refus('erreur');
+  let r; try { r = f(A, c); } catch (e) { console.error(e); restaurerObjet(A, JSON.parse(avant)); r = refus('erreur', { nom, err: String(e) }); }
+  if (!r || !r.ok) { if (constat) { A.rev++; ecrireBattement(); publier(); } return r || refus('erreur'); }
   if (!r.sansRevision) A.rev++; A.ops.push(c.op); if (A.ops.length > MAX_OPS) A.ops.splice(0, A.ops.length - MAX_OPS);
   if (!r.critique) publier();   // pause, reprise, réglages : affichés tout de suite ; une validation n'est publiée qu'après l'écriture confirmée
   let persiste = false; try { persiste = !!(await ctx.ecrire()); } catch (e) { console.error(e); }
@@ -269,8 +283,7 @@ function tick() {
   else if (E && E.etat === 'effort') {
     if (!E.seg || E.seg.page !== PAGE) { restaurerEffort(A, E, w); ch = true; }
     else {
-      const d = E.dernier, dm = m - d.mono, dw = w - d.mur;
-      if (dm > SEUIL_TROU_MS || Math.abs(dw - dm) > SEUIL_TROU_MS) { trou(E, m, w, dm, dw); ch = true; }
+      if (constater(A)) ch = true;
       else {
         const el = ecoule(E, m); E.dernier = { mono: m, mur: w, accMs: el };
         if (E.mode === 'guide') { const c = Math.min(E.cible.reps, Math.floor(el / E.cycleMs));
@@ -293,21 +306,35 @@ function ecrireBattement() { try { const p = ctx.ecrire(); p && p.then && p.then
 function phaseEvt(A, E, el) {   // adaptateur « rep:phase » {exo, rep, phase, duree} : une fois par phase observée, jamais pendant une pause
   const p = phaseA(E, el); const key = E.id + ':' + p.cycleIndex + ':' + p.j; if (key === dernierPhase) return; dernierPhase = key;
   const it = A.items[E.ii]; emettre('rep:phase', { exo: it && it.ex, rep: p.cycleIndex + 1, phase: p.ph.k, duree: p.ph.d }); }
+// Constat du temps passé depuis le dernier battement (même règle pour le battement, les commandes, le masquage et le retour).
+function constater(A) {
+  const E = A && A.effort; if (!E || E.etat !== 'effort' || !E.seg || E.seg.page !== PAGE || !E.dernier || !fini(E.dernier.mono)) return false;
+  const m = horloge.mono(), w = horloge.mur(), d = E.dernier, dm = m - d.mono, dw = w - d.mur;
+  if (dm > SEUIL_TROU_MS || Math.abs(dw - dm) > SEUIL_TROU_MS) { trou(E, m, w, dm, dw); return true; }
+  return false; }
+// Fin d'un intervalle en arrière-plan (au temps) : tout le temps compté depuis le masquage est ESTIMÉ, quelle qu'ait été la fréquence des battements.
+function fermerMasque(E, m, w) {
+  const K = E && E.masque; if (!K) return 0; E.masque = null;
+  const el = E.etat === 'effort' && E.seg && E.seg.page === PAGE ? ecoule(E, m) : (E.accMs || 0), est = Math.max(0, el - (K.accMs || 0));
+  E.incertainMs = (E.incertainMs || 0) + est; E.interruptions.push({ type: 'arriere_plan', le: K.mur, fin: w, estimeMs: est }); noter('arriere_plan', { estimeMs: est });
+  return est; }
 function trou(E, m, w, dm, dw) {
   const d = E.dernier;
   if (E.mode === 'guide') { figer(E, d.accMs, 'suspension', w); noter('trou_guide', { perduMs: Math.max(dm, dw), cycles: E.cycles }); return; }
   // au temps : si l'horloge monotone a avancé normalement, le saut ne vient que de l'horloge murale (changement d'heure) : elle est ignorée.
   let ajout, type;
   if (dm <= SEUIL_TROU_MS) { ajout = Math.max(0, dm); type = 'horloge'; }
-  else { ajout = Math.max(0, dm, dw); type = 'suspension'; E.incertainMs = (E.incertainMs || 0) + ajout; }
+  else { ajout = Math.max(0, dm, dw); type = 'suspension'; if (!E.masque) E.incertainMs = (E.incertainMs || 0) + ajout; }   // en arrière-plan : compté à la fermeture de l'intervalle
   E.accMs = d.accMs + ajout; demarrerSegment(E, m, w);
-  E.interruptions.push({ type, le: w, estimeMs: type === 'suspension' ? ajout : null, horlogeMurMs: dw }); noter('trou_temps', { type, ajout, dw, dm }); }
+  E.interruptions.push({ type, le: w, estimeMs: type === 'suspension' ? ajout : null, horlogeMurMs: dw, enArrierePlan: E.masque ? true : undefined }); noter('trou_temps', { type, ajout, dw, dm }); }
 // Rechargement ou fermeture brutale pendant l'effort (ANO3c) : on repart du DERNIER POINT DE REPRISE écrit. Rien n'est crédité d'office.
 function restaurerEffort(A, E, w) {
   const d = E.dernier || { accMs: E.accMs || 0, mur: E.debutMur || w }, connu = Math.max(0, d.accMs || 0);
   if (E.mode === 'guide') { figer(E, connu, 'fermeture', w); E.reprise = { connuMs: E.accMs, cycles: E.cycles }; noter('reprise_guide', { cycles: E.cycles }); return; }
-  const ecart = fini(d.mur) ? w - d.mur : 0;
-  figer(E, connu, 'fermeture', w); E.reprise = { connuMs: connu, maxMs: connu + Math.max(0, ecart), horlogeRecule: ecart < 0 };
+  // fermée pendant l'arrière-plan : seule la partie observée (avant le masquage) est sûre, le reste est l'intervalle incertain
+  const K = E.masque, sur = K ? Math.min(connu, Math.max(0, K.accMs || 0)) : connu, depuis = K && fini(K.mur) ? K.mur : d.mur, ecart = fini(depuis) ? w - depuis : 0;
+  if (K) { E.masque = null; E.interruptions.push({ type: 'arriere_plan', le: K.mur, fin: null, estimeMs: null }); }
+  figer(E, sur, 'fermeture', w); E.reprise = { connuMs: sur, maxMs: sur + Math.max(0, ecart), horlogeRecule: ecart < 0 };
   noter('reprise_temps', E.reprise); }
 // Au démarrage de l'app (après charger()) : séance d'une ancienne version complétée, effort d'une autre page repris en pause.
 function restaurer(modeDe) {
@@ -322,11 +349,23 @@ function surMasquage(motif) {
   const A = A_(); if (!A || !A.effort) return false; const E = A.effort, w = horloge.mur(), m = horloge.mono();
   if (E.etat === 'decompte') { annulerEffort(A, 'decompte_masque'); }
   else if (E.etat === 'effort' && E.seg && E.seg.page === PAGE) {
-    if (E.dernier && m - E.dernier.mono > SEUIL_TROU_MS) { tick(); return true; }   // le trou a déjà eu lieu : traité par le battement
-    if (E.mode === 'guide') figer(E, ecoule(E, m), motif || 'masquage', w);
-    else { E.dernier = { mono: m, mur: w, accMs: ecoule(E, m) }; E.ck = w; ecrireBattement(); return false; } }
+    const constat = constater(A);   // un trou survenu avant ce rappel est constaté d'abord (guidé : déjà figé au dernier cycle observé)
+    if (E.etat !== 'effort') {}
+    else if (E.mode === 'guide') figer(E, ecoule(E, m), motif || 'masquage', w);
+    else { if (!E.masque) E.masque = { mono: m, mur: w, accMs: ecoule(E, m) }; E.dernier = { mono: m, mur: w, accMs: ecoule(E, m) }; E.ck = w;
+      if (constat) A.rev = (fini(A.rev) ? A.rev : 0) + 1; ecrireBattement(); if (constat) publier(); return constat; } }
   else return false;
   A.rev = (fini(A.rev) ? A.rev : 0) + 1; ecrireBattement(); publier(); return true; }
+
+// Retour au premier plan : un trou est constaté ; au temps, l'intervalle en arrière-plan est fermé (compté estimé) et écrit.
+function surRetour() {
+  const A = A_(); if (!A || !A.effort) { tick(); return false; } const E = A.effort, constat = constater(A);
+  if (E.etat === 'effort' && E.masque && E.seg && E.seg.page === PAGE) { const m = horloge.mono(), w = horloge.mur(); fermerMasque(E, m, w); E.dernier = { mono: m, mur: w, accMs: ecoule(E, m) }; E.ck = w; ecrireBattement(); publier(); return true; }
+  if (constat) { A.rev = (fini(A.rev) ? A.rev : 0) + 1; ecrireBattement(); publier(); return true; }
+  tick(); return false; }
+// D16 : mode proposé pour la prochaine série d'un exercice aux répétitions : le dernier choisi dans cet exercice, sinon dans la séance, sinon guidé.
+function modePrefere(A, ii) { A = A || A_(); if (!A) return 'guide'; const it = A.items && A.items[fini(ii) ? ii : A.cur], ok = x => x === 'guide' || x === 'libre';
+  return it && ok(it.dernierMode) ? it.dernierMode : ok(A.dernierMode) ? A.dernierMode : 'guide'; }
 
 /* ---------- contrat de rendu v1 (D18) : instantané en lecture seule ---------- */
 function phaseA(E, el) {
@@ -366,11 +405,11 @@ function publier() { if (!abonnes.size) return; let o; try { o = instantane(); }
 
 /* ---------- installation ---------- */
 function installer(c, o) { ctx = c; if (minuteur) clearInterval(minuteur); minuteur = null; if (!(o && o.sansMinuteur)) minuteur = setInterval(() => { try { tick(); } catch (e) { console.error(e); } }, TICK_MS);
-  if (typeof document !== 'undefined' && !(o && o.sansEcoute)) { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') surMasquage('masquage'); else tick(); });
+  if (typeof document !== 'undefined' && !(o && o.sansEcoute)) { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') surMasquage('masquage'); else surRetour(); });
     window.addEventListener('pagehide', () => surMasquage('pagehide')); } }
 function reglerHorloge(h) { horloge = Object.assign({}, horloge, h); }
 const API = { VERSION_RENDU, SCHEMA_SERIE, SEUIL_TROU_MS, CK_MS, DECOMPTES, DECOMPTE_DEFAUT, PROTOCOLES, RESERVES, UNILATERAUX, PAGE,
-  installer, exec, tick, etat, instantane, abonner, publier, restaurer, migrer, preparerSerie, surMasquage, reglerHorloge,
+  installer, exec, tick, etat, instantane, abonner, publier, restaurer, migrer, preparerSerie, surMasquage, surRetour, modePrefere, reglerHorloge,
   estUnilateral: id => UNILATERAUX.includes(String(id)), journal: () => journal.slice(), nouvelleOp: () => 'op-' + uid(), _cmd: CMD };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.QuestSeance = API;
 })(typeof window !== 'undefined' ? window : globalThis);

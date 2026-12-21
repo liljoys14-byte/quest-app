@@ -47,7 +47,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-21 · lot 1C : moteur sportif (contrôleur de séance, cible et résultat, confirmation, contrat de rendu v1) sur 1C-0 (branche isolée, non déployée)';
+const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé) sur 1C-0 (branche isolée, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -383,7 +383,7 @@ function rendu(o,E,e){let raf=0,on=true,der='',cdv=-1;const ph=E.phases||[],CC=2
 function restOverlay(){const A=S.active,st=C.etat(A);if(st!=='repos'&&st!=='repos_pause')return;const o=document.createElement('div');o.className='over';o.id='rest';const CC=2*Math.PI*46;
  const it=curItem(),e=exo(it.ex,it),j=it.sets.findIndex(s=>!s.done&&s.etat!=='passee'),s=j>=0?it.sets[j]:null,t=e.mode==='temps',vit=it.tempo||tempoDefaut(e);
  o.innerHTML=`<div class="lbl">Repos${st==='repos_pause'?' en pause':''}</div><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#2b2140" stroke-width="6"/><circle id="arc" cx="50" cy="50" r="46" fill="none" stroke="#a855f7" stroke-width="6" stroke-linecap="round" stroke-dasharray="${CC}" stroke-dashoffset="0"/></svg><div class="n" id="rn">0:00</div></div>
- ${s?`<div class="lbl">Ensuite : ${nextLabel()}</div><div class="row" style="gap:10px;justify-content:center;flex-wrap:wrap"><label class="small">${t?'Secondes':'Répétitions'}<input class="txt" style="width:86px;margin-top:4px" id="nv" inputmode="numeric" value="${esc(t?s.sec:s.reps)}"></label>${!t&&!e.inconnu?`<label class="small">Charge (kg)<input class="txt" style="width:86px;margin-top:4px" id="nkg" inputmode="decimal" value="${esc(s.kg)}" placeholder="${e.charge?'kg':'PDC'}"></label>`:''}</div>
+ ${s?`<div class="lbl">Ensuite : ${nextLabel()}</div>${!t?`<div class="small" id="rmode">Mode gardé : ${C.modePrefere(A,A.cur)==='libre'?'libre (✓)':'guidé'}</div>`:''}<div class="row" style="gap:10px;justify-content:center;flex-wrap:wrap"><label class="small">${t?'Secondes':'Répétitions'}<input class="txt" style="width:86px;margin-top:4px" id="nv" inputmode="numeric" value="${esc(t?s.sec:s.reps)}"></label>${!t&&!e.inconnu?`<label class="small">Charge (kg)<input class="txt" style="width:86px;margin-top:4px" id="nkg" inputmode="decimal" value="${esc(s.kg)}" placeholder="${e.charge?'kg':'PDC'}"></label>`:''}</div>
  ${!t?`<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center">${Object.entries(VIT).map(([kk,V])=>`<button class="chip${vit===kk?' on':''}" data-ntp="${kk}" style="min-height:34px;padding:0 12px">${V.nom}</button>`).join('')}</div>`:''}`:''}
  <div class="row"><button class="btn" id="m15">− 15 s</button><button class="btn" id="rpause">${st==='repos_pause'?'Reprendre':'Pause'}</button><button class="btn" id="p15">+ 15 s</button></div><button class="btn p" id="skip" style="min-width:200px">Passer le repos</button>`;
  document.body.appendChild(o);
@@ -422,6 +422,7 @@ function vRunIndispo(A,it){const n=it.sets.filter(s=>s.done).length; // C1 : exe
  $('#prev').onclick=()=>{if(A.cur>0){A.cur--;save('active');vRun()}};
  $('#next').onclick=()=>{if(A.cur<A.items.length-1){A.cur++;save('active');vRun();window.scrollTo(0,0)}else askFinish()};
  $('#fin').onclick=askFinish}
+const jSuppr=it=>{for(let j=it.sets.length-1;j>=0;j--){const s=it.sets[j],E=S.active&&S.active.effort;if(s&&!s.done&&!s.valide&&s.etat!=='confirmee'&&s.etat!=='partielle'&&!(E&&E.serieId===s.id))return j}return -1}; // « − Série » : dernière série PRÉVUE seulement
 function vRun(){arreterOverlays();const A=S.active;if(!A)return go('home');if(C.migrer(A,id=>{const x=EXI[id];return x?x.mode:null}))save('active'); // séance posée par une autre version : identifiants ajoutés, rien d'autre
  revVue=A.rev||0;cleRun=cleEtat();const it=curItem(),e=exo(it.ex,it);if(e.inconnu)return vRunIndispo(A,it);const k=S.profil.corps,v=bestView(e),t=e.mode==='temps';
  const last=lastSets(e.id),best=bestBefore(e.id,Date.now()+1);
@@ -435,7 +436,7 @@ function vRun(){arreterOverlays();const A=S.active;if(!A)return go('home');if(C.
  ${demoDe(e)?`<div class="dbox">${demoHTML(demoDe(e),'rDemo')}<div class="small">Ton âme te montre le mouvement · fais-le avec elle en série guidée</div></div>`:''}
  ${A.infos?`<div class="infos">${e.lignes.map(([a,b])=>`<p><b>${esc(a)} :</b> ${esc(b)}</p>`).join('')}</div>`:''}
  ${!t&&!allDone?(()=>{const vit=it.tempo||tempoDefaut(e),j=it.sets.findIndex(x=>!x.done&&x.etat!=='passee');return`<div class="gbox"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="small" style="margin-right:4px">Rythme</span>${Object.entries(VIT).map(([kk,V])=>`<button class="chip${vit===kk?' on':''}" data-tp="${kk}" style="min-height:34px;padding:0 12px">${V.nom}</button>`).join('')}<span class="small">${tempoTxt(e,vit)}</span></div>
- <button class="btn p w" id="ggo" style="margin-top:10px">▶ Série ${j+1} guidée · ${esc(it.sets[j].reps||'')} reps</button><div class="small" style="margin-top:6px">L'app te donne le rythme et compte avec toi (+20 % d'XP). À la fin, tu confirmes ou corriges. Tu peux aussi valider à la main avec ✓.</div></div>`})():''}
+ ${C.modePrefere(A,A.cur)==='libre'?`<div class="small" id="mlibre" style="margin-top:10px">Mode gardé : <b>libre</b>. Fais ta série, puis valide-la avec ✓ dans le tableau.</div><button class="btn sm ghost w" id="ggo" style="margin-top:8px">▶ Repasser en guidé · série ${j+1} · ${esc(it.sets[j].reps||'')} reps</button>`:`<button class="btn p w" id="ggo" style="margin-top:10px">▶ Série ${j+1} guidée · ${esc(it.sets[j].reps||'')} reps</button><div class="small" style="margin-top:6px">L'app te donne le rythme et compte avec toi (+20 % d'XP). À la fin, tu confirmes ou corriges. Tu peux aussi valider à la main avec ✓.</div>`}</div>`})():''}
  <table class="sets"><thead><tr><th>#</th><th>Dernière fois</th><th>${t?'Secondes':'Reps'}</th>${!t?'<th>kg</th>':''}<th></th></tr></thead><tbody>
  ${it.sets.map((s,i)=>{const l=last&&last[i];const prev=l?(t?l.sec+' s':(l.reps+(+l.kg?' × '+nf(l.kg):''))):'—';
   const src=s.resultat&&s.resultat.source,tag=s.done?(s.declare?'déclarée':/corrige/.test(src||'')?(s.guide?'guidé, corrigé':'corrigée'):s.guide?'guidé':src==='temps_estime'?'estimée':''):s.etat==='passee'?'passée':'',k0=s.cibleAuDepart,obj=s.done&&k0&&(t?k0.sec!=null&&String(k0.sec)!==String(s.sec):k0.reps!=null&&String(k0.reps)!==String(s.reps))?`<div class="gtag">obj. ${t?k0.sec+' s':k0.reps}</div>`:'',ro=s.done?' readonly':'';
@@ -443,7 +444,7 @@ function vRun(){arreterOverlays();const A=S.active;if(!A)return go('home');if(C.
   <td><input inputmode="numeric" pattern="[0-9]*" data-f="${t?'sec':'reps'}" data-n="${i}" value="${esc(t?s.sec:s.reps)}" aria-label="${t?'Secondes':'Répétitions'} série ${i+1}"${ro}>${obj}</td>
   ${!t?`<td><input inputmode="decimal" data-f="kg" data-n="${i}" value="${esc(s.kg)}" placeholder="${e.charge?'kg':'PDC'}" aria-label="Charge série ${i+1}"${ro}></td>`:''}
   <td><button class="ok" data-ok="${i}" aria-label="${s.done?'Corriger':'Valider'} la série ${i+1}">${s.done?'✎':t?'▶':'✓'}</button></td></tr>`}).join('')}</tbody></table>
- <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="adds">+ Série</button>${it.sets.length>1?`<button class="btn sm ghost" id="rms">− Série</button>`:''}<div class="grow"></div><span class="small">Repos ${it.rest} s</span></div>
+ <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="adds">+ Série</button>${it.sets.length>1&&jSuppr(it)>=0?`<button class="btn sm ghost" id="rms">− Série</button>`:''}<div class="grow"></div><span class="small">Repos ${it.rest} s</span></div>
  <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap"><span class="small" style="margin-right:4px">Décompte avant la série</span>${C.DECOMPTES.map(d=>`<button class="chip${dec===d?' on':''}" data-dec="${d}" style="min-height:32px;padding:0 10px">${d?d+' s':'aucun'}</button>`).join('')}</div>
  <div class="row" style="margin-top:14px"><button class="btn ghost" id="prev" ${A.cur?'':'disabled'} aria-label="Exercice précédent">←</button><button class="btn ${allDone?'p':''} grow" id="next">${A.cur<A.items.length-1?'Exercice suivant →':'Finir la séance'}</button></div>
  ${!allDone?`<div class="row" style="margin-top:8px"><button class="btn sm ghost" id="pass">Passer l'exercice</button></div>`:''}
@@ -460,7 +461,7 @@ function vRun(){arreterOverlays();const A=S.active;if(!A)return go('home');if(C.
  $('#adds').onclick=()=>{it.sets.push(nouvelleSerie(it,e));save('active');vRun()};
  app.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{S.profil.decompte=+b.dataset.dec;save('profil');vRun()}); // D08 : préférence gardée
  $('#pass')&&($('#pass').onclick=()=>confirmBox('Passer cet exercice ? Tes séries validées restent ; les autres ne comptent pas.','Passer',()=>cmd('passer',{ii:A.cur}).then(r=>{if(!r.ok)return;if(r.dernier)askFinish();else{vRun();window.scrollTo(0,0)}})));
- $('#rms')&&($('#rms').onclick=()=>{const j=it.sets.map(s=>s.done).lastIndexOf(false);if(it.sets.length>1){it.sets.splice(j>=0?j:it.sets.length-1,1);save('active');vRun()}});
+ $('#rms')&&($('#rms').onclick=()=>{const j=jSuppr(it);if(j<0||it.sets.length<2)return;cmd('supprimerSerie',{serieId:it.sets[j].id}).then(r=>{if(r.ok)vRun()})}); // jamais une série validée (le contrôleur refuse aussi)
  $('#tinf').onclick=()=>{A.infos=!A.infos;save('active');vRun()};
  app.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{it.tempo=b.dataset.tp;save('active');vRun()});
  $('#ggo')&&($('#ggo').onclick=()=>{const j=it.sets.findIndex(x=>!x.done&&x.etat!=='passee');if(j<0)return;demarrerSerie(j,'guide')});
@@ -511,7 +512,7 @@ function declarerSeries(reste){const op=C.nouvelleOp();
  * question (« La garder ouverte » / « Terminer la séance », même heure de fin que la demande d'origine). Tant que l'app reste ouverte,
  * le retrait de la ligne est réessayé (retirerLigne). Un nouvel essai demandé par le joueur ne reprend jamais une ligne « debut ».
  * CHAQUE écriture est vérifiée. Registre refusé : la séance n'est pas terminée, elle reste ouverte. Le barème d'XP est inchangé. */
-const REPRISE=Symbol('reprise au démarrage'),REG_K='quest_fin_seances',APRES_K='quest_apres_recharge',CONNUS_A=['id','nom','modeleId','debut','cur','items','restEnd','restTot','work','infos','rev','ops','effort','restPause','restSignale'],CONNUS_IT=['ex','rest','tempo','sets','dernierMode']; // lot 1C : l'état de travail du contrôleur ne va pas dans l'historique
+const REPRISE=Symbol('reprise au démarrage'),REG_K='quest_fin_seances',APRES_K='quest_apres_recharge',CONNUS_A=['id','nom','modeleId','debut','cur','items','restEnd','restTot','work','infos','rev','ops','effort','restPause','restSignale','dernierMode'],CONNUS_IT=['ex','rest','tempo','sets','dernierMode']; // lot 1C : l'état de travail du contrôleur ne va pas dans l'historique
 const regLire=()=>{try{const r=JSON.parse(localStorage.getItem(REG_K)||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}catch(e){return{}}};
 const regEcrire=r=>{for(const[k,v]of Object.entries(r))if(!v||!(Date.now()-v.fin<60*864e5))delete r[k];try{localStorage.setItem(REG_K,JSON.stringify(r));return true}catch(e){return false}};
 const champsEnPlus=(o,connus)=>Object.fromEntries(Object.entries(o).filter(([k])=>!connus.includes(k))); // C1 : un champ inconnu (autre version) traverse la fin de séance
