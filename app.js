@@ -47,7 +47,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé, série tenue par une seule fenêtre, rechargement sans écriture) sur 1C-0 (branche isolée, non déployée)';
+const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé, série tenue par une seule fenêtre, rechargement sans écriture, heure ambiguë gardée à part) sur 1C-0 (branche isolée, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -354,7 +354,7 @@ function effortOverlay(){const A=S.active,E=A&&A.effort,x=E&&A.items[E.ii];if(!E
   o.innerHTML=tete+(t?ring:'')+`<h3>En pause</h3><p class="small" style="max-width:340px">${msg}</p><button class="btn p" id="ereprendre" style="min-width:220px">Reprendre</button><div class="row"><button class="btn sm" id="estop">Terminer la série</button><button class="btn sm ghost" id="eann">Annuler la série</button></div>`}
  else if(E.etat==='confirmation'){const p=E.propose||{},R=E.reprise;
   o.innerHTML=tete+`<h3>Confirme ta série</h3>${E.mode==='guide'?`<p class="small">Répétitions guidées : <b>${E.cycles}</b> sur ${E.cible.reps}. Si tu en as fait un autre nombre, corrige.</p>`:`<p class="small">Objectif : ${E.cible.sec} s.</p>`}
-  ${t&&E.incertainMs?`<p class="small">Dont environ ${Math.round(E.incertainMs/1000)} s pendant que Quest était en arrière-plan : durée estimée, à confirmer ou corriger.</p>`:''}${t&&R&&R.maxMs>R.connuMs+999?`<p class="small">Durée sûre ${Math.round(R.connuMs/1000)} s, au plus ${Math.round(R.maxMs/1000)} s.</p>`:''}
+  ${t&&E.incertainMs?`<p class="small">Dont environ ${Math.round(E.incertainMs/1000)} s pendant que Quest était en arrière-plan : durée estimée, à confirmer ou corriger.</p>`:''}${t&&R&&R.maxMs>R.connuMs+999?`<p class="small">Durée sûre ${Math.round(R.connuMs/1000)} s, au plus ${Math.round(R.maxMs/1000)} s.</p>`:''}${t&&E.ambiguMs>999?`<p class="small">Durée sûre : <b>${Math.round(E.accMs/1000)} s</b>. Pendant que Quest était en arrière-plan, l'heure du téléphone a avancé d'environ ${Math.round(E.ambiguMs/1000)} s de plus que le chronomètre (téléphone en veille, ou heure changée) : Quest ne peut pas savoir, rien n'est ajouté. Si tu as continué l'effort, corrige.</p>`:''}
   <div class="row" style="gap:10px;justify-content:center"><label class="small">${t?'Secondes':'Répétitions'}<input class="txt" style="width:96px;margin-top:4px" id="cv" inputmode="numeric" value="${esc(t?p.sec:p.reps)}"></label>${!t?`<label class="small">Charge (kg)<input class="txt" style="width:96px;margin-top:4px" id="ckg" inputmode="decimal" value="${esc(p.kg??'')}" placeholder="${e.charge?'kg':'PDC'}"></label>`:''}</div>
   <button class="btn p" id="cok" style="min-width:220px">Valider la série</button><button class="btn sm ghost" id="eann">Ne pas valider</button>`}
  document.body.appendChild(o);

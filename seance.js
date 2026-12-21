@@ -99,7 +99,7 @@ function figer(E, accMs, motif, w) {
   E.dernier = { mono: null, mur: w, accMs: E.accMs }; E.etat = 'pause'; E.motif = motif; (E.interruptions = E.interruptions || []).push({ type: motif, le: w, accMs: E.accMs }); }
 function proposer(E) {
   if (E.mode === 'guide') return { reps: E.cycles, kg: E.cibleAuDepart.kg, sec: null };
-  const ms = E.accMs; return { reps: null, kg: null, sec: Math.max(1, Math.round(ms / 1000)) }; }
+  const ms = E.accMs; return { reps: null, kg: null, sec: Math.max(1, Math.round(ms / 1000)), ambiguMs: E.ambiguMs || 0 }; }
 function versConfirmation(E) { E.etat = 'confirmation'; E.seg = null; E.propose = proposer(E); }
 
 /* ---------- signaux (son, vibration : une seule fois par passage logique, pas de promesse de notification du système) ---------- */
@@ -169,7 +169,7 @@ const CMD = {
     else if (mode === 'temps') source = v.sec !== E.propose.sec ? 'temps_corrige' : E.incertainMs > 0 ? 'temps_estime' : 'temps';
     else source = mode;
     const w = horloge.mur();
-    s.resultat = { reps: v.reps, kg: v.kg, sec: v.sec, source, cyclesGuides: mode === 'guide' ? E.cycles : null, dureeEffortMs: E ? E.accMs : null, incertainMs: E && E.incertainMs ? E.incertainMs : null, le: w };
+    s.resultat = { reps: v.reps, kg: v.kg, sec: v.sec, source, cyclesGuides: mode === 'guide' ? E.cycles : null, dureeEffortMs: E ? E.accMs : null, incertainMs: E && E.incertainMs ? E.incertainMs : null, ambiguMs: E && E.ambiguMs ? E.ambiguMs : null, le: w };
     if (!s.cibleAuDepart) s.cibleAuDepart = s.cibleCourante || cibleDe(s);
     s.mode = mode; s.etat = 'confirmee'; s.validationId = s.validationId || 'va-' + uid(); s.revision = (s.revision || 0) + 1;
     if (mode === 'libre') { it.dernierMode = 'libre'; A.dernierMode = 'libre'; }   // D16 : ✓ dans le tableau = choix du mode libre, repris ensuite
@@ -347,11 +347,16 @@ function trou(E, m, w, dm, dw) {
   const d = E.dernier;
   if (E.mode === 'guide') { figer(E, d.accMs, 'suspension', w); noter('trou_guide', { perduMs: Math.max(dm, dw), cycles: E.cycles }); return; }
   // au temps : si l'horloge monotone a avancé normalement, le saut ne vient que de l'horloge murale (changement d'heure) : elle est ignorée.
+  // Pendant un intervalle en arrière-plan CONNU (masque), une avance de l'horloge murale que l'horloge monotone n'a pas suivie est AMBIGUË :
+  // téléphone en veille (horloge monotone arrêtée) ou heure changée à la main. Elle n'est jamais créditée : gardée à part (ambiguMs),
+  // montrée au joueur à la confirmation, qui corrige s'il a continué l'effort. Hors arrière-plan : protection inchangée (ignorée).
+  const dmo = Math.max(0, dm), amb = E.masque && dw - dmo > SEUIL_TROU_MS ? dw - dmo : 0;
   let ajout, type;
-  if (dm <= SEUIL_TROU_MS) { ajout = Math.max(0, dm); type = 'horloge'; }
-  else { ajout = Math.max(0, dm, dw); type = 'suspension'; if (!E.masque) E.incertainMs = (E.incertainMs || 0) + ajout; }   // en arrière-plan : compté à la fermeture de l'intervalle
+  if (dm <= SEUIL_TROU_MS) { ajout = dmo; type = amb ? 'ambigu' : 'horloge'; }
+  else { ajout = amb ? dmo : Math.max(0, dm, dw); type = 'suspension'; if (!E.masque) E.incertainMs = (E.incertainMs || 0) + ajout; }   // en arrière-plan : compté à la fermeture de l'intervalle
+  if (amb) E.ambiguMs = (E.ambiguMs || 0) + amb;
   E.accMs = d.accMs + ajout; demarrerSegment(E, m, w);
-  E.interruptions.push({ type, le: w, estimeMs: type === 'suspension' ? ajout : null, horlogeMurMs: dw, enArrierePlan: E.masque ? true : undefined }); noter('trou_temps', { type, ajout, dw, dm }); }
+  E.interruptions.push({ type, le: w, estimeMs: type === 'suspension' ? ajout : null, horlogeMurMs: dw, ambiguMs: amb || undefined, enArrierePlan: E.masque ? true : undefined }); noter('trou_temps', { type, ajout, dw, dm, amb }); }
 // Rechargement ou fermeture brutale pendant l'effort (ANO3c) : on repart du DERNIER POINT DE REPRISE écrit. Rien n'est crédité d'office.
 function restaurerEffort(A, E, w) {
   const d = E.dernier || { accMs: E.accMs || 0, mur: E.debutMur || w }, connu = Math.max(0, d.accMs || 0);
