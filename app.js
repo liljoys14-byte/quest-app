@@ -47,7 +47,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé, série tenue par une seule fenêtre, rechargement sans écriture, heure ambiguë gardée à part) sur 1C-0 (branche isolée, non déployée)';
+const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé, série tenue par une seule fenêtre, rechargement sans écriture, heure ambiguë gardée à part) sur 1C-0 ; socle du lot 2, bascule éteinte (branche isolée, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -128,6 +128,7 @@ function go(s,t){if(t)tab=t;screen=s;render();window.scrollTo(0,0)}
 function render(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));clearInterval(render.tick);arreterOverlays();
  accueilBetaStop();
  document.body.classList.toggle('acc',tab==='accueil');if(tab!=='course'&&CR.run&&!CR.run.demo){}else if(tab!=='course'&&CR.run&&CR.run.demo){gpsStop();CR.run=null;wakeOff()}if(tab==='accueil')return accueilBeta()?vAccueilBeta():vAccueil();if(tab==='course')return vCourse();if(tab==='quete')return vQuete();if(tab==='ame')return vAme();
+ if(screen==='home'||!screen){const QE=window.QuestEntrainement,ec=QE&&QE.ecran('menu');if(ec){try{return ec.afficher(app,QE)}catch(e){console.error(e)}}} // lot 2 : nouveau menu seulement si la bascule est allumée ET si l'écran existe (aucun dans le socle)
  ({home:vHome,build:vBuild,plan:vPlan,run:vRun,resume:vResume,hist:vHist}[screen]||vHome)()}
 document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;if(tab==='train'&&S.active)screen='run';else if(tab==='train'&&!['build','plan','hist'].includes(screen))screen='home';render();window.scrollTo(0,0)};
 function topbar(){const{n,p}=niveau();return`<div class="top"><div class="brand">QUEST <span>·</span></div><div class="lvl" title="Niveau"><b>${n}</b><div><div>Niveau ${n}</div><div class="bar"><i style="width:${Math.round(p*100)}%"></i></div></div></div></div>`}
@@ -148,14 +149,25 @@ function vHome(){const z=semaine(),k=S.profil.corps,now=Date.now();
  <h2>Cette semaine</h2><div class="card"><div class="small" style="margin-bottom:8px">Séries par muscle sur 7 jours (muscle principal 1, secondaire 0,5). Repère : environ 10 séries par muscle et par semaine.</div><div class="bars">${bars.map(([m,n])=>`<div class="bar2"><span>${ZL[m]}</span><div class="tr"><i style="width:${Math.min(100,n*10)}%"></i></div><span class="v">${nf(n)}</span></div>`).join('')}</div></div>
  <div class="card"><h3>Tes stats de la semaine</h3><div class="small">Forme des 7 derniers jours (XP par stat). La partie « capacité » viendra avec tes performances mesurées.</div>${radar(statsSemaine())}</div>
  <h2>Historique</h2>${histList(S.seances.slice(-3).reverse())}${S.seances.length>3?`<button class="btn ghost w" id="allh">Voir tout l'historique (${S.seances.length})</button>`:''}`;
- $('#new').onclick=()=>remplacerPlan({nom:'',items:[],modeleId:null},()=>{ui.sel=[];ui.autre=null;go('build')});
- $('#brouillon')&&($('#brouillon').onclick=()=>go('plan'));
- $('#rep')&&($('#rep').onclick=()=>go('run'));$('#allh')&&($('#allh').onclick=()=>go('hist'));
- app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const m=S.modeles.find(x=>x.id===b.dataset.go);startRun(m.nom,JSON.parse(JSON.stringify(m.items)),m.id)});
- app.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const m=S.modeles.find(x=>x.id===b.dataset.ed);remplacerPlan({nom:m.nom,items:JSON.parse(JSON.stringify(m.items)),modeleId:m.id},()=>go('plan'))});
- app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirmBox('Supprimer ce modèle ?','Supprimer',()=>{S.modeles=S.modeles.filter(x=>x.id!==b.dataset.del);save('modeles');render()}));
+ $('#new').onclick=ENT_CMD.nouvelle;
+ $('#brouillon')&&($('#brouillon').onclick=ENT_CMD.brouillon);
+ $('#rep')&&($('#rep').onclick=ENT_CMD.reprendre);$('#allh')&&($('#allh').onclick=ENT_CMD.historique);
+ app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ENT_CMD.lancer(b.dataset.go));
+ app.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>ENT_CMD.modifier(b.dataset.ed));
+ app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>ENT_CMD.supprimer(b.dataset.del));
  bindHist();
  labels(k).then(()=>{if(screen==='home'&&tab==='train'){const h=$('#heroAme');if(h)h.innerHTML=ameSVG(k,'front',lights)}})}
+// Lot 2 (socle) : les gestes de l'écran Entraînement, écrits une seule fois, partagés avec entrainement/socle.js (futur menu M01).
+// Même code qu'avant, déplacé ici sans changement de comportement.
+const ENT_CMD={
+ nouvelle:()=>remplacerPlan({nom:'',items:[],modeleId:null},()=>{ui.sel=[];ui.autre=null;go('build','train')}),
+ brouillon:()=>go('plan','train'),
+ reprendre:()=>go('run','train'),
+ historique:()=>go('hist','train'),
+ lancer:id=>{const m=S.modeles.find(x=>x.id===id);startRun(m.nom,JSON.parse(JSON.stringify(m.items)),m.id)},
+ modifier:id=>{const m=S.modeles.find(x=>x.id===id);remplacerPlan({nom:m.nom,items:JSON.parse(JSON.stringify(m.items)),modeleId:m.id},()=>go('plan','train'))},
+ supprimer:id=>confirmBox('Supprimer ce modèle ?','Supprimer',()=>{S.modeles=S.modeles.filter(x=>x.id!==id);save('modeles');render()}),
+ detail:id=>histDetail(id)};
 function radar(st){const W=300,c=150,R=105,vals=STATS.map(s=>st[s]),mx=Math.max(200,...vals);
  const pt=(i,r)=>{const a=-Math.PI/2+i*Math.PI/3;return[c+r*Math.cos(a),c+r*Math.sin(a)]};
  const ring=f=>STATS.map((_,i)=>pt(i,R*f).join(',')).join(' ');
@@ -1084,6 +1096,11 @@ async function boot(){try{const C=await D.charger();
    history.replaceState(null,'',location.pathname)}}catch(e){}
  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})); // attend accueil/accueil.js (chargé après app.js)
  {const CS=window.QuestSeance;CS.installer({active:()=>S.active,ecrire:()=>save('active'),emit:(e,d)=>hooks.emit(e,d),signal:signalSeance,perime:()=>store.perime});CS.restaurer(id=>{const e=EXI[id];return e?e.mode:null});Quest.seance=CS} // lot 1C : aucune écriture avant charger()
+ {const QE=window.QuestEntrainement;if(QE){QE.installer({etat:()=>S,instantane:()=>window.QuestSeance.instantane(),point:m=>D.pointObligatoire(m).catch(e=>{console.error(e);return{ok:false,id:null}}),
+   brouillonVide,autoNom,estimeMin,nbInconnus,nbS,semaine,statsSemaine,commandes:ENT_CMD});Quest.entrainement=QE; // lot 2 (socle) : installé après charger(), comme le contrôleur
+  try{const a=new URLSearchParams(location.search).get('entrainement');if(a==='nouveau'||a==='ancien'){ // essais seulement : aucun réglage visible tant que le menu n'existe pas
+   const r=a==='nouveau'?await QE.activer():QE.desactiver();if(!r.ok)C.avis.push(r.raison==='point_refuse'?'Le point de restauration n\'a pas pu être créé : l\'Entraînement ne change pas.':'Le téléphone n\'a pas pu enregistrer ce choix : l\'Entraînement ne change pas.');
+   const u=new URLSearchParams(location.search);u.delete('entrainement');history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:''))}}catch(e){console.error(e)}}}
  navSkin();render();labels(S.profil.corps);
  window.QuestSeance.abonner(o=>{revVue=o.revision;if(screen==='run')syncRun()});
  if(!reprendreFin())apresRecharge(); // C4 : fin de séance interrompue ; sinon suite d'un rechargement d'onglet périmé
