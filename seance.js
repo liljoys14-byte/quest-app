@@ -262,7 +262,8 @@ function annulerEffort(A, motif) { const E = A.effort; if (!E) return; const x =
 const pageDe = E => !E ? null : E.etat === 'decompte' ? (E.decompte && E.decompte.page) || null : E.etat === 'effort' ? (E.seg && E.seg.page) || null : null;
 const etranger = E => !!E && (E.etat === 'decompte' || E.etat === 'effort') && pageDe(E) !== PAGE;
 function pagesFinies() { try { const l = JSON.parse(localStorage.getItem(FINIES_LS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
-function finPage() { try { const l = pagesFinies().filter(p => p !== PAGE); l.push(PAGE); localStorage.setItem(FINIES_LS, JSON.stringify(l.slice(-20))); } catch (e) {} }
+function finPage() {   // notée seulement si cette page tient encore une série ou un décompte : un simple rechargement n'écrit rien
+  try { const A = A_(); if (!A || !A.effort || pageDe(A.effort) !== PAGE) return; const l = pagesFinies().filter(p => p !== PAGE); l.push(PAGE); localStorage.setItem(FINIES_LS, JSON.stringify(l.slice(-20))); } catch (e) {} }
 function vivantAilleurs(E, w) {   // l'autre page tient encore cet effort : pas finie, signe de vie récent (heure murale dans les deux sens bornée)
   if (!etranger(E)) return false; const p = pageDe(E); if (!p || pagesFinies().includes(p)) return false;
   const d = E.dernier && fini(E.dernier.mur) ? E.dernier.mur : 0, v = E.etat === 'decompte' ? Math.max(d, E.decompte && fini(E.decompte.murFin) ? E.decompte.murFin : 0)
