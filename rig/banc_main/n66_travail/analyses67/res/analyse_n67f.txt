@@ -1,0 +1,45 @@
+minute                 sondeJS sondeMot | travail méd  P95 | calcA calcB dessB polit. | calcB/sondeMot | >12 >20 >34 / n | i/s
+1 N.67b 60 Hz            25.7   12.5  |   12.4  18.7 |  1.9   4.4   1.6   0.3 |   3.52        | 3558   75   2 / 3558 |  59.3
+2 N.67c 60 Hz            31.8   14.8  |   12.6  16.4 |  2.0   4.3   2.1   0.3 |   2.91        | 3583   34   0 / 3583 |  59.7
+3 N.67c 120 Hz           29.7   13.8  |   11.0  20.9 |  1.8   4.9   1.8   0.2 |   3.55        | 2196  205   0 / 4772 |  79.5
+4 N.67b 120 Hz           44.1   20.3  |   11.8  23.7 |  1.9   4.8   1.8   0.2 |   2.36        | 2216  432   2 / 4463 |  74.4
+5 N.67b 120 Hz           40.0   18.5  |   11.6  21.7 |  1.8   4.7   1.7   0.2 |   2.54        | 2082  303   1 / 4810 |  80.2
+6 N.67c 120 Hz           40.0   18.4  |   14.8  25.2 |  2.5   5.7   2.1   0.2 |   3.10        | 2367  907  35 / 3735 |  62.2
+7 N.67c 60 Hz            49.9   23.5  |   14.1  21.1 |  2.2   5.1   1.8   0.3 |   2.17        | 3476  249   0 / 3476 |  57.9
+8 N.67b 60 Hz            34.4   16.3  |   12.8  19.5 |  2.1   4.3   1.6   0.3 |   2.64        | 3528  122   4 / 3528 |  58.8
+
+corrélation sonde moteur / calcul B médian sur 8 minutes : r = 0.50
+
+N.67b 60 Hz : 197 > 20 ms sur 7086
+   A (travail > 16,7) : 101
+   interruption (travail > 16,7) : 49
+   B (travail > 16,7) : 32
+   politique (cuisson/éviction) (travail > 16,7) : 7
+   B (travail <= 16,7) : 4
+   A (travail <= 16,7) : 3
+   politique (cuisson/éviction) (travail <= 16,7) : 1
+
+N.67b 120 Hz : 735 > 20 ms sur 9273
+   A (travail > 16,7) : 569
+   interruption (travail > 16,7) : 77
+   politique (cuisson/éviction) (travail > 16,7) : 50
+   B (travail > 16,7) : 23
+   B (travail <= 16,7) : 11
+   politique (cuisson/éviction) (travail <= 16,7) : 5
+
+N.67c 60 Hz : 283 > 20 ms sur 7059
+   B (travail > 16,7) : 120
+   politique (cuisson/éviction) (travail > 16,7) : 85
+   A (travail > 16,7) : 66
+   interruption (travail > 16,7) : 8
+   B (travail <= 16,7) : 3
+   A (travail <= 16,7) : 1
+
+N.67c 120 Hz : 1112 > 20 ms sur 8507
+   politique (cuisson/éviction) (travail > 16,7) : 451
+   A (travail > 16,7) : 377
+   B (travail > 16,7) : 248
+   interruption (travail > 16,7) : 24
+   B (travail <= 16,7) : 4
+   politique (cuisson/éviction) (travail <= 16,7) : 4
+   A (travail <= 16,7) : 4

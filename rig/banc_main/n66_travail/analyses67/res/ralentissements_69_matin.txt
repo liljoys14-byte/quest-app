@@ -1,0 +1,21 @@
+
+N.67b : 211 intervalles > 20 ms sur 30471 (0.69 %) ; > 34 ms 1
+  a interruption (image précédente) : 47 ; méd. travail 22.7 (A 6.7, B 14.6, politique 0.1) ms
+  b travail > 16,7 ms, dominé par la politique (cuisson/éviction, hors calcul+dessin) : 7 ; méd. travail 17.2 (A 5.6, B 5.6, politique 6.2) ms
+  c travail > 16,7 ms, dominé par A (calcul+dessin) : 140 ; méd. travail 19.1 (A 7.9, B 5.5, politique 5.7) ms
+  d travail > 16,7 ms, dominé par B (calcul+dessin) : 9 ; méd. travail 18.3 (A 4.0, B 9.4, politique 0.3) ms
+  e travail 8,3-16,7 ms : 8 ; méd. travail 10.8 (A 1.5, B 4.5, politique 4.8) ms
+  par minute : {'1': 6, '4': 6, '5': 12, '8': 76, '9': 111}
+  exercice A : {'Traction en supination': 57, 'Pompe (paumes au sol)': 46, 'Traction en pronation': 41, 'Curl avec haltère': 32, 'Développé couché': 24, 'Curl avec barre (deux mains)': 11}
+  exercice B : {'Traction en pronation': 64, 'Pompe (paumes au sol)': 51, 'Développé couché': 50, 'Curl avec haltère': 23, 'Traction en supination': 12, 'Curl avec barre (deux mains)': 11}
+  intervalles :  Counter({3: 205, 4: 5, 7: 1})
+
+N.67c : 69 intervalles > 20 ms sur 30732 (0.22 %) ; > 34 ms 1
+  b travail > 16,7 ms, dominé par la politique (cuisson/éviction, hors calcul+dessin) : 26 ; méd. travail 18.9 (A 6.3, B 6.0, politique 6.4) ms
+  c travail > 16,7 ms, dominé par A (calcul+dessin) : 23 ; méd. travail 18.8 (A 6.5, B 6.1, politique 6.1) ms
+  d travail > 16,7 ms, dominé par B (calcul+dessin) : 11 ; méd. travail 17.6 (A 5.8, B 7.5, politique 6.1) ms
+  e travail 8,3-16,7 ms : 9 ; méd. travail 15.6 (A 2.2, B 6.6, politique 5.5) ms
+  par minute : {'3': 2, '6': 3, '7': 9, '10': 55}
+  exercice A : {'Traction en supination': 27, 'Traction en pronation': 22, 'Développé couché': 8, 'Pompe (paumes au sol)': 7, 'Curl avec haltère': 4, 'Curl avec barre (deux mains)': 1}
+  exercice B : {'Pompe (paumes au sol)': 23, 'Développé couché': 23, 'Traction en pronation': 10, 'Curl avec haltère': 6, 'Curl avec barre (deux mains)': 4, 'Traction en supination': 3}
+  intervalles :  Counter({3: 65, 4: 3, 5: 1})
