@@ -47,7 +47,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé) sur 1C-0 (branche isolée, non déployée)';
+const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé, série tenue par une seule fenêtre) sur 1C-0 (branche isolée, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -320,11 +320,13 @@ function nouvelleSerie(it,e){const l=it.sets[it.sets.length-1]||{},k=l.done&&l.c
 // Commande au contrôleur : séance, révision vue à l'écran, identifiant d'opération. Une commande périmée ou rejouée est refusée sans effet.
 function cmd(nom,args,op){const A=S.active;if(!A)return Promise.resolve({ok:false,motif:'aucune_seance'});
  return C.exec(nom,Object.assign({sessionId:A.id,rev:revVue,op:op||C.nouvelleOp()},args||{})).then(r=>{
-  if(!r.ok){if(r.motif==='ecriture'){toast('Pas enregistré : le téléphone a refusé d\'écrire. Rien n\'est validé : réessaie.');syncRun(true)} // état remis comme avant : l'écran est refait sur cet état
+  if(!r.ok){if(r.motif==='perime'){toast('Données modifiées dans une autre fenêtre de Quest : cette action n\'est pas enregistrée ici. Mise à jour…');arreterOverlays()} // l'écran se recharge (onglet périmé) ; l'action refusée est gardée et montrée au démarrage
+   else if(r.motif==='ailleurs'){toast('Une série est en cours dans une autre fenêtre de Quest : termine-la là-bas.');syncRun(true)}
+   else if(r.motif==='ecriture'){toast('Pas enregistré : le téléphone a refusé d\'écrire. Rien n\'est validé : réessaie.');syncRun(true)} // état remis comme avant : l'écran est refait sur cet état
    else if(r.motif==='valeurs')toast('Valeur impossible : vérifie le nombre saisi');
    else if(r.motif==='revision'||r.motif==='operation_repetee'||r.motif==='etat')syncRun(true)}
   return r})}
-function cleEtat(){const A=S.active;if(!A)return'';const E=A.effort,it=A.items[A.cur];return[C.etat(A),A.cur,E?E.serieId+':'+E.etat+':'+(E.motif||''):'',it?it.sets.map(s=>s.done?1:s.etat==='passee'?2:0).join(''):''].join('|')}
+function cleEtat(){const A=S.active;if(!A)return'';const E=A.effort,it=A.items[A.cur];return[C.etat(A),A.cur,E?E.serieId+':'+E.etat+':'+(E.motif||'')+(C.ailleurs()?':ailleurs':''):'',it?it.sets.map(s=>s.done?1:s.etat==='passee'?2:0).join(''):''].join('|')}
 function syncRun(force){if(screen!=='run'||!S.active){arreterOverlays();return}const k=cleEtat();if(force||k!==cleRun)vRun()}
 function arreterOverlays(){arrets.forEach(f=>{try{f()}catch(e){}});arrets=[];document.querySelectorAll('#seff,#rest').forEach(x=>x.remove())}
 function signalSeance(type){if(type==='depart'){ton(880,.15);vib(80)}else if(type==='cible'){bip(2);vib([80,60,80])}else if(type==='repos_fini'){bip(3);vib([120,80,120])}}
@@ -468,7 +470,9 @@ function vRun(){arreterOverlays();const A=S.active;if(!A)return go('home');if(C.
  $('#prev').onclick=()=>{if(A.cur>0){A.cur--;save('active');vRun()}};
  $('#next').onclick=()=>{if(A.cur<A.items.length-1){A.cur++;save('active');vRun();window.scrollTo(0,0)}else askFinish()};
  $('#fin').onclick=askFinish;
- const st=C.etat(A);if(st==='repos'||st==='repos_pause')restOverlay();else if(A.effort)effortOverlay()}
+ const st=C.etat(A);if(st==='repos'||st==='repos_pause')restOverlay();else if(A.effort){if(C.ailleurs())ailleursNote();else effortOverlay()}}
+// Série tenue par une autre fenêtre de Quest (deux onglets) : pas de minuteur ici, rien n'y est compté ; cette fenêtre se met à jour quand l'autre écrit.
+function ailleursNote(){const d=document.createElement('div');d.className='card';d.id='ailleurs';d.style.marginBottom='12px';d.innerHTML='<b>Série en cours dans une autre fenêtre de Quest.</b><div class="small" style="margin-top:4px">Termine-la là-bas. Si cette fenêtre-là est fermée, la série est reprise ici, en pause, au bout de quelques secondes.</div>';app.prepend(d)}
 function nextLabel(){const A=S.active,it=curItem(),e=exo(it.ex,it),j=it.sets.findIndex(s=>!s.done&&s.etat!=='passee');if(j<0)return'';const s=it.sets[j];
  return`${esc(e.nom)} · série ${j+1} : ${e.mode==='temps'?s.sec+' s':s.reps+' reps'+(+s.kg?' × '+nf(s.kg)+' kg':'')}`}
 // D12 : la séance se clôt avec les SEULES séries confirmées. Aucun bouton ne valide le reste d'office ; une série faite sans l'app se
@@ -631,19 +635,21 @@ function apresRecharge(){let ap=null;try{ap=JSON.parse(sessionStorage.getItem(AP
  *  - Une écriture refusée parce que l'onglet était périmé est gardée (REFUS_K) : après le rechargement, apresRefus() la compare aux
  *    données enregistrées, la met de côté si elle en diffère et le dit au joueur. Si elle n'a pas pu être gardée, l'onglet ne se
  *    recharge pas seul : il l'explique et attend. */
+// Compte des rechargements : par fenêtre. Deux cadres d'une même page (copie d'essai deux.html) partagent sessionStorage : sans le nom du cadre, ils se compteraient l'un l'autre.
+const RECH_K='quest_recharges'+(window.name?':'+window.name:'');
 const REFUS_K='quest_action_refusee',NOMS_CLES={profil:'ton profil',active:'ta séance en cours',seances:'ton historique de séances',modeles:'tes modèles de séance',plan:'ton brouillon de séance',courses:'tes courses',courseActive:'ta course en cours'};
 let rechargePrevue=null,rechargeAttente=null,retenu=0,perimeEmis=false,refusNonGarde=null;
 const actionEnCours=()=>{if(retenu>0)return true;if(document.querySelector('.over,.modal:not(#perime)'))return true;
  const a=document.activeElement;return!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!a.disabled)};
 function fenetrePerime(texte){if(document.getElementById('perime'))return;
- modal(`<h3>Quest est ouvert ailleurs</h3><p class="small" style="margin-top:6px">${texte}</p><button class="btn p w" id="prl" style="margin-top:16px">Recharger</button>`,m=>{m.id='perime';m.querySelector('#prl').onclick=()=>{try{sessionStorage.removeItem('quest_recharges')}catch(e){}location.reload()}})}
+ modal(`<h3>Quest est ouvert ailleurs</h3><p class="small" style="margin-top:6px">${texte}</p><button class="btn p w" id="prl" style="margin-top:16px">Recharger</button>`,m=>{m.id='perime';m.querySelector('#prl').onclick=()=>{try{sessionStorage.removeItem(RECH_K)}catch(e){}location.reload()}})}
 function rechargerPerime(motif){if(!perimeEmis){perimeEmis=true;hooks.emit('onglet:perime',{motif:motif||'données'})}
  if(rechargePrevue||document.visibilityState==='hidden')return;
  if(refusNonGarde){fenetrePerime(`Tes données viennent de changer dans un autre onglet ou une autre fenêtre de Quest. Ta dernière action ici (${esc(refusNonGarde)}) n'a pas été enregistrée et le téléphone n'a pas pu la garder de côté : elle est encore à l'écran derrière cette fenêtre. Note ce dont tu as besoin, puis recharge.`);return}
  if(actionEnCours()){if(!rechargeAttente){toast('Données modifiées dans un autre onglet : mise à jour à la fin de cette action.');rechargeAttente=setInterval(()=>{if(!actionEnCours()){clearInterval(rechargeAttente);rechargeAttente=null;rechargerPerime()}},600)}return}
- let h=[];try{h=JSON.parse(sessionStorage.getItem('quest_recharges')||'[]').filter(t=>Date.now()-t<60000)}catch(e){}
+ let h=[];try{h=JSON.parse(sessionStorage.getItem(RECH_K)||'[]').filter(t=>Date.now()-t<60000)}catch(e){}
  if(h.length>=4){fenetrePerime(`Tes données viennent de changer dans un autre onglet ou une autre fenêtre de Quest. Rien n'est perdu. Ferme les autres, puis recharge celle-ci.`);return}
- h.push(Date.now());try{sessionStorage.setItem('quest_recharges',JSON.stringify(h))}catch(e){}
+ h.push(Date.now());try{sessionStorage.setItem(RECH_K,JSON.stringify(h))}catch(e){}
  toast('Données modifiées dans un autre onglet : mise à jour…');rechargePrevue=setTimeout(()=>location.reload(),350)}
 store.surPerime(rechargerPerime);
 Quest.onglet={retenir(){retenu++},relacher(){retenu=Math.max(0,retenu-1)},get perime(){return store.perime},get retenu(){return actionEnCours()}};
@@ -1077,7 +1083,7 @@ async function boot(){try{const C=await D.charger();
    else localStorage.setItem(ACC_K,a);
    history.replaceState(null,'',location.pathname)}}catch(e){}
  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})); // attend accueil/accueil.js (chargé après app.js)
- {const CS=window.QuestSeance;CS.installer({active:()=>S.active,ecrire:()=>save('active'),emit:(e,d)=>hooks.emit(e,d),signal:signalSeance});CS.restaurer(id=>{const e=EXI[id];return e?e.mode:null});Quest.seance=CS} // lot 1C : aucune écriture avant charger()
+ {const CS=window.QuestSeance;CS.installer({active:()=>S.active,ecrire:()=>save('active'),emit:(e,d)=>hooks.emit(e,d),signal:signalSeance,perime:()=>store.perime});CS.restaurer(id=>{const e=EXI[id];return e?e.mode:null});Quest.seance=CS} // lot 1C : aucune écriture avant charger()
  navSkin();render();labels(S.profil.corps);
  window.QuestSeance.abonner(o=>{revVue=o.revision;if(screen==='run')syncRun()});
  if(!reprendreFin())apresRecharge(); // C4 : fin de séance interrompue ; sinon suite d'un rechargement d'onglet périmé

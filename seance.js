@@ -30,6 +30,13 @@
 (function (G) {
 'use strict';
 const VERSION_RENDU = 1, SCHEMA_SERIE = 1, SEUIL_TROU_MS = 2500, CK_MS = 5000, TICK_MS = 200, MAX_OPS = 64;
+// Deux fenêtres : une page qui tient un effort écrit un point de reprise au moins toutes les CK_MS. Tant qu'elle donne signe de vie
+// (moins de VIVANT_MS) et n'est pas finie (pagehide noté dans FINIES_LS), aucune autre page ne touche à cet effort.
+const VIVANT_MS = 3 * CK_MS, FINIES_LS = 'quest_seance_pages_finies';
+// Point de reprise (toutes les CK_MS pendant un effort) : écrit à part, dans POINT_LS, et non dans la séance. Il ne rend donc pas
+// les autres onglets périmés (ils ne se rechargent pas toutes les 5 s) ; la séance enregistrée reste celle de la dernière transition.
+// Relu à la reprise (même effort, même page, plus récent). Si cette clé ne peut pas être écrite, la séance entière est écrite comme avant.
+const POINT_LS = 'quest_seance_point';
 const DECOMPTES = [0, 3, 5, 10], DECOMPTE_DEFAUT = 3;
 // D15 : protocoles connus. Les méthodes avancées sont RÉSERVÉES (nom retenu, aucune implémentation) : une série qui en porterait une
 // est traitée comme un protocole classique (reps ou temps selon l'exercice), sans erreur et sans perte de données.
@@ -131,7 +138,7 @@ const CMD = {
     const E = A.effort = { id: 'ef-' + uid(), serieId: s.id, ii, mode, etat: 'effort', tempo: mode === 'guide' ? txt(c.tempo) : null, phases: ph, cycleMs: Math.round(ph.reduce((a, p) => a + p.d, 0) * 1000) || null,
       depart: c.depart === 1 ? 1 : 0, cible: mode === 'guide' ? { reps: cible.reps } : { sec: cible.sec }, cibleAuDepart: cible, accMs: 0, cycles: 0, seg: null, dernier: { mono: null, mur: w, accMs: 0 },
       cibleSignalee: false, debutMur: null, interruptions: [], motif: null, propose: null, incertainMs: 0 };
-    if (dec > 0) { E.etat = 'decompte'; E.decompte = { totalMs: dec * 1000, finMono: m + dec * 1000, page: PAGE }; } else demarrerSegment(E, m, w);
+    if (dec > 0) { E.etat = 'decompte'; E.decompte = { totalMs: dec * 1000, finMono: m + dec * 1000, murFin: w + dec * 1000, page: PAGE }; } else demarrerSegment(E, m, w);
     it.dernierMode = mode; if (mode === 'guide') A.dernierMode = mode;   // D16 : le mode est gardé pour la série suivante (et l'exercice suivant)
     return { ok: true }; },
   pause(A, c) {
@@ -251,6 +258,23 @@ const CMD = {
 };
 function annulerEffort(A, motif) { const E = A.effort; if (!E) return; const x = serieDe(A, E.serieId); if (x && !x.s.done) x.s.etat = 'prevue'; noter('effort_ecarte', { motif, serieId: E.serieId, accMs: E.accMs }); A.effort = null; }
 
+// ---- effort tenu par une autre page (deux onglets ou fenêtres) ----
+const pageDe = E => !E ? null : E.etat === 'decompte' ? (E.decompte && E.decompte.page) || null : E.etat === 'effort' ? (E.seg && E.seg.page) || null : null;
+const etranger = E => !!E && (E.etat === 'decompte' || E.etat === 'effort') && pageDe(E) !== PAGE;
+function pagesFinies() { try { const l = JSON.parse(localStorage.getItem(FINIES_LS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+function finPage() { try { const l = pagesFinies().filter(p => p !== PAGE); l.push(PAGE); localStorage.setItem(FINIES_LS, JSON.stringify(l.slice(-20))); } catch (e) {} }
+function vivantAilleurs(E, w) {   // l'autre page tient encore cet effort : pas finie, signe de vie récent (heure murale dans les deux sens bornée)
+  if (!etranger(E)) return false; const p = pageDe(E); if (!p || pagesFinies().includes(p)) return false;
+  const d = E.dernier && fini(E.dernier.mur) ? E.dernier.mur : 0, v = E.etat === 'decompte' ? Math.max(d, E.decompte && fini(E.decompte.murFin) ? E.decompte.murFin : 0)
+    : Math.max(d, fini(E.ck) ? E.ck : 0, E.seg && fini(E.seg.mur) ? E.seg.mur : 0, (pointDe(A_(), E) || {}).ck || 0);
+  return v > 0 && w - v < VIVANT_MS && v - w < VIVANT_MS; }
+function ecrirePoint(A, E) { try { localStorage.setItem(POINT_LS, JSON.stringify({ sessionId: A.id, effortId: E.id, page: PAGE, ck: E.ck, dernier: E.dernier, masque: E.masque || null })); return true; } catch (e) { return false; } }
+function pointDe(A, E) { try { const P = JSON.parse(localStorage.getItem(POINT_LS) || 'null');
+  return P && A && E && P.sessionId === A.id && P.effortId === E.id && E.etat === 'effort' && E.seg && P.page === E.seg.page && fini(P.ck) && P.ck > (fini(E.ck) ? E.ck : 0) && P.dernier ? P : null; } catch (e) { return null; } }
+function fusionnerPoint(A, E) { const P = pointDe(A, E); if (!P) return false; E.dernier = P.dernier; E.ck = P.ck; if (P.masque && !E.masque) E.masque = P.masque; return true; }
+const perimeIci = () => { try { return !!(ctx && ctx.perime && ctx.perime()); } catch (e) { return false; } };   // un autre onglet a écrit : cette page ne doit plus rien reprendre
+function reprendreEtranger(A, E, w, motif) { if (E.etat === 'decompte') annulerEffort(A, motif); else { fusionnerPoint(A, E); restaurerEffort(A, E, w); } }
+
 function exec(nom, c) { const p = file.then(() => executer(nom, c || {})); file = p.catch(() => {}); return p; }
 async function executer(nom, c) {
   const A = A_(); if (!A) return refus('aucune_seance');
@@ -259,6 +283,7 @@ async function executer(nom, c) {
   if (c.rev !== A.rev) return refus('revision', { nom, attendu: c.rev, actuel: A.rev });
   if (!c.op || A.ops.includes(c.op)) return refus('operation_repetee', { nom });
   const f = CMD[nom]; if (!f) return refus('commande_inconnue', { nom });
+  if (etranger(A.effort)) return refus('ailleurs', { nom });   // série tenue par une autre page (le battement la reprend si cette page-là a disparu)
   const constat = constater(A);   // une suspension survenue avant cette commande est traitée d'abord, battement passé ou non
   const avant = JSON.stringify(A);
   let r; try { r = f(A, c); } catch (e) { console.error(e); restaurerObjet(A, JSON.parse(avant)); r = refus('erreur', { nom, err: String(e) }); }
@@ -266,7 +291,7 @@ async function executer(nom, c) {
   if (!r.sansRevision) A.rev++; A.ops.push(c.op); if (A.ops.length > MAX_OPS) A.ops.splice(0, A.ops.length - MAX_OPS);
   if (!r.critique) publier();   // pause, reprise, réglages : affichés tout de suite ; une validation n'est publiée qu'après l'écriture confirmée
   let persiste = false; try { persiste = !!(await ctx.ecrire()); } catch (e) { console.error(e); }
-  if (!persiste && r.critique) { restaurerObjet(A, JSON.parse(avant)); noter('ecriture_refusee', { nom }); publier(); return { ok: false, motif: 'ecriture' }; }
+  if (!persiste && r.critique) { restaurerObjet(A, JSON.parse(avant)); noter('ecriture_refusee', { nom }); publier(); return { ok: false, motif: perimeIci() ? 'perime' : 'ecriture' }; }
   if (!persiste) noter('ecriture_non_confirmee', { nom });
   if (r.critique) publier();
   if (r.apres) r.apres();
@@ -277,12 +302,11 @@ const restaurerObjet = (cible, src) => { for (const k of Object.keys(cible)) del
 let dernierPhase = '';
 function tick() {
   const A = A_(); if (!A) return false; const m = horloge.mono(), w = horloge.mur(); let ch = false, ck = false; const E = A.effort;
-  if (E && E.etat === 'decompte') {
-    if (!E.decompte || E.decompte.page !== PAGE) { annulerEffort(A, 'decompte_ferme'); ch = true; }
-    else if (m >= E.decompte.finMono) { E.etat = 'effort'; E.decompte = null; demarrerSegment(E, m, w); signal('depart'); ch = true; } }
+  if (etranger(E)) { if (!perimeIci() && !vivantAilleurs(E, w)) { reprendreEtranger(A, E, w, 'decompte_ferme'); ch = true; } }   // l'autre page a disparu : reprise ici
+  else if (E && E.etat === 'decompte') {
+    if (m >= E.decompte.finMono) { E.etat = 'effort'; E.decompte = null; demarrerSegment(E, m, w); signal('depart'); ch = true; } }
   else if (E && E.etat === 'effort') {
-    if (!E.seg || E.seg.page !== PAGE) { restaurerEffort(A, E, w); ch = true; }
-    else {
+    {
       if (constater(A)) ch = true;
       else {
         const el = ecoule(E, m); E.dernier = { mono: m, mur: w, accMs: el };
@@ -300,7 +324,7 @@ function tick() {
     if (debutPage != null && A.restEnd <= debutPage) { A.restSignale = A.restEnd; A.restEnd = null; vu = true; }   // repos fini avant l'ouverture de cette page : ni signal ni écriture
     else { if (A.restSignale !== A.restEnd) { A.restSignale = A.restEnd; signal('repos_fini'); } A.restEnd = null; ch = true; } }   // D01 : prêt, aucun départ automatique (D07)
   if (ch) { A.rev = (fini(A.rev) ? A.rev : 0) + 1; ecrireBattement(); publier(); }
-  else { if (vu) publier(); if (ck) ecrireBattement(); }   // point de reprise : écrit, sans changer la révision
+  else { if (vu) publier(); if (ck && !ecrirePoint(A, E)) ecrireBattement(); }   // point de reprise : écrit à part, sans changer la révision
   return ch; }
 function ecrireBattement() { try { const p = ctx.ecrire(); p && p.then && p.then(ok => { if (!ok) noter('point_de_reprise_non_ecrit'); }, () => noter('point_de_reprise_non_ecrit')); } catch (e) { console.error(e); } }
 function phaseEvt(A, E, el) {   // adaptateur « rep:phase » {exo, rep, phase, duree} : une fois par phase observée, jamais pendant une pause
@@ -339,15 +363,14 @@ function restaurerEffort(A, E, w) {
 // Au démarrage de l'app (après charger()) : séance d'une ancienne version complétée, effort d'une autre page repris en pause.
 function restaurer(modeDe) {
   const A = A_(); if (!A) return false; let ch = migrer(A, modeDe); const E = A.effort, w = horloge.mur(); debutPage = w;
-  if (E && E.etat === 'decompte') { annulerEffort(A, 'decompte_ferme'); ch = true; }
-  else if (E && E.etat === 'effort' && (!E.seg || E.seg.page !== PAGE)) { restaurerEffort(A, E, w); ch = true; }
+  if (etranger(E)) { if (vivantAilleurs(E, w)) noter('effort_ailleurs', { serieId: E.serieId }); else { reprendreEtranger(A, E, w, 'decompte_ferme'); ch = true; } }
   if (A.restPause && !fini(A.restPause.resteMs)) { A.restPause = null; ch = true; }
   if (ch) { A.rev = (fini(A.rev) ? A.rev : 0) + 1; ecrireBattement(); }
   publier(); return ch; }
 // Masquage, verrouillage, pagehide : guidé figé (D02), décompte annulé (1C-14), au temps : point de reprise écrit (l'effort continue).
 function surMasquage(motif) {
   const A = A_(); if (!A || !A.effort) return false; const E = A.effort, w = horloge.mur(), m = horloge.mono();
-  if (E.etat === 'decompte') { annulerEffort(A, 'decompte_masque'); }
+  if (E.etat === 'decompte' && E.decompte && E.decompte.page === PAGE) { annulerEffort(A, 'decompte_masque'); }
   else if (E.etat === 'effort' && E.seg && E.seg.page === PAGE) {
     const constat = constater(A);   // un trou survenu avant ce rappel est constaté d'abord (guidé : déjà figé au dernier cycle observé)
     if (E.etat !== 'effort') {}
@@ -381,7 +404,7 @@ function instantane(mono) {
   const A = A_(), m = fini(mono) ? mono : horloge.mono(), st = etat(A), E = A && A.effort;
   const o = { version: VERSION_RENDU, sessionId: A ? A.id : null, serieId: null, exerciseId: null, variantId: null, protocole: null, mode: null, state: ETAT_RENDU[st] || st, side: null,
     cycleIndex: null, completedCycles: null, phaseId: null, direction: null, phaseProgress: null, cycleProgress: null, poseProgress: null, elapsedMs: null, phaseDurationMs: null,
-    countdownRemainingMs: null, restRemainingMs: null, tempo: null, target: null, equipmentRefs: [], revision: A && fini(A.rev) ? A.rev : 0, sequence: ++seq };
+    countdownRemainingMs: null, restRemainingMs: null, tempo: null, target: null, equipmentRefs: [], revision: A && fini(A.rev) ? A.rev : 0, sequence: ++seq, ailleurs: !!(A && etranger(A.effort)) };
   if (!A) return Object.freeze(o);
   const it = A.items && A.items[E ? E.ii : A.cur]; o.exerciseId = it ? String(it.ex) : null;
   if (st === 'repos') o.restRemainingMs = Math.max(0, A.restEnd - horloge.mur()); if (st === 'repos_pause') o.restRemainingMs = A.restPause.resteMs;
@@ -406,10 +429,10 @@ function publier() { if (!abonnes.size) return; let o; try { o = instantane(); }
 /* ---------- installation ---------- */
 function installer(c, o) { ctx = c; if (minuteur) clearInterval(minuteur); minuteur = null; if (!(o && o.sansMinuteur)) minuteur = setInterval(() => { try { tick(); } catch (e) { console.error(e); } }, TICK_MS);
   if (typeof document !== 'undefined' && !(o && o.sansEcoute)) { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') surMasquage('masquage'); else surRetour(); });
-    window.addEventListener('pagehide', () => surMasquage('pagehide')); } }
+    window.addEventListener('pagehide', () => { surMasquage('pagehide'); finPage(); }); } }
 function reglerHorloge(h) { horloge = Object.assign({}, horloge, h); }
 const API = { VERSION_RENDU, SCHEMA_SERIE, SEUIL_TROU_MS, CK_MS, DECOMPTES, DECOMPTE_DEFAUT, PROTOCOLES, RESERVES, UNILATERAUX, PAGE,
-  installer, exec, tick, etat, instantane, abonner, publier, restaurer, migrer, preparerSerie, surMasquage, surRetour, modePrefere, reglerHorloge,
+  installer, exec, tick, etat, instantane, abonner, publier, restaurer, migrer, preparerSerie, surMasquage, surRetour, modePrefere, reglerHorloge, finPage, VIVANT_MS, ailleurs: () => { const A = A_(); return !!(A && etranger(A.effort)); },
   estUnilateral: id => UNILATERAUX.includes(String(id)), journal: () => journal.slice(), nouvelleOp: () => 'op-' + uid(), _cmd: CMD };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.QuestSeance = API;
 })(typeof window !== 'undefined' ? window : globalThis);
