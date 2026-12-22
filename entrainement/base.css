@@ -1,0 +1,121 @@
+/* Quest — Entraînement, lot 4, étape 4-A : FONDATIONS COMMUNES des nouveaux écrans de séance (22/12/2026, branche isolée).
+   Jetons (noms de la spécification des jetons du Design System V1), polices locales et composants communs.
+   ISOLATION : chaque règle commence par « .qe ». Rien ici ne s'applique à un élément qui n'est pas dans un bloc de classe « qe »,
+   et aucun écran de l'app n'en contient à cette étape : sans composant affiché, ce fichier ne change rien à l'écran.
+   Les polices portent un nom propre (« QE … ») pour ne remplacer aucune police existante ; elles ne sont téléchargées que
+   lorsqu'un composant les emploie. Ressources : copies techniques du Design System V1 (aucun redessin, proportions conservées).
+   Aucun texte dans les images. Les composants sont créés par entrainement/composants.js. */
+@font-face{font-family:"QE Knewave";src:url(../accueil/assets/polices/Knewave-Regular.ttf) format("truetype");font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:"QE Barlow Condensed";src:url(assets/polices/BarlowCondensed-SemiBold.woff2) format("woff2");font-weight:600;font-style:normal;font-display:block}
+@font-face{font-family:"QE Barlow Condensed";src:url(assets/polices/BarlowCondensed-Bold.woff2) format("woff2");font-weight:700;font-style:normal;font-display:block}
+@font-face{font-family:"QE Montserrat";src:url(../accueil/assets/polices/Montserrat.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:block}
+
+/* ---------- jetons ---------- */
+.qe{
+  --couleur-ame:#a855f7;--couleur-ame-claire:#c896ff;--couleur-effort:#c52f3d;--couleur-or:#f4c452;--couleur-recuperation:#49b58b;
+  --couleur-fond:#07060c;--couleur-surface:#121018;--couleur-piste:#2a2136;--couleur-encre:#0d0716;
+  --couleur-texte:#fff;--couleur-texte-secondaire:#c4bcd6;
+  --jauge-violet:#9b5ad8;--jauge-rouge:#d9414f;--jauge-or:#d8ad60;--jauge-vert:#49b58b;
+  --police-affichage:"QE Knewave",Impact,"Arial Narrow",sans-serif;
+  --police-titre:"QE Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
+  --police-texte:"QE Montserrat",system-ui,Roboto,sans-serif;
+  --type-bouton:20px;--type-secondaire:13px;--type-stat:32px;--type-chrono:48px;
+  --espace-1:4px;--espace-2:8px;--espace-3:12px;--espace-4:16px;--espace-5:24px;--espace-6:32px;
+  --cible-tactile-min:48px;--icone-petite:24px;--icone-moyenne:32px;--icone-grande:48px;
+  --zone-sure-haut:env(safe-area-inset-top,0px);--zone-sure-bas:env(safe-area-inset-bottom,0px);
+  --etat-presse-echelle:.97;--etat-presse-duree:80ms;--etat-desactive-opacite:.45;--etat-focus-contour:2px solid #c896ff;
+  --jauge-transition:250ms;--scene-sol:88%;
+  font-family:var(--police-texte);color:var(--couleur-texte);-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.qe,.qe *,.qe *::before,.qe *::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.qe img{display:block;max-width:none;pointer-events:none;-webkit-user-drag:none}
+.qe button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;min-height:0;min-width:0;border-radius:0;text-align:center;box-shadow:none;letter-spacing:normal;text-transform:none}
+.qe .qe-chiffres{font-family:var(--police-texte);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.qe .qe-contour{-webkit-text-stroke:3px var(--couleur-encre);paint-order:stroke fill}
+
+/* ---------- appui, focus, désactivé (communs à toutes les commandes) ---------- */
+.qe .qe-commande{transition:transform var(--etat-presse-duree) ease-out,filter var(--etat-presse-duree) ease-out}
+.qe .qe-commande:active:not(:disabled){transform:scale(var(--etat-presse-echelle));filter:brightness(1.12)}
+.qe .qe-commande:focus-visible{outline:var(--etat-focus-contour);outline-offset:3px}
+.qe .qe-commande:disabled{opacity:var(--etat-desactive-opacite);cursor:default}
+
+/* ---------- bandeau de titre (DS-01F1 effort, F2 repos, F3 fin) : image entière, proportions conservées ---------- */
+.qe .qe-bandeau{position:relative;width:100%;height:var(--qe-h,52px);container-type:size;display:flex;align-items:center;justify-content:flex-start}
+.qe .qe-bandeau-fond{position:relative;flex:none;--w:min(100cqw,calc(100cqh * var(--r)));width:var(--w);height:calc(var(--w) / var(--r));background:center / 100% 100% no-repeat}
+.qe .qe-bandeau[data-ton="effort"] .qe-bandeau-fond{--r:7.9416;--tg:21%;--td:17%;--th:30%;--tb:8%;background-image:url(assets/bandeau_effort.webp)}
+.qe .qe-bandeau[data-ton="repos"] .qe-bandeau-fond{--r:8.5766;--tg:21%;--td:17%;--th:30%;--tb:8%;background-image:url(assets/bandeau_repos.webp)}
+.qe .qe-bandeau[data-ton="fin"] .qe-bandeau-fond{--r:4.1333;--tg:37%;--td:20%;--th:22%;--tb:26%;background-image:url(assets/bandeau_fin.webp)}
+.qe .qe-bandeau-texte{position:absolute;left:var(--tg);right:var(--td);top:var(--th);bottom:var(--tb);display:flex;align-items:center;justify-content:flex-start;min-width:0}
+.qe .qe-bandeau-titre{display:block;max-width:100%;font:400 var(--qe-fs,16px)/1.02 var(--police-affichage);color:#fff;-webkit-text-stroke:3px #1a0508;paint-order:stroke fill;overflow:hidden;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.qe .qe-bandeau[data-ton="repos"] .qe-bandeau-titre{-webkit-text-stroke-color:#12062a}
+.qe .qe-bandeau[data-ton="fin"] .qe-bandeau-titre{-webkit-text-stroke-color:#2a1803}
+
+/* ---------- pastille de série (pastille 1 de l'accueil) ---------- */
+.qe .qe-pastille{--qe-bout:calc(var(--qe-h,28px) * 150 / 129);position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--qe-h,28px);min-width:calc(var(--qe-h,28px) * 506 / 129);border-style:solid;border-color:transparent;border-width:0 var(--qe-bout);border-image:url(../accueil/assets/ui/pastille_1.webp) 0 150 fill / 0 var(--qe-bout) stretch;font:600 calc(var(--qe-h,28px) * .5)/1 var(--police-titre);letter-spacing:.04em;text-transform:uppercase;color:#fff;white-space:nowrap}
+.qe .qe-pastille > span:first-child{margin-left:calc(var(--qe-h,28px) * -.6)}
+.qe .qe-pastille .qe-chiffres{font-weight:800;font-size:.92em;letter-spacing:0;margin-left:.35em;margin-right:calc(var(--qe-h,28px) * -.6)}
+
+/* ---------- bouton principal rouge (DS-02B) : image entière au rapport 4:1, zone tactile = tout le bloc ---------- */
+.qe .qe-bouton{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:var(--qe-h,52px);min-height:var(--cible-tactile-min);container-type:size}
+.qe .qe-bouton-fond{position:relative;flex:none;--w:min(100cqw,calc(100cqh * 4));width:var(--w);height:calc(var(--w) / 4);background:url(assets/bouton_rouge.webp) center / 100% 100% no-repeat;display:flex;align-items:center;justify-content:center;padding:4% 12% 0}
+.qe .qe-bouton-texte{font:700 calc(var(--w) / 4 * .42)/1 var(--police-titre);letter-spacing:.05em;text-transform:uppercase;text-align:center;color:#fff;-webkit-text-stroke:3px #2a0508;paint-order:stroke fill;white-space:nowrap;overflow:hidden;max-width:100%}
+
+/* ---------- bouton secondaire neutre (DS-02C, déjà dans M01) : deux moitiés, le centre s'allonge ---------- */
+.qe .qe-bouton-neutre{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:var(--cible-tactile-min);--bh:var(--qe-h,40px);--e:calc(var(--bh) * 120 / 253);--n:calc(var(--bh) * 105 / 253);padding:0 calc(var(--e) * .7)}
+.qe .qe-bouton-neutre::before,.qe .qe-bouton-neutre::after{content:"";position:absolute;top:50%;height:var(--bh);margin-top:calc(var(--bh) / -2);width:50%;border-style:solid;border-color:transparent;pointer-events:none}
+.qe .qe-bouton-neutre::before{left:0;border-width:0 var(--n) 0 var(--e);border-image:url(assets/bouton_neutre_g.webp) 0 105 0 120 fill / 0 var(--n) 0 var(--e) stretch}
+.qe .qe-bouton-neutre::after{right:0;border-width:0 var(--e) 0 var(--n);border-image:url(assets/bouton_neutre_d.webp) 0 120 0 105 fill / 0 var(--e) 0 var(--n) stretch}
+.qe .qe-bouton-neutre>*{position:relative;z-index:1}
+.qe .qe-bouton-neutre img{width:22px;height:22px;flex:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.85))}
+.qe .qe-bouton-neutre span{font:600 16px/1 var(--police-titre);letter-spacing:.04em;text-transform:uppercase;color:#fff;-webkit-text-stroke:3px var(--couleur-encre);paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* ---------- bouton icône : dessin de 24 points dans une zone tactile de 48 points ---------- */
+.qe .qe-bouton-icone{display:inline-flex;align-items:center;justify-content:center;width:var(--cible-tactile-min);height:var(--cible-tactile-min);flex:none}
+.qe .qe-bouton-icone img{width:var(--qe-ic,var(--icone-petite));height:var(--qe-ic,var(--icone-petite));filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.85))}
+
+/* ---------- panneau (cadre violet de M01, fond indépendant en CSS) ---------- */
+.qe .qe-panneau{position:relative;width:100%;min-height:64px}
+.qe .qe-panneau-fond{position:absolute;inset:5px 6px;border-radius:6px;background:linear-gradient(90deg,#2a1147 0%,#1c0c33 55%,#150a27 100%)}
+.qe .qe-panneau-cadre{position:absolute;inset:0;border-style:solid;border-width:25px 76.25px;border-color:transparent;border-image:url(assets/cadre_violet.webp) 100 305 100 305 / 25px 76.25px 25px 76.25px stretch;pointer-events:none}
+.qe .qe-panneau-contenu{position:relative;padding:14px 22px;font:500 14px/1.4 var(--police-texte);color:var(--couleur-texte)}
+
+/* ---------- trace du mot de phase (DS-07A12) ---------- */
+.qe .qe-trace{position:relative;display:inline-flex;align-items:center;justify-content:center;height:var(--qe-h,64px);aspect-ratio:305 / 142;background:url(assets/trace_phase.webp) center / 100% 100% no-repeat}
+.qe .qe-trace-mot{position:relative;font:400 calc(var(--qe-h,64px) * .42)/1 var(--police-affichage);color:#fff;-webkit-text-stroke:4px var(--couleur-encre);paint-order:stroke fill;white-space:nowrap;text-transform:uppercase}
+
+/* ---------- compteur (Montserrat, chiffres à largeur fixe) ---------- */
+.qe .qe-compteur{display:inline-block;font:800 var(--qe-fs,var(--type-chrono))/1 var(--police-texte);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;color:#fff;-webkit-text-stroke:5px var(--couleur-encre);paint-order:stroke fill;white-space:nowrap}
+
+/* ---------- jauge horizontale (DS-04-01) : SVG et CSS, extrémités en biseau, hachures en vectoriel ---------- */
+.qe .qe-jauge{display:block;width:100%}
+.qe .qe-jauge-tete{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px;font:600 var(--type-secondaire)/1.2 var(--police-texte);color:var(--couleur-texte-secondaire)}
+.qe .qe-jauge-valeur{font-weight:700;color:var(--couleur-texte);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.qe .qe-jauge-piste{position:relative;height:calc(var(--qe-h,12px) + 3px);padding:1.5px 2.5px;background:#000;clip-path:polygon(var(--biseau,5px) 0,100% 0,calc(100% - var(--biseau,5px)) 100%,0 100%)}
+.qe .qe-jauge-fond{position:relative;height:100%;background:var(--couleur-piste);clip-path:polygon(var(--biseau,5px) 0,100% 0,calc(100% - var(--biseau,5px)) 100%,0 100%);overflow:hidden}
+.qe .qe-jauge-plein{position:absolute;inset:0;transform-origin:left center;transform:scaleX(var(--ratio,0));background-color:var(--jauge-couleur,var(--jauge-violet));background-image:repeating-linear-gradient(115deg,rgba(255,255,255,.16) 0 2px,rgba(255,255,255,0) 2px 7px);transition:transform var(--jauge-transition) linear}
+.qe .qe-jauge-mini{position:absolute;left:0;top:0;bottom:0;width:2px;background-color:var(--jauge-couleur,var(--jauge-violet));display:none}
+.qe [data-positif] .qe-jauge-mini{display:block}
+.qe [data-couleur="violet"]{--jauge-couleur:var(--jauge-violet)}
+.qe [data-couleur="rouge"]{--jauge-couleur:var(--jauge-rouge)}
+.qe [data-couleur="or"]{--jauge-couleur:var(--jauge-or)}
+.qe [data-couleur="vert"]{--jauge-couleur:var(--jauge-vert)}
+.qe [data-etat="indisponible"] .qe-jauge-plein,.qe [data-etat="absente"] .qe-jauge-plein,.qe [data-etat="indisponible"] .qe-jauge-mini,.qe [data-etat="absente"] .qe-jauge-mini{display:none}
+.qe [data-etat="indisponible"] .qe-jauge-valeur,.qe [data-etat="indisponible"] .qe-anneau-texte{color:var(--couleur-texte-secondaire);font-weight:600}
+
+/* ---------- anneau continu (DS-04-02) ---------- */
+.qe .qe-anneau{position:relative;display:inline-block;width:var(--qe-d,96px);height:var(--qe-d,96px);flex:none}
+.qe .qe-anneau svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.qe .qe-anneau-piste{fill:none;stroke:var(--couleur-piste);stroke-width:var(--trait,6)}
+.qe .qe-anneau-bord{fill:none;stroke:#000;stroke-width:calc(var(--trait,6) + 2.4)}
+.qe .qe-anneau-arc{fill:none;stroke:var(--jauge-couleur,var(--jauge-violet));stroke-width:var(--trait,6);stroke-linecap:butt;transition:stroke-dashoffset var(--jauge-transition) linear}
+.qe .qe-anneau-centre{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.qe .qe-anneau-texte{font:800 calc(var(--qe-d,96px) * .26)/1 var(--police-texte);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;color:#fff}
+.qe .qe-anneau-libelle{margin-top:2px;font:600 max(11px,calc(var(--qe-d,96px) * .1))/1.1 var(--police-texte);color:var(--couleur-texte-secondaire)}
+.qe [data-etat="indisponible"] .qe-anneau-arc,.qe [data-etat="absente"] .qe-anneau-arc{display:none}
+
+/* ---------- emplacement de scène : le rectangle seul et sa ligne de sol (les fournisseurs viennent à l'étape 4-B) ---------- */
+.qe .qe-scene{position:relative;width:100%;height:100%;overflow:hidden}
+.qe .qe-scene-sol{position:absolute;left:0;right:0;top:var(--scene-sol);height:0}
+
+/* ---------- réduction des animations (préférence du système, ou option interne data-animations="non") ---------- */
+@media (prefers-reduced-motion:reduce){.qe .qe-commande,.qe .qe-jauge-plein,.qe .qe-anneau-arc{transition:none}}
+.qe[data-animations="non"] .qe-commande,.qe[data-animations="non"] .qe-jauge-plein,.qe[data-animations="non"] .qe-anneau-arc,.qe [data-animations="non"] .qe-jauge-plein,.qe [data-animations="non"] .qe-anneau-arc{transition:none}
