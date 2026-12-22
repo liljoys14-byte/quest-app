@@ -8,6 +8,8 @@
  * réelle du joueur. Aucun texte dans les images ; tous les textes sont écrits ici.
  * Chaque bouton ouvre un écran qui existe déjà (commandes du socle, mêmes gestes que l'écran actuel).
  * Ne lit ni n'écrit aucune donnée : tout passe par la façade en lecture seule du socle. Aucune dépendance à l'AAE.
+ * Révision du 22/12 (contre-expertise de ChatGPT, M01-01 / M01-02 et finitions) : proportions naturelles de l'âme,
+ * illustrations rognées aux rails du cadre, rangée plus lisible, petites hauteurs (défilement au-dessus de la barre du bas).
  */
 (function (G) {
 'use strict';
@@ -16,7 +18,9 @@ const A = p => new URL('entrainement/assets/' + p, document.baseURI).href;
 const D = p => new URL('accueil/assets/' + p, document.baseURI).href;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const box = (el, l, t, w, h) => { if (!el) return; const s = el.style; s.left = l + 'px'; s.top = t + 'px'; if (w != null) s.width = w + 'px'; if (h != null) s.height = h + 'px'; };
-const RATIO_AME = 583 / 992;           // sprites img/<sexe>_<corpulence>_front.webp
+// M01-02 (audit du 21/12) : l'âme garde les proportions NATURELLES de son image (22 morphologies, ou image personnelle) ;
+// tant que l'image n'est pas chargée, elle reste invisible (aucune proportion supposée n'est affichée).
+const HAUT_MIN_ENTETE = 178;          // en-tête minimal (logo + titre) : en dessous, la page défile au lieu de tout serrer
 const L = {};                          // dernière mise en page (lue par les tests)
 let racine = null;
 
@@ -64,13 +68,16 @@ function gabarit(ame, rep) {
 function mettreEnPage() {
   const m = document.getElementById('m01'); if (!m) return;
   const nav = document.getElementById('tabs'), navH = nav ? nav.offsetHeight : 56;
-  const W = Math.min(innerWidth, 480), H = Math.max(560, innerHeight - navH), k = W / 360, s = W / 922;
   const rep = !!document.getElementById('m1rep');
+  const W = Math.min(innerWidth, 480), k = W / 360, s = W / 922;
   const marge = 12, cw = W - 2 * marge, carteH = 80, ecart = 8, rangH = 44;
   const panInt = 20 + (rep ? 52 + 8 : 0) + 3 * carteH + 2 * ecart + 10 + rangH + 16; // poignée, bandeau, cartes, rangée, bas
+  // petites hauteurs réelles (barre du navigateur visible) : l'en-tête ne descend pas sous HAUT_MIN_ENTETE ; la page défile alors,
+  // et une marge égale à la barre du bas garde la rangée visible au-dessus d'elle
+  const H = Math.max(innerHeight - navH, panInt + HAUT_MIN_ENTETE);
   const hH = H - panInt;                                                          // en-tête : tout le reste
-  m.style.width = W + 'px'; m.style.height = H + 'px';
-  Object.assign(L, { W, H, navH, hH, rep, carteW: cw, illW: Math.round(cw * .48) });
+  m.style.width = W + 'px'; m.style.height = H + 'px'; document.body.style.setProperty('--m1nav', navH + 'px');
+  Object.assign(L, { W, H, navH, hH, rep, defile: H > innerHeight - navH, carteW: cw, illW: Math.round(cw * .48) });
   const h = document.getElementById('m1h'); h.style.height = (hH + 40) + 'px';
   // décor officiel de l'accueil, mêmes formules ; le sol du toit est calé sous l'en-tête
   const up = 44 * k, rh = 1706 * s, Hs = hH + 0.42 * rh, rt = Hs - up - rh, P = (x, y) => [x * s, Hs - up - (1706 - y) * s];
@@ -86,7 +93,10 @@ function mettreEnPage() {
   // le titre en bas de l'en-tête ; l'âme en buste au-dessus : la taille (≈ 52 % de l'image) arrive au titre, sans jamais dépasser 92 % de la largeur
   const tTop = Math.max(60, hH - 70), aTop = Math.max(10, hH * .07), t = document.getElementById('m1titre'); t.style.top = tTop + 'px';
   t.classList.toggle('court', hH < 200);
-  if (ame) { const ah = Math.min((tTop - aTop) / .52, .92 * W / RATIO_AME), aw = ah * RATIO_AME; box(ame, (W - aw) / 2, aTop, aw, ah); L.ame = { w: Math.round(aw), h: Math.round(ah) }; }
+  if (ame) { const nw = ame.naturalWidth, nh = ame.naturalHeight;
+    if (!nw || !nh) { ame.style.visibility = 'hidden'; if (!ame.dataset.attente) { ame.dataset.attente = '1'; ame.addEventListener('load', () => { ame.style.visibility = ''; mettreEnPage(); }, { once: true }); } L.ame = null; }
+    else { const r = nw / nh, ah = Math.min((tTop - aTop) / .52, .92 * W / r), aw = ah * r; ame.style.visibility = ''; box(ame, (W - aw) / 2, aTop, aw, ah);
+      L.ame = { w: Math.round(aw), h: Math.round(ah), nw, nh }; } }
   box(document.getElementById('m1logo'), 8, 8);
   // panneau (même ressource que l'accueil : seul le bas uni s'étire, le bord au pinceau garde ses proportions)
   const tp = W * 354 / 1240, pn = document.getElementById('m1pan'), haut = 26;
@@ -105,12 +115,24 @@ function mettreEnPage() {
     c.querySelector('.m1ill').style.width = L.illW + 'px';
     const tx = c.querySelector('.m1t'); tx.style.left = (L.illW + 2) + 'px'; tx.style.right = '36px';
     c.querySelector('.m1chev').style.right = '14px'; });
-  // rangée : trois boutons DS-02C, embouts et encoche entiers, seuls les plats raccourcissent
-  const bw = (cw - 2 * 8) / 3, bh2 = 38;
+  // rangée : trois boutons DS-02C, embouts et encoche entiers, seuls les plats raccourcissent.
+  // Lisibilité (finition de l'audit du 21/12, composition de la maquette M01) : rangée sur toute la largeur utile (marges 8, écarts 6),
+  // icône posée sur l'embout gauche (22 pt, 24 dès 380 de large), libellé aussi grand que la place le permet (11 à 13 pt), jamais coupé.
+  const rw = W - 16, gap = 6, bw = (rw - 2 * gap) / 3, bh2 = 38, ic = W >= 380 ? 24 : 22, dispo = bw - 3 - ic - 3 - 8;
+  const fs = taillePolice(RANGEE.map(r => r.t), dispo);
   document.querySelectorAll('#m01 .m1bt').forEach(b => { b.style.width = bw + 'px'; b.style.setProperty('--bh', bh2 + 'px');
-    b.style.setProperty('--e', (120 * bh2 / 253).toFixed(2) + 'px'); b.style.setProperty('--n', (105 * bh2 / 253).toFixed(2) + 'px'); });
-  document.getElementById('m1rang').style.width = cw + 'px';
-  L.bouton = { w: Math.round(bw), h: bh2 };
+    b.style.setProperty('--e', (120 * bh2 / 253).toFixed(2) + 'px'); b.style.setProperty('--n', (105 * bh2 / 253).toFixed(2) + 'px');
+    b.style.setProperty('--ic', ic + 'px'); b.style.setProperty('--fs', fs + 'px'); });
+  const rg = document.getElementById('m1rang'); rg.style.width = rw + 'px'; rg.style.gap = gap + 'px';
+  L.bouton = { w: Math.round(bw), h: bh2, icone: ic, police: fs, place: Math.round(dispo) };
+}
+
+// plus grande taille (13 à 11 pt) où le plus long libellé tient dans la place donnée (police réelle, mesurée)
+function taillePolice(textes, place) {
+  const c = taillePolice.c || (taillePolice.c = document.createElement('canvas').getContext('2d'));
+  for (const f of [13, 12.5, 12, 11.5, 11]) { c.font = `800 ${f}px Montserrat, system-ui, sans-serif`;
+    if (Math.max(...textes.map(t => c.measureText(t).width)) <= place) return f; }
+  return 11;
 }
 
 function afficher(app) {
@@ -122,6 +144,7 @@ function afficher(app) {
   if (rep) document.getElementById('m1rep').onclick = () => QE.reprendre();
   for (const c of cartes(ame.sexe)) document.getElementById(c.id).onclick = c.faire;
   for (const r of RANGEE) document.getElementById(r.id).onclick = r.faire;
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (document.getElementById('m01')) mettreEnPage(); }); // mesure avec la vraie police
 }
 G.addEventListener('resize', () => { if (document.getElementById('m01')) mettreEnPage(); });
 

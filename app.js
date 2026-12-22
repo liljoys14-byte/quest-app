@@ -47,7 +47,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé, série tenue par une seule fenêtre, rechargement sans écriture, heure ambiguë gardée à part) sur 1C-0 ; lot 2 : menu M01 derrière la bascule, éteinte par défaut (branche isolée, non déployée)';
+const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé, série tenue par une seule fenêtre, rechargement sans écriture, heure ambiguë gardée à part) sur 1C-0 ; lot 2 : menu M01 derrière la bascule, éteinte par défaut, corrigé après l\'audit (styles isolés, proportions de l\'âme, retour Android ; branche isolée, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -126,11 +126,22 @@ function eqLabel(e){return e.equip||'—'}
 /* ---------- rendu général ---------- */
 function go(s,t){if(t)tab=t;screen=s;render();window.scrollTo(0,0)}
 const menuL2=()=>{const QE=window.QuestEntrainement;return!!(QE&&QE.ecran('menu'))};
+// lot 2 : retour Android quand le menu M01 est allumé. Une seule entrée d'historique (marquée par ce chargement de page) tant qu'on est
+// sur un écran ouvert depuis le menu ; « retour » ferme d'abord une fiche ouverte, puis ramène au menu. Bascule éteinte : rien n'est ajouté.
+const M01_SOUS=['seances','progression','corps','grimoire','build','plan','hist','resume'],M01_JETON=Math.random().toString(36).slice(2);
+const m01Sous=()=>tab==='train'&&M01_SOUS.includes(screen)&&menuL2();
+function m01Histo(){let st=null;try{st=history.state}catch(e){}const notre=!!(st&&st.questM01===M01_JETON),sous=m01Sous();
+ try{if(sous&&!notre)history.pushState({questM01:M01_JETON},'');else if(!sous&&notre){m01Histo.taire=true;history.back()}}catch(e){}}
+addEventListener('popstate',()=>{if(m01Histo.taire){m01Histo.taire=false;return}if(!m01Sous())return;
+ const md=[...document.querySelectorAll('.modal')].pop();
+ if(md){try{history.pushState({questM01:M01_JETON},'')}catch(e){}const b=md.querySelector('[data-close]');if(b)b.click();else md.click();return}
+ go('home','train')});
 const ECR_L2={home:'menu',seances:'seances',progression:'progression',corps:'corps',grimoire:'grimoire'}; // écran de l'app -> écran du lot 2
 function render(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));clearInterval(render.tick);arreterOverlays();
+ document.body.classList.remove('m01');m01Histo(); // lot 2 (M01-01) : le style du menu M01 est retiré AVANT tout autre écran, onglets compris ; retour Android (m01Histo)
  accueilBetaStop();
  document.body.classList.toggle('acc',tab==='accueil');if(tab!=='course'&&CR.run&&!CR.run.demo){}else if(tab!=='course'&&CR.run&&CR.run.demo){gpsStop();CR.run=null;wakeOff()}if(tab==='accueil')return accueilBeta()?vAccueilBeta():vAccueil();if(tab==='course')return vCourse();if(tab==='quete')return vQuete();if(tab==='ame')return vAme();
- document.body.classList.remove('m01');if(!screen||ECR_L2[screen]){const QE=window.QuestEntrainement,ec=QE&&QE.ecran(ECR_L2[screen||'home']);if(ec){try{return ec.afficher(app,QE)}catch(e){document.body.classList.remove('m01');console.error(e)}}} // lot 2 : écrans de M01 seulement si la bascule est allumée ET si l'écran existe ; sinon (ou en cas d'erreur) l'écran actuel
+ if(!screen||ECR_L2[screen]){const QE=window.QuestEntrainement,ec=QE&&QE.ecran(ECR_L2[screen||'home']);if(ec){try{return ec.afficher(app,QE)}catch(e){document.body.classList.remove('m01');console.error(e)}}} // lot 2 : écrans de M01 seulement si la bascule est allumée ET si l'écran existe ; sinon (ou en cas d'erreur) l'écran actuel
  ({home:vHome,build:vBuild,plan:vPlan,run:vRun,resume:vResume,hist:vHist}[screen]||vHome)()}
 document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;if(tab==='train'&&S.active&&!menuL2())screen='run'; // lot 2 : menu M01 allumé = on y arrive, son bandeau de reprise mène à la séance (Q20)
  else if(tab==='train'&&S.active)screen='home';else if(tab==='train'&&!['build','plan','hist'].includes(screen))screen='home';render();window.scrollTo(0,0)};
