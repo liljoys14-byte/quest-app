@@ -47,7 +47,7 @@ const nbInconnus=items=>(items||[]).filter(it=>!EXI[it.ex]).length;
 const nbS=s=>Number.isFinite(s.nbSeries)?s.nbSeries:(s.items||[]).reduce((a,it)=>a+(it.sets||[]).filter(x=>x&&x.done).length,0); // séries réellement présentes, jamais inventées
 const xpS=s=>Number.isFinite(s.xp)?'+'+s.xp+' XP':'XP inconnue';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé, série tenue par une seule fenêtre, rechargement sans écriture, heure ambiguë gardée à part) sur 1C-0 ; lot 2 : menu M01 derrière la bascule, éteinte par défaut, corrigé après l\'audit (styles isolés, proportions de l\'âme, retour Android ; branche isolée, non déployée)';
+const APPV='2026-12-21 · lot 1C + corrections de l\'audit (temps constaté avant chaque commande, arrière-plan estimé, mode repris, − Série protégé, série tenue par une seule fenêtre, rechargement sans écriture, heure ambiguë gardée à part) sur 1C-0 ; lot 2 : menu M01 derrière la bascule, éteinte par défaut, corrigé après l\'audit (styles isolés, proportions de l\'âme, retour Android, navigations rapides ; branche isolée, non déployée)';
 Quest.version=APPV;
 let tab='accueil',screen='home',ui={view:'front',sel:[],eq:[],q:'',autre:null,detail:null};
 
@@ -128,11 +128,17 @@ function go(s,t){if(t)tab=t;screen=s;render();window.scrollTo(0,0)}
 const menuL2=()=>{const QE=window.QuestEntrainement;return!!(QE&&QE.ecran('menu'))};
 // lot 2 : retour Android quand le menu M01 est allumé. Une seule entrée d'historique (marquée par ce chargement de page) tant qu'on est
 // sur un écran ouvert depuis le menu ; « retour » ferme d'abord une fiche ouverte, puis ramène au menu. Bascule éteinte : rien n'est ajouté.
+// Navigations rapides (réserve 2 du 22/12) : history.back() n'agit qu'un instant plus tard. Tant que son popstate n'est pas arrivé
+// (m01Histo.attente), aucun autre pushState ni back() n'est émis : l'état voulu est réconcilié à l'arrivée. Jamais deux back() pour une entrée.
 const M01_SOUS=['seances','progression','corps','grimoire','build','plan','hist','resume'],M01_JETON=Math.random().toString(36).slice(2);
 const m01Sous=()=>tab==='train'&&M01_SOUS.includes(screen)&&menuL2();
-function m01Histo(){let st=null;try{st=history.state}catch(e){}const notre=!!(st&&st.questM01===M01_JETON),sous=m01Sous();
- try{if(sous&&!notre)history.pushState({questM01:M01_JETON},'');else if(!sous&&notre){m01Histo.taire=true;history.back()}}catch(e){}}
-addEventListener('popstate',()=>{if(m01Histo.taire){m01Histo.taire=false;return}if(!m01Sous())return;
+function m01Histo(sansRetrait){if(m01Histo.attente)return;let st=null;try{st=history.state}catch(e){}const notre=!!(st&&st.questM01===M01_JETON),sous=m01Sous();
+ try{if(sous&&!notre)history.pushState({questM01:M01_JETON},'');
+  else if(!sous&&notre&&!sansRetrait){m01Histo.attente=true;clearTimeout(m01Histo.garde);
+   m01Histo.garde=setTimeout(()=>{m01Histo.attente=false;m01Histo(true)},1500); // popstate jamais arrivé : on ne redemande pas de retrait
+   history.back()}}catch(e){m01Histo.attente=false}}
+addEventListener('popstate',()=>{if(m01Histo.attente){m01Histo.attente=false;clearTimeout(m01Histo.garde);m01Histo();return} // notre retrait : on réconcilie (un écran a pu s'ouvrir entre-temps)
+ if(!m01Sous())return;
  const md=[...document.querySelectorAll('.modal')].pop();
  if(md){try{history.pushState({questM01:M01_JETON},'')}catch(e){}const b=md.querySelector('[data-close]');if(b)b.click();else md.click();return}
  go('home','train')});
