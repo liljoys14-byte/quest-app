@@ -156,7 +156,11 @@ function init(p) {
 
 /* ---------- énergie ---------- */
 function depenseBase(kg) { return mifflin(M.sexe, kg, M.taille, M.age) * NAP_HORS_SPORT + M.corrMaintenance; }
-function kcalSeance(se, kg) { const min = Math.max(0, (se.fin - se.debut) / 60000); return (3.5 - 1) * 3.5 * kg / 200 * min; } // MET musculation ~3,5 (Compendium 2024), net
+// Lot 4 (contrat des durées) : la durée ne vient plus de « fin moins début » mais de QuestDurees.lire (entrainement/durees.js) :
+// du début à la dernière série validée et datée. LA FORMULE EST INCHANGÉE, seule la durée qui l'alimente change.
+// Rend null quand la durée est inconnue ou incohérente : dans ce cas rien n'est ajouté à la dépense du jour (inconnu n'est pas zéro).
+function kcalSeance(se, kg) { const D = window.QuestDurees, ms = D ? D.lire(se).pourDepenseMs : null; if (ms == null) return null;
+  const min = ms / 60000, k = (3.5 - 1) * 3.5 * kg / 200 * min; return Number.isFinite(k) && k >= 0 ? k : null; } // MET musculation ~3,5 (Compendium 2024), net
 
 /* ---------- séries efficaces d'une séance (fractionnées : principal 1, secondaire 0,5) ---------- */
 function seriesEfficaces(se) {
@@ -282,7 +286,7 @@ H.on('seance:terminee', se => {
   contribuer(se.id == null ? null : String(se.id), se.debut, d => {
     const z = seriesEfficaces(se), k = kcalSeance(se, M.gras + M.maigre);
     for (const [zk, v] of Object.entries(z)) d.series[zk] = (d.series[zk] || 0) + v;
-    d.sport += k;
+    if (k != null) d.sport += k;   // lot 4 : durée inconnue = aucune dépense ajoutée, et la marque garde k = null
     return { s: z, k };
   });
   se.corps = gainsDuJour(); // pour l'écran Résumé
@@ -315,7 +319,7 @@ Q.moteur = {
   apercuSeance(se) { if (!M || !se) return null; rafraichir(); avancer(); const garde = JSON.stringify(M);
     try { const cle = se.id == null ? null : String(se.id);
       if (!(cle != null && M.contrib && typeof M.contrib === 'object' && M.contrib[cle])) { const d = journalDu(jour(se.debut)), z = seriesEfficaces(se), k = kcalSeance(se, M.gras + M.maigre);
-        for (const [zk, v] of Object.entries(z)) d.series[zk] = (d.series[zk] || 0) + v; d.sport += k; }
+        for (const [zk, v] of Object.entries(z)) d.series[zk] = (d.series[zk] || 0) + v; if (k != null) d.sport += k; }
       return gainsCalcul(); } finally { M = JSON.parse(garde); } },   // gainsCalcul et non gainsDuJour : celui-ci enregistrerait l'état provisoire
   // lot 1B (A1) : la contribution de cette séance est-elle ENREGISTRÉE ? (lu dans le stockage, pas dans la mémoire de l'onglet)
   seanceComptee(id) { const m = enregistre(); return !!(m && m.contrib && typeof m.contrib === 'object' && id != null && m.contrib[String(id)]); },
