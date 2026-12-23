@@ -37,8 +37,15 @@
 .qe .qe-ecran-temps{gap:8px;padding:0 10px}
 
 /* zone libre du personnage : repère de rythme, note, consignes, panneaux de pause et de confirmation */
-.qe .qe-ecran-rythme{position:absolute;left:18px;top:14%;bottom:22%;width:8px;border-radius:4px;background:rgba(18,16,24,.72);box-shadow:0 0 0 1px rgba(200,150,255,.28)}
-.qe .qe-ecran-rythme-point{position:absolute;left:50%;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--couleur-ame-claire);box-shadow:0 0 10px 2px rgba(168,85,247,.85)}
+/* repère de rythme : une jauge du Design System, debout (piste noire biseautée, fond de piste, plein rouge hachuré), un point losange, deux bornes */
+.qe .qe-ecran-rythme{position:absolute;left:10px;top:10%;bottom:20%;width:20px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.qe .qe-ecran-rythme-borne{flex:none;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:7px solid var(--couleur-texte-secondaire);filter:drop-shadow(0 0 2px #000)}
+.qe .qe-ecran-rythme-borne[data-borne="bas"]{border-bottom:0;border-top:7px solid var(--couleur-texte-secondaire)}
+.qe .qe-ecran-rythme-piste{position:relative;flex:1 1 0;min-height:0;width:13px}
+.qe .qe-ecran-rythme-piste::before{content:"";position:absolute;inset:0;background:#000;clip-path:polygon(0 4px,100% 0,100% calc(100% - 4px),0 100%)}
+.qe .qe-ecran-rythme-fond{position:absolute;left:1.5px;right:1.5px;top:2.5px;bottom:2.5px;background:var(--couleur-piste);clip-path:polygon(0 3px,100% 0,100% calc(100% - 3px),0 100%);overflow:hidden}
+.qe .qe-ecran-rythme-plein{position:absolute;inset:0;transform-origin:center top;transform:scaleY(0);background-color:var(--jauge-couleur,var(--jauge-rouge));background-image:repeating-linear-gradient(25deg,rgba(255,255,255,.16) 0 2px,rgba(255,255,255,0) 2px 7px)}
+.qe .qe-ecran-rythme-point{position:absolute;left:50%;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;transform:rotate(45deg);background:#fff;border:2.5px solid var(--couleur-effort);box-shadow:0 0 0 1.5px #000,0 0 9px 2px rgba(217,65,79,.9)}
 .qe .qe-ecran-note{margin:0;max-width:320px;font:600 13px/1.3 var(--police-texte);color:var(--couleur-texte)}
 .qe .qe-ecran-pause{width:100%;max-width:336px;gap:4px;margin-bottom:4px}
 .qe .qe-ecran-pause .qe-ecran-message-texte{text-align:center}
@@ -83,3 +90,16 @@
   .qe .qe-ecran-cible{font-size:30px}
   .qe .qe-ecran-mot{--qe-h:44px}
 }
+
+/* clavier du téléphone ouvert : l'écran s'arrête au-dessus du clavier ; l'essentiel reste (champs, validation), le reste se serre */
+.qe.qe-ecran[data-clavier="ouvert"]{bottom:var(--qe-clavier,0px)}
+.qe.qe-ecran[data-clavier="ouvert"] .qe-ecran-haut > .qe-pastille{display:none}
+.qe.qe-ecran[data-clavier="ouvert"] .qe-ecran-milieu{overflow-y:auto;padding-top:4px}
+.qe.qe-ecran[data-clavier="ouvert"] .qe-ecran-bas{padding-top:26px;padding-bottom:6px;gap:4px}
+.qe.qe-ecran[data-clavier="ouvert"] .qe-ecran-commandes{flex-direction:row;gap:8px}
+.qe.qe-ecran[data-clavier="ouvert"] .qe-ecran-commandes > .qe-ecran-rangee{flex:1 1 0;min-width:0}
+.qe.qe-ecran[data-clavier="ouvert"] .qe-ecran-feuille{top:calc(8px + var(--zone-sure-haut));max-height:calc(100% - 16px - var(--zone-sure-haut))}
+.qe.qe-ecran[data-clavier="ouvert"] .qe-ecran-prochaine{display:none}
+/* focus visible au clavier (jamais au toucher) */
+.qe.qe-ecran:focus{outline:none}
+.qe.qe-ecran .qe-commande:focus-visible,.qe.qe-ecran input:focus-visible{outline:2px solid #fff;outline-offset:2px}

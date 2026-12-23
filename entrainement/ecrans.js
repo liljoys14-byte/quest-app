@@ -18,18 +18,20 @@
  */
 (function (G) {
 'use strict';
-const VERSION = 1, doc = G.document;
+const VERSION = 2, doc = G.document;
 const K = () => G.QuestComposants, SC = () => G.QuestScene;
 const el = (nom, classe, texte) => { const e = doc.createElement(nom); if (classe) e.className = classe; if (texte != null) e.textContent = String(texte); return e; };
 const fini = n => typeof n === 'number' && isFinite(n);
 const VOILE_BAS = 24;   // la scène passe de 24 points sous le pupitre du bas, dont le fond devient opaque sur cette hauteur : aucun raccord visible
 
-function pret() { const k = K(), s = SC(); return !!(k && s && k.VERSION >= 2 && s.CONTRAT >= 2 && typeof G.ResizeObserver === 'function'); }
+function pret() { const k = K(), s = SC(); return !!(k && s && k.VERSION >= 2 && s.CONTRAT >= 3 && typeof G.ResizeObserver === 'function'); }
+const PHRASE_REPLI = 'Suis les consignes et le rythme. Démonstration indisponible.';   // arbitrage de Kenny, 23/12 (20 h 02)
+const CLAVIER_MIN = 80;   // le clavier du téléphone est tenu pour ouvert quand il cache plus de 80 points de l'écran
 
 /* ---------- socle commun : scène, bloc du haut, zone libre du personnage, pupitre du bas ---------- */
 function socle(id, ecran, etat, ton, titre, ctx, exerciceScene) {
   const k = K(), r = k.racine(), vue = el('div', 'qe-ecran-vue'), haut = el('div', 'qe-ecran-haut'), milieu = el('div', 'qe-ecran-milieu'), bas = el('div', 'qe-ecran-bas');
-  r.classList.add('qe-ecran'); r.id = id; r.dataset.ecran = ecran; r.dataset.etat = etat; r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', titre);
+  r.classList.add('qe-ecran'); r.tabIndex = -1; r.id = id; r.dataset.ecran = ecran; r.dataset.etat = etat; r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', titre);
   const scene = SC().creer(); vue.appendChild(scene.element);
   haut.appendChild(k.bandeau({ ton, titre, niveau: 1 }));
   vue.appendChild(haut); vue.appendChild(milieu); r.appendChild(vue); r.appendChild(bas);
@@ -38,9 +40,39 @@ function socle(id, ecran, etat, ton, titre, ctx, exerciceScene) {
   const cadrer = () => { if (fin || !r.isConnected) return; try { let h = haut.offsetHeight; const o = milieu.querySelector('[data-occupe]'); if (o && !o.hidden) h = Math.max(h, Math.round(o.getBoundingClientRect().bottom - vue.getBoundingClientRect().top));
     scene.cadrer({ haut: h, bas: VOILE_BAS + 4 }); k.ajuster(r); } catch (e) {} };
   const RO = new G.ResizeObserver(cadrer); RO.observe(r); RO.observe(haut); RO.observe(bas);
+  // CLAVIER DU TÉLÉPHONE : il ne réduit pas la page, il la recouvre. L'écran s'arrête au-dessus de lui (commandes toujours atteignables).
+  const vv = G.visualViewport || null;
+  const clavier = () => { if (fin) return; let c = 0; try { if (vv) c = Math.max(0, Math.round(G.innerHeight - vv.height - vv.offsetTop)); } catch (e) {}
+    const ouvert = c >= CLAVIER_MIN; r.style.setProperty('--qe-clavier', (ouvert ? c : 0) + 'px'); if (ouvert) r.dataset.clavier = 'ouvert'; else delete r.dataset.clavier;
+    if (ouvert) { const a = doc.activeElement; if (a && r.contains(a) && a.tagName === 'INPUT') { try { a.scrollIntoView({ block: 'nearest' }); } catch (e) {} } } cadrer(); };
+  if (vv && typeof vv.addEventListener === 'function') { vv.addEventListener('resize', clavier); vv.addEventListener('scroll', clavier); }
+  // FOCUS : l'écran est une fenêtre modale. La tabulation ne sort pas de l'écran, ni d'un dialogue ouvert par-dessus.
+  const focusables = z => [...z.querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')].filter(e => !e.disabled && !e.closest('[hidden]') && !e.closest('[inert]') && e.getClientRects().length);
+  let dessus = null;   // dialogue ouvert par-dessus l'écran : { zone, fermer }
+  const surTouche = e => { const z = dessus ? dessus.zone : r;
+    if (e.key === 'Escape' && dessus) { e.preventDefault(); e.stopPropagation(); dessus.fermer(); return; }
+    if (e.key !== 'Tab') return; const l = focusables(z); if (!l.length) { e.preventDefault(); return; }
+    const a = doc.activeElement, i = l.indexOf(a); if (e.shiftKey ? i <= 0 : i === l.length - 1 || i < 0) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus({ preventScroll: true }); } };
+  r.addEventListener('keydown', surTouche);
+  // Ouvre ou ferme un dialogue par-dessus l'écran (question, consignes, réglages) : le reste de l'écran devient inerte, le focus va
+  // sur la réponse sans conséquence, « Échap » ferme, et le focus revient au bouton qui avait ouvert.
+  const dialogue = (zone, declencheur, premier, surEtat) => { let retour = null;
+    const inertes = () => [vue, bas, ...r.querySelectorAll(':scope > .qe-ecran-feuille')].filter(x => x !== zone && !x.contains(zone));
+    const regler = v => { v = !!v; if (v === !zone.hidden) return; if (v && dessus) dessus.fermer();
+      zone.hidden = !v; inertes().forEach(x => { x.inert = v; if (v) x.setAttribute('aria-hidden', 'true'); else x.removeAttribute('aria-hidden'); });
+      if (surEtat) surEtat(v);
+      if (v) { retour = doc.activeElement; dessus = { zone, fermer: () => regler(false) }; try { (premier || zone).focus({ preventScroll: true }); } catch (e) {} }
+      else { if (dessus && dessus.zone === zone) dessus = null; const b = retour && retour.isConnected && r.contains(retour) && !retour.closest('[hidden]') ? retour : declencheur; try { if (b && b.isConnected) b.focus({ preventScroll: true }); } catch (e) {} retour = null; }
+      cadrer(); };
+    return regler; };
   // génération de contexte de la scène (contrat de scène 3) : cet écran n'a qu'un contexte ; ses instantanés la portent
   let gen; try { gen = scene.regler({ exercice: exerciceScene, joueur: ctx.joueur }).contexte; } catch (e) {}
-  return { k, r, vue, haut, milieu, bas, scene, gen, cadrer, finir() { if (fin) return; fin = true; try { RO.disconnect(); } catch (e) {} try { scene.detruire(); } catch (e) {} } };
+  // retour du téléphone (branché par l'application) : ferme le dialogue du dessus s'il y en a un. Rend vrai si quelque chose a été fermé.
+  r.fermerDessus = () => { if (!dessus) return false; dessus.fermer(); return true; };
+  r.dialogueOuvert = () => !!dessus;
+  const prendreFocus = () => { if (fin || !r.isConnected) return; const a = doc.activeElement; if (!a || !r.contains(a)) { try { r.focus({ preventScroll: true }); } catch (e) {} } clavier(); };
+  return { k, r, vue, haut, milieu, bas, scene, gen, cadrer, dialogue, prendreFocus, finir() { if (fin) return; fin = true; try { RO.disconnect(); } catch (e) {}
+    try { if (vv && typeof vv.removeEventListener === 'function') { vv.removeEventListener('resize', clavier); vv.removeEventListener('scroll', clavier); } } catch (e) {} try { scene.detruire(); } catch (e) {} } };
 }
 const rangee = (...enfants) => { const d = el('div', 'qe-ecran-rangee'); enfants.forEach(x => x && d.appendChild(x)); return d; };
 const caseVide = () => { const d = el('div', 'qe-ecran-case'); d.setAttribute('aria-hidden', 'true'); return d; };
@@ -53,10 +85,10 @@ const bloc = (classe, html) => { const d = el('div', classe); d.innerHTML = html
 
 // Demande de confirmation dans le pupitre : le bouton « declencheur » remplace les commandes par la question et ses deux réponses.
 // Le bouton « oui » porte l'identifiant de la commande réelle : c'est l'application qui le branche.
-function confirmation(bas, declencheur, question, oui, non) {
-  const z = el('div', 'qe-ecran-question'), q = el('p', null, question); z.hidden = true; z.setAttribute('role', 'alertdialog'); z.setAttribute('aria-label', question);
+function confirmation(S0, declencheur, question, oui, non) { const bas = S0.bas;
+  const z = el('div', 'qe-ecran-question'), q = el('p', null, question); z.hidden = true; z.setAttribute('role', 'alertdialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', question);
   z.appendChild(q); z.appendChild(rangee(moitie(non), moitie(oui))); bas.appendChild(z);
-  const ouvrir = v => { z.hidden = !v; if (v) bas.dataset.question = ''; else delete bas.dataset.question; };
+  const ouvrir = S0.dialogue(z, declencheur, non, v => { if (v) bas.dataset.question = ''; else delete bas.dataset.question; });
   declencheur.addEventListener('click', () => ouvrir(true)); non.addEventListener('click', () => ouvrir(false));
   return z;
 }
@@ -68,10 +100,11 @@ function consignes(S0, ctx) {
   c.appendChild(el('h3', null, 'Consignes'));
   l.forEach(x => { const p = el('p'); p.appendChild(el('b', null, String(x[0]) + ' : ')); p.appendChild(doc.createTextNode(String(x[1]))); c.appendChild(p); });
   const fermer = k.boutonNeutre({ texte: 'Fermer', id: 'qconsignesfermer' }), pied = el('div', 'qe-ecran-fermer'); pied.appendChild(fermer); c.appendChild(pied);
-  const p = k.panneau({ contenu: c }); p.classList.add('qe-ecran-feuille'); p.hidden = true; p.id = 'qconsignespanneau'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Consignes de l\'exercice');
-  const ouvrir = v => { p.hidden = !v; b.setAttribute('aria-expanded', String(!!v)); }; b.setAttribute('aria-expanded', 'false');
+  const p = k.panneau({ contenu: c }); p.classList.add('qe-ecran-feuille'); p.hidden = true; p.id = 'qconsignespanneau'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-label', 'Consignes de l\'exercice');
+  b.classList.add('qe-ecran-consignes-bouton'); S0.milieu.appendChild(b); S0.r.appendChild(p);
+  const ouvrir = S0.dialogue(p, b, fermer, v => { b.setAttribute('aria-expanded', String(!!v)); if (v) S0.r.dataset.feuille = ''; else delete S0.r.dataset.feuille; }); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-haspopup', 'dialog');
   b.addEventListener('click', () => ouvrir(p.hidden)); fermer.addEventListener('click', () => ouvrir(false));
-  b.classList.add('qe-ecran-consignes-bouton'); S0.milieu.appendChild(b); S0.r.appendChild(p); return p;
+  return p;
 }
 
 /* ---------- ÉCRAN D'EFFORT : décompte, effort (guidé ou au temps), pause, confirmation ---------- */
@@ -99,11 +132,16 @@ function effort(ctx) {
       anneau.querySelector('.qe-anneau-texte').id = 'rn'; haut.appendChild(anneau);
     }
   }
-  // repère de rythme du mode guidé (le rendu actuel le déplace) et note quand le mouvement n'a pas de démonstration exacte
+  // Repère de rythme du mode guidé : même dessin que les jauges (piste biseautée, plein rouge de l'effort), debout. Le rendu actuel
+  // déplace le point (gdot) ; la boucle d'affichage règle le plein. En haut du repère : position haute du mouvement ; en bas : position basse.
+  let plein = null, noter = null;
   if (guide && etat !== 'confirmation') {
-    const piste = el('div', 'qe-ecran-rythme'), point = el('div', 'qe-ecran-rythme-point'); point.id = 'gdot'; piste.setAttribute('aria-hidden', 'true'); piste.appendChild(point); S0.milieu.appendChild(piste);
-    if (etat !== 'pause') { const n = el('p', 'qe-ecran-note'); n.id = 'gnote'; n.hidden = true; bas.appendChild(n);
-      const noter = () => { let niveau = null; try { niveau = S0.scene.etat().niveau; } catch (e) {} if (niveau !== 'demonstration') { n.textContent = 'Pas d\'animation pour ce mouvement : suis le rythme et les consignes.'; n.hidden = false; S0.cadrer(); } };
+    const rep = el('div', 'qe-ecran-rythme'), piste = el('div', 'qe-ecran-rythme-piste'), fond = el('div', 'qe-ecran-rythme-fond'), point = el('div', 'qe-ecran-rythme-point'); point.id = 'gdot'; rep.setAttribute('aria-hidden', 'true'); rep.dataset.couleur = 'rouge';
+    plein = el('div', 'qe-ecran-rythme-plein'); fond.appendChild(plein); piste.appendChild(fond); piste.appendChild(point);
+    rep.appendChild(el('span', 'qe-ecran-rythme-borne')); rep.appendChild(piste); const b2 = el('span', 'qe-ecran-rythme-borne'); b2.dataset.borne = 'bas'; rep.appendChild(b2); S0.milieu.appendChild(rep);
+    // Note du repli : affichée tant que la scène ne montre pas une démonstration, y compris si un fournisseur échoue APRÈS le chargement.
+    if (etat !== 'pause') { const n = el('p', 'qe-ecran-note'); n.id = 'gnote'; n.hidden = true; n.textContent = PHRASE_REPLI; bas.appendChild(n);
+      noter = () => { let niveau = null; try { niveau = S0.scene.etat().niveau; } catch (e) {} const repli = niveau !== 'demonstration'; if (n.hidden === repli) { n.hidden = !repli; S0.cadrer(); } };
       G.setTimeout(noter, 0); }
   }
   if (etat !== 'confirmation') consignes(S0, ctx);
@@ -125,7 +163,7 @@ function effort(ctx) {
     const cmds = el('div', 'qe-ecran-commandes'), annuler = k.boutonNeutre({ texte: 'Annuler la série', id: 'qannuler' });
     cmds.appendChild(c); cmds.appendChild(rangee(principal(k.bouton({ texte: 'Reprendre', id: 'ereprendre' }))));
     cmds.appendChild(rangee(moitie(k.boutonNeutre({ texte: 'Terminer la série', id: 'estop' })), moitie(annuler))); bas.appendChild(cmds);
-    confirmation(bas, annuler, 'Annuler cette série ? Elle ne sera pas enregistrée.', k.boutonNeutre({ texte: 'Oui, annuler', id: 'eann' }), k.boutonNeutre({ texte: 'Non', id: 'qgarder' }));
+    confirmation(S0, annuler, 'Annuler cette série ? Elle ne sera pas enregistrée.', k.boutonNeutre({ texte: 'Oui, annuler', id: 'eann' }), k.boutonNeutre({ texte: 'Non', id: 'qgarder' }));
   } else {
     const c = el('div', 'qe-ecran-message'), t = !guide, pr = ctx.propose || {}; c.appendChild(el('h3', null, 'Confirme ta série'));
     (ctx.textes && ctx.textes.confirmation || []).forEach(h => c.appendChild(bloc('qe-ecran-message-texte', h)));
@@ -134,21 +172,25 @@ function effort(ctx) {
     c.appendChild(ch); const p = k.panneau({ contenu: c }); p.classList.add('qe-ecran-panneau'); p.dataset.occupe = '1'; S0.milieu.appendChild(p);
     const cmds = el('div', 'qe-ecran-commandes'), non = k.boutonNeutre({ texte: 'Ne pas valider', id: 'qnon' });
     cmds.appendChild(rangee(principal(k.bouton({ texte: 'Valider la série', id: 'cok' })))); cmds.appendChild(rangee(principal(non))); bas.appendChild(cmds);
-    confirmation(bas, non, 'Ne pas valider cette série ? Elle ne sera pas enregistrée.', k.boutonNeutre({ texte: 'Oui, annuler', id: 'eann' }), k.boutonNeutre({ texte: 'Non', id: 'qgarder' }));
+    confirmation(S0, non, 'Ne pas valider cette série ? Elle ne sera pas enregistrée.', k.boutonNeutre({ texte: 'Oui, annuler', id: 'eann' }), k.boutonNeutre({ texte: 'Non', id: 'qgarder' }));
   }
 
   // boucle d'affichage : lit l'instantané, règle l'anneau, la jauge et la position du personnage. Ne modifie jamais l'état sportif.
   let image = 0, vivant = true;
+  const surAnomalie = () => { if (noter && vivant && r.isConnected) noter(); };   // la scène vient d'écarter un fournisseur : la note est réexaminée tout de suite
+  G.addEventListener('quest:anomalie-scene', surAnomalie);
   const tour = () => { if (!vivant || !r.isConnected) return; let v = null;
     try { v = ctx.instantane(); if (v) {
         if (fini(v.poseProgress) || v.state === 'countdown') S0.scene.instantane(v, S0.gen);
+        if (plein && fini(v.poseProgress)) plein.style.transform = 'scaleY(' + Math.max(0, Math.min(1, v.poseProgress)).toFixed(3) + ')';
+        if (noter) noter();
         if (anneau && fini(v.elapsedMs)) reglerAnneau(v.elapsedMs);
         if (jauge) { if (guide && fini(v.completedCycles)) jauge.regler({ valeur: Math.min(v.completedCycles, +cible.reps || v.completedCycles), sansTexte: true });
           else if (!guide && fini(v.elapsedMs)) { const total = Math.max(1, +cible.sec || 30) * 1000; jauge.regler({ valeur: Math.min(total, Math.max(0, v.elapsedMs)), sansTexte: true }); } } }
     } catch (e) { vivant = false; try { console.error(e); } catch (x) {} return; }
     if (v && (v.state === 'active' || v.state === 'countdown')) image = G.requestAnimationFrame(tour); };
-  r.demarrer = () => { S0.cadrer(); image = G.requestAnimationFrame(tour); };
-  r.detruire = () => { vivant = false; G.cancelAnimationFrame(image); S0.finir(); };
+  r.demarrer = () => { S0.cadrer(); S0.prendreFocus(); image = G.requestAnimationFrame(tour); };
+  r.detruire = () => { vivant = false; G.cancelAnimationFrame(image); G.removeEventListener('quest:anomalie-scene', surAnomalie); S0.finir(); };
   r.scene = S0.scene;
   return r;
 }
@@ -177,9 +219,9 @@ function repos(ctx) {
       pr.rythmes.forEach(x => { const b = el('button', 'qe-ecran-puce qe-commande' + (x.choisi ? ' on' : ''), x.nom); b.type = 'button'; b.dataset.ntp = x.cle; z.appendChild(b); }); f.appendChild(z); }
     if (!pr.temps && pr.modeGarde) { const m = el('p', 'qe-ecran-message-texte', 'Mode gardé : ' + pr.modeGarde); m.id = 'rmode'; f.appendChild(m); }
     const fermer = k.boutonNeutre({ texte: 'Fermer', id: 'qfermer' }), pied = el('div', 'qe-ecran-fermer'); pied.appendChild(fermer); f.appendChild(pied);
-    feuille = k.panneau({ contenu: f }); feuille.classList.add('qe-ecran-feuille'); feuille.hidden = true; feuille.id = 'qreglages'; feuille.setAttribute('role', 'dialog'); feuille.setAttribute('aria-label', 'Réglages de la prochaine série');
+    feuille = k.panneau({ contenu: f }); feuille.classList.add('qe-ecran-feuille'); feuille.hidden = true; feuille.id = 'qreglages'; feuille.setAttribute('role', 'dialog'); feuille.setAttribute('aria-modal', 'true'); feuille.setAttribute('aria-label', 'Réglages de la prochaine série');
     r.appendChild(feuille);
-    const ouvrir = v => { feuille.hidden = !v; ouvrirB.setAttribute('aria-expanded', String(!!v)); if (v) r.dataset.reglages = ''; else delete r.dataset.reglages; };
+    const ouvrir = S0.dialogue(feuille, ouvrirB, fermer, v => { ouvrirB.setAttribute('aria-expanded', String(!!v)); if (v) { r.dataset.reglages = ''; r.dataset.feuille = ''; } else { delete r.dataset.reglages; delete r.dataset.feuille; } });
     ouvrirB.addEventListener('click', () => ouvrir(feuille.hidden)); fermer.addEventListener('click', () => ouvrir(false));
   }
   if (enPause) { const cmds = el('div', 'qe-ecran-commandes'); cmds.appendChild(rangee(principal(k.bouton({ texte: 'Reprendre le repos', id: 'rpause' })))); cmds.appendChild(rangee(principal(k.boutonNeutre({ texte: 'Passer le repos', id: 'skip' })))); bas.appendChild(cmds); }
@@ -190,11 +232,11 @@ function repos(ctx) {
       anneau.regler({ valeur: Math.min(total, reste), max: total, texte: t }); if (t.length > 5) anneau.dataset.long = ''; else delete anneau.dataset.long; } catch (e) { vivant = false; try { console.error(e); } catch (x) {} } };
   r.tic = tic;
   r.apresReglage = () => { try { const p = ctx.prochain(); if (p && detail) detail.textContent = p.texte; } catch (e) {} };
-  r.demarrer = () => { S0.cadrer(); tic(); minuteur = G.setInterval(tic, 250); };
+  r.demarrer = () => { S0.cadrer(); S0.prendreFocus(); tic(); minuteur = G.setInterval(tic, 250); };
   r.detruire = () => { vivant = false; G.clearInterval(minuteur); S0.finir(); };
   r.scene = S0.scene;
   return r;
 }
 
-G.QuestEcrans = Object.freeze({ VERSION, VOILE_BAS, pret, effort, repos });
+G.QuestEcrans = Object.freeze({ VERSION, VOILE_BAS, PHRASE_REPLI, pret, effort, repos });
 })(typeof window !== 'undefined' ? window : globalThis);

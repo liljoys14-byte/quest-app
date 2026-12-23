@@ -389,7 +389,7 @@ const demoExacte=e=>{try{const I=window.QuestDemonstrations;return!!(I&&typeof I
 // Repli du mode guidé : l'âme immobile et les consignes « Exécution » et « Points clés » du catalogue, telles quelles.
 const consignesDe=e=>(Array.isArray(e.lignes)?e.lignes:[]).filter(x=>Array.isArray(x)&&/^(exécution|points clés)/i.test(String(x[0])));
 function repliHTML(e){const l=consignesDe(e);
- return`<div class="drepli" id="grepli"><img src="${ameSrc(S.profil.corps,'front')}" alt="Ton âme"><div class="small"><b>Pas d'animation pour ce mouvement : suis les consignes.</b>${l.map(([a,b])=>`<span><b>${esc(a)} :</b> ${esc(b)}</span>`).join('')}</div></div>`}
+ return`<div class="drepli" id="grepli"><img src="${ameSrc(S.profil.corps,'front')}" alt="Ton âme"><div class="small"><b>Suis les consignes et le rythme. Démonstration indisponible.</b>${l.map(([a,b])=>`<span><b>${esc(a)} :</b> ${esc(b)}</span>`).join('')}</div></div>`}
 function demoDe(e){if(!e||e.mode==='temps'||DEMO_EXCLUS[e.id])return null;if(DEMO_EXACTE_SEULE&&!demoExacte(e))return null;const d=DEMOS[e.famille];if(!d)return null;const sx=(S.profil.corps||'').startsWith('fille_')?'f':'g';return d[sx]?{dir:d[sx],r:d.r||'2/1',im:d.im||['haut','milieu','bas'],k:d.k||[0,.5,1]}:null}
 function demoHTML(d,id){return`<div class="idole" id="${id}" style="aspect-ratio:${d.r}">${d.im.map((n,i)=>`<img src="img/demo/${d.dir}/${n}.webp" alt="" data-k="${d.k[i]}" style="opacity:${i?0:1}">`).join('')}</div>`}
 function demoPos(el,y){if(!el)return;const im=[...el.children];y=Math.max(0,Math.min(1,y));
@@ -418,7 +418,7 @@ function cmd(nom,args,op){const A=S.active;if(!A)return Promise.resolve({ok:fals
   return r})}
 function cleEtat(){const A=S.active;if(!A)return'';const E=A.effort,it=A.items[A.cur];return[C.etat(A),A.cur,E?E.serieId+':'+E.etat+':'+(E.motif||'')+(C.ailleurs()?':ailleurs':''):'',it?it.sets.map(s=>s.done?1:s.etat==='passee'?2:0).join(''):''].join('|')}
 function syncRun(force){if(screen!=='run'||!S.active){arreterOverlays();return}const k=cleEtat();if(force||k!==cleRun)vRun()}
-function arreterOverlays(){arrets.forEach(f=>{try{f()}catch(e){}});arrets=[];document.querySelectorAll('#seff,#rest').forEach(x=>x.remove())}
+function arreterOverlays(){arrets.forEach(f=>{try{f()}catch(e){}});arrets=[];document.querySelectorAll('#seff,#rest').forEach(x=>x.remove());g4Synchroniser()}
 function signalSeance(type){if(type==='depart'){ton(880,.15);vib(80)}else if(type==='cible'){bip(2);vib([80,60,80])}else if(type==='repos_fini'){bip(3);vib([120,80,120])}}
 function lireCible(i,it,t){const g=f=>{const inp=app.querySelector(`input[data-n="${i}"][data-f="${f}"]`);return inp?inp.value.replace(',','.').replace(/[^0-9.]/g,''):undefined};
  const v={};const r=g(t?'sec':'reps'),k=g('kg');if(r!==undefined)v[t?'sec':'reps']=r;if(k!==undefined)v.kg=k;return v}
@@ -437,6 +437,25 @@ function textesConfirmation(E,t){const R=E.reprise;return[E.mode==='guide'?`Rép
   t&&E.ambiguMs>999?`Durée sûre : <b>${Math.round(E.accMs/1000)} s</b>. Pendant que Quest était en arrière-plan, l'heure du téléphone a avancé d'environ ${Math.round(E.ambiguMs/1000)} s de plus que le chronomètre (téléphone en veille, ou heure changée) : Quest ne peut pas savoir, rien n'est ajouté. Si tu as continué l'effort, corrige.`:''].filter(Boolean)}
 // Lot 4, étape 4-C : nouveaux écrans d'effort et de repos, seulement si la bascule du nouvel Entraînement est allumée et si composants et scène sont chargés.
 function ecrans4C(){try{const QE=window.QuestEntrainement,X=window.QuestEcrans;return QE&&QE.actif()&&X&&X.pret()?X:null}catch(e){return null}}
+// Lot 4 (contre-audit du lot 4-C) : RETOUR DU TÉLÉPHONE pendant un écran d'effort ou de repos du NOUVEL Entraînement (bascule allumée).
+// Tant qu'un tel écran est affiché, une entrée d'historique « de garde » est posée. Retour : ferme d'abord le dialogue ouvert par-dessus
+// (consignes, question, réglages) ; sinon, pendant l'effort, met la série en pause (la commande du bouton Pause, rien d'autre) ; sinon rien.
+// Ce geste ne ferme jamais l'écran et ne quitte jamais la séance. Avec les écrans actuels (bascule éteinte), rien n'est posé ni écouté.
+// Même prudence que pour le menu (m01Histo) : jamais de pushState ni de back() tant qu'un retrait est en cours, ici ou là.
+const G4_JETON='g4.'+Math.random().toString(36).slice(2),g4={attente:false,minuteur:0,garde:0};
+const g4Ecran=()=>{const o=document.querySelector('#seff.qe-ecran,#rest.qe-ecran');return o&&o.isConnected?o:null};
+const g4Notre=()=>{try{const st=history.state;return!!(st&&st.questG4===G4_JETON)}catch(e){return false}};
+function g4Synchroniser(){clearTimeout(g4.minuteur);g4.minuteur=setTimeout(()=>{if(g4.attente||m01Histo.attente)return g4Synchroniser();
+  const notre=g4Notre(),ecran=!!g4Ecran();
+  try{if(ecran&&!notre)history.pushState({questG4:G4_JETON},'');
+   else if(!ecran&&notre){g4.attente=true;clearTimeout(g4.garde);g4.garde=setTimeout(()=>{g4.attente=false},1500);history.back()}}catch(e){g4.attente=false}},200)}
+addEventListener('popstate',()=>{if(g4.attente){g4.attente=false;clearTimeout(g4.garde);g4Synchroniser();return} // notre retrait
+ if(m01Histo.attente)return;                                    // retrait du menu en cours : ce n'est pas un retour du joueur
+ const o=g4Ecran();
+ if(g4Notre()){if(!o)g4Synchroniser();return}                     // arrivée SUR notre entrée (elle était restée sous une autre) : sans écran, elle est retirée
+ if(!o)return;
+ try{history.pushState({questG4:G4_JETON},'')}catch(e){}           // la garde est reposée : l'écran reste
+ try{if(o.fermerDessus&&o.fermerDessus())return;const p=o.dataset.etat==='effort'?o.querySelector('#epause'):null;if(p)p.click()}catch(e){console.error(e)}});
 const joueurScene=()=>({sexe:S.profil.corps.startsWith('fille')?'f':'g',corps:S.profil.corps,image:ameSrc(S.profil.corps,'front')});
 function basculerVoix(){S.profil.voix=S.profil.voix===false;save('profil');if(S.profil.voix===false)try{speechSynthesis.cancel()}catch(e){}return S.profil.voix!==false}
 function prochaineSerie(){const A=S.active,it=curItem(),e=exo(it.ex,it),j=it.sets.findIndex(s=>!s.done&&s.etat!=='passee');if(j<0)return null;const s=it.sets[j],t=e.mode==='temps',vit=it.tempo||tempoDefaut(e);
@@ -463,7 +482,7 @@ function effortOverlay(){const A=S.active,E=A&&A.effort,x=E&&A.items[E.ii];if(!E
   ${P.slice(1).join('')}
   <div class="row" style="gap:10px;justify-content:center"><label class="small">${t?'Secondes':'Répétitions'}<input class="txt" style="width:96px;margin-top:4px" id="cv" inputmode="numeric" value="${esc(t?p.sec:p.reps)}"></label>${!t?`<label class="small">Charge (kg)<input class="txt" style="width:96px;margin-top:4px" id="ckg" inputmode="decimal" value="${esc(p.kg??'')}" placeholder="${e.charge?'kg':'PDC'}"></label>`:''}</div>
   <button class="btn p" id="cok" style="min-width:220px">Valider la série</button><button class="btn sm ghost" id="eann">Ne pas valider</button>`}}
- document.body.appendChild(o);if(o.demarrer){try{o.demarrer()}catch(err){console.error(err)}arrets.push(o.detruire)}
+ document.body.appendChild(o);if(o.demarrer){try{o.demarrer()}catch(err){console.error(err)}arrets.push(o.detruire);g4Synchroniser()}
  const B=(id,f)=>{const b=o.querySelector('#'+id);if(b){const op=C.nouvelleOp();b.onclick=()=>f(op)}};
  // mêmes identifiants qu'avant le lot 1C pour les boutons qui existaient (gstop, gcancel, stop, cancel)
  ['eann','gcancel','cancel'].forEach(id=>B(id,op=>{try{speechSynthesis.cancel()}catch(e){}cmd('annuler',{},op)}));B('epause',op=>{try{speechSynthesis.cancel()}catch(e){}cmd('pause',{motif:'manuel'},op)});
@@ -499,7 +518,7 @@ function restOverlay(){const A=S.active,st=C.etat(A);if(st!=='repos'&&st!=='repo
  <div class="row"><button class="btn" id="m15">− 15 s</button><button class="btn" id="rpause">${st==='repos_pause'?'Reprendre':'Pause'}</button><button class="btn" id="p15">+ 15 s</button></div><button class="btn p" id="skip" style="min-width:200px">Passer le repos</button>`}
  document.body.appendChild(o);
  const tick=neuf?()=>o.tic():()=>{const v=C.instantane(),left=(v.restRemainingMs||0)/1000;const rn=o.querySelector('#rn');if(rn)rn.textContent=fmtT(Math.ceil(left));o.querySelector('#arc').setAttribute('stroke-dashoffset',String(CC*(1-Math.max(0,left)/Math.max(1,A.restTot||1))))};
- if(neuf){try{o.demarrer()}catch(err){console.error(err)}arrets.push(o.detruire)}else{const tk=setInterval(tick,250);tick();arrets.push(()=>clearInterval(tk))}
+ if(neuf){try{o.demarrer()}catch(err){console.error(err)}arrets.push(o.detruire);g4Synchroniser()}else{const tk=setInterval(tick,250);tick();arrets.push(()=>clearInterval(tk))}
  const B=(id,f)=>{const b=o.querySelector('#'+id);if(b){const op=C.nouvelleOp();b.onclick=()=>f(op)}};
  o.querySelector('#m15').onclick=()=>cmd('repos',{action:'ajuster',deltaS:-15}).then(tick);o.querySelector('#p15').onclick=()=>cmd('repos',{action:'ajuster',deltaS:15}).then(tick); // chaque appui compte
  B('rpause',op=>cmd('repos',{action:st==='repos_pause'?'reprendre':'pause'},op));B('skip',op=>cmd('repos',{action:'passer'},op));

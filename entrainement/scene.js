@@ -58,6 +58,7 @@ const SOL_ZONE = 0.88;            // ligne de sol à 88 % de la hauteur de l'emp
 const TETE_ZONE = 0.03;           // marge au-dessus de la tête
 const STATURE_MAX = 1.11;         // taille du personnage debout, au plus 1,11 fois la largeur (règle de l'accueil)
 const LARGEUR_MAX = 0.96;         // un personnage n'occupe pas plus de 96 % de la largeur de l'emplacement
+const LARGEUR_HORIZONTALE = 0.82; // mouvement au sol (posture horizontale) : l'image occupe 82 % de la largeur à tous les formats (contre-audit 4-C : cadrage des petits écrans)
 const FONDU_FENETRE = 0.3;        // fondu entre deux poses : chaque pose est tenue, le passage se fait sur 30 % de l'intervalle, autour de son milieu (proposé)
 const CERISIER_MIN = 480;         // la branche de cerisier, accrochée en haut, n'est affichée que si la scène fait au moins 480 points de haut
 // Image du toit : 922 × 1706. La dalle où l'on se tient va de 1200 à 1640 ; l'accueil pose les pieds vers 1363.
@@ -164,10 +165,11 @@ const fondu = { id: 'fondu', version: 1, role: 'demonstration', priorite: 10,
     // y = 0 en haut, 1 en bas. Entre deux poses voisines, chaque pose est TENUE et le passage se fait sur une fenêtre courte au milieu
     // de l'intervalle (FONDU_FENETRE) : la double silhouette n'existe que pendant ce passage. Les deux opacités valent toujours 1 à elles
     // deux et s'additionnent (scene.css : mix-blend-mode plus-lighter) : le décor ne se voit pas à travers le corps.
-    const part = t => FONDU_FENETRE > 0 ? borne((t - (0.5 - FONDU_FENETRE / 2)) / FONDU_FENETRE, 0, 1) : (t < 0.5 ? 0 : 1);
+    const FEN = outils && outils.reglages && fini(outils.reglages.fonduFenetre) ? outils.reglages.fonduFenetre : FONDU_FENETRE; b.dataset.fenetre = String(FEN);
+    const part = t => FEN > 0 ? borne((t - (0.5 - FEN / 2)) / FEN, 0, 1) : (t < 0.5 ? 0 : 1);
     const poser = () => { const k = j.cles; ims.forEach((m, i) => { let o = 0; if (y === k[i]) o = 1; else if (i > 0 && y > k[i - 1] && y < k[i]) o = part((y - k[i - 1]) / (k[i] - k[i - 1])); else if (i < k.length - 1 && y > k[i] && y < k[i + 1]) o = 1 - part((y - k[i]) / (k[i + 1] - k[i])); m.style.opacity = o.toFixed(3); }); };
     return {
-      taille(g) { let w, h; if (j.posture === 'horizontale') { w = g.stature / j.stature[sx]; h = w * cadre[1] / cadre[0]; } else { h = g.stature / j.stature[sx]; w = h * cadre[0] / cadre[1]; }
+      taille(g) { let w, h; if (j.posture === 'horizontale') { w = g.largeur * LARGEUR_HORIZONTALE; h = w * cadre[1] / cadre[0]; }   // au sol : la largeur commande, la hauteur ne limite que si la pose ne tient pas au-dessus du sol else { h = g.stature / j.stature[sx]; w = h * cadre[0] / cadre[1]; }
         const f = Math.min(1, g.largeur * LARGEUR_MAX / w, g.sol / (h * j.sol[sx])); w *= f; h *= f;
         boite(b, (g.largeur - w) / 2, g.sol - h * j.sol[sx], w, h); return { emprise: w }; },
       instantane(v) { const p = v && fini(v.poseProgress) ? borne(v.poseProgress, 0, 1) : 0; if (p !== y) { y = p; poser(); } },
@@ -183,7 +185,9 @@ const ame = { id: 'ame', version: 1, role: 'repli', priorite: 0,
     return { taille(g) { geo = g; return placer(); }, instantane() {}, demonter() { im.onload = im.onerror = null; b.remove(); } }; } };
 
 // ---------- une scène ----------
-function creer() {
+// options.fonduFenetre (0 à 1) : fenêtre du fondu entre deux poses pour CETTE scène (0 = poses franches). Par défaut FONDU_FENETRE.
+function creer(options) {
+  const reglages = Object.freeze({ fonduFenetre: options && fini(options.fonduFenetre) ? borne(options.fonduFenetre, 0, 1) : FONDU_FENETRE });
   const racine = el('div', 'qe-scene'), decor = el('div', 'qe-scene-decor'), zone = el('div', 'qe-scene-zone'), ombre = el('div', 'qe-scene-ombre'), hote = el('div', 'qe-scene-hote'), sol = el('div', 'qe-scene-sol');
   racine.dataset.decor = 'toit_urbain'; racine.dataset.niveau = 'vide'; racine.dataset.personnage = 'masque'; decor.setAttribute('aria-hidden', 'true');
   const couches = {}; for (const n of ['ciel', 'lueur', 'soleil', 'ville', 'banniere', 'toit', 'sac', 'cerisier', 'comble']) {
@@ -208,7 +212,7 @@ function creer() {
       if (!c.f) { racine.dataset.niveau = 'vide'; delete racine.dataset.fournisseur; motif = 'aucun_fournisseur'; etiqueter(); return; }
       const f = c.f, g = ++generation; let instance = null, monte = false, rate = false;
       // echec(motif) : panne signalée par le fournisseur (tout de suite ou plus tard) ; change() : sa taille a changé (image chargée)
-      const outils = Object.freeze({ echec: m => { if (!monte) { rate = true; return; } panne(g, f, 'rendu', typeof m === 'string' ? m : 'fournisseur_en_erreur'); }, change: () => { if (monte && !detruit && actif && actif.gen === g) appliquerTaille(); } });
+      const outils = Object.freeze({ echec: m => { if (!monte) { rate = true; return; } panne(g, f, 'rendu', typeof m === 'string' ? m : 'fournisseur_en_erreur'); }, change: () => { if (monte && !detruit && actif && actif.gen === g) appliquerTaille(); }, reglages });
       try { instance = f.monter(hote, ctx, outils); } catch (e) { instance = null; }
       monte = true;
       if (rate || !instance || typeof instance !== 'object') { if (instance && typeof instance.demonter === 'function') { try { instance.demonter(); } catch (e) {} } while (hote.firstChild) hote.removeChild(hote.firstChild); signaler('fournisseur_en_erreur', { fournisseur: f.id, exercice: ctx.exercice.id, etape: 'monter' }); exclus.add(f.id); continue; }
@@ -267,6 +271,6 @@ function creer() {
 }
 
 inscrire(fondu); inscrire(ame);
-G.QuestScene = Object.freeze({ VERSION, CONTRAT, HAUTEUR_MIN, SOL_ZONE, FONDU_FENETRE, NIVEAUX, TOIT, creer, choisir, calculerDecor,
+G.QuestScene = Object.freeze({ VERSION, CONTRAT, HAUTEUR_MIN, SOL_ZONE, FONDU_FENETRE, LARGEUR_HORIZONTALE, NIVEAUX, TOIT, creer, choisir, calculerDecor,
   fournisseurs: Object.freeze({ inscrire, retirer, liste }) });
 })(typeof window !== 'undefined' ? window : globalThis);
