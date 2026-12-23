@@ -11,9 +11,10 @@
  *   Quest.moteur.apercuSeance(se)   -> gainsDuJour() tel qu'il sera une fois cette séance comptée, sans rien enregistrer (lot 1B, audit B02)
  *   Quest.moteur.seanceComptee(id)  -> true si la contribution de cette séance au journal du corps est ENREGISTRÉE (lot 1B, A1) ;
  *                                      pour une course : seanceComptee('course:' + id). Quest.moteur.actif() -> le moteur est initialisé.
- *   Quest.moteur.contribution(id)   -> null ou { etat : 'comptee' | 'en_attente' | 'ecartee', attente, jour, kcal } (lot 4) ;
- *   Quest.moteur.enAttente()        -> contributions en attente [{ cle, attente, depuis }] ; Quest.moteur.reconcilier() les représente
- *                                      (appelé par app.js au démarrage) et rend { vues, reconciliees, restantes }.
+ *   Quest.moteur.contribution(id)   -> null ou { etat : 'comptee' | 'en_attente' | 'ecartee', attente, jour, kcal, horsCalcul } (lot 4) ;
+ *                                      kcal null = dépense inconnue (jamais zéro) ; horsCalcul = inscrite sous un jour déjà traité ;
+ *   Quest.moteur.enAttente()        -> contributions en attente [{ cle, attente, depuis, ancienne, source }] ; Quest.moteur.reconcilier()
+ *                                      les représente (appelé par app.js au démarrage) et rend { vues, reconciliees, restantes, sansSource }.
  *   Chaque contribution d'une séance ou d'une course est liée à son identifiant (M.contrib) et n'est comptée qu'une fois.
  *   Deux onglets qui écrivent le journal au même instant (lot 1B, audit B05) : voir « écritures simultanées » plus bas.
  *   Quest.quetes.generer()          -> { Jour:[q], Semaine:[q], Mois:[q] } ; q = {id, nom, prog, cible, unite, pct, xp, effet, fin}
@@ -84,13 +85,29 @@ function signalTechnique(motif, detail) { if (signales.has(motif)) return; signa
  * au démarrage de l'app, après chaque fin de séance et quand la page redevient visible. Dès que l'empêchement a disparu, ce qui manquait
  * est inscrit UNE fois et la marque devient définitive. Tant qu'il dure, rien ne change et rien n'est écrit.
  * Une durée inconnue ou incohérente pour une autre raison (données absentes ou contradictoires) reste définitive, comme avant : l'attendre
- * n'y changerait rien. Une marque en attente est gardée 120 jours comme les autres, puis oubliée ; la séance reste dans l'historique.
- * L'historique, l'XP, les quêtes et les suites de jours ne dépendent pas de ces marques : ils ne sont ni lus ni modifiés ici. */
+ * n'y changerait rien. L'historique, l'XP, les quêtes et les suites de jours ne dépendent pas de ces marques : ils ne sont ni lus ni
+ * modifiés ici.
+ *
+ * Contre-audit du lot 4-C (23 décembre, 20 h 02) :
+ *  - BASE DE CALCUL. La marque en attente note « base » : le poids du modèle au moment où la contribution a été présentée la première
+ *    fois. La dépense réconciliée plus tard est calculée avec cette base : c'est exactement la valeur qu'aurait donnée la contribution
+ *    immédiate, même si le poids du modèle a changé entre-temps (jour traité, bilan de la semaine).
+ *  - JOUR DÉJÀ TRAITÉ. Une dépense inscrite sous un jour que le moteur a déjà traité (réconciliation le lendemain ou plus tard) est
+ *    notée au journal de ce jour, et sa marque porte « tardive » : elle n'a pas pesé sur le bilan de ce jour. L'ÉTAT DU CORPS N'EST
+ *    PAS RECALCULÉ : aucun jour passé n'est rejoué, aucun bilan de semaine n'est refait. Les séries, elles, comptent comme toujours
+ *    dans les sept jours glissants des jours suivants.
+ *  - ÉCRITURES CONCURRENTES. La résolution d'une attente est notée comme une action rejouable (« resout ») : effacée par l'écriture
+ *    d'un autre onglet, elle est refaite par verifierOps() sur l'état enregistré, sans jamais inscrire deux fois les séries ni la dépense.
+ *  - CONSERVATION. Une marque en attente n'est plus oubliée après 120 jours : elle est gardée tant qu'elle n'est pas résolue
+ *    (les marques définitives sont toujours oubliées après 120 jours, comme avant). Au-delà de 120 jours elle est dite « ancienne ».
+ *    Si la séance ou la course n'est plus dans l'historique, elle reste en attente, signalée « sans source » : rien n'est inventé. */
 const ATTENTES = ['horloge', 'module_absent', 'date_future'], TOLERANCE_FUTUR_MS = 1000;
 const enAttente = m => !!(m && typeof m === 'object' && ATTENTES.includes(m.attente));
 const dateFuture = t => t > Date.now() + TOLERANCE_FUTUR_MS;
 const registre = () => { if (!M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) M.contrib = {}; return M.contrib; };
-const purger = () => { for (const [k, v] of Object.entries(M.contrib)) if (!v || !(Date.now() - v.le < CONTRIB_JOURS * J)) delete M.contrib[k]; };
+const purger = () => { for (const [k, v] of Object.entries(M.contrib)) if (!v || (!enAttente(v) && !(Date.now() - v.le < CONTRIB_JOURS * J))) delete M.contrib[k]; };   // une attente n'est jamais oubliée en silence
+const baseDe = m0 => m0 && typeof m0.base === 'number' && Number.isFinite(m0.base) && m0.base > 0 ? m0.base : M.gras + M.maigre;   // poids du modèle noté à la première présentation, sinon poids actuel
+const jourTraite = j => jourValide(j) && jourValide(M.dernierJour) && j < M.dernierJour;   // le moteur a déjà traité ce jour : ce qui s'y inscrit maintenant ne pèse plus sur son bilan
 // Date de début qui n'est pas un instant enregistrable : rien n'est inscrit, la marque « écartée » évite de la représenter (complément des durées).
 function ecarter(cle) { signalTechnique('date_invalide');
   if (cle == null) return 'ecartee';
@@ -101,8 +118,8 @@ function ecarter(cle) { signalTechnique('date_invalide');
 function attendreDate(cle, m0) { signalTechnique('date_future');
   if (cle == null) return 'ecartee';
   if (m0) return 'attente';                                              // déjà en attente : rien à écrire
-  const avant = JSON.stringify(M), now = Date.now(); M.contrib[cle] = { j: null, s: {}, k: null, attente: 'date_future', depuis: now, le: now };
-  if (sauverOp('contrib', { cle, j: null, s: {}, k: null, attente: 'date_future', depuis: now })) return 'attente';
+  const avant = JSON.stringify(M), now = Date.now(), base = M.gras + M.maigre; M.contrib[cle] = { j: null, s: {}, k: null, attente: 'date_future', depuis: now, base, le: now };
+  if (sauverOp('contrib', { cle, j: null, s: {}, k: null, attente: 'date_future', depuis: now, base })) return 'attente';
   M = JSON.parse(avant); return 'echec'; }
 function contribuer(cle, t, ajouter) { // rend 'ajoutee' | 'deja' | 'echec' | 'ecartee' | 'attente'
   rafraichir();
@@ -111,9 +128,10 @@ function contribuer(cle, t, ajouter) { // rend 'ajoutee' | 'deja' | 'echec' | 'e
   if (m0 && !enAttente(m0)) return 'deja';
   if (!dateInscriptible(t) || !jourValide(jour(t))) return ecarter(cle);
   if (dateFuture(t)) return attendreDate(cle, m0);
-  const avant = JSON.stringify(M), d = journalDu(jour(t)), marque = ajouter(d);
+  const avant = JSON.stringify(M), tard = jourTraite(jour(t)), d = journalDu(jour(t)), marque = ajouter(d, baseDe(m0));
+  if (tard) marque.tardive = true;
   if (cle != null) { registre()[cle] = { j: jour(t), ...marque, le: Date.now() }; purger(); }
-  if (sauverOp('contrib', cle == null || m0 ? null : { cle, j: jour(t), s: marque.s, k: marque.k })) return 'ajoutee';
+  if (sauverOp('contrib', cle == null ? null : Object.assign({ cle, j: jour(t), s: marque.s, k: marque.k }, tard ? { tardive: true } : {}, m0 ? { resout: true } : {}))) return 'ajoutee';
   M = JSON.parse(avant); return 'echec';   // rien n'a été enregistré : la mémoire ne garde pas une contribution que le téléphone n'a pas prise
 }
 // Contribution d'une séance. Les séries efficaces et la dépense sont calculées exactement comme avant (aucune formule modifiée) ;
@@ -126,35 +144,37 @@ function contribuerSeance(se) { // rend 'ajoutee' | 'deja' | 'echec' | 'ecartee'
   if (m0 && !enAttente(m0)) return 'deja';
   if (!dateInscriptible(t) || !jourValide(jour(t))) return ecarter(cle);
   if (dateFuture(t)) return attendreDate(cle, m0);
-  const avant = JSON.stringify(M), now = Date.now(), dep = depenseSeance(se, M.gras + M.maigre);
+  const avant = JSON.stringify(M), now = Date.now(), base = baseDe(m0), dep = depenseSeance(se, base);
   const dejaInscrites = !!(m0 && jourValide(m0.j));                       // séries inscrites lors d'un passage précédent : jamais deux fois
   if (dejaInscrites && dep.k == null && dep.attente) return 'attente';    // l'empêchement dure : rien ne change, rien n'est écrit
   const j = dejaInscrites ? m0.j : jour(t), s = dejaInscrites ? (m0.s || {}) : seriesEfficaces(se), d = journalDu(j);
   if (!dejaInscrites) for (const [zk, v] of Object.entries(s)) d.series[zk] = (d.series[zk] || 0) + v;
   let marque, rendu = 'ajoutee';
-  if (dep.k != null) { d.sport += dep.k; marque = { j, s, k: dep.k, le: now }; }
-  else if (dep.attente && cle != null) { marque = { j, s, k: null, attente: dep.attente, depuis: m0 ? m0.depuis : now, le: m0 ? m0.le : now }; rendu = 'attente'; if (dep.attente === 'horloge') signalTechnique('horloge_incoherente'); }
+  if (dep.k != null) { d.sport += dep.k; marque = Object.assign({ j, s, k: dep.k, le: now }, jourTraite(j) ? { tardive: true } : {}); }
+  else if (dep.attente && cle != null) { marque = { j, s, k: null, attente: dep.attente, depuis: m0 ? m0.depuis : now, base, le: m0 ? m0.le : now }; rendu = 'attente'; if (dep.attente === 'horloge') signalTechnique('horloge_incoherente'); }
   else marque = { j, s, k: null, le: now };                               // durée inconnue ou incohérente pour de bon : aucune dépense, et la marque garde k = null
   if (cle != null) { registre()[cle] = marque; purger(); }
-  const op = cle == null || m0 ? null : Object.assign({ cle, j, s, k: marque.k }, marque.attente ? { attente: marque.attente, depuis: marque.depuis } : {});
+  // l'action est toujours rejouable ; « resout » : elle complète une marque en attente (les séries déjà inscrites ne le seront pas deux fois)
+  const op = cle == null ? null : Object.assign({ cle, j, s, k: marque.k }, marque.attente ? { attente: marque.attente, depuis: marque.depuis, base: marque.base } : {}, marque.tardive ? { tardive: true } : {}, m0 ? { resout: true } : {});
   if (sauverOp('contrib', op)) return rendu;
   M = JSON.parse(avant); return 'echec';
 }
 function contribuerCourse(c) {
-  return contribuer(c.id == null ? null : 'course:' + c.id, c.debut || Date.now(), d => {
-    const km = (+c.dist || 0) / 1000, k = km * (M.gras + M.maigre) * 1.0, n = Math.round((+c.duree || 0) / 600);
+  return contribuer(c.id == null ? null : 'course:' + c.id, c.debut || Date.now(), (d, kg) => {
+    const km = (+c.dist || 0) / 1000, k = km * kg * 1.0, n = Math.round((+c.duree || 0) / 600);   // kg : poids du modèle, ou base notée si la course attendait
     d.sport += k;                                                        // ~1 kcal/kg/km (approximation)
     d.series.cardio = (d.series.cardio || 0) + n;                        // 10 min = 1 « série » de cardio, pour la forme Endurance (CAL)
     return { s: { cardio: n }, k };
   });
 }
 // Représente les contributions en attente. Rend { vues, reconciliees, restantes }. Ne modifie ni les séances ni les courses.
-function reconcilier() { const bilan = { vues: 0, reconciliees: 0, restantes: 0 }; if (!M) return bilan; rafraichir();
+function reconcilier() { const bilan = { vues: 0, reconciliees: 0, restantes: 0, sansSource: 0 }; if (!M) return bilan; rafraichir();
   if (!M || !M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) return bilan;
   const S = Q.S || {}, seances = Array.isArray(S.seances) ? S.seances : [], courses = Array.isArray(S.courses) ? S.courses : [];
   for (const [cle, m] of Object.entries(M.contrib)) { if (!enAttente(m)) continue; bilan.vues++; let r = 'attente';
-    try { if (cle.indexOf('course:') === 0) { const c = courses.find(x => x && x.id != null && 'course:' + x.id === cle); if (c) r = contribuerCourse(c); }
-      else { const se = seances.find(x => x && x.id != null && String(x.id) === cle); if (se) r = contribuerSeance(se); } } catch (e) { console.error(e); }
+    try { if (cle.indexOf('course:') === 0) { const c = courses.find(x => x && x.id != null && 'course:' + x.id === cle); if (c) r = contribuerCourse(c); else bilan.sansSource++; }
+      else { const se = seances.find(x => x && x.id != null && String(x.id) === cle); if (se) r = contribuerSeance(se); else bilan.sansSource++; } } catch (e) { console.error(e); }
+    if (Date.now() - (+m.depuis || 0) > CONTRIB_JOURS * J && r !== 'ajoutee') signalTechnique('attente_ancienne');
     if (r === 'ajoutee' || r === 'deja' || r === 'ecartee') bilan.reconciliees++; else bilan.restantes++; }
   if (bilan.reconciliees) { try { H.emit('corps:maj', etat()); } catch (e) { console.error(e); } }
   return bilan; }
@@ -194,8 +214,15 @@ function refaire(op) { const a = op.a || {};
   else if (op.type === 'pesee') { if (!M.pesees.some(p => p.t === a.t && p.kg === a.kg)) { M.pesees.push(a); M.pesees.sort((x, y) => x.t - y.t); if (M.pesees.length > 400) M.pesees.shift(); } }
   else if (op.type === 'mensurations') { if (!M.mensurations.some(m => m.t === a.t)) { M.mensurations.push(a); M.mensurations.sort((x, y) => x.t - y.t); } }
   else if (op.type === 'contrib') { if (!M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) M.contrib = {};
-    if (!M.contrib[a.cle]) { if (jourValide(a.j)) { const d = journalDu(a.j); for (const [z, v] of Object.entries(a.s || {})) d.series[z] = (d.series[z] || 0) + v; d.sport += +a.k || 0; }   // lot 4 : sans jour valide, la marque seule est refaite
-      M.contrib[a.cle] = Object.assign({ j: jourValide(a.j) ? a.j : null, s: a.s, k: a.k, le: Date.now() }, ATTENTES.includes(a.attente) ? { attente: a.attente, depuis: a.depuis } : {}); } }   // lot 4 : une contribution en attente est refaite en attente
+    // marque refaite telle qu'elle avait été écrite : définitive (avec « tardive » s'il y a lieu) ou en attente (avec sa base)
+    const marque = () => Object.assign({ j: jourValide(a.j) ? a.j : null, s: a.s, k: a.k, le: Date.now() }, ATTENTES.includes(a.attente) ? { attente: a.attente, depuis: a.depuis } : {}, typeof a.base === 'number' ? { base: a.base } : {}, a.tardive ? { tardive: true } : {});
+    const m = M.contrib[a.cle];
+    if (!m) { if (jourValide(a.j)) { const d = journalDu(a.j); for (const [z, v] of Object.entries(a.s || {})) d.series[z] = (d.series[z] || 0) + v; d.sport += +a.k || 0; }   // lot 4 : sans jour valide, la marque seule est refaite
+      M.contrib[a.cle] = marque(); }                                                                                              // lot 4 : une contribution en attente est refaite en attente
+    else if (a.resout && enAttente(m)) {                                                                                           // contre-audit 4-C : la résolution d'une attente a été effacée, elle est refaite sur la marque enregistrée
+      if (jourValide(a.j)) { const d = journalDu(a.j); if (!jourValide(m.j)) for (const [z, v] of Object.entries(a.s || {})) d.series[z] = (d.series[z] || 0) + v;   // séries déjà inscrites sous la marque en attente : jamais deux fois
+        d.sport += +a.k || 0; }
+      M.contrib[a.cle] = Object.assign(marque(), ATTENTES.includes(a.attente) ? { le: m.le } : {}); } }
   return sauverOp(op.type, a, op); }
 const opsRetirer = w => opsEcrire(opsLire().filter(o => o.w !== w));
 function verifierOps() { const l = opsLire(); if (!l.length) return 0; if (!enregistre()) return 0;   // journal absent ou illisible : rien n'est refait à l'aveugle
@@ -414,8 +441,12 @@ Q.moteur = {
   // null (inconnue du journal) ou { etat : 'comptee' | 'en_attente' | 'ecartee', attente, jour, kcal }. seanceComptee reste vrai pour une
   // contribution en attente : le journal l'a bien prise en charge, l'app n'a pas à la représenter elle-même.
   contribution(id) { const m = enregistre(), c = m && m.contrib && typeof m.contrib === 'object' && id != null ? m.contrib[String(id)] : null; if (!c || typeof c !== 'object') return null;
-    return { etat: enAttente(c) ? 'en_attente' : c.ecartee ? 'ecartee' : 'comptee', attente: enAttente(c) ? c.attente : null, jour: jourValide(c.j) ? c.j : null, kcal: typeof c.k === 'number' && Number.isFinite(c.k) ? c.k : null }; },
-  enAttente() { const m = enregistre(), c = m && m.contrib && typeof m.contrib === 'object' && !Array.isArray(m.contrib) ? m.contrib : {}; return Object.entries(c).filter(([, v]) => enAttente(v)).map(([cle, v]) => ({ cle, attente: v.attente, depuis: v.depuis })); },
+    // horsCalcul : dépense inscrite sous un jour déjà traité (elle n'a pas pesé sur le bilan de ce jour). kcal null = inconnue, jamais zéro.
+    return { etat: enAttente(c) ? 'en_attente' : c.ecartee ? 'ecartee' : 'comptee', attente: enAttente(c) ? c.attente : null, jour: jourValide(c.j) ? c.j : null, kcal: typeof c.k === 'number' && Number.isFinite(c.k) ? c.k : null, horsCalcul: !!c.tardive }; },
+  // ancienne : en attente depuis plus de 120 jours (conservée, jamais supprimée en silence) ; source : la séance ou la course est encore dans l'historique
+  enAttente() { const m = enregistre(), c = m && m.contrib && typeof m.contrib === 'object' && !Array.isArray(m.contrib) ? m.contrib : {}, S = Q.S || {}, se = Array.isArray(S.seances) ? S.seances : [], co = Array.isArray(S.courses) ? S.courses : [];
+    const source = cle => cle.indexOf('course:') === 0 ? co.some(x => x && x.id != null && 'course:' + x.id === cle) : se.some(x => x && x.id != null && String(x.id) === cle);
+    return Object.entries(c).filter(([, v]) => enAttente(v)).map(([cle, v]) => ({ cle, attente: v.attente, depuis: v.depuis, ancienne: Date.now() - (+v.depuis || 0) > CONTRIB_JOURS * J, source: source(cle) })); },
   reconcilier: () => reconcilier(),
   actif: () => !!M,
   cibleProt: () => M ? Math.round(cibleProt()) : null, _brut: () => M, _reset: () => { M = null; localStorage.removeItem(KEY); remplace(); }
