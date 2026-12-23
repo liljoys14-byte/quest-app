@@ -192,6 +192,16 @@ function reconcilier() { const bilan = { vues: 0, reconciliees: 0, restantes: 0,
   if (bilan.reconciliees) { try { H.emit('corps:maj', etat()); } catch (e) { console.error(e); } }
   return bilan; }
 
+// Clôture explicite d'une estimation en attente (arbitrage du 24/12) : le joueur renonce à l'estimation de la dépense. La marque devient
+// définitive avec une dépense INCONNUE (k = null, jamais zéro) et le signe « close ». Rien d'autre ne change : les séries déjà inscrites
+// restent, aucun jour n'est recalculé, la séance, l'historique et l'XP ne sont pas touchés. Rend 'close' | 'absente' | 'echec'.
+function clore(id) { if (!M || id == null) return 'absente'; rafraichir(); const cle = String(id);
+  const m = M && M.contrib && typeof M.contrib === 'object' && !Array.isArray(M.contrib) ? M.contrib[cle] : null; if (!enAttente(m)) return 'absente';
+  const avant = JSON.stringify(M), j = jourValide(m.j) ? m.j : null, s = m.s && typeof m.s === 'object' ? m.s : {};
+  M.contrib[cle] = { j, s, k: null, close: 'sans_estimation', attendait: m.attente, le: Date.now() };
+  if (sauverOp('contrib', { cle, j, s, k: null, close: 'sans_estimation', attendait: m.attente, resout: true })) { try { H.emit('corps:maj', etat()); } catch (e) { console.error(e); } return 'close'; }
+  M = JSON.parse(avant); return 'echec'; }
+
 /* ---------- lot 1B (audit B05) : écritures simultanées du journal par deux onglets ----------
  * Lire puis écrire localStorage n'est pas une transaction : si deux onglets le font au même instant, la seconde écriture efface la
  * première. Trois protections, sans toucher à aucune formule :
@@ -228,7 +238,7 @@ function refaire(op) { const a = op.a || {};
   else if (op.type === 'mensurations') { if (!M.mensurations.some(m => m.t === a.t)) { M.mensurations.push(a); M.mensurations.sort((x, y) => x.t - y.t); } }
   else if (op.type === 'contrib') { if (!M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) M.contrib = {};
     // marque refaite telle qu'elle avait été écrite : définitive (avec « tardive » s'il y a lieu) ou en attente (avec sa base)
-    const marque = () => Object.assign({ j: jourValide(a.j) ? a.j : null, s: a.s, k: a.k, le: Date.now() }, ATTENTES.includes(a.attente) ? { attente: a.attente, depuis: a.depuis } : {}, typeof a.base === 'number' ? { base: a.base } : {}, a.tardive ? { tardive: true } : {});
+    const marque = () => Object.assign({ j: jourValide(a.j) ? a.j : null, s: a.s, k: a.k, le: Date.now() }, ATTENTES.includes(a.attente) ? { attente: a.attente, depuis: a.depuis } : {}, typeof a.base === 'number' ? { base: a.base } : {}, a.tardive ? { tardive: true } : {}, a.close ? { close: a.close, attendait: a.attendait } : {});
     const m = M.contrib[a.cle];
     if (!m) { if (jourValide(a.j)) { const d = journalDu(a.j); for (const [z, v] of Object.entries(a.s || {})) d.series[z] = (d.series[z] || 0) + v; d.sport += +a.k || 0; }   // lot 4 : sans jour valide, la marque seule est refaite
       M.contrib[a.cle] = marque(); }                                                                                              // lot 4 : une contribution en attente est refaite en attente
@@ -457,12 +467,14 @@ Q.moteur = {
   // contribution en attente : le journal l'a bien prise en charge, l'app n'a pas à la représenter elle-même.
   contribution(id) { const m = enregistre(), c = m && m.contrib && typeof m.contrib === 'object' && id != null ? m.contrib[String(id)] : null; if (!c || typeof c !== 'object') return null;
     // horsCalcul : dépense inscrite sous un jour déjà traité (elle n'a pas pesé sur le bilan de ce jour). kcal null = inconnue, jamais zéro.
-    return { etat: enAttente(c) ? 'en_attente' : c.ecartee ? 'ecartee' : 'comptee', attente: enAttente(c) ? c.attente : null, jour: jourValide(c.j) ? c.j : null, kcal: typeof c.k === 'number' && Number.isFinite(c.k) ? c.k : null, horsCalcul: !!c.tardive }; },
+    // 'close' : estimation close par le joueur, sans dépense (arbitrage du 24/12) ; kcal reste null.
+    return { etat: enAttente(c) ? 'en_attente' : c.ecartee ? 'ecartee' : c.close ? 'close' : 'comptee', attente: enAttente(c) ? c.attente : null, jour: jourValide(c.j) ? c.j : null, kcal: typeof c.k === 'number' && Number.isFinite(c.k) ? c.k : null, horsCalcul: !!c.tardive }; },
   // ancienne : en attente depuis plus de 120 jours (conservée, jamais supprimée en silence) ; source : la séance ou la course est encore dans l'historique
   enAttente() { const m = enregistre(), c = m && m.contrib && typeof m.contrib === 'object' && !Array.isArray(m.contrib) ? m.contrib : {}, S = Q.S || {}, se = Array.isArray(S.seances) ? S.seances : [], co = Array.isArray(S.courses) ? S.courses : [];
     const source = cle => cle.indexOf('course:') === 0 ? co.some(x => x && x.id != null && 'course:' + x.id === cle) : se.some(x => x && x.id != null && String(x.id) === cle);
-    return Object.entries(c).filter(([, v]) => enAttente(v)).map(([cle, v]) => ({ cle, attente: v.attente, depuis: v.depuis, ancienne: Date.now() - (+v.depuis || 0) > CONTRIB_JOURS * J, source: source(cle) })); },
+    return Object.entries(c).filter(([, v]) => enAttente(v)).map(([cle, v]) => ({ cle, attente: v.attente, depuis: v.depuis, jour: jourValide(v.j) ? v.j : null, ancienne: Date.now() - (+v.depuis || 0) > CONTRIB_JOURS * J, source: source(cle) })); },
   reconcilier: () => reconcilier(),
+  clore: id => clore(id),   // clôture explicite d'une estimation en attente, sans dépense
   actif: () => !!M,
   cibleProt: () => M ? Math.round(cibleProt()) : null, _brut: () => M, _reset: () => { M = null; localStorage.removeItem(KEY); remplace(); }
 };

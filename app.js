@@ -839,7 +839,7 @@ store.surEchec(echecEcriture);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(store.perime)rechargerPerime();else store.aJour()}); // au retour sur l'onglet : vérifie qu'il est à jour
 // Lot 4 (contre-audit du lot 4-C) : l'estimation de dépense de cette séance attend-elle encore (heure de l'appareil à vérifier, app
 // incomplète) ? Rend la phrase à montrer dans les détails du bilan, ou null. Une valeur inconnue n'est jamais présentée comme zéro.
-function depenseEnAttente(s){try{const c=Quest.moteur&&Quest.moteur.contribution?Quest.moteur.contribution(s.id):null;if(!c||c.etat!=='en_attente')return null;
+function depenseEnAttente(s){try{const c=Quest.moteur&&Quest.moteur.contribution?Quest.moteur.contribution(s.id):null;if(c&&c.etat==='close')return'Dépense non estimée : estimation close à ta demande.';if(!c||c.etat!=='en_attente')return null;
  return c.attente==='module_absent'?'Estimation de dépense en attente. Elle sera comptée une seule fois, à la prochaine ouverture complète de l\'app.':'Estimation de dépense en attente : l\'heure de l\'appareil est à vérifier. Elle sera comptée une seule fois, dès que possible.'}catch(e){return null}}
 function vResume(){const s=S.seances.find(x=>x.id===ui.last)||S.seances[S.seances.length-1];if(!s)return go('home');const k=S.profil.corps;
  { const XD=ecrans4D();let r=null;if(XD){try{r=XD.bilan(bilanCtx(s))}catch(err){console.error('[quest] bilan 4-D',err);r=null}}
@@ -868,6 +868,7 @@ function vAme(){
  <iframe id="crea" class="crea" src="createur.html" title="Créateur d'âme"></iframe>
  <div id="compteBox"></div>
  <div id="sauvBox"></div>
+ <div id="attBox"></div>
  <button class="btn ghost w" id="intro" style="margin-top:10px">Revoir l'intro et refaire le bilan d'éveil</button>
  <button class="btn ghost w" id="bascAcc" style="margin-top:10px">${accueilBeta()?'Utiliser l\'ancien accueil (secours)':'Revenir au nouvel accueil'}</button>
  ${window.QuestEntrainement?`<button class="btn ghost w" id="bascEnt" style="margin-top:10px">${QuestEntrainement.actif()?'Utiliser l\'ancien Entraînement (secours)':'Essayer le nouvel Entraînement'}</button>`:''}
@@ -877,7 +878,30 @@ function vAme(){
  $('#bascEnt')&&($('#bascEnt').onclick=async()=>{const QE=QuestEntrainement,r=QE.actif()?QE.desactiver():await QE.activer(); // lot 2 : allumer prend d'abord un point de restauration confirmé
   if(!r.ok)toast(r.raison==='point_refuse'?'Le point de restauration n\'a pas pu être créé : l\'Entraînement ne change pas.':'Le téléphone n\'a pas pu enregistrer ce choix : l\'Entraînement ne change pas.');else toast(QE.actif()?'Nouvel Entraînement activé':'Ancien Entraînement rétabli');if(tab==='ame')vAme()});
  if(Quest.compte)Quest.compte.carte($('#compteBox'));
- if(Quest.sauvegarde)Quest.sauvegarde.carte($('#sauvBox'))}
+ if(Quest.sauvegarde)Quest.sauvegarde.carte($('#sauvBox'));
+ try{carteAttentes($('#attBox'))}catch(e){console.error(e)}}
+/* Lot 4 (arbitrage du 24/12) : estimations de dépense en attente, consultables dans Mon âme. « Réessayer » représente chaque contribution
+   au journal du corps (une seule fois chacune) ; « Clore sans estimation » y renonce, sur confirmation. Une estimation absente n'est
+   jamais affichée comme zéro. Ni les séances, ni l'historique, ni l'XP ne sont touchés. La carte n'apparaît que s'il y a une attente. */
+const ATT_MOTIF={horloge:'L\'heure de l\'appareil est à vérifier.',module_absent:'Le calcul des durées n\'était pas chargé : ferme puis rouvre l\'app.',date_future:'La date de cette séance est dans le futur de l\'appareil : vérifie sa date et son heure.'};
+function attentesListe(){let l=[];try{l=Quest.moteur&&Quest.moteur.enAttente?Quest.moteur.enAttente():[]}catch(e){console.error(e);l=[]}
+ return l.map(a=>{const c=String(a.cle).indexOf('course:')===0,src=c?(S.courses||[]).find(x=>x&&x.id!=null&&'course:'+x.id===a.cle):(S.seances||[]).find(x=>x&&x.id!=null&&String(x.id)===a.cle);
+  const j=Number.isFinite(+a.depuis)?Math.floor((Date.now()-a.depuis)/864e5):null;
+  return{cle:String(a.cle),nom:c?'Course':src&&src.nom?src.nom:'Séance',date:src&&Number.isFinite(+src.debut)&&a.attente!=='date_future'?fmtD(src.debut):'date à vérifier',motif:ATT_MOTIF[a.attente]||'',
+   depuis:j==null||j<0?'':j===0?'En attente depuis aujourd\'hui.':j===1?'En attente depuis hier.':'En attente depuis '+j+' jours.',source:!!a.source,ancienne:!!a.ancienne}})}
+function carteAttentes(box){if(!box)return;const l=attentesListe();if(!l.length){box.innerHTML='';return}
+ box.innerHTML=`<div class="card" id="attCarte" style="margin-top:10px"><h3>${l.length>1?l.length+' estimations en attente':'1 estimation en attente'}</h3>
+ <p class="small" style="margin-top:6px">La dépense de ${l.length>1?'ces séances':'cette séance'} n'a pas encore pu être estimée pour le suivi de ton corps. Elle n'est pas comptée comme zéro. Ta séance, tes séries et ton XP sont déjà enregistrés et ne changent pas.</p>
+ ${l.map((a,i)=>`<div class="att" data-att="${i}" style="margin-top:10px;padding-top:10px;border-top:1px solid #ffffff1f"><b>${esc(a.nom)}</b> <span class="small">· ${esc(a.date)}</span>
+  <div class="small" style="margin-top:4px">${esc(a.motif)} ${esc(a.depuis)}${a.source?'':' Cette séance n\'est plus dans ton historique : l\'estimation ne peut plus être faite.'}</div>
+  <button class="btn sm ghost" data-clore="${i}" style="margin-top:8px;min-height:48px">Clore sans estimation</button></div>`).join('')}
+ <button class="btn p w" id="attRe" style="margin-top:12px">Réessayer</button></div>`;
+ box.querySelector('#attRe').onclick=()=>{let r=null;try{r=Quest.moteur.reconcilier()}catch(e){console.error(e)}
+  toast(!r?'Le nouvel essai n\'a pas pu être fait.':r.reconciliees?(r.reconciliees>1?r.reconciliees+' estimations comptées':'1 estimation comptée')+(r.restantes?', '+r.restantes+' toujours en attente':''):'Toujours en attente : rien n\'a changé.');carteAttentes(box)};
+ box.querySelectorAll('[data-clore]').forEach(b=>b.onclick=()=>{const a=l[+b.dataset.clore];if(!a)return;
+  modal(`<h3>Clore sans estimation ?</h3><p class="small" style="margin-top:6px">La dépense de « ${esc(a.nom)} » ne sera ni estimée ni ajoutée au suivi de ton corps. Elle restera inconnue, jamais comptée comme zéro. Ta séance, tes séries, ton historique et ton XP ne changent pas. Ce choix est définitif.</p><div class="row" style="margin-top:16px"><button class="btn ghost grow" data-close>Annuler</button><button class="btn p grow" id="attOui">Clore</button></div>`,
+   (m,c)=>m.querySelector('#attOui').onclick=()=>{c();let r='echec';try{r=Quest.moteur.clore(a.cle)}catch(e){console.error(e)}
+    toast(r==='close'?'Estimation close : aucune dépense comptée.':r==='echec'?'Le téléphone n\'a pas pu enregistrer ce choix.':'Cette estimation n\'était plus en attente.');carteAttentes(box)})})}
 function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k.replace(/^(garcon|fille)_/,'');
  if(S.profil.ame)return S.profil.ame;const L=sx==='g'?['tres_mince','mince','moyen','enrobe','forte','tres_fort','obesite']:['tres_mince','mince','moyenne','enrobee','forte','tres_forte','obesite'],c=L.indexOf(nm);
  return{s:sx,cran:c>=0?c:2,morph:c>=0?null:nm,h:0,v:{}}}
