@@ -11,7 +11,7 @@
 
 /* emplacement du personnage : un seul fournisseur à la fois, pieds sur la ligne de sol */
 .qe .qe-scene-zone{position:absolute;pointer-events:none}
-.qe .qe-scene-hote{position:absolute;inset:0}
+.qe .qe-scene-hote,.qe .qe-scene-calque{position:absolute;inset:0}
 .qe .qe-scene-ombre{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(14,6,24,.62),rgba(14,6,24,0))}
 .qe .qe-scene[data-personnage="masque"] .qe-scene-zone,.qe .qe-scene[data-niveau="vide"] .qe-scene-ombre{display:none}
 

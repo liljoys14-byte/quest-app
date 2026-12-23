@@ -21,7 +21,7 @@
  *   sait      : fonction pure et immédiate. Renvoie null (« je ne sais pas ») ou { exactitude, raison }. Seule l'exactitude
  *               'exacte' donne droit à l'affichage d'une démonstration ; un repli renvoie { exactitude: 'repli' } ;
  *   monter    : crée ses éléments dans l'hôte et renvoie { taille(geometrie), instantane(v), demonter() } ;
- *   outils    : { echec(motif), change() }. echec signale une panne, même après coup (image introuvable…) : la scène passe alors
+ *   outils    : { echec(motif), change(), … } (liste complète plus bas, « évènements asynchrones »). echec signale une panne, même après coup (image introuvable…) : la scène passe alors
  *               au fournisseur suivant. change prévient que la taille rendue a changé (image chargée).
  * Deux fournisseurs sont inscrits ici : « fondu » (les poses existantes, selon l'inventaire entrainement/demonstrations.js) et
  * « ame » (repli). Le moteur anatomique (AAE) n'est NI requis NI nommé par ce fichier : le jour venu, il s'inscrira comme un
@@ -47,12 +47,25 @@
  *     il est rejeté (motif non_date).
  * Une panne de fournisseur ne change pas la génération de contexte : le repli reçoit le dernier instantané de cette génération.
  *
+ * ÉVÈNEMENTS ASYNCHRONES (contrat 3, révision 1, arbitrage du 24/12). Tout ce qu'un fournisseur fait APRÈS son montage (image ou
+ * ressource chargée, minuteur, image d'animation, réponse d'un calcul) est lié à SA génération de montage :
+ *   - outils = { generation, contexte, echec(motif), change(), vivant(), lier(fonction), reglages }. generation et contexte nomment
+ *     le montage et la génération de contexte de l'instance. echec() et change() rendent true s'ils ont été pris en compte, false
+ *     sinon. vivant() dit si l'instance est encore celle qui est affichée. lier(f) rend une fonction qui n'exécute f que si
+ *     l'instance est encore affichée : c'est le passage obligé de tout rappel différé d'un fournisseur.
+ *   - Un évènement venu d'une génération passée, ou d'une scène détruite, est REJETÉ et compté (etat().evenements) ; il ne modifie
+ *     jamais la scène en cours.
+ *   - Chaque montage reçoit son propre calque (élément « hote » passé à monter()). Au démontage le calque est retiré de la scène :
+ *     une instance passée qui écrirait encore dans son calque n'écrit plus dans la scène affichée.
+ *   - Un fournisseur qui se déclare asynchrone (asynchrone: true, ce que fera le moteur anatomique) n'accepte que des instantanés
+ *     DATÉS de leur génération de contexte : sans génération, ils sont rejetés (motif non_date), même dans le premier contexte.
+ *
  * Aucune image n'est créée ni modifiée. Le décor emploie les fichiers de accueil/assets/decor, aux mêmes proportions et avec la
  * même mise en place que l'accueil (toit ancré en bas, personnage debout sur la dalle).
  */
 (function (G) {
 'use strict';
-const VERSION = 3, CONTRAT = 3;
+const VERSION = 3, CONTRAT = 3, REVISION = 1;   // révision 1 : évènements asynchrones liés à leur génération (24/12)
 const HAUTEUR_MIN = 160;          // emplacement de moins de 160 points de haut : personnage masqué, décor conservé
 const SOL_ZONE = 0.88;            // ligne de sol à 88 % de la hauteur de l'emplacement (jeton --scene-sol)
 const TETE_ZONE = 0.03;           // marge au-dessus de la tête
@@ -90,12 +103,13 @@ function inscrire(f) {
   if (!ROLES.includes(f.role)) throw new TypeError('QuestScene : rôle de fournisseur inconnu');
   if (!fini(f.version) || !fini(f.priorite)) throw new TypeError('QuestScene : version et priorité numériques attendues');
   if (typeof f.sait !== 'function' || typeof f.monter !== 'function') throw new TypeError('QuestScene : sait() et monter() attendus');
+  if (f.asynchrone !== undefined && typeof f.asynchrone !== 'boolean') throw new TypeError('QuestScene : asynchrone doit être vrai ou faux');
   if (REGISTRE.some(x => x.id === f.id)) throw new TypeError('QuestScene : fournisseur déjà inscrit : ' + f.id);
-  REGISTRE.push(Object.freeze({ id: f.id, version: f.version, role: f.role, priorite: f.priorite, sait: f.sait, monter: f.monter }));
+  REGISTRE.push(Object.freeze({ id: f.id, version: f.version, role: f.role, priorite: f.priorite, asynchrone: f.asynchrone === true, sait: f.sait, monter: f.monter }));
   REGISTRE.sort((a, b) => b.priorite - a.priorite || (a.id < b.id ? -1 : 1));
   return true; }
 function retirer(id) { const i = REGISTRE.findIndex(x => x.id === id); if (i < 0) return false; REGISTRE.splice(i, 1); return true; }
-function liste() { return REGISTRE.map(f => Object.freeze({ id: f.id, version: f.version, role: f.role, priorite: f.priorite })); }
+function liste() { return REGISTRE.map(f => Object.freeze({ id: f.id, version: f.version, role: f.role, priorite: f.priorite, asynchrone: f.asynchrone })); }
 
 // ---------- contexte : ce que l'écran donne à la scène, recopié et figé (rien d'autre n'est lu) ----------
 function lireContexte(c) {
@@ -200,10 +214,13 @@ function creer(options) {
   let cadre = { haut: 0, bas: 0, gauche: 0, droite: 0 }, ctx = null, cle = null, actif = null, dernier = null, detruit = false, geo = null, mesure = null, motif = null, ecartes = [];
   let generation = 0, rejetes = 0, contexteGen = 0, premiereGen = 0, seqMax = -Infinity, plancher = -Infinity;   // contrat 3 : génération de CONTEXTE, plus grand numéro de séquence accepté, et sa valeur au dernier changement de contexte
   const rejets = { sans_contexte: 0, autre_exercice: 0, autre_contexte: 0, plus_ancien: 0, non_date: 0 };
+  // révision 1 : évènements des fournisseurs (echec, change, rappels liés). Acceptés seulement s'ils viennent de l'instance affichée.
+  const evenements = { acceptes: 0, rejetes: 0, ancienne_generation: 0, scene_detruite: 0 };
+  const admis = g => { const m = detruit ? 'scene_detruite' : !actif || actif.gen !== g ? 'ancienne_generation' : null; if (m) { evenements.rejetes++; evenements[m]++; return false; } evenements.acceptes++; return true; };
   const nouveauContexte = c => { contexteGen++; plancher = seqMax; dernier = null; if (c && !premiereGen) premiereGen = contexteGen; };   // génération : numéro du montage en cours ; rejetes : instantanés refusés (autre exercice, plus ancien)
   const exclus = new Set();
 
-  function demonter() { if (!actif) return; const a = actif; actif = null; try { a.instance && a.instance.demonter && a.instance.demonter(); } catch (e) { signaler('fournisseur_en_erreur', { fournisseur: a.f.id, exercice: ctx ? ctx.exercice.id : null, etape: 'demonter' }); } while (hote.firstChild) hote.removeChild(hote.firstChild); }
+  function demonter() { if (!actif) return; const a = actif; actif = null; try { a.instance && a.instance.demonter && a.instance.demonter(); } catch (e) { signaler('fournisseur_en_erreur', { fournisseur: a.f.id, exercice: ctx ? ctx.exercice.id : null, etape: 'demonter' }); } while (hote.firstChild) hote.removeChild(hote.firstChild); }   // le calque de l'instance quitte la scène avec elle
   // g : génération de l'instance qui signale. Une instance démontée (génération passée) n'a plus aucun effet.
   function panne(g, f, etape, m) { if (detruit || !actif || actif.gen !== g) return; signaler(m || 'fournisseur_en_erreur', { fournisseur: f.id, exercice: ctx ? ctx.exercice.id : null, etape }); exclus.add(f.id); installer(); }
   function appliquerTaille() { if (!actif || !geo) return; let r = null; try { r = actif.instance.taille && actif.instance.taille(geo); } catch (e) { return panne(actif.gen, actif.f, 'taille'); }
@@ -214,8 +231,16 @@ function creer(options) {
       if (!c.f) { racine.dataset.niveau = 'vide'; delete racine.dataset.fournisseur; motif = 'aucun_fournisseur'; etiqueter(); return; }
       const f = c.f, g = ++generation; let instance = null, monte = false, rate = false;
       // echec(motif) : panne signalée par le fournisseur (tout de suite ou plus tard) ; change() : sa taille a changé (image chargée)
-      const outils = Object.freeze({ echec: m => { if (!monte) { rate = true; return; } panne(g, f, 'rendu', typeof m === 'string' ? m : 'fournisseur_en_erreur'); }, change: () => { if (monte && !detruit && actif && actif.gen === g) appliquerTaille(); }, reglages });
-      try { instance = f.monter(hote, ctx, outils); } catch (e) { instance = null; }
+      // Révision 1 : chaque montage a son calque et ses outils, liés à sa génération. Pendant monter(), echec() vaut refus du montage
+      // et change() est sans objet ; ensuite, tout évènement d'une génération passée ou d'une scène détruite est rejeté et compté.
+      const calque = el('div', 'qe-scene-calque'); calque.dataset.generation = String(g); hote.appendChild(calque);
+      const outils = Object.freeze({ generation: g, contexte: contexteGen,
+        echec: m => { if (!monte) { rate = true; return false; } if (!admis(g)) return false; panne(g, f, 'rendu', typeof m === 'string' ? m : 'fournisseur_en_erreur'); return true; },
+        change: () => { if (!monte) return false; if (!admis(g)) return false; appliquerTaille(); return true; },
+        vivant: () => !detruit && (monte ? !!actif && actif.gen === g : true),
+        lier: fn => function () { if (typeof fn !== 'function' || (monte ? !admis(g) : detruit)) return undefined; return fn.apply(this, arguments); },
+        reglages });
+      try { instance = f.monter(calque, ctx, outils); } catch (e) { instance = null; }
       monte = true;
       if (rate || !instance || typeof instance !== 'object') { if (instance && typeof instance.demonter === 'function') { try { instance.demonter(); } catch (e) {} } while (hote.firstChild) hote.removeChild(hote.firstChild); signaler('fournisseur_en_erreur', { fournisseur: f.id, exercice: ctx.exercice.id, etape: 'monter' }); exclus.add(f.id); continue; }
       actif = { f, instance, gen: g, niveau: c.niveau, exactitude: c.exactitude }; racine.dataset.niveau = c.niveau; racine.dataset.fournisseur = f.id; motif = null; etiqueter();
@@ -255,6 +280,7 @@ function creer(options) {
       const gv = g != null ? g : v.contextGeneration, date = gv != null, seq = fini(v.sequence);
       const refus = !ctx ? 'sans_contexte' : typeof v.exerciseId === 'string' && v.exerciseId !== ctx.exercice.id ? 'autre_exercice'
         : date && gv !== contexteGen ? 'autre_contexte'
+        : !date && actif && actif.f.asynchrone === true ? 'non_date'           // révision 1 : fournisseur asynchrone, instantané obligatoirement daté
         : !date && seq && v.sequence <= plancher ? 'plus_ancien'
         : !date && !seq && contexteGen !== premiereGen ? 'non_date'
         : dernier && seq && fini(dernier.sequence) && v.sequence < dernier.sequence ? 'plus_ancien' : null;
@@ -264,7 +290,7 @@ function creer(options) {
     // marges de l'emplacement du personnage dans la scène, en points. Par défaut l'emplacement est la scène entière.
     cadrer(c) { c = c || {}; const n = v => fini(v) && v > 0 ? v : 0; cadre = { haut: n(c.haut), bas: n(c.bas), gauche: n(c.gauche), droite: n(c.droite) }; disposer(); return api.etat(); },
     disposer() { try { disposer(); } catch (e) { signaler('scene_en_erreur', { etape: 'disposer' }); } return api.etat(); },
-    etat() { return Object.freeze({ contrat: CONTRAT, generation, contexte: contexteGen, instantanesRejetes: rejetes, rejets: Object.freeze(Object.assign({}, rejets)), niveau: racine.dataset.niveau, fournisseur: actif ? actif.f.id : null, exactitude: actif ? actif.exactitude : null,
+    etat() { return Object.freeze({ contrat: CONTRAT, revision: REVISION, generation, contexte: contexteGen, instantanesRejetes: rejetes, rejets: Object.freeze(Object.assign({}, rejets)), evenements: Object.freeze(Object.assign({}, evenements)), niveau: racine.dataset.niveau, fournisseur: actif ? actif.f.id : null, exactitude: actif ? actif.exactitude : null,
       personnage: racine.dataset.personnage, exercice: ctx ? ctx.exercice.id : null, motif, ecartes: Object.freeze(ecartes.map(e => Object.freeze(Object.assign({}, e)))),
       mesure: mesure ? Object.freeze({ largeur: mesure.largeur, hauteur: mesure.hauteur, zone: Object.freeze(Object.assign({}, mesure.zone)), sol: mesure.sol, solImage: mesure.solImage, comble: mesure.comble }) : null }); },
     detruire() { if (detruit) return; demonter(); detruit = true; dernier = null; if (RO) RO.disconnect(); racine.remove(); }
@@ -273,6 +299,6 @@ function creer(options) {
 }
 
 inscrire(fondu); inscrire(ame);
-G.QuestScene = Object.freeze({ VERSION, CONTRAT, HAUTEUR_MIN, SOL_ZONE, FONDU_FENETRE, LARGEUR_HORIZONTALE, NIVEAUX, TOIT, creer, choisir, calculerDecor,
+G.QuestScene = Object.freeze({ VERSION, CONTRAT, REVISION, HAUTEUR_MIN, SOL_ZONE, FONDU_FENETRE, LARGEUR_HORIZONTALE, NIVEAUX, TOIT, creer, choisir, calculerDecor,
   fournisseurs: Object.freeze({ inscrire, retirer, liste }) });
 })(typeof window !== 'undefined' ? window : globalThis);
