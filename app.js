@@ -1177,6 +1177,7 @@ async function boot(){try{const C=await D.charger();
  window.QuestSeance.abonner(o=>{revVue=o.revision;if(screen==='run')syncRun()});
  if(!reprendreFin())apresRecharge(); // C4 : fin de séance interrompue ; sinon suite d'un rechargement d'onglet périmé
  reprendreEffets(); // C4 : effets d'une séance enregistrée que le journal du corps n'avait pas confirmés
+ try{if(Quest.moteur&&Quest.moteur.reconcilier)Quest.moteur.reconcilier()}catch(e){console.error(e)} // lot 4 : contributions en attente (heure du téléphone, module des durées), représentées une fois l'historique chargé
  apresRefus(); // A11 : une modification refusée parce que l'onglet était périmé n'est jamais perdue en silence
  reprendreQuetes(); // C3 : paiement de quête interrompu
  C.avis.forEach((m,i)=>setTimeout(()=>toast(m),500+i*2400));

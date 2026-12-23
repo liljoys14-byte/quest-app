@@ -1,4 +1,4 @@
-/* Quest, lot 4 : LECTURE UNIQUE DES DURÉES D'UNE SÉANCE (contrat des durées, version 2).
+/* Quest, lot 4 : LECTURE UNIQUE DES DURÉES D'UNE SÉANCE (contrat des durées, version 2, révision 1).
  *
  * Fonction pure : elle lit une séance enregistrée et rend ce que l'on sait de ses durées. Elle n'écrit rien, ne lit aucune horloge,
  * ne touche à aucun stockage et ne modifie jamais la séance reçue. Les historiques ne sont donc jamais réécrits ni recalculés.
@@ -27,9 +27,21 @@
  *    tolérance compare deux horloges ; ce n'est pas un plafond sur la durée d'un effort ou d'une séance.
  * 7. Toute valeur sortante est contrôlée une dernière fois (nombre fini, positif ou nul, jamais supérieur à la durée d'ouverture
  *    de la séance), puis la lecture est figée : personne ne peut la modifier après coup.
+ * 8. (révision 1) Un effort n'est compté qu'une fois. Deux efforts dont les bornes se chevauchent de plus que la tolérance de la
+ *    règle 6 ne peuvent pas avoir été chronométrés par le même téléphone : la séance est incohérente. De même, la somme des efforts
+ *    terminés à un instant donné ne peut pas dépasser le temps écoulé depuis le début de la séance.
+ * 9. (révision 1) Une durée d'effort n'est une mesure que si quelque chose la justifie : ses propres bornes, ou bien le début de la
+ *    séance et l'instant de validation de sa série. Sans cela elle n'est pas comptée, et la somme n'est pas rendue : un total auquel
+ *    il manque un effort n'est pas un total. La mesure est alors « inconnue ».
+ * 10. (révision 1) La part estimée d'un effort ne peut pas dépasser cet effort (les deux viennent de la même horloge : aucune
+ *    tolérance). Sinon la mesure est « incohérente » et rien de la mesure ne sort. Un effort dont la source est « temps_estime » sans
+ *    part estimée enregistrée a une part estimée INCONNUE (null), jamais zéro.
+ * Les règles 9 et 10 ne concernent que la mesure des efforts : leurs motifs sont donnés à part (« motifsMesure ») et n'empêchent pas
+ * de rendre la durée d'entraînement, qui se déduit des seuls instants de la séance.
  *
  * QuestDurees.lire(seance, reference) rend, avec reference = { maintenant : instant de lecture en millisecondes } :
  *   version                 2
+ *   revision                1
  *   nature                  'estimee' | 'inconnue' | 'incoherente'   (nature de la durée d'entraînement)
  *   entrainementMs          durée d'entraînement selon la règle A, ou null
  *   pourDepenseMs           la seule valeur que le moteur du corps a le droit de lire (même valeur, ou null ; voir la règle 5)
@@ -37,8 +49,9 @@
  *   horlogeMs               fin moins début, ou null (durée pendant laquelle la séance est restée ouverte)
  *   horsEntrainementMs      de la dernière série à « Terminer », ou null
  *   natureMesure            'mesuree' | 'mesuree_en_partie_estimee' | 'inconnue' | 'incoherente'
- *   mesureMs                somme des efforts chronométrés, ou null (aucun effort mesuré, ou séance incohérente)
+ *   mesureMs                somme des efforts chronométrés, ou null (aucun effort mesuré, effort non justifié, mesure ou séance incohérente)
  *   mesureEstimeeMs         part de mesureMs que le moteur sportif a lui-même estimée (écran masqué), ou null si elle n'est pas établie
+ *   motifsMesure            raisons qui ne concernent que la mesure des efforts (règles 9 et 10) ; vide si la mesure est établie
  *   interruptionsConnuesMs  toujours null aujourd'hui : aucune interruption ENTRE les séries n'est enregistrée (inconnu, et non zéro)
  *   series                  { validees, datees, declarees, sansInstant, effortMesure, effortNonMesure }
  *   motifs                  toutes les raisons pour lesquelles une valeur manque (vide si tout est établi)
@@ -46,7 +59,7 @@
  */
 (function (racine) {
 'use strict';
-var VERSION = 2;
+var VERSION = 2, REVISION = 1;
 // Un instant est un nombre de millisecondes depuis 1970. Quest n'existait pas avant 2020 : un instant antérieur (zéro, secondes prises
 // pour des millisecondes, valeur tronquée) n'est pas un instant enregistré par l'app. Ce n'est pas un seuil sur les durées.
 var INSTANT_MIN = Date.UTC(2020, 0, 1), INSTANT_MAX = 8.64e15;
@@ -59,15 +72,17 @@ function absent(x) { return x === undefined || x === null; }
 function dureePositive(x) { return nombre(x) && x >= 0 ? x : null; }
 function objet(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
 function declaree(s) { return !!(s.declare || s.mode === 'declare' || (objet(s.resultat) && s.resultat.source === 'declare')); }
-function vide() { return { version: VERSION, nature: 'inconnue', entrainementMs: null, pourDepenseMs: null, reference: 'absente', horlogeMs: null,
+function vide() { return { version: VERSION, revision: REVISION, nature: 'inconnue', entrainementMs: null, pourDepenseMs: null, reference: 'absente', horlogeMs: null,
   horsEntrainementMs: null, natureMesure: 'inconnue', mesureMs: null, mesureEstimeeMs: null, interruptionsConnuesMs: null,
-  series: { validees: 0, datees: 0, declarees: 0, sansInstant: 0, effortMesure: 0, effortNonMesure: 0 }, motifs: [], incoherences: [] }; }
-function figer(R) { Object.freeze(R.series); Object.freeze(R.motifs); Object.freeze(R.incoherences); return Object.freeze(R); }
+  series: { validees: 0, datees: 0, declarees: 0, sansInstant: 0, effortMesure: 0, effortNonMesure: 0 }, motifs: [], incoherences: [], motifsMesure: [] }; }
+function figer(R) { Object.freeze(R.series); Object.freeze(R.motifs); Object.freeze(R.incoherences); Object.freeze(R.motifsMesure); return Object.freeze(R); }
 function illisible() { var R = vide(); R.nature = 'incoherente'; R.natureMesure = 'incoherente'; R.motifs.push('seance_illisible'); R.incoherences.push('seance_illisible'); return figer(R); }
 
 function lecture(se, ref) {
   var R = vide(), motifs = R.motifs;
   var ajouter = function (m) { if (motifs.indexOf(m) < 0) { motifs.push(m); if (!ABSENCES[m]) R.incoherences.push(m); } };
+  // motifs propres à la mesure des efforts (règles 9 et 10) : ils n'empêchent pas de rendre la durée d'entraînement
+  var noterMesure = function (m) { if (R.motifsMesure.indexOf(m) < 0) R.motifsMesure.push(m); };
   if (!objet(se)) return illisible();
 
   // ---- entrées : l'instant de lecture donné par l'appelant ----
@@ -84,7 +99,7 @@ function lecture(se, ref) {
 
   // ---- entrées : séries ----
   var items = Array.isArray(se.items) ? se.items : null; if (!items) ajouter(absent(se.items) ? 'exercices_absents' : 'exercices_illisibles');
-  var derniere = null, mesure = 0, estimee = 0, estimeeEtablie = true, partEstimee = false;
+  var derniere = null, mesure = 0, estimee = 0, estimeeEtablie = true, partEstimee = false, efforts = [], nonJustifie = false, mesureIncoherente = false;
   (items || []).forEach(function (it) {
     var sets = objet(it) && Array.isArray(it.sets) ? it.sets : null; if (!sets) { ajouter('exercice_illisible'); return; }
     sets.forEach(function (s) {
@@ -112,17 +127,30 @@ function lecture(se, ref) {
       if (dv === null) { R.series.effortNonMesure++; ajouter('duree_d_effort_invalide'); return; }
       // règle 6 : la durée d'un effort tient entre ses bornes ; sans bornes, entre le début de la séance et la validation de la série
       var place = bornes ? ef - ed : (debut !== null && t !== null ? t - debut : null);
-      if (place !== null && place >= 0 && dv > place + TOLERANCE_HORLOGES_MS) { R.series.effortNonMesure++; ajouter('duree_d_effort_superieure_a_ses_bornes'); return; }
+      // règle 9 : sans bornes, sans début ou sans instant de validation, rien ne justifie cette durée ; elle n'est pas comptée
+      if (place === null) { R.series.effortNonMesure++; nonJustifie = true; noterMesure('duree_d_effort_non_justifiee'); return; }
+      if (place >= 0 && dv > place + TOLERANCE_HORLOGES_MS) { R.series.effortNonMesure++; ajouter('duree_d_effort_superieure_a_ses_bornes'); return; }
       R.series.effortMesure++; mesure += dv;
-      var inc = res.incertainMs;
-      if (!absent(inc)) { var iv = dureePositive(inc); if (iv === null || iv > dv + TOLERANCE_HORLOGES_MS) { partEstimee = true; estimeeEtablie = false; } else if (iv > 0) { partEstimee = true; estimee += iv; } }
-      if (res.source === 'temps_estime') partEstimee = true;
+      efforts.push({ a: bornes ? ed : debut, b: bornes ? ef : t, d: dv, bornes: bornes });
+      // règle 10 : part de cet effort que le moteur sportif a lui-même estimée
+      var inc = res.incertainMs, iv = absent(inc) ? null : dureePositive(inc);
+      if (!absent(inc) && iv === null) { partEstimee = true; estimeeEtablie = false; noterMesure('part_estimee_invalide'); }
+      else if (iv !== null && iv > dv) { partEstimee = true; mesureIncoherente = true; noterMesure('part_estimee_superieure_a_l_effort'); }
+      else if (iv !== null && iv > 0) { partEstimee = true; estimee += iv; }
+      if (res.source === 'temps_estime') { partEstimee = true; if (!(iv !== null && iv > 0)) { estimeeEtablie = false; noterMesure('part_estimee_inconnue'); } }
     });
   });
   if (!R.series.validees) ajouter('aucune_serie_validee');
   else if (derniere === null && !R.series.sansInstant) ajouter('series_declarees_seulement');
 
   // ---- calculs ----
+  // règle 8 : aucun effort compté deux fois
+  if (efforts.length > 1) {
+    var parDebut = efforts.filter(function (e) { return e.bornes; }).sort(function (x, y) { return x.a - y.a; }), finMax = null;
+    parDebut.forEach(function (e) { if (finMax !== null && e.a < finMax - TOLERANCE_HORLOGES_MS) ajouter('efforts_qui_se_chevauchent'); if (finMax === null || e.b > finMax) finMax = e.b; });
+    if (debut !== null) { var cumul = 0, rang = 0;
+      efforts.slice().sort(function (x, y) { return x.b - y.b || y.d - x.d; }).forEach(function (e) { cumul += e.d; rang++; if (cumul > e.b - debut + TOLERANCE_HORLOGES_MS * rang) ajouter('efforts_superieurs_au_temps_ecoule'); }); }
+  }
   if (R.series.effortMesure > 0) {
     if (!nombre(mesure) || mesure < 0 || !nombre(estimee)) ajouter('calcul_incoherent');
     else if (R.horlogeMs !== null && mesure > R.horlogeMs + TOLERANCE_HORLOGES_MS * R.series.effortMesure) ajouter('mesure_superieure_a_la_seance');
@@ -137,18 +165,21 @@ function lecture(se, ref) {
   if (R.incoherences.length) { R.nature = 'incoherente'; R.natureMesure = 'incoherente'; R.horlogeMs = null; }
   else {
     if (a !== null) { R.nature = 'estimee'; R.entrainementMs = a; R.horsEntrainementMs = h; if (R.reference === 'fournie') R.pourDepenseMs = a; }
-    if (R.series.effortMesure > 0) { R.mesureMs = mesure; R.natureMesure = partEstimee ? 'mesuree_en_partie_estimee' : 'mesuree'; R.mesureEstimeeMs = estimeeEtablie ? estimee : null; }
+    if (mesureIncoherente) R.natureMesure = 'incoherente';              // règle 10 : rien de la mesure ne sort
+    else if (nonJustifie) R.natureMesure = 'inconnue';                  // règle 9 : la somme n'est pas rendue s'il y manque un effort
+    else if (R.series.effortMesure > 0) { R.mesureMs = mesure; R.natureMesure = partEstimee ? 'mesuree_en_partie_estimee' : 'mesuree'; R.mesureEstimeeMs = estimeeEtablie ? estimee : null; }
   }
   // règle 7 : dernier contrôle de tout ce qui sort
   var sorties = ['entrainementMs', 'pourDepenseMs', 'horlogeMs', 'horsEntrainementMs', 'mesureMs', 'mesureEstimeeMs'], bon = true;
   sorties.forEach(function (k) { var v = R[k]; if (v !== null && !(nombre(v) && v >= 0)) bon = false; });
   if (R.entrainementMs !== null && (R.horlogeMs === null || R.entrainementMs > R.horlogeMs)) bon = false;
   if (R.pourDepenseMs !== null && R.pourDepenseMs !== R.entrainementMs) bon = false;
+  if (R.mesureEstimeeMs !== null && (R.mesureMs === null || R.mesureEstimeeMs > R.mesureMs)) bon = false;
   if (!bon) { sorties.forEach(function (k) { R[k] = null; }); R.nature = 'incoherente'; R.natureMesure = 'incoherente'; ajouter('sortie_incoherente'); }
   return figer(R);
 }
 // Aucune erreur ne sort : un objet piégé (accès qui lève une erreur) donne une lecture incohérente, sans durée.
 function lire(se, ref) { try { return lecture(se, ref); } catch (e) { return illisible(); } }
-var api = Object.freeze({ VERSION: VERSION, INSTANT_MIN: INSTANT_MIN, TOLERANCE_HORLOGES_MS: TOLERANCE_HORLOGES_MS, lire: lire });
+var api = Object.freeze({ VERSION: VERSION, REVISION: REVISION, INSTANT_MIN: INSTANT_MIN, TOLERANCE_HORLOGES_MS: TOLERANCE_HORLOGES_MS, lire: lire });
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else racine.QuestDurees = api;
 })(typeof window !== 'undefined' ? window : this);
