@@ -38,8 +38,9 @@ function socle(id, ecran, etat, ton, titre, ctx, exerciceScene) {
   const cadrer = () => { if (fin || !r.isConnected) return; try { let h = haut.offsetHeight; const o = milieu.querySelector('[data-occupe]'); if (o && !o.hidden) h = Math.max(h, Math.round(o.getBoundingClientRect().bottom - vue.getBoundingClientRect().top));
     scene.cadrer({ haut: h, bas: VOILE_BAS + 4 }); k.ajuster(r); } catch (e) {} };
   const RO = new G.ResizeObserver(cadrer); RO.observe(r); RO.observe(haut); RO.observe(bas);
-  try { scene.regler({ exercice: exerciceScene, joueur: ctx.joueur }); } catch (e) {}
-  return { k, r, vue, haut, milieu, bas, scene, cadrer, finir() { if (fin) return; fin = true; try { RO.disconnect(); } catch (e) {} try { scene.detruire(); } catch (e) {} } };
+  // génération de contexte de la scène (contrat de scène 3) : cet écran n'a qu'un contexte ; ses instantanés la portent
+  let gen; try { gen = scene.regler({ exercice: exerciceScene, joueur: ctx.joueur }).contexte; } catch (e) {}
+  return { k, r, vue, haut, milieu, bas, scene, gen, cadrer, finir() { if (fin) return; fin = true; try { RO.disconnect(); } catch (e) {} try { scene.detruire(); } catch (e) {} } };
 }
 const rangee = (...enfants) => { const d = el('div', 'qe-ecran-rangee'); enfants.forEach(x => x && d.appendChild(x)); return d; };
 const caseVide = () => { const d = el('div', 'qe-ecran-case'); d.setAttribute('aria-hidden', 'true'); return d; };
@@ -140,7 +141,7 @@ function effort(ctx) {
   let image = 0, vivant = true;
   const tour = () => { if (!vivant || !r.isConnected) return; let v = null;
     try { v = ctx.instantane(); if (v) {
-        if (fini(v.poseProgress) || v.state === 'countdown') S0.scene.instantane(v);
+        if (fini(v.poseProgress) || v.state === 'countdown') S0.scene.instantane(v, S0.gen);
         if (anneau && fini(v.elapsedMs)) reglerAnneau(v.elapsedMs);
         if (jauge) { if (guide && fini(v.completedCycles)) jauge.regler({ valeur: Math.min(v.completedCycles, +cible.reps || v.completedCycles), sansTexte: true });
           else if (!guide && fini(v.elapsedMs)) { const total = Math.max(1, +cible.sec || 30) * 1000; jauge.regler({ valeur: Math.min(total, Math.max(0, v.elapsedMs)), sansTexte: true }); } } }

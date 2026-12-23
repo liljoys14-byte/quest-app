@@ -1,6 +1,7 @@
 /* Quest — Entraînement, lot 4, étape 4-B : SCÈNE des nouveaux écrans de séance (23/12/2026, branche isolée).
  *
- * CONTRAT DE SCÈNE, version 2 (détail : CONTRAT_SCENE_V2.md dans le dossier d'audit). La version 2 corrige trois défauts de la
+ * CONTRAT DE SCÈNE, version 3 (détail : CONTRAT_SCENE_V3.md dans le dossier d'audit ; la version 3 ajoute la GÉNÉRATION DE CONTEXTE,
+ * voir plus bas). Version 2 : CONTRAT_SCENE_V2.md. La version 2 corrige trois défauts de la
  * version 1 relevés par le contre-audit du 23/12 : identité du contexte incomplète, instantané transmis d'un exercice au suivant,
  * évènements tardifs d'une ancienne instance acceptés (voir « IDENTITÉ, GÉNÉRATIONS » plus bas).
  *
@@ -35,12 +36,23 @@
  *     oublié à tout changement de contexte. Un instantané qui nomme un autre exercice (exerciseId) ou plus ancien que le dernier reçu
  *     (sequence) est rejeté.
  *
+ * GÉNÉRATION DE CONTEXTE (contrat 3, contre-audit du lot 4-C). Chaque changement de contexte (exercice, matériel, variante, côté,
+ * morphologie, apparence, vidage) ouvre une génération de contexte, donnée par regler() et etat() dans « contexte ». Un instantané
+ * est situé de trois façons, de la plus sûre à la moins sûre :
+ *   - il porte la génération de contexte pour laquelle il a été produit (2e argument de instantane(), ou champ contextGeneration) :
+ *     il est transmis si c'est la génération en cours, rejeté sinon (motif autre_contexte), quel que soit son numéro de séquence ;
+ *   - sans génération, avec un numéro de séquence : il est rejeté s'il est inférieur ou égal au plus grand numéro accepté avant le
+ *     dernier changement de contexte (motif plus_ancien) ;
+ *   - sans génération ni numéro : il n'est accepté que dans le premier contexte de la scène ; ensuite il ne peut plus être situé,
+ *     il est rejeté (motif non_date).
+ * Une panne de fournisseur ne change pas la génération de contexte : le repli reçoit le dernier instantané de cette génération.
+ *
  * Aucune image n'est créée ni modifiée. Le décor emploie les fichiers de accueil/assets/decor, aux mêmes proportions et avec la
  * même mise en place que l'accueil (toit ancré en bas, personnage debout sur la dalle).
  */
 (function (G) {
 'use strict';
-const VERSION = 2, CONTRAT = 2;
+const VERSION = 3, CONTRAT = 3;
 const HAUTEUR_MIN = 160;          // emplacement de moins de 160 points de haut : personnage masqué, décor conservé
 const SOL_ZONE = 0.88;            // ligne de sol à 88 % de la hauteur de l'emplacement (jeton --scene-sol)
 const TETE_ZONE = 0.03;           // marge au-dessus de la tête
@@ -180,7 +192,9 @@ function creer() {
   zone.appendChild(ombre); zone.appendChild(hote); racine.appendChild(decor); racine.appendChild(sol); racine.appendChild(zone);
 
   let cadre = { haut: 0, bas: 0, gauche: 0, droite: 0 }, ctx = null, cle = null, actif = null, dernier = null, detruit = false, geo = null, mesure = null, motif = null, ecartes = [];
-  let generation = 0, rejetes = 0;   // génération : numéro du montage en cours ; rejetes : instantanés refusés (autre exercice, plus ancien)
+  let generation = 0, rejetes = 0, contexteGen = 0, premiereGen = 0, seqMax = -Infinity, plancher = -Infinity;   // contrat 3 : génération de CONTEXTE, plus grand numéro de séquence accepté, et sa valeur au dernier changement de contexte
+  const rejets = { sans_contexte: 0, autre_exercice: 0, autre_contexte: 0, plus_ancien: 0, non_date: 0 };
+  const nouveauContexte = c => { contexteGen++; plancher = seqMax; dernier = null; if (c && !premiereGen) premiereGen = contexteGen; };   // génération : numéro du montage en cours ; rejetes : instantanés refusés (autre exercice, plus ancien)
   const exclus = new Set();
 
   function demonter() { if (!actif) return; const a = actif; actif = null; try { a.instance && a.instance.demonter && a.instance.demonter(); } catch (e) { signaler('fournisseur_en_erreur', { fournisseur: a.f.id, exercice: ctx ? ctx.exercice.id : null, etape: 'demonter' }); } while (hote.firstChild) hote.removeChild(hote.firstChild); }
@@ -223,20 +237,28 @@ function creer() {
     element: racine,
     // contexte : { exercice: { id, nom, famille, mode }, joueur: { sexe: 'g' | 'f', corps, image } }. null vide l'emplacement.
     regler(contexte) { if (detruit) return api.etat(); try { const c = contexte == null ? null : lireContexte(contexte);
-        if (contexte != null && !c) { signaler('contexte_invalide', {}); ctx = null; cle = null; dernier = null; exclus.clear(); installer(); motif = 'contexte_invalide'; return api.etat(); }
+        if (contexte != null && !c) { signaler('contexte_invalide', {}); if (ctx) nouveauContexte(null); ctx = null; cle = null; dernier = null; exclus.clear(); installer(); motif = 'contexte_invalide'; return api.etat(); }
         const k = c ? cleContexte(c) : null; if (k === cle && (actif || !c)) return api.etat();
-        // nouveau contexte : l'instantané gardé appartenait à l'ancien, il est oublié (contrat 2)
-        ctx = c; cle = k; dernier = null; exclus.clear(); if (!mesure) disposer(); installer(); } catch (e) { signaler('scene_en_erreur', { etape: 'regler' }); }
+        // nouveau contexte : l'instantané gardé appartenait à l'ancien, il est oublié (contrat 2) ; une génération de contexte s'ouvre (contrat 3)
+        if (k !== cle) nouveauContexte(c); ctx = c; cle = k; dernier = null; exclus.clear(); if (!mesure) disposer(); installer(); } catch (e) { signaler('scene_en_erreur', { etape: 'regler' }); }
       return api.etat(); },
     // instantané du contrat de rendu de la séance (poseProgress : 0 en haut, 1 en bas). La scène le transmet, elle ne le modifie pas.
-    // Rejetés : un instantané reçu sans contexte, qui nomme un autre exercice (exerciseId), ou plus ancien que le dernier reçu (sequence).
-    instantane(v) { if (detruit) return false; if (!v || typeof v !== 'object') { dernier = null; return false; }
-      if (!ctx || (typeof v.exerciseId === 'string' && v.exerciseId !== ctx.exercice.id) || (dernier && fini(v.sequence) && fini(dernier.sequence) && v.sequence < dernier.sequence)) { rejetes++; return false; }
+    // g (ou v.contextGeneration) : génération de contexte pour laquelle l'instantané a été produit (voir l'en-tête, contrat 3).
+    // Rejetés : sans contexte ; autre exercice (exerciseId) ; autre génération de contexte ; plus ancien (sequence) ; impossible à situer.
+    instantane(v, g) { if (detruit) return false; if (!v || typeof v !== 'object') { dernier = null; return false; }
+      const gv = g != null ? g : v.contextGeneration, date = gv != null, seq = fini(v.sequence);
+      const refus = !ctx ? 'sans_contexte' : typeof v.exerciseId === 'string' && v.exerciseId !== ctx.exercice.id ? 'autre_exercice'
+        : date && gv !== contexteGen ? 'autre_contexte'
+        : !date && seq && v.sequence <= plancher ? 'plus_ancien'
+        : !date && !seq && contexteGen !== premiereGen ? 'non_date'
+        : dernier && seq && fini(dernier.sequence) && v.sequence < dernier.sequence ? 'plus_ancien' : null;
+      if (refus) { rejetes++; rejets[refus]++; return false; }
+      if (seq && v.sequence > seqMax) seqMax = v.sequence;
       dernier = v; transmettre(v); return true; },
     // marges de l'emplacement du personnage dans la scène, en points. Par défaut l'emplacement est la scène entière.
     cadrer(c) { c = c || {}; const n = v => fini(v) && v > 0 ? v : 0; cadre = { haut: n(c.haut), bas: n(c.bas), gauche: n(c.gauche), droite: n(c.droite) }; disposer(); return api.etat(); },
     disposer() { try { disposer(); } catch (e) { signaler('scene_en_erreur', { etape: 'disposer' }); } return api.etat(); },
-    etat() { return Object.freeze({ contrat: CONTRAT, generation, instantanesRejetes: rejetes, niveau: racine.dataset.niveau, fournisseur: actif ? actif.f.id : null, exactitude: actif ? actif.exactitude : null,
+    etat() { return Object.freeze({ contrat: CONTRAT, generation, contexte: contexteGen, instantanesRejetes: rejetes, rejets: Object.freeze(Object.assign({}, rejets)), niveau: racine.dataset.niveau, fournisseur: actif ? actif.f.id : null, exactitude: actif ? actif.exactitude : null,
       personnage: racine.dataset.personnage, exercice: ctx ? ctx.exercice.id : null, motif, ecartes: Object.freeze(ecartes.map(e => Object.freeze(Object.assign({}, e)))),
       mesure: mesure ? Object.freeze({ largeur: mesure.largeur, hauteur: mesure.hauteur, zone: Object.freeze(Object.assign({}, mesure.zone)), sol: mesure.sol, solImage: mesure.solImage, comble: mesure.comble }) : null }); },
     detruire() { if (detruit) return; demonter(); detruit = true; dernier = null; if (RO) RO.disconnect(); racine.remove(); }
