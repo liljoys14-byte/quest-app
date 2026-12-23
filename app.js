@@ -380,7 +380,16 @@ function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
    La position y (0 = haut, 1 = bas) du mode guidé pilote l'opacité des 3 couches. */
 const DEMOS={'Pompe':{g:'pompe_g',f:'pompe_f',r:'2/1'},'Squat':{g:'squat_g',f:'squat_f',r:'2/3'},'Fente':{g:'fente_g',f:'fente_f',r:'2/3',im:['haut','q1','q2','bas'],k:[0,.3,.8,1]},'Charnière de hanche':{g:'charniere_g',f:'charniere_f',r:'11/20',im:['haut','q1','q2','bas'],k:[0,.3,.65,1]}};
 const DEMO_EXCLUS={'8.4':'tenu : chaise au mur, posture statique'}; // ANO7c : compatibilité par exercice, pas par famille seule
-function demoDe(e){if(!e||e.mode==='temps'||DEMO_EXCLUS[e.id])return null;const d=DEMOS[e.famille];if(!d)return null;const sx=(S.profil.corps||'').startsWith('fille_')?'f':'g';return d[sx]?{dir:d[sx],r:d.r||'2/1',im:d.im||['haut','milieu','bas'],k:d.k||[0,.5,1]}:null}
+// Lot 4 (décision de Kenny du 23/12/2026) : « DÉMONSTRATION EXACTE UNIQUEMENT », aussi dans les écrans actuels. Une démonstration n'est
+// affichée que si l'inventaire audité (entrainement/demonstrations.js) dit que ces images montrent réellement CET exercice. Sinon, et
+// aussi si l'inventaire n'est pas chargé, c'est le repli : l'âme du joueur, immobile, avec les vraies consignes de l'exercice, jamais
+// présentée comme une démonstration. Aucune image n'est retirée de l'app. Pour revenir à l'affichage par famille : DEMO_EXACTE_SEULE=false.
+const DEMO_EXACTE_SEULE=true;
+const demoExacte=e=>{try{const I=window.QuestDemonstrations;return!!(I&&typeof I.affichable==='function'&&I.affichable(String(e.id)))}catch(x){return false}};
+// Repli du mode guidé : l'âme immobile et les consignes « Exécution » et « Points clés » du catalogue, telles quelles.
+function repliHTML(e){const l=(Array.isArray(e.lignes)?e.lignes:[]).filter(x=>Array.isArray(x)&&/^(exécution|points clés)/i.test(String(x[0])));
+ return`<div class="drepli" id="grepli"><img src="${ameSrc(S.profil.corps,'front')}" alt="Ton âme"><div class="small"><b>Pas d'animation pour ce mouvement : suis les consignes.</b>${l.map(([a,b])=>`<span><b>${esc(a)} :</b> ${esc(b)}</span>`).join('')}</div></div>`}
+function demoDe(e){if(!e||e.mode==='temps'||DEMO_EXCLUS[e.id])return null;if(DEMO_EXACTE_SEULE&&!demoExacte(e))return null;const d=DEMOS[e.famille];if(!d)return null;const sx=(S.profil.corps||'').startsWith('fille_')?'f':'g';return d[sx]?{dir:d[sx],r:d.r||'2/1',im:d.im||['haut','milieu','bas'],k:d.k||[0,.5,1]}:null}
 function demoHTML(d,id){return`<div class="idole" id="${id}" style="aspect-ratio:${d.r}">${d.im.map((n,i)=>`<img src="img/demo/${d.dir}/${n}.webp" alt="" data-k="${d.k[i]}" style="opacity:${i?0:1}">`).join('')}</div>`}
 function demoPos(el,y){if(!el)return;const im=[...el.children];y=Math.max(0,Math.min(1,y));
  const k=im.map(m=>+m.dataset.k);im.forEach((m,i)=>{let o=0;if(y===k[i])o=1;else if(i>0&&y>k[i-1]&&y<k[i])o=(y-k[i-1])/(k[i]-k[i-1]);else if(i<k.length-1&&y>k[i]&&y<k[i+1])o=(k[i+1]-y)/(k[i+1]-k[i]);m.style.opacity=o.toFixed(3)})}
@@ -423,7 +432,7 @@ function effortOverlay(){const A=S.active,E=A&&A.effort,x=E&&A.items[E.ii];if(!E
  const tete=`<div class="lbl">${esc(e.nom)} · série ${si+1}${E.mode==='guide'?' · '+esc(V.nom.toLowerCase()):''}</div>`;
  const ring=`<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#2b2140" stroke-width="6"/><circle id="arc" cx="50" cy="50" r="46" fill="none" stroke="#5be3a1" stroke-width="6" stroke-linecap="round" stroke-dasharray="${CC}"/></svg><div class="n" id="rn"></div></div>`;
  const d=demoDe(e),scene=E.mode==='guide'?`<div class="gstage"><div class="gtrack"><div class="gdot" id="gdot"></div></div><div class="gmid"><div class="gword" id="gw">Prêt</div><div class="gcount"><b id="gn">${E.cycles||0}</b><span>/ ${E.cible.reps}</span></div></div></div>
- ${d?demoHTML(d,'gid'):'<div class="small gnote" id="gnote">Suis le rythme : le mot et le repère te guident.</div>'}`:'';
+ ${d?demoHTML(d,'gid'):(DEMO_EXACTE_SEULE?repliHTML(e):'')+'<div class="small gnote" id="gnote">Suis le rythme : le mot et le repère te guident.</div>'}`:'';
  const voixB=`<button class="btn sm ghost" id="gvoix">${S.profil.voix===false?'Voix coupée':'Voix active'}</button>`;
  if(E.etat==='decompte')o.innerHTML=tete+(E.mode==='guide'?scene:ring)+`<div class="lbl">Départ dans <b id="dct"></b></div><div class="row"><button class="btn sm ghost" id="eann">Annuler</button>${E.mode==='guide'?voixB:''}</div>`;
  else if(E.etat==='effort'&&!t)o.innerHTML=tete+scene+`<button class="btn p" id="gstop" style="min-width:230px">Je m'arrête</button><div class="row"><button class="btn sm ghost" id="epause">Pause</button>${voixB}<button class="btn sm ghost" id="gcancel">Annuler la série</button></div>`;
@@ -530,7 +539,7 @@ function vRun(){arreterOverlays();const A=S.active;if(!A)return go('home');if(C.
  <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap"><span class="small" style="margin-right:4px">Décompte avant la série</span>${C.DECOMPTES.map(d=>`<button class="chip${dec===d?' on':''}" data-dec="${d}" style="min-height:32px;padding:0 10px">${d?d+' s':'aucun'}</button>`).join('')}</div>
  <div class="row" style="margin-top:14px"><button class="btn ghost" id="prev" ${A.cur?'':'disabled'} aria-label="Exercice précédent">←</button><button class="btn ${allDone?'p':''} grow" id="next">${A.cur<A.items.length-1?'Exercice suivant →':'Finir la séance'}</button></div>
  ${!allDone?`<div class="row" style="margin-top:8px"><button class="btn sm ghost" id="pass">Passer l'exercice</button></div>`:''}
- <div class="note">${demoDe(e)?'':e.mode==='temps'?'Exercice tenu : pas d\'animation de mouvement pour l\'instant. ':`Famille « ${esc(e.famille||'—')} » : l'animation de ton âme pour ce mouvement arrivera avec les images. `}PDC = poids du corps (laisse vide).</div>`;
+ <div class="note">${demoDe(e)?'':e.mode==='temps'?'Exercice tenu : pas d\'animation de mouvement pour l\'instant. ':DEMO_EXACTE_SEULE?'Pas encore d\'animation exacte de ce mouvement : ton âme reste immobile, suis les consignes. ':`Famille « ${esc(e.famille||'—')} » : l'animation de ton âme pour ce mouvement arrivera avec les images. `}PDC = poids du corps (laisse vide).</div>`;
  demoBoucle($('#rDemo'),e);
  render.tick=setInterval(()=>{const c=$('#clk');if(c)c.textContent=fmtT((Date.now()-A.debut)/1000)},1000);
  labels(k).then(()=>{const a=$('#rAme');if(a&&screen==='run')a.innerHTML=ameSVG(k,v,lightsFor(e,v))});
