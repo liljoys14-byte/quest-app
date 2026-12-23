@@ -59,11 +59,27 @@ const charger = () => { try { trace = localStorage.getItem(KEY); M = JSON.parse(
 const objet = t => { try { const m = JSON.parse(t || 'null'); return m && typeof m === 'object' && !Array.isArray(m) ? m : null; } catch (e) { return null; } };
 const enregistre = () => { try { return objet(localStorage.getItem(KEY)); } catch (e) { return null; } };
 const CONTRIB_JOURS = 120;   // durée de garde des marques (le registre de fin de séance de l'app est purgé à 60 jours)
-function contribuer(cle, t, ajouter) { // rend 'ajoutee' | 'deja' | 'echec'
+// Lot 4 (complément des durées) : une séance ou une course dont la date de début n'est pas un instant enregistrable (absente, non
+// numérique, hors du calendrier, antérieure à 2020) n'est inscrite sous AUCUN jour du journal : ni « NaN-NaN-NaN », ni 1970, ni un jour
+// inventé. Elle est seulement marquée comme traitée (j : null, rien d'ajouté), pour ne pas être représentée à chaque ouverture.
+// Elle reste dans l'historique de l'app, que le moteur du corps ne touche jamais.
+const INSTANT_MIN = Date.UTC(2020, 0, 1);
+const dateInscriptible = t => typeof t === 'number' && Number.isFinite(t) && t >= INSTANT_MIN && t <= 8.64e15;
+const jourValide = j => typeof j === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(j);
+// Signal technique, donné UNE fois par page et par motif (console et évènement « quest:anomalie-technique »). Il n'affiche rien.
+const signales = new Set();
+function signalTechnique(motif, detail) { if (signales.has(motif)) return; signales.add(motif);
+  try { console.warn('[Quest] anomalie technique : ' + motif); window.dispatchEvent(new CustomEvent('quest:anomalie-technique', { detail: Object.freeze(Object.assign({ source: 'moteur', motif }, detail || {})) })); } catch (e) {} }
+function contribuer(cle, t, ajouter) { // rend 'ajoutee' | 'deja' | 'echec' | 'ecartee'
   rafraichir();
   avancer();
   if (!M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) M.contrib = {};
   if (cle != null && M.contrib[cle]) return 'deja';
+  if (!dateInscriptible(t) || !jourValide(jour(t))) { signalTechnique('date_invalide');
+    if (cle == null) return 'ecartee';
+    const avant = JSON.stringify(M); M.contrib[cle] = { j: null, s: {}, k: null, ecartee: 'date_invalide', le: Date.now() };
+    if (sauverOp('contrib', { cle, j: null, s: {}, k: null })) return 'ecartee';
+    M = JSON.parse(avant); return 'echec'; }
   const avant = JSON.stringify(M), d = journalDu(jour(t)), marque = ajouter(d);
   if (cle != null) { M.contrib[cle] = { j: jour(t), ...marque, le: Date.now() };
     for (const [k, v] of Object.entries(M.contrib)) if (!v || !(Date.now() - v.le < CONTRIB_JOURS * J)) delete M.contrib[k]; }
@@ -106,7 +122,8 @@ function refaire(op) { const a = op.a || {};
   else if (op.type === 'pesee') { if (!M.pesees.some(p => p.t === a.t && p.kg === a.kg)) { M.pesees.push(a); M.pesees.sort((x, y) => x.t - y.t); if (M.pesees.length > 400) M.pesees.shift(); } }
   else if (op.type === 'mensurations') { if (!M.mensurations.some(m => m.t === a.t)) { M.mensurations.push(a); M.mensurations.sort((x, y) => x.t - y.t); } }
   else if (op.type === 'contrib') { if (!M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) M.contrib = {};
-    if (!M.contrib[a.cle]) { const d = journalDu(a.j); for (const [z, v] of Object.entries(a.s || {})) d.series[z] = (d.series[z] || 0) + v; d.sport += +a.k || 0; M.contrib[a.cle] = { j: a.j, s: a.s, k: a.k, le: Date.now() }; } }
+    if (!M.contrib[a.cle]) { if (jourValide(a.j)) { const d = journalDu(a.j); for (const [z, v] of Object.entries(a.s || {})) d.series[z] = (d.series[z] || 0) + v; d.sport += +a.k || 0; }   // lot 4 : sans jour valide, la marque seule est refaite
+      M.contrib[a.cle] = { j: jourValide(a.j) ? a.j : null, s: a.s, k: a.k, le: Date.now() }; } }
   return sauverOp(op.type, a, op); }
 const opsRetirer = w => opsEcrire(opsLire().filter(o => o.w !== w));
 function verifierOps() { const l = opsLire(); if (!l.length) return 0; if (!enregistre()) return 0;   // journal absent ou illisible : rien n'est refait à l'aveugle
@@ -159,7 +176,11 @@ function depenseBase(kg) { return mifflin(M.sexe, kg, M.taille, M.age) * NAP_HOR
 // Lot 4 (contrat des durées) : la durée ne vient plus de « fin moins début » mais de QuestDurees.lire (entrainement/durees.js) :
 // du début à la dernière série validée et datée. LA FORMULE EST INCHANGÉE, seule la durée qui l'alimente change.
 // Rend null quand la durée est inconnue ou incohérente : dans ce cas rien n'est ajouté à la dépense du jour (inconnu n'est pas zéro).
-function kcalSeance(se, kg) { const D = window.QuestDurees, ms = D ? D.lire(se).pourDepenseMs : null; if (ms == null) return null;
+// Complément : l'instant de lecture est donné à QuestDurees (un instant de la séance situé dans le futur n'alimente jamais la dépense) ;
+// si le module des durées n'est pas chargé, un signal technique est donné une fois et rien n'est ajouté ; la valeur reçue est recontrôlée.
+function kcalSeance(se, kg) { const D = window.QuestDurees; if (!D || typeof D.lire !== 'function') { signalTechnique('durees_absentes'); return null; }
+  let ms = null; try { ms = D.lire(se, { maintenant: Date.now() }).pourDepenseMs; } catch (e) { ms = null; }
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return null;
   const min = ms / 60000, k = (3.5 - 1) * 3.5 * kg / 200 * min; return Number.isFinite(k) && k >= 0 ? k : null; } // MET musculation ~3,5 (Compendium 2024), net
 
 /* ---------- séries efficaces d'une séance (fractionnées : principal 1, secondaire 0,5) ---------- */
@@ -318,8 +339,8 @@ Q.moteur = {
   // Mêmes fonctions que la vraie contribution (seriesEfficaces, kcalSeance) ; la mémoire est remise exactement comme avant.
   apercuSeance(se) { if (!M || !se) return null; rafraichir(); avancer(); const garde = JSON.stringify(M);
     try { const cle = se.id == null ? null : String(se.id);
-      if (!(cle != null && M.contrib && typeof M.contrib === 'object' && M.contrib[cle])) { const d = journalDu(jour(se.debut)), z = seriesEfficaces(se), k = kcalSeance(se, M.gras + M.maigre);
-        for (const [zk, v] of Object.entries(z)) d.series[zk] = (d.series[zk] || 0) + v; if (k != null) d.sport += k; }
+      if (!(cle != null && M.contrib && typeof M.contrib === 'object' && M.contrib[cle])) { if (dateInscriptible(se.debut) && jourValide(jour(se.debut))) { const d = journalDu(jour(se.debut)), z = seriesEfficaces(se), k = kcalSeance(se, M.gras + M.maigre);
+        for (const [zk, v] of Object.entries(z)) d.series[zk] = (d.series[zk] || 0) + v; if (k != null) d.sport += k; } }
       return gainsCalcul(); } finally { M = JSON.parse(garde); } },   // gainsCalcul et non gainsDuJour : celui-ci enregistrerait l'état provisoire
   // lot 1B (A1) : la contribution de cette séance est-elle ENREGISTRÉE ? (lu dans le stockage, pas dans la mémoire de l'onglet)
   seanceComptee(id) { const m = enregistre(); return !!(m && m.contrib && typeof m.contrib === 'object' && id != null && m.contrib[String(id)]); },

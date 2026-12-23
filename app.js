@@ -95,7 +95,7 @@ const day=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-
 const fmtT=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')};
 // Lot 4 (contrat des durées) : la durée d'une séance enregistrée est lue par QuestDurees (entrainement/durees.js), du début à la dernière
 // série validée. Une durée inconnue est dite « inconnue » : elle n'est jamais affichée comme zéro, ni calculée à partir d'heures incohérentes.
-const dureeSe=s=>{try{return window.QuestDurees?window.QuestDurees.lire(s):null}catch(e){return null}};
+const dureeSe=s=>{try{return window.QuestDurees?window.QuestDurees.lire(s,{maintenant:Date.now()}):null}catch(e){return null}};
 const dureeTxt=s=>{const d=dureeSe(s);return d&&d.entrainementMs!=null?fmtT(d.entrainementMs/1000):'durée inconnue'};
 const dureeNote=s=>{const d=dureeSe(s);if(!d)return'';const ouv=d.horlogeMs!=null?' Séance restée ouverte '+fmtT(d.horlogeMs/1000)+'.':'';
  if(d.entrainementMs!=null)return'Durée comptée du début à la dernière série validée.'+ouv;
