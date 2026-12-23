@@ -1,0 +1,24 @@
+/* Quest — Entraînement, lot 4, étape 4-B : SCÈNE des nouveaux écrans de séance (23/12/2026, branche isolée).
+   Décor officiel du toit urbain (les images de l'accueil, sans copie ni retouche), emplacement du personnage, ligne de sol.
+   ISOLATION : chaque règle commence par « .qe ». Aucun écran de l'app n'affiche de scène à cette étape : ce fichier ne change rien à l'écran.
+   Aucun filtre de couleur sur le décor. Aucune animation : la scène affiche l'instantané qu'on lui donne (entrainement/scene.js). */
+.qe .qe-scene{background:#140a28;contain:layout paint;isolation:isolate}
+.qe .qe-scene-decor{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.qe .qe-scene-decor > *{position:absolute;left:0;top:0}
+.qe .qe-scene-lueur{border-radius:50%;opacity:.72;background:radial-gradient(closest-side,rgba(255,196,96,.55),rgba(255,150,70,.22) 45%,rgba(255,120,60,0) 100%)}
+.qe .qe-scene-comble{background:#362e3f}
+.qe .qe-scene[data-cerisier="non"] .qe-scene-cerisier{display:none}
+
+/* emplacement du personnage : un seul fournisseur à la fois, pieds sur la ligne de sol */
+.qe .qe-scene-zone{position:absolute;pointer-events:none}
+.qe .qe-scene-hote{position:absolute;inset:0}
+.qe .qe-scene-ombre{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(14,6,24,.62),rgba(14,6,24,0))}
+.qe .qe-scene[data-personnage="masque"] .qe-scene-zone,.qe .qe-scene[data-niveau="vide"] .qe-scene-ombre{display:none}
+
+/* fournisseur « âme » (repli) : l'image du joueur, entière, proportions conservées, même lueur que sur l'accueil */
+.qe .qe-scene-ame{position:absolute;filter:drop-shadow(0 0 2.4px rgba(178,90,255,.75)) drop-shadow(0 0 1px rgba(178,90,255,.5))}
+.qe .qe-scene-ame img{width:100%;height:100%}
+
+/* fournisseur « fondu » : les poses existantes superposées, l'opacité suit la position reçue */
+.qe .qe-scene-fondu{position:absolute}
+.qe .qe-scene-fondu img{position:absolute;left:0;top:0;width:100%;height:100%}
