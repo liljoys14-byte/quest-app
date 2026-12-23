@@ -107,7 +107,20 @@ const dateFuture = t => t > Date.now() + TOLERANCE_FUTUR_MS;
 const registre = () => { if (!M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) M.contrib = {}; return M.contrib; };
 const purger = () => { for (const [k, v] of Object.entries(M.contrib)) if (!v || (!enAttente(v) && !(Date.now() - v.le < CONTRIB_JOURS * J))) delete M.contrib[k]; };   // une attente n'est jamais oubliée en silence
 const baseDe = m0 => m0 && typeof m0.base === 'number' && Number.isFinite(m0.base) && m0.base > 0 ? m0.base : M.gras + M.maigre;   // poids du modèle noté à la première présentation, sinon poids actuel
-const jourTraite = j => jourValide(j) && jourValide(M.dernierJour) && j < M.dernierJour;   // le moteur a déjà traité ce jour : ce qui s'y inscrit maintenant ne pèse plus sur son bilan
+/* JOURNÉES DÉJÀ COMPTÉES (arbitrage du 24/12). Une journée n'est appliquée au corps qu'UNE fois, quoi que fasse l'horloge du
+ * téléphone (heure reculée puis remise, changement de fuseau, allers et retours). « dernierJour » suit toujours la date du téléphone
+ * et peut donc reculer ; ce qui fait foi est le registre M.appliques (une entrée par journée appliquée, 400 au plus) et M.plancher
+ * (toutes les journées d'avant sont tenues pour appliquées : celles d'avant ce registre, puis celles qui en sortent). Aucune formule
+ * n'est touchée, aucune journée passée n'est recalculée. */
+const APPLIQUES_MAX = 400;
+const applique = d => jourValide(d) && (!!(M.appliques && M.appliques[d]) || (jourValide(M.plancher) ? d < M.plancher : jourValide(M.dernierJour) && d < M.dernierJour));
+function noterApplique(d) { if (!M.appliques || typeof M.appliques !== 'object' || Array.isArray(M.appliques)) M.appliques = {};
+  M.appliques[d] = 1; const k = Object.keys(M.appliques); if (k.length <= APPLIQUES_MAX) return;
+  k.sort(); for (const x of k.slice(0, k.length - APPLIQUES_MAX)) delete M.appliques[x];
+  const premier = k[k.length - APPLIQUES_MAX]; if (!jourValide(M.plancher) || premier > M.plancher) M.plancher = premier; }
+// Semaine d'un instant et semaine du dernier bilan, en dates (lundi) : la comparaison ne dépend plus du fuseau dans lequel le bilan a été fait.
+const semaineDe = t => jour(lundi(t)), semaineBilan = () => jour(lundi(M.dernierBilan + 3.5 * J));
+const jourTraite = j => applique(j) || (jourValide(j) && jourValide(M.dernierJour) && j < M.dernierJour);   // jour déjà appliqué, ou déjà dépassé (comme avant) : ce qui s'y inscrit maintenant ne pèse plus sur son bilan
 // Date de début qui n'est pas un instant enregistrable : rien n'est inscrit, la marque « écartée » évite de la représenter (complément des durées).
 function ecarter(cle) { signalTechnique('date_invalide');
   if (cle == null) return 'ecartee';
@@ -332,9 +345,11 @@ function avancer() {
   rafraichir();   // audit B05 : jamais de calcul ni de réécriture depuis une copie en mémoire dépassée
   const auj = jour(Date.now());
   let t = debutJour(Date.now()) - J * 60; // garde-fou : 60 jours max
+  if (!jourValide(M.plancher) && jourValide(M.dernierJour) && auj !== M.dernierJour) M.plancher = M.dernierJour;   // noté au premier changement de date : tout ce qui précède a été appliqué (tant que la date ne change pas, rien n'est écrit de plus qu'avant)
   const start = new Date(M.dernierJour + 'T12:00:00').getTime();
   t = Math.max(t, start);
-  while (jour(t) < auj) { pasJour(jour(t), t); t += J; if (lundi(t) > M.dernierBilan) bilan(t); }
+  while (jour(t) < auj) { const d = jour(t); if (!applique(d)) { pasJour(d, t); noterApplique(d); }   // une journée déjà comptée n'est jamais appliquée de nouveau
+    t += J; if (semaineDe(t) > semaineBilan()) bilan(t); }                                              // un seul bilan par semaine, même après un changement de fuseau
   M.dernierJour = auj; sauver();
 }
 
