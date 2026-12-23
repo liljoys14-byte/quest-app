@@ -1,6 +1,8 @@
 /* Quest — Entraînement, lot 4, étape 4-B : SCÈNE des nouveaux écrans de séance (23/12/2026, branche isolée).
  *
- * CONTRAT DE SCÈNE, version 1 (détail : CONTRAT_SCENE_V1.md dans le dossier d'audit).
+ * CONTRAT DE SCÈNE, version 2 (détail : CONTRAT_SCENE_V2.md dans le dossier d'audit). La version 2 corrige trois défauts de la
+ * version 1 relevés par le contre-audit du 23/12 : identité du contexte incomplète, instantané transmis d'un exercice au suivant,
+ * évènements tardifs d'une ancienne instance acceptés (voir « IDENTITÉ, GÉNÉRATIONS » plus bas).
  *
  * La scène est un rectangle. Elle contient le décor officiel du toit urbain, une ligne de sol et UN emplacement de personnage.
  * Dans l'emplacement, un seul FOURNISSEUR rend le personnage. La scène choisit le fournisseur, pas l'écran :
@@ -24,17 +26,27 @@
  * « ame » (repli). Le moteur anatomique (AAE) n'est NI requis NI nommé par ce fichier : le jour venu, il s'inscrira comme un
  * fournisseur de démonstration de priorité plus haute, par QuestScene.fournisseurs.inscrire(), sans modifier la scène ni les écrans.
  *
+ * IDENTITÉ, GÉNÉRATIONS (contrat 2).
+ *   - L'identité d'un contexte est faite de TOUS ses champs : exercice (id, nom, famille, mode), joueur (sexe, corps, image, apparence),
+ *     variante, côté, matériel. Un seul champ change : le fournisseur est démonté puis remonté avec le nouveau contexte.
+ *   - Chaque montage ouvre une GÉNÉRATION. Les outils echec() et change() donnés à une instance ne valent que pour sa génération :
+ *     venus d'une instance démontée, ils sont ignorés, même si le même fournisseur est de nouveau affiché.
+ *   - Le dernier instantané est gardé pour le contexte courant seulement (il sert au fournisseur suivant après une panne). Il est
+ *     oublié à tout changement de contexte. Un instantané qui nomme un autre exercice (exerciseId) ou plus ancien que le dernier reçu
+ *     (sequence) est rejeté.
+ *
  * Aucune image n'est créée ni modifiée. Le décor emploie les fichiers de accueil/assets/decor, aux mêmes proportions et avec la
  * même mise en place que l'accueil (toit ancré en bas, personnage debout sur la dalle).
  */
 (function (G) {
 'use strict';
-const VERSION = 1, CONTRAT = 1;
+const VERSION = 2, CONTRAT = 2;
 const HAUTEUR_MIN = 160;          // emplacement de moins de 160 points de haut : personnage masqué, décor conservé
 const SOL_ZONE = 0.88;            // ligne de sol à 88 % de la hauteur de l'emplacement (jeton --scene-sol)
 const TETE_ZONE = 0.03;           // marge au-dessus de la tête
 const STATURE_MAX = 1.11;         // taille du personnage debout, au plus 1,11 fois la largeur (règle de l'accueil)
 const LARGEUR_MAX = 0.96;         // un personnage n'occupe pas plus de 96 % de la largeur de l'emplacement
+const FONDU_FENETRE = 0.3;        // fondu entre deux poses : chaque pose est tenue, le passage se fait sur 30 % de l'intervalle, autour de son milieu (proposé)
 const CERISIER_MIN = 480;         // la branche de cerisier, accrochée en haut, n'est affichée que si la scène fait au moins 480 points de haut
 // Image du toit : 922 × 1706. La dalle où l'on se tient va de 1200 à 1640 ; l'accueil pose les pieds vers 1363.
 const TOIT = Object.freeze({ largeur: 922, hauteur: 1706, solMin: 1200, solMax: 1640 });
@@ -78,10 +90,12 @@ function lireContexte(c) {
   const texte = v => typeof v === 'string' ? v : null;
   return Object.freeze({ contrat: CONTRAT,
     exercice: Object.freeze({ id: e.id, nom: texte(e.nom), famille: texte(e.famille), mode: e.mode === 'temps' ? 'temps' : 'reps' }),
-    joueur: Object.freeze({ sexe: j.sexe === 'f' ? 'f' : 'g', corps: texte(j.corps), image: texte(j.image) }),
+    // corps = morphologie ; apparence = clé opaque de la personnalisation utile au rendu (palette, tenue…), vide aujourd'hui
+    joueur: Object.freeze({ sexe: j.sexe === 'f' ? 'f' : 'g', corps: texte(j.corps), image: texte(j.image), apparence: texte(j.apparence) }),
     // champs réservés du contrat de rendu, vides aujourd'hui, que le moteur anatomique remplira
     variantId: texte(c.variantId), side: texte(c.side), equipmentRefs: Object.freeze(Array.isArray(c.equipmentRefs) ? c.equipmentRefs.filter(x => typeof x === 'string') : []) }); }
-const cleContexte = c => [c.exercice.id, c.exercice.mode, c.joueur.sexe, c.joueur.image || '', c.variantId || '', c.side || ''].join('|');
+// Identité du contexte : TOUS les champs recopiés ci-dessus, dans leur ordre fixe (contrat 2). Rien de ce qui peut changer le rendu n'est omis.
+const cleContexte = c => JSON.stringify(c);
 
 // ---------- choix du fournisseur (fonction pure : aucun élément créé) ----------
 function choisirDans(ctx, exclus) {
@@ -135,8 +149,11 @@ const fondu = { id: 'fondu', version: 1, role: 'demonstration', priorite: 10,
       im.onload = () => { if (--reste === 0) b.dataset.pret = '1'; }; im.onerror = () => outils.echec('image_introuvable');
       im.src = new URL('img/demo/' + j.dossier[sx] + '/' + n + '.webp', doc.baseURI).href; b.appendChild(im); return im; });
     hote.appendChild(b);
-    // même règle d'opacité que le fondu actuel de l'app : y = 0 en haut, 1 en bas, interpolation entre les deux poses voisines
-    const poser = () => { const k = j.cles; ims.forEach((m, i) => { let o = 0; if (y === k[i]) o = 1; else if (i > 0 && y > k[i - 1] && y < k[i]) o = (y - k[i - 1]) / (k[i] - k[i - 1]); else if (i < k.length - 1 && y > k[i] && y < k[i + 1]) o = (k[i + 1] - y) / (k[i + 1] - k[i]); m.style.opacity = o.toFixed(3); }); };
+    // y = 0 en haut, 1 en bas. Entre deux poses voisines, chaque pose est TENUE et le passage se fait sur une fenêtre courte au milieu
+    // de l'intervalle (FONDU_FENETRE) : la double silhouette n'existe que pendant ce passage. Les deux opacités valent toujours 1 à elles
+    // deux et s'additionnent (scene.css : mix-blend-mode plus-lighter) : le décor ne se voit pas à travers le corps.
+    const part = t => FONDU_FENETRE > 0 ? borne((t - (0.5 - FONDU_FENETRE / 2)) / FONDU_FENETRE, 0, 1) : (t < 0.5 ? 0 : 1);
+    const poser = () => { const k = j.cles; ims.forEach((m, i) => { let o = 0; if (y === k[i]) o = 1; else if (i > 0 && y > k[i - 1] && y < k[i]) o = part((y - k[i - 1]) / (k[i] - k[i - 1])); else if (i < k.length - 1 && y > k[i] && y < k[i + 1]) o = 1 - part((y - k[i]) / (k[i + 1] - k[i])); m.style.opacity = o.toFixed(3); }); };
     return {
       taille(g) { let w, h; if (j.posture === 'horizontale') { w = g.stature / j.stature[sx]; h = w * cadre[1] / cadre[0]; } else { h = g.stature / j.stature[sx]; w = h * cadre[0] / cadre[1]; }
         const f = Math.min(1, g.largeur * LARGEUR_MAX / w, g.sol / (h * j.sol[sx])); w *= f; h *= f;
@@ -163,25 +180,28 @@ function creer() {
   zone.appendChild(ombre); zone.appendChild(hote); racine.appendChild(decor); racine.appendChild(sol); racine.appendChild(zone);
 
   let cadre = { haut: 0, bas: 0, gauche: 0, droite: 0 }, ctx = null, cle = null, actif = null, dernier = null, detruit = false, geo = null, mesure = null, motif = null, ecartes = [];
+  let generation = 0, rejetes = 0;   // génération : numéro du montage en cours ; rejetes : instantanés refusés (autre exercice, plus ancien)
   const exclus = new Set();
 
   function demonter() { if (!actif) return; const a = actif; actif = null; try { a.instance && a.instance.demonter && a.instance.demonter(); } catch (e) { signaler('fournisseur_en_erreur', { fournisseur: a.f.id, exercice: ctx ? ctx.exercice.id : null, etape: 'demonter' }); } while (hote.firstChild) hote.removeChild(hote.firstChild); }
-  function panne(f, etape, m) { if (detruit || !actif || actif.f !== f) return; signaler(m || 'fournisseur_en_erreur', { fournisseur: f.id, exercice: ctx ? ctx.exercice.id : null, etape }); exclus.add(f.id); installer(); }
-  function appliquerTaille() { if (!actif || !geo) return; let r = null; try { r = actif.instance.taille && actif.instance.taille(geo); } catch (e) { return panne(actif.f, 'taille'); }
+  // g : génération de l'instance qui signale. Une instance démontée (génération passée) n'a plus aucun effet.
+  function panne(g, f, etape, m) { if (detruit || !actif || actif.gen !== g) return; signaler(m || 'fournisseur_en_erreur', { fournisseur: f.id, exercice: ctx ? ctx.exercice.id : null, etape }); exclus.add(f.id); installer(); }
+  function appliquerTaille() { if (!actif || !geo) return; let r = null; try { r = actif.instance.taille && actif.instance.taille(geo); } catch (e) { return panne(actif.gen, actif.f, 'taille'); }
     const emp = r && fini(r.emprise) ? r.emprise : geo.stature * 0.5, l = emp * 0.9, h = 14 * mesure.k; boite(ombre, (geo.largeur - l) / 2, geo.sol - h * 0.62, l, h); }
   function installer() { demonter(); if (!ctx) { racine.dataset.niveau = 'vide'; etiqueter(); return; }
-    for (let garde = 0; garde < 8; garde++) { const c = choisirDans(ctx, exclus); ecartes = c.ecartes;
+    // chaque tour écarte un fournisseur en panne : il y a au plus autant de tours que de fournisseurs inscrits (contrat 1 : huit tours au plus)
+    for (let garde = REGISTRE.length + 1; garde > 0; garde--) { const c = choisirDans(ctx, exclus); ecartes = c.ecartes;
       if (!c.f) { racine.dataset.niveau = 'vide'; delete racine.dataset.fournisseur; motif = 'aucun_fournisseur'; etiqueter(); return; }
-      const f = c.f; let instance = null, monte = false, rate = false;
+      const f = c.f, g = ++generation; let instance = null, monte = false, rate = false;
       // echec(motif) : panne signalée par le fournisseur (tout de suite ou plus tard) ; change() : sa taille a changé (image chargée)
-      const outils = Object.freeze({ echec: m => { if (!monte) { rate = true; return; } panne(f, 'rendu', typeof m === 'string' ? m : 'fournisseur_en_erreur'); }, change: () => { if (monte && actif && actif.f === f) appliquerTaille(); } });
+      const outils = Object.freeze({ echec: m => { if (!monte) { rate = true; return; } panne(g, f, 'rendu', typeof m === 'string' ? m : 'fournisseur_en_erreur'); }, change: () => { if (monte && !detruit && actif && actif.gen === g) appliquerTaille(); } });
       try { instance = f.monter(hote, ctx, outils); } catch (e) { instance = null; }
       monte = true;
       if (rate || !instance || typeof instance !== 'object') { if (instance && typeof instance.demonter === 'function') { try { instance.demonter(); } catch (e) {} } while (hote.firstChild) hote.removeChild(hote.firstChild); signaler('fournisseur_en_erreur', { fournisseur: f.id, exercice: ctx.exercice.id, etape: 'monter' }); exclus.add(f.id); continue; }
-      actif = { f, instance, niveau: c.niveau, exactitude: c.exactitude }; racine.dataset.niveau = c.niveau; racine.dataset.fournisseur = f.id; motif = null; etiqueter();
-      appliquerTaille(); if (actif && actif.f === f && dernier) transmettre(dernier); return; }
+      actif = { f, instance, gen: g, niveau: c.niveau, exactitude: c.exactitude }; racine.dataset.niveau = c.niveau; racine.dataset.fournisseur = f.id; motif = null; etiqueter();
+      appliquerTaille(); if (actif && actif.gen === g && dernier) transmettre(dernier); return; }
     racine.dataset.niveau = 'vide'; motif = 'aucun_fournisseur'; etiqueter(); }
-  function transmettre(v) { if (!actif) return; const f = actif.f; try { actif.instance.instantane && actif.instance.instantane(v); } catch (e) { panne(f, 'instantane'); } }
+  function transmettre(v) { if (!actif) return; const f = actif.f, g = actif.gen; try { actif.instance.instantane && actif.instance.instantane(v); } catch (e) { panne(g, f, 'instantane'); } }
   function etiqueter() { const n = racine.dataset.niveau; if (n === 'vide' || racine.dataset.personnage === 'masque') { racine.removeAttribute('role'); racine.removeAttribute('aria-label'); racine.setAttribute('aria-hidden', 'true'); return; }
     racine.removeAttribute('aria-hidden'); racine.setAttribute('role', 'img'); racine.setAttribute('aria-label', n === 'demonstration' ? 'Ton âme montre le mouvement' + (ctx && ctx.exercice.nom ? ' : ' + ctx.exercice.nom : '') : 'Ton âme'); }
 
@@ -203,24 +223,28 @@ function creer() {
     element: racine,
     // contexte : { exercice: { id, nom, famille, mode }, joueur: { sexe: 'g' | 'f', corps, image } }. null vide l'emplacement.
     regler(contexte) { if (detruit) return api.etat(); try { const c = contexte == null ? null : lireContexte(contexte);
-        if (contexte != null && !c) { signaler('contexte_invalide', {}); ctx = null; cle = null; exclus.clear(); installer(); motif = 'contexte_invalide'; return api.etat(); }
+        if (contexte != null && !c) { signaler('contexte_invalide', {}); ctx = null; cle = null; dernier = null; exclus.clear(); installer(); motif = 'contexte_invalide'; return api.etat(); }
         const k = c ? cleContexte(c) : null; if (k === cle && (actif || !c)) return api.etat();
-        ctx = c; cle = k; exclus.clear(); if (!mesure) disposer(); installer(); } catch (e) { signaler('scene_en_erreur', { etape: 'regler' }); }
+        // nouveau contexte : l'instantané gardé appartenait à l'ancien, il est oublié (contrat 2)
+        ctx = c; cle = k; dernier = null; exclus.clear(); if (!mesure) disposer(); installer(); } catch (e) { signaler('scene_en_erreur', { etape: 'regler' }); }
       return api.etat(); },
     // instantané du contrat de rendu de la séance (poseProgress : 0 en haut, 1 en bas). La scène le transmet, elle ne le modifie pas.
-    instantane(v) { if (detruit) return; dernier = v && typeof v === 'object' ? v : null; if (dernier) transmettre(dernier); },
+    // Rejetés : un instantané reçu sans contexte, qui nomme un autre exercice (exerciseId), ou plus ancien que le dernier reçu (sequence).
+    instantane(v) { if (detruit) return false; if (!v || typeof v !== 'object') { dernier = null; return false; }
+      if (!ctx || (typeof v.exerciseId === 'string' && v.exerciseId !== ctx.exercice.id) || (dernier && fini(v.sequence) && fini(dernier.sequence) && v.sequence < dernier.sequence)) { rejetes++; return false; }
+      dernier = v; transmettre(v); return true; },
     // marges de l'emplacement du personnage dans la scène, en points. Par défaut l'emplacement est la scène entière.
     cadrer(c) { c = c || {}; const n = v => fini(v) && v > 0 ? v : 0; cadre = { haut: n(c.haut), bas: n(c.bas), gauche: n(c.gauche), droite: n(c.droite) }; disposer(); return api.etat(); },
     disposer() { try { disposer(); } catch (e) { signaler('scene_en_erreur', { etape: 'disposer' }); } return api.etat(); },
-    etat() { return Object.freeze({ contrat: CONTRAT, niveau: racine.dataset.niveau, fournisseur: actif ? actif.f.id : null, exactitude: actif ? actif.exactitude : null,
+    etat() { return Object.freeze({ contrat: CONTRAT, generation, instantanesRejetes: rejetes, niveau: racine.dataset.niveau, fournisseur: actif ? actif.f.id : null, exactitude: actif ? actif.exactitude : null,
       personnage: racine.dataset.personnage, exercice: ctx ? ctx.exercice.id : null, motif, ecartes: Object.freeze(ecartes.map(e => Object.freeze(Object.assign({}, e)))),
       mesure: mesure ? Object.freeze({ largeur: mesure.largeur, hauteur: mesure.hauteur, zone: Object.freeze(Object.assign({}, mesure.zone)), sol: mesure.sol, solImage: mesure.solImage, comble: mesure.comble }) : null }); },
-    detruire() { if (detruit) return; demonter(); detruit = true; if (RO) RO.disconnect(); racine.remove(); }
+    detruire() { if (detruit) return; demonter(); detruit = true; dernier = null; if (RO) RO.disconnect(); racine.remove(); }
   };
   return Object.freeze(api);
 }
 
 inscrire(fondu); inscrire(ame);
-G.QuestScene = Object.freeze({ VERSION, CONTRAT, HAUTEUR_MIN, SOL_ZONE, NIVEAUX, TOIT, creer, choisir, calculerDecor,
+G.QuestScene = Object.freeze({ VERSION, CONTRAT, HAUTEUR_MIN, SOL_ZONE, FONDU_FENETRE, NIVEAUX, TOIT, creer, choisir, calculerDecor,
   fournisseurs: Object.freeze({ inscrire, retirer, liste }) });
 })(typeof window !== 'undefined' ? window : globalThis);
