@@ -1,0 +1,139 @@
+/* Quest — Entraînement, lot 4, étape 4-D : séance en cours (exercice courant, liste des exercices) et bilan de séance.
+   Composants de l'étape 4-A, jetons de base.css. Aucune image nouvelle : seulement les ressources déjà validées. */
+
+/* ================= SÉANCE EN COURS (dans la page, la barre du bas reste) ================= */
+.qe.qe-d-liste{display:flex;flex-direction:column;gap:10px;text-align:center;padding-bottom:8px}
+.qe.qe-d-liste [hidden]{display:none !important}
+.qe.qe-d-liste h1,.qe.qe-d-liste h2,.qe.qe-d-liste h3,.qe.qe-d-liste p{margin:0}
+.qe .qe-d-tete{display:flex;flex-direction:column;gap:6px}
+.qe .qe-d-ligne{display:flex;align-items:center;gap:8px}
+.qe .qe-d-tiers{flex:1 1 0;min-width:0}
+.qe .qe-d-horloge{flex:none;min-width:84px}
+.qe .qe-d-horloge .qe-compteur{--qe-fs:26px;-webkit-text-stroke-width:4px}
+.qe .qe-d-avancement{display:flex;gap:4px;padding:0 6px}
+.qe .qe-d-avancement i{flex:1 1 0;height:6px;transform:skewX(-28deg);background:var(--couleur-piste)}
+.qe .qe-d-avancement i[data-etat="fait"]{background:var(--jauge-violet)}
+.qe .qe-d-avancement i[data-etat="courant"]{background:#fff;box-shadow:0 0 6px rgba(200,150,255,.9)}
+
+.qe .qe-d-panneau > .qe-panneau-contenu{padding:14px 18px 16px}
+.qe .qe-d-exercice{display:flex;flex-direction:column;align-items:center;gap:8px}
+.qe .qe-d-nom{font:700 24px/1.1 var(--police-titre);letter-spacing:.03em;text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
+.qe .qe-d-muscles{font:500 13px/1.3 var(--police-texte);color:var(--couleur-texte-secondaire)}
+.qe .qe-d-record{font:500 13px/1.3 var(--police-texte);color:var(--couleur-texte-secondaire)}
+.qe .qe-d-record b{color:var(--couleur-or);font-weight:700;font-variant-numeric:tabular-nums}
+.qe .qe-d-rangee{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.qe .qe-d-rangee > *{flex:1 1 0;min-width:0;max-width:240px}
+.qe .qe-d-texte{width:100%;text-align:left;font:500 14px/1.45 var(--police-texte);color:var(--couleur-texte)}
+.qe .qe-d-texte p + p{margin-top:6px}
+.qe .qe-d-texte b{color:#fff}
+.qe .qe-d-consignes{padding:10px 12px;border-radius:12px;background:var(--couleur-surface)}
+.qe .qe-d-demo{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px}
+.qe .qe-d-demo .idole{width:100%;max-width:280px}
+.qe .qe-d-etiquette{font:700 13px/1 var(--police-titre);letter-spacing:.08em;text-transform:uppercase;color:var(--couleur-ame-claire)}
+.qe .qe-d-aide{font:500 12.5px/1.35 var(--police-texte);color:var(--couleur-texte-secondaire)}
+.qe .qe-d-aide b{color:#fff}
+.qe .qe-d-guide{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 10px;border-radius:14px;background:var(--couleur-surface)}
+.qe .qe-d-guide .qe-bouton{width:100%;max-width:280px}
+
+.qe .qe-d-series{width:100%;display:flex;flex-direction:column;gap:6px}
+.qe .qe-d-serie{display:grid;grid-template-columns:minmax(0,1fr) 112px;grid-template-areas:"num num" "champs action" "rappel rappel";gap:6px 8px;padding:8px 10px 9px;border-radius:14px;background:var(--couleur-surface)}
+.qe .qe-d-serie[data-etat="faite"]{background:#2a1147}
+.qe .qe-d-serie[data-etat="passee"]{opacity:.6}
+.qe .qe-d-num{grid-area:num;display:flex;align-items:baseline;gap:8px;text-align:left}
+.qe .qe-d-num b{font:700 15px/1 var(--police-titre);letter-spacing:.06em;text-transform:uppercase;color:#fff}
+.qe .qe-d-num b::before{content:"Série "}
+.qe .qe-d-num span{font:600 12px/1 var(--police-texte);color:var(--couleur-ame-claire)}
+.qe .qe-d-champs{grid-area:champs;display:flex;gap:8px;min-width:0}
+.qe .qe-d-champs .qe-champ{flex:1 1 0;min-width:0;align-items:stretch;text-align:center}
+.qe.qe-d-liste .qe-champ input{position:static !important;inset:auto !important;display:block;width:100% !important;height:48px !important;margin:0 !important;padding:0 4px !important;border-radius:10px;border:2px solid var(--couleur-ame);background:var(--couleur-fond);color:#fff;font:800 20px/1 var(--police-texte);font-variant-numeric:tabular-nums;text-align:center;-webkit-user-select:text;user-select:text;outline:none}
+.qe.qe-d-liste .qe-champ input[readonly]{border-color:transparent;background:rgba(7,6,12,.45)}
+.qe.qe-d-liste .qe-champ input::placeholder{color:#8c84a3;font-weight:600;font-size:14px}
+.qe.qe-d-liste .qe-champ input:focus-visible{border-color:var(--couleur-ame-claire);box-shadow:0 0 0 2px rgba(200,150,255,.45)}
+.qe .qe-d-action{grid-area:action;align-self:end}
+.qe .qe-d-rappel{grid-area:rappel;text-align:left;font:500 12px/1.3 var(--police-texte);color:var(--couleur-texte-secondaire);font-variant-numeric:tabular-nums}
+.qe .qe-d-deux > *{max-width:150px}
+.qe .qe-d-nav > #prev{flex:0 1 128px}
+.qe .qe-d-nav > #next{flex:1 1 0;max-width:none}
+.qe .qe-d-nav[data-principal] > #next{max-width:220px}
+.qe .qe-d-note{font:500 12px/1.4 var(--police-texte);color:var(--couleur-texte-secondaire);text-align:left;padding:0 4px}
+.qe.qe-d-liste .qe-commande:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* liste des exercices de la séance : fenêtre par-dessus la page */
+.qe .qe-d-voile{position:fixed;inset:0;z-index:61;background:rgba(7,6,12,.78)}
+.qe .qe-d-feuille{position:fixed;left:50%;transform:translateX(-50%);top:calc(56px + var(--zone-sure-haut));width:min(336px,calc(100% - 24px));max-height:calc(100% - 112px - var(--zone-sure-haut) - var(--zone-sure-bas));z-index:62;display:flex;flex-direction:column;padding:6px 0}
+.qe .qe-d-feuille > .qe-panneau-contenu{flex:1 1 auto;min-height:0;overflow:auto;padding-bottom:0}
+.qe .qe-d-liste-exos h3{font:700 18px/1.1 var(--police-titre);letter-spacing:.06em;text-transform:uppercase;color:#fff;margin-bottom:10px}
+.qe .qe-d-exos{display:flex;flex-direction:column;gap:6px}
+.qe .qe-d-liste .qe-d-exo,.qe .qe-d-exo{display:grid;grid-template-columns:28px minmax(0,1fr);grid-template-areas:"n nom" "n etat";gap:2px 10px;align-items:center;width:100%;min-height:52px;padding:8px 12px;border-radius:14px;background:var(--couleur-surface);text-align:left}
+.qe .qe-d-exo[data-etat="courant"]{background:#2a1147;box-shadow:inset 0 0 0 2px var(--couleur-ame)}
+.qe .qe-d-exo-n{grid-area:n;font:800 18px/1 var(--police-texte);font-variant-numeric:tabular-nums;color:var(--couleur-ame-claire);text-align:center}
+.qe .qe-d-exo-nom{grid-area:nom;font:700 16px/1.15 var(--police-titre);letter-spacing:.03em;text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
+.qe .qe-d-exo-etat{grid-area:etat;font:500 12px/1.2 var(--police-texte);color:var(--couleur-texte-secondaire);font-variant-numeric:tabular-nums}
+.qe .qe-d-exo[data-etat="fait"] .qe-d-exo-etat{color:var(--couleur-ame-claire)}
+
+/* ================= BILAN DE SÉANCE (plein écran, un seul personnage) ================= */
+.qe.qe-d-bilan{outline:none}
+.qe.qe-d-bilan h1,.qe.qe-d-bilan h2,.qe.qe-d-bilan h3,.qe.qe-d-bilan p{margin:0}
+.qe .qe-d-bilan-scene{position:absolute;left:0;top:0;width:100%;height:100%}
+.qe .qe-d-bilan-haut{position:relative;z-index:1;flex:none;width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:calc(6px + var(--zone-sure-haut)) 0 0}
+.qe .qe-d-bilan-haut::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-20px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(13,7,22,.78) 0%,rgba(13,7,22,.5) 68%,rgba(13,7,22,0) 100%)}
+.qe .qe-d-bilan-haut > .qe-bandeau{width:min(328px,calc(100% - 16px))}
+.qe .qe-d-bilan-sous{font:600 13px/1.2 var(--police-texte);color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000;padding:0 12px;overflow-wrap:anywhere}
+.qe .qe-d-bilan-bas{position:absolute;left:0;right:0;bottom:0;z-index:2;max-height:calc(100% - 96px - var(--zone-sure-haut));overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 12px calc(10px + var(--zone-sure-bas));background:linear-gradient(180deg,rgba(18,16,24,0) 0,rgba(18,16,24,.9) 34px,#121018 96px)}
+.qe .qe-d-bilan-panneau{width:min(336px,100%)}
+.qe .qe-d-bilan-panneau > .qe-panneau-contenu{padding:12px 16px}
+.qe .qe-d-stats{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.qe .qe-d-stat{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.qe .qe-d-stat b{font:800 26px/1 var(--police-texte);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;color:#fff;white-space:nowrap}
+.qe .qe-d-stat span{font:700 12.5px/1.1 var(--police-titre);letter-spacing:.08em;text-transform:uppercase;color:var(--couleur-ame-claire)}
+.qe .qe-d-records{margin-top:8px !important;font:700 14px/1.2 var(--police-titre);letter-spacing:.06em;text-transform:uppercase;color:var(--couleur-or)}
+.qe .qe-d-xp{display:flex;flex-direction:column;align-items:center;gap:6px}
+.qe .qe-d-xp-gain{font:400 34px/1 var(--police-affichage);color:var(--couleur-or);-webkit-text-stroke:5px var(--couleur-encre);paint-order:stroke fill;white-space:nowrap;padding:2px 6px}
+.qe .qe-d-niveau{display:flex;align-items:center;gap:10px;width:100%}
+.qe .qe-d-niveau-jauge{flex:1 1 0;min-width:0}
+.qe .qe-d-niveau-borne{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:34px}
+.qe .qe-d-niveau-borne span{font:700 10.5px/1 var(--police-titre);letter-spacing:.08em;text-transform:uppercase;color:var(--couleur-ame-claire)}
+.qe .qe-d-niveau-borne b{font:800 18px/1 var(--police-texte);font-variant-numeric:tabular-nums;color:#fff}
+.qe .qe-d-xp-total{font:600 13px/1 var(--police-texte);font-variant-numeric:tabular-nums;color:var(--couleur-texte)}
+.qe .qe-d-bilan-commandes{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.qe .qe-d-bilan-commandes #qdetails{max-width:200px}
+.qe .qe-d-bilan-commandes #home{max-width:260px}
+
+/* détails : par-dessus l'écran, le personnage garde sa taille */
+/* les détails prennent la place du pupitre, en bas : tant qu'ils sont courts, la tête et le buste du personnage restent visibles */
+/* le fond dégradé du pupitre reste en place : il continue de couvrir le bas du décor */
+.qe.qe-d-bilan[data-feuille] .qe-d-bilan-bas > *{visibility:hidden}
+.qe .qe-d-feuille-bilan{top:auto;bottom:calc(10px + var(--zone-sure-bas));max-height:calc(100% - 106px - var(--zone-sure-haut) - var(--zone-sure-bas))}
+.qe .qe-d-details{text-align:left}
+.qe .qe-d-details > h3:first-child{font:700 18px/1.1 var(--police-titre);letter-spacing:.06em;text-transform:uppercase;color:#fff;text-align:center;margin-bottom:6px}
+.qe .qe-d-section{margin-top:12px !important;margin-bottom:6px !important;font:700 13px/1 var(--police-titre);letter-spacing:.08em;text-transform:uppercase;color:var(--couleur-ame-claire)}
+.qe .qe-d-lignes{display:flex;flex-direction:column;gap:5px}
+.qe .qe-d-ligne-detail{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:500 13.5px/1.3 var(--police-texte);color:var(--couleur-texte)}
+.qe .qe-d-ligne-detail b{flex:none;font-weight:700;font-variant-numeric:tabular-nums;color:#fff}
+.qe .qe-d-details > .qe-d-ligne-detail{margin-top:10px}
+.qe .qe-d-resultat{display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:10px;background:var(--couleur-surface)}
+.qe .qe-d-resultat b{font:700 14.5px/1.15 var(--police-titre);letter-spacing:.03em;text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
+.qe .qe-d-resultat span{font:500 13px/1.35 var(--police-texte);font-variant-numeric:tabular-nums;color:var(--couleur-texte)}
+.qe .qe-d-record-ligne{font:500 13.5px/1.35 var(--police-texte);color:var(--couleur-texte)}
+.qe .qe-d-details .qe-d-aide{margin-top:6px}
+.qe .qe-d-attente{margin-top:12px !important;padding:8px 10px;border-radius:10px;background:var(--couleur-surface);font:500 12.5px/1.4 var(--police-texte);color:var(--couleur-texte-secondaire)}
+.qe .qe-d-details .qe-ecran-fermer{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px}
+.qe .qe-d-details .qe-ecran-fermer > *{max-width:260px}
+.qe .qe-d-liste-exos .qe-ecran-fermer{margin-top:10px}
+.qe .qe-d-liste-exos .qe-ecran-fermer > *{max-width:200px;margin:0 auto}
+
+/* petits écrans : le pupitre se resserre pour laisser le personnage visible */
+@media (max-height:700px){
+  .qe .qe-d-bilan-bas{gap:6px;padding-top:26px}
+  .qe .qe-d-bilan-panneau > .qe-panneau-contenu{padding:9px 14px}
+  .qe .qe-d-stat b{font-size:22px}
+  .qe .qe-d-xp{gap:4px}
+  .qe .qe-d-xp-gain{font-size:28px}
+  .qe .qe-d-bilan-commandes{flex-direction:row;gap:8px}
+  .qe .qe-d-bilan-commandes > .qe-d-rangee{flex:1 1 0;min-width:0}
+}
+@media (max-height:580px){
+  .qe .qe-d-bilan-sous{display:none}
+  .qe .qe-d-xp .qe-d-etiquette{display:none}
+  .qe .qe-d-bilan-panneau > .qe-panneau-contenu{padding:7px 14px}
+}
