@@ -387,7 +387,8 @@ const DEMO_EXCLUS={'8.4':'tenu : chaise au mur, posture statique'}; // ANO7c : c
 const DEMO_EXACTE_SEULE=true;
 const demoExacte=e=>{try{const I=window.QuestDemonstrations;return!!(I&&typeof I.affichable==='function'&&I.affichable(String(e.id)))}catch(x){return false}};
 // Repli du mode guidé : l'âme immobile et les consignes « Exécution » et « Points clés » du catalogue, telles quelles.
-function repliHTML(e){const l=(Array.isArray(e.lignes)?e.lignes:[]).filter(x=>Array.isArray(x)&&/^(exécution|points clés)/i.test(String(x[0])));
+const consignesDe=e=>(Array.isArray(e.lignes)?e.lignes:[]).filter(x=>Array.isArray(x)&&/^(exécution|points clés)/i.test(String(x[0])));
+function repliHTML(e){const l=consignesDe(e);
  return`<div class="drepli" id="grepli"><img src="${ameSrc(S.profil.corps,'front')}" alt="Ton âme"><div class="small"><b>Pas d'animation pour ce mouvement : suis les consignes.</b>${l.map(([a,b])=>`<span><b>${esc(a)} :</b> ${esc(b)}</span>`).join('')}</div></div>`}
 function demoDe(e){if(!e||e.mode==='temps'||DEMO_EXCLUS[e.id])return null;if(DEMO_EXACTE_SEULE&&!demoExacte(e))return null;const d=DEMOS[e.famille];if(!d)return null;const sx=(S.profil.corps||'').startsWith('fille_')?'f':'g';return d[sx]?{dir:d[sx],r:d.r||'2/1',im:d.im||['haut','milieu','bas'],k:d.k||[0,.5,1]}:null}
 function demoHTML(d,id){return`<div class="idole" id="${id}" style="aspect-ratio:${d.r}">${d.im.map((n,i)=>`<img src="img/demo/${d.dir}/${n}.webp" alt="" data-k="${d.k[i]}" style="opacity:${i?0:1}">`).join('')}</div>`}
@@ -427,8 +428,26 @@ function demarrerSerie(i,mode){unlockAudio();const A=S.active,it=curItem(),e=exo
  const v=lireCible(i,it,e.mode==='temps'); // ce qui est saisi dans la ligne devient la cible de cette série (réglage hors effort)
  const diff=Object.keys(v).some(k=>String(s[k]??'')!==v[k]);
  if(diff)cmd('regler',{serieId:s.id,valeurs:v}).then(r=>{if(r.ok)go2()});else go2()}
+// Textes de la pause et de la confirmation : les mêmes pour l'écran actuel et pour l'écran du lot 4 (étape 4-C).
+function textePause(E,t){const R=E.reprise,abs=['masquage','pagehide','suspension'].includes(E.motif);
+ return E.motif==='fermeture'?(t?`Quest s'est fermé pendant l'effort. Durée sûre : <b>${Math.round(R.connuMs/1000)} s</b>.${R.maxMs>R.connuMs+999?` Entre ${Math.round(R.connuMs/1000)} s et ${Math.round(R.maxMs/1000)} s : Quest ne sait pas.`:''}${R.horlogeRecule?' L\'heure du téléphone a reculé : rien n\'est ajouté.':''}`:`Quest s'est fermé pendant la série guidée. <b>${E.cycles}</b> répétition${E.cycles>1?'s':''} comptée${E.cycles>1?'s':''} jusqu'au dernier point sûr.`)
+   :abs?(t?'Série en pause.':`Quest est passé en arrière-plan : la série est en pause. Rien n'a été compté pendant l'absence. <b>${E.cycles}</b> répétition${E.cycles>1?'s':''} comptée${E.cycles>1?'s':''}${E.cycles<E.cible.reps?' ; la répétition commencée reprendra au début':''}.`):'Série en pause.'}
+function textesConfirmation(E,t){const R=E.reprise;return[E.mode==='guide'?`Répétitions guidées : <b>${E.cycles}</b> sur ${E.cible.reps}. Si tu en as fait un autre nombre, corrige.`:`Objectif : ${E.cible.sec} s.`,
+  t&&E.incertainMs?`Dont environ ${Math.round(E.incertainMs/1000)} s pendant que Quest était en arrière-plan : durée estimée, à confirmer ou corriger.`:'',t&&R&&R.maxMs>R.connuMs+999?`Durée sûre ${Math.round(R.connuMs/1000)} s, au plus ${Math.round(R.maxMs/1000)} s.`:'',
+  t&&E.ambiguMs>999?`Durée sûre : <b>${Math.round(E.accMs/1000)} s</b>. Pendant que Quest était en arrière-plan, l'heure du téléphone a avancé d'environ ${Math.round(E.ambiguMs/1000)} s de plus que le chronomètre (téléphone en veille, ou heure changée) : Quest ne peut pas savoir, rien n'est ajouté. Si tu as continué l'effort, corrige.`:''].filter(Boolean)}
+// Lot 4, étape 4-C : nouveaux écrans d'effort et de repos, seulement si la bascule du nouvel Entraînement est allumée et si composants et scène sont chargés.
+function ecrans4C(){try{const QE=window.QuestEntrainement,X=window.QuestEcrans;return QE&&QE.actif()&&X&&X.pret()?X:null}catch(e){return null}}
+const joueurScene=()=>({sexe:S.profil.corps.startsWith('fille')?'f':'g',corps:S.profil.corps,image:ameSrc(S.profil.corps,'front')});
+function basculerVoix(){S.profil.voix=S.profil.voix===false;save('profil');if(S.profil.voix===false)try{speechSynthesis.cancel()}catch(e){}return S.profil.voix!==false}
+function prochaineSerie(){const A=S.active,it=curItem(),e=exo(it.ex,it),j=it.sets.findIndex(s=>!s.done&&s.etat!=='passee');if(j<0)return null;const s=it.sets[j],t=e.mode==='temps',vit=it.tempo||tempoDefaut(e);
+ return{texte:`${e.nom} · série ${j+1} : ${t?s.sec+' s':s.reps+' reps'+(+s.kg?' × '+nf(s.kg)+' kg':'')}`,temps:t,sec:s.sec,reps:s.reps,kg:s.kg,charge:!!e.charge,inconnu:!!e.inconnu,
+  rythmes:t?null:Object.entries(VIT).map(([cle,V])=>({cle,nom:V.nom,choisi:vit===cle})),modeGarde:t?null:(C.modePrefere(A,A.cur)==='libre'?'libre (✓)':'guidé')}}
 function effortOverlay(){const A=S.active,E=A&&A.effort,x=E&&A.items[E.ii];if(!E||!x)return;const e=exo(x.ex,x),si=x.sets.findIndex(s=>s.id===E.serieId),s=x.sets[si];if(!s)return;
- const t=E.mode==='temps',V=VIT[E.tempo]||VIT.controle,o=document.createElement('div');o.className='over'+(E.mode==='guide'?' guide':'');o.id='seff';const CC=2*Math.PI*46;
+ const t=E.mode==='temps',V=VIT[E.tempo]||VIT.controle,CC=2*Math.PI*46;let o=null;
+ // lot 4, étape 4-C : avec la bascule, l'écran est composé par entrainement/ecrans.js ; les commandes et le rendu ci-dessous restent les mêmes (mêmes identifiants)
+ const X=ecrans4C();if(X){try{o=X.effort({exercice:{id:e.id,nom:e.nom,famille:e.famille,mode:e.mode,charge:!!e.charge},joueur:joueurScene(),consignes:consignesDe(e),serie:{numero:si+1,total:x.sets.length},etat:E.etat,mode:E.mode,cible:E.cible,cycles:E.cycles||0,propose:E.propose||{},
+   textes:{pause:E.etat==='pause'?textePause(E,t):'',confirmation:E.etat==='confirmation'?textesConfirmation(E,t):[]},voix:{active:()=>S.profil.voix!==false,basculer:basculerVoix},instantane:()=>C.instantane(),fmtT})}catch(err){console.error(err);o=null}}
+ if(!o){o=document.createElement('div');o.className='over'+(E.mode==='guide'?' guide':'');o.id='seff';
  const tete=`<div class="lbl">${esc(e.nom)} · série ${si+1}${E.mode==='guide'?' · '+esc(V.nom.toLowerCase()):''}</div>`;
  const ring=`<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#2b2140" stroke-width="6"/><circle id="arc" cx="50" cy="50" r="46" fill="none" stroke="#5be3a1" stroke-width="6" stroke-linecap="round" stroke-dasharray="${CC}"/></svg><div class="n" id="rn"></div></div>`;
  const d=demoDe(e),scene=E.mode==='guide'?`<div class="gstage"><div class="gtrack"><div class="gdot" id="gdot"></div></div><div class="gmid"><div class="gword" id="gw">Prêt</div><div class="gcount"><b id="gn">${E.cycles||0}</b><span>/ ${E.cible.reps}</span></div></div></div>
@@ -437,16 +456,14 @@ function effortOverlay(){const A=S.active,E=A&&A.effort,x=E&&A.items[E.ii];if(!E
  if(E.etat==='decompte')o.innerHTML=tete+(E.mode==='guide'?scene:ring)+`<div class="lbl">Départ dans <b id="dct"></b></div><div class="row"><button class="btn sm ghost" id="eann">Annuler</button>${E.mode==='guide'?voixB:''}</div>`;
  else if(E.etat==='effort'&&!t)o.innerHTML=tete+scene+`<button class="btn p" id="gstop" style="min-width:230px">Je m'arrête</button><div class="row"><button class="btn sm ghost" id="epause">Pause</button>${voixB}<button class="btn sm ghost" id="gcancel">Annuler la série</button></div>`;
  else if(E.etat==='effort')o.innerHTML=tete+ring+`<div class="lbl">Objectif : ${E.cible.sec} s</div><button class="btn p" id="stop" style="min-width:220px">J'ai fini</button><div class="row"><button class="btn sm ghost" id="epause">Pause</button><button class="btn sm ghost" id="cancel">Annuler</button></div>`;
- else if(E.etat==='pause'){const R=E.reprise,abs=['masquage','pagehide','suspension'].includes(E.motif);
-  const msg=E.motif==='fermeture'?(t?`Quest s'est fermé pendant l'effort. Durée sûre : <b>${Math.round(R.connuMs/1000)} s</b>.${R.maxMs>R.connuMs+999?` Entre ${Math.round(R.connuMs/1000)} s et ${Math.round(R.maxMs/1000)} s : Quest ne sait pas.`:''}${R.horlogeRecule?' L\'heure du téléphone a reculé : rien n\'est ajouté.':''}`:`Quest s'est fermé pendant la série guidée. <b>${E.cycles}</b> répétition${E.cycles>1?'s':''} comptée${E.cycles>1?'s':''} jusqu'au dernier point sûr.`)
-   :abs?(t?'Série en pause.':`Quest est passé en arrière-plan : la série est en pause. Rien n'a été compté pendant l'absence. <b>${E.cycles}</b> répétition${E.cycles>1?'s':''} comptée${E.cycles>1?'s':''}${E.cycles<E.cible.reps?' ; la répétition commencée reprendra au début':''}.`):'Série en pause.';
+ else if(E.etat==='pause'){const msg=textePause(E,t);
   o.innerHTML=tete+(t?ring:'')+`<h3>En pause</h3><p class="small" style="max-width:340px">${msg}</p><button class="btn p" id="ereprendre" style="min-width:220px">Reprendre</button><div class="row"><button class="btn sm" id="estop">Terminer la série</button><button class="btn sm ghost" id="eann">Annuler la série</button></div>`}
- else if(E.etat==='confirmation'){const p=E.propose||{},R=E.reprise;
-  o.innerHTML=tete+`<h3>Confirme ta série</h3>${E.mode==='guide'?`<p class="small">Répétitions guidées : <b>${E.cycles}</b> sur ${E.cible.reps}. Si tu en as fait un autre nombre, corrige.</p>`:`<p class="small">Objectif : ${E.cible.sec} s.</p>`}
-  ${t&&E.incertainMs?`<p class="small">Dont environ ${Math.round(E.incertainMs/1000)} s pendant que Quest était en arrière-plan : durée estimée, à confirmer ou corriger.</p>`:''}${t&&R&&R.maxMs>R.connuMs+999?`<p class="small">Durée sûre ${Math.round(R.connuMs/1000)} s, au plus ${Math.round(R.maxMs/1000)} s.</p>`:''}${t&&E.ambiguMs>999?`<p class="small">Durée sûre : <b>${Math.round(E.accMs/1000)} s</b>. Pendant que Quest était en arrière-plan, l'heure du téléphone a avancé d'environ ${Math.round(E.ambiguMs/1000)} s de plus que le chronomètre (téléphone en veille, ou heure changée) : Quest ne peut pas savoir, rien n'est ajouté. Si tu as continué l'effort, corrige.</p>`:''}
+ else if(E.etat==='confirmation'){const p=E.propose||{},P=textesConfirmation(E,t).map(x=>`<p class="small">${x}</p>`);
+  o.innerHTML=tete+`<h3>Confirme ta série</h3>${P[0]}
+  ${P.slice(1).join('')}
   <div class="row" style="gap:10px;justify-content:center"><label class="small">${t?'Secondes':'Répétitions'}<input class="txt" style="width:96px;margin-top:4px" id="cv" inputmode="numeric" value="${esc(t?p.sec:p.reps)}"></label>${!t?`<label class="small">Charge (kg)<input class="txt" style="width:96px;margin-top:4px" id="ckg" inputmode="decimal" value="${esc(p.kg??'')}" placeholder="${e.charge?'kg':'PDC'}"></label>`:''}</div>
-  <button class="btn p" id="cok" style="min-width:220px">Valider la série</button><button class="btn sm ghost" id="eann">Ne pas valider</button>`}
- document.body.appendChild(o);
+  <button class="btn p" id="cok" style="min-width:220px">Valider la série</button><button class="btn sm ghost" id="eann">Ne pas valider</button>`}}
+ document.body.appendChild(o);if(o.demarrer){try{o.demarrer()}catch(err){console.error(err)}arrets.push(o.detruire)}
  const B=(id,f)=>{const b=o.querySelector('#'+id);if(b){const op=C.nouvelleOp();b.onclick=()=>f(op)}};
  // mêmes identifiants qu'avant le lot 1C pour les boutons qui existaient (gstop, gcancel, stop, cancel)
  ['eann','gcancel','cancel'].forEach(id=>B(id,op=>{try{speechSynthesis.cancel()}catch(e){}cmd('annuler',{},op)}));B('epause',op=>{try{speechSynthesis.cancel()}catch(e){}cmd('pause',{motif:'manuel'},op)});
@@ -471,19 +488,22 @@ function rendu(o,E,e){let raf=0,on=true,der='',cdv=-1;const ph=E.phases||[],CC=2
    if(v.state==='active'||v.state==='countdown')raf=requestAnimationFrame(f)}
   catch(err){console.error(err);on=false;const n=o.querySelector('#gnote')||gw;if(n)n.textContent='Affichage du rythme indisponible : la série continue, arrête-la quand tu as fini.'}};
  raf=requestAnimationFrame(f);return()=>{on=false;cancelAnimationFrame(raf)}}
-function restOverlay(){const A=S.active,st=C.etat(A);if(st!=='repos'&&st!=='repos_pause')return;const o=document.createElement('div');o.className='over';o.id='rest';const CC=2*Math.PI*46;
+function restOverlay(){const A=S.active,st=C.etat(A);if(st!=='repos'&&st!=='repos_pause')return;const CC=2*Math.PI*46;
  const it=curItem(),e=exo(it.ex,it),j=it.sets.findIndex(s=>!s.done&&s.etat!=='passee'),s=j>=0?it.sets[j]:null,t=e.mode==='temps',vit=it.tempo||tempoDefaut(e);
+ // lot 4, étape 4-C : avec la bascule, l'écran est composé par entrainement/ecrans.js ; les commandes ci-dessous restent les mêmes (mêmes identifiants)
+ let o=null;const X=ecrans4C();if(X){try{o=X.repos({etat:st,joueur:joueurScene(),serie:{faites:it.sets.filter(q=>q.done).length,total:it.sets.length},total:()=>A.restTot,instantane:()=>C.instantane(),fmtT,prochain:s?prochaineSerie:null})}catch(err){console.error(err);o=null}}
+ const neuf=!!o;if(!o){o=document.createElement('div');o.className='over';o.id='rest';
  o.innerHTML=`<div class="lbl">Repos${st==='repos_pause'?' en pause':''}</div><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#2b2140" stroke-width="6"/><circle id="arc" cx="50" cy="50" r="46" fill="none" stroke="#a855f7" stroke-width="6" stroke-linecap="round" stroke-dasharray="${CC}" stroke-dashoffset="0"/></svg><div class="n" id="rn">0:00</div></div>
  ${s?`<div class="lbl">Ensuite : ${nextLabel()}</div>${!t?`<div class="small" id="rmode">Mode gardé : ${C.modePrefere(A,A.cur)==='libre'?'libre (✓)':'guidé'}</div>`:''}<div class="row" style="gap:10px;justify-content:center;flex-wrap:wrap"><label class="small">${t?'Secondes':'Répétitions'}<input class="txt" style="width:86px;margin-top:4px" id="nv" inputmode="numeric" value="${esc(t?s.sec:s.reps)}"></label>${!t&&!e.inconnu?`<label class="small">Charge (kg)<input class="txt" style="width:86px;margin-top:4px" id="nkg" inputmode="decimal" value="${esc(s.kg)}" placeholder="${e.charge?'kg':'PDC'}"></label>`:''}</div>
  ${!t?`<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center">${Object.entries(VIT).map(([kk,V])=>`<button class="chip${vit===kk?' on':''}" data-ntp="${kk}" style="min-height:34px;padding:0 12px">${V.nom}</button>`).join('')}</div>`:''}`:''}
- <div class="row"><button class="btn" id="m15">− 15 s</button><button class="btn" id="rpause">${st==='repos_pause'?'Reprendre':'Pause'}</button><button class="btn" id="p15">+ 15 s</button></div><button class="btn p" id="skip" style="min-width:200px">Passer le repos</button>`;
+ <div class="row"><button class="btn" id="m15">− 15 s</button><button class="btn" id="rpause">${st==='repos_pause'?'Reprendre':'Pause'}</button><button class="btn" id="p15">+ 15 s</button></div><button class="btn p" id="skip" style="min-width:200px">Passer le repos</button>`}
  document.body.appendChild(o);
- const tick=()=>{const v=C.instantane(),left=(v.restRemainingMs||0)/1000;const rn=o.querySelector('#rn');if(rn)rn.textContent=fmtT(Math.ceil(left));o.querySelector('#arc').setAttribute('stroke-dashoffset',String(CC*(1-Math.max(0,left)/Math.max(1,A.restTot||1))))};
- const tk=setInterval(tick,250);tick();arrets.push(()=>clearInterval(tk));
+ const tick=neuf?()=>o.tic():()=>{const v=C.instantane(),left=(v.restRemainingMs||0)/1000;const rn=o.querySelector('#rn');if(rn)rn.textContent=fmtT(Math.ceil(left));o.querySelector('#arc').setAttribute('stroke-dashoffset',String(CC*(1-Math.max(0,left)/Math.max(1,A.restTot||1))))};
+ if(neuf){try{o.demarrer()}catch(err){console.error(err)}arrets.push(o.detruire)}else{const tk=setInterval(tick,250);tick();arrets.push(()=>clearInterval(tk))}
  const B=(id,f)=>{const b=o.querySelector('#'+id);if(b){const op=C.nouvelleOp();b.onclick=()=>f(op)}};
  o.querySelector('#m15').onclick=()=>cmd('repos',{action:'ajuster',deltaS:-15}).then(tick);o.querySelector('#p15').onclick=()=>cmd('repos',{action:'ajuster',deltaS:15}).then(tick); // chaque appui compte
  B('rpause',op=>cmd('repos',{action:st==='repos_pause'?'reprendre':'pause'},op));B('skip',op=>cmd('repos',{action:'passer'},op));
- if(s){const reg=()=>{const v={},a=o.querySelector('#nv').value.replace(',','.').replace(/[^0-9.]/g,''),k=o.querySelector('#nkg');v[t?'sec':'reps']=a;if(k)v.kg=k.value.replace(',','.').replace(/[^0-9.]/g,'');cmd('regler',{serieId:s.id,valeurs:v}).then(r=>{if(r.ok){const l=o.querySelector('.lbl+.ring~.lbl');if(l)l.innerHTML='Ensuite : '+nextLabel()}})};
+ if(s){const reg=()=>{const v={},a=o.querySelector('#nv').value.replace(',','.').replace(/[^0-9.]/g,''),k=o.querySelector('#nkg');v[t?'sec':'reps']=a;if(k)v.kg=k.value.replace(',','.').replace(/[^0-9.]/g,'');cmd('regler',{serieId:s.id,valeurs:v}).then(r=>{if(r.ok){const l=o.querySelector('.lbl+.ring~.lbl');if(l)l.innerHTML='Ensuite : '+nextLabel();if(o.apresReglage)o.apresReglage()}})};
   o.querySelector('#nv').onchange=reg;const k=o.querySelector('#nkg');if(k)k.onchange=reg;
   o.querySelectorAll('[data-ntp]').forEach(b=>b.onclick=()=>cmd('regler',{serieId:s.id,tempo:b.dataset.ntp}).then(r=>{if(r.ok){o.querySelectorAll('[data-ntp]').forEach(x=>x.classList.toggle('on',x===b))}}))}}
 function corrigerSerie(i){const A=S.active,it=curItem(),e=exo(it.ex,it),s=it.sets[i],t=e.mode==='temps';if(!s||!s.done)return;const r=s.resultat||{},src=r.source||(s.declare?'declare':s.guide?'guide':'');
