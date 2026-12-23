@@ -59,7 +59,9 @@ const TETE_ZONE = 0.03;           // marge au-dessus de la tête
 const STATURE_MAX = 1.11;         // taille du personnage debout, au plus 1,11 fois la largeur (règle de l'accueil)
 const LARGEUR_MAX = 0.96;         // un personnage n'occupe pas plus de 96 % de la largeur de l'emplacement
 const LARGEUR_HORIZONTALE = 0.82; // mouvement au sol (posture horizontale) : l'image occupe 82 % de la largeur à tous les formats (contre-audit 4-C : cadrage des petits écrans)
-const FONDU_FENETRE = 0.3;        // fondu entre deux poses : chaque pose est tenue, le passage se fait sur 30 % de l'intervalle, autour de son milieu (proposé)
+const FONDU_FENETRE = 0;          // POSES FRANCHES (arbitrage de Kenny du 24/12, provisoire) : chaque pose est tenue, puis remplacée d'un coup au milieu de
+                                  // l'intervalle ; jamais deux silhouettes à la fois. Réversible : 0,3 rend l'ancien fondu sur 30 % de l'intervalle, et
+                                  // creer({ fonduFenetre }) le règle pour une seule scène. Ne concerne que le fournisseur « fondu » (images), pas le futur AAE.
 const CERISIER_MIN = 480;         // la branche de cerisier, accrochée en haut, n'est affichée que si la scène fait au moins 480 points de haut
 // Image du toit : 922 × 1706. La dalle où l'on se tient va de 1200 à 1640 ; l'accueil pose les pieds vers 1363.
 const TOIT = Object.freeze({ largeur: 922, hauteur: 1706, solMin: 1200, solMax: 1640 });
