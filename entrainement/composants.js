@@ -1,4 +1,7 @@
 /* Quest — Entraînement, lot 4, étape 4-A : COMPOSANTS COMMUNS des nouveaux écrans de séance (22/12/2026, branche isolée).
+ * Version 2 (23/12/2026), ajustements demandés après le contre-audit : titre de bandeau jamais coupé au milieu d'un mot, nom complet
+ * toujours lisible (au toucher du bandeau quand il est abrégé) et toujours lu par les lecteurs d'écran ; bandeau de fin de 80 points
+ * de haut par défaut (référence 328 × 80) ; icônes de commande dessinées à 32 points dans une zone tactile de 48 points.
  *
  * Chaque fonction rend un élément prêt à poser dans un bloc de classe « qe » (styles : entrainement/base.css).
  * Un composant AFFICHE ce qu'il reçoit. Il ne lit aucun stockage, n'importe aucun moteur, ne mesure pas le temps, ne calcule
@@ -8,7 +11,7 @@
  */
 (function (G) {
 'use strict';
-const VERSION = 1;
+const VERSION = 2;
 const SVG = 'http://www.w3.org/2000/svg';
 const ICONES = { pause: 'ic_pause', son: 'ic_son', son_coupe: 'ic_son_coupe', exercices: 'ic_exercices', suivant: 'ic_suivant', plus: 'ic_plus', moins: 'ic_moins' };
 const TONS = ['effort', 'repos', 'fin'], COULEURS = ['violet', 'rouge', 'or', 'vert'];
@@ -25,21 +28,53 @@ try { if (document.fonts && document.fonts.addEventListener) document.fonts.addE
 // Bloc racine : porte les jetons. Tout composant doit être placé dans un tel bloc.
 function racine(o) { const r = el('div', 'qe'); if (o && o.animations === false) r.dataset.animations = 'non'; return r; }
 
-// Bandeau de titre. ton : 'effort' (rouge DS-01F1), 'repos' (violet DS-01F2), 'fin' (or DS-01F3). L'image garde ses proportions ;
-// le titre tient sur deux lignes au plus, sa taille suit la hauteur réelle du bandeau.
+// Bandeau de titre. ton : 'effort' (rouge DS-01F1), 'repos' (violet DS-01F2), 'fin' (or DS-01F3). L'image garde ses proportions.
+// TITRE : sur une ligne tant qu'il tient à 15 px au moins, sinon sur deux lignes jusqu'à 12 px. S'il ne tient toujours pas, il est
+// ABRÉGÉ à la fin d'un mot entier et suivi de « … » (jamais de coupure dans un mot, ni sur un mot de liaison, ni dans une parenthèse
+// ouverte). Dans ce cas le bandeau devient une commande : un toucher affiche le NOM COMPLET sous le bandeau, un second le referme.
+// Le nom complet est toujours donné aux lecteurs d'écran, abrégé ou non.
+const TITRE_MAX = 22, TITRE_MIN_1 = 15, TITRE_MIN_2 = 12, INTERLIGNE = 1.04;
+const LIAISONS = new Set(['de', 'du', 'des', 'à', 'au', 'aux', 'la', 'le', 'les', 'en', 'et', 'ou', 'avec', 'sans', 'sur', 'sous', 'pour', 'par', 'dans', 'un', 'une', 'the', 'with', 'of', 'to']);
+// Abréviations possibles d'un titre, de la plus longue à la plus courte, toujours à la fin d'un mot entier.
+function abreviations(titre) {
+  const mots = String(titre).trim().split(/\s+/), r = [];
+  for (let k = mots.length - 1; k >= 1; k--) { let m = mots.slice(0, k);
+    const texte = m.join(' '), ouv = texte.lastIndexOf('('); if (ouv > texte.lastIndexOf(')')) m = texte.slice(0, ouv).trim().split(/\s+/).filter(Boolean);   // parenthèse restée ouverte : on s'arrête avant elle
+    while (m.length && (LIAISONS.has(m[m.length - 1].toLowerCase()) || /^[\/·:;,+&–-]+$/.test(m[m.length - 1]))) m.pop();
+    if (!m.length) continue; const t = m.join(' ').replace(/[\s,;:\/·(–-]+$/, '') + '…'; if (r[r.length - 1] !== t) r.push(t); }
+  return r; }
 function bandeau(o) {
   o = o || {}; if (!TONS.includes(o.ton)) refus('bandeau', 'ton inconnu');
-  const b = el('div', 'qe-bandeau'), f = el('div', 'qe-bandeau-fond'), z = el('div', 'qe-bandeau-texte'), t = el(o.niveau === 1 ? 'h1' : 'h2', 'qe-bandeau-titre', o.titre == null ? '' : o.titre);
-  b.dataset.ton = o.ton; t.style.margin = '0'; if (typeof o.hauteur === 'number' && o.hauteur > 0) b.style.setProperty('--qe-h', o.hauteur + 'px'); /* hauteur de la zone, 52 points par défaut */ z.appendChild(t); f.appendChild(z); b.appendChild(f);
-  b.ajuster = () => {   // taille du titre : la plus grande qui tient dans la zone de texte, sur une puis deux lignes, plancher de 11 px
+  const b = el('div', 'qe-bandeau'), f = el('div', 'qe-bandeau-fond'), z = el('div', 'qe-bandeau-texte'), t = el(o.niveau === 1 ? 'h1' : 'h2', 'qe-bandeau-titre'), plus = el('button', 'qe-bandeau-plus qe-commande'), bulle = el('div', 'qe-bandeau-complet'), bt = el('div', 'qe-bandeau-complet-texte');
+  let complet = o.titre == null ? '' : String(o.titre), ouvert = false, dernier = null;
+  b.dataset.ton = o.ton; t.style.margin = '0'; if (typeof o.hauteur === 'number' && o.hauteur > 0) b.style.setProperty('--qe-h', o.hauteur + 'px'); /* hauteur de la zone : 52 points par défaut, 80 pour le bandeau de fin */
+  plus.type = 'button'; plus.hidden = true; plus.setAttribute('aria-expanded', 'false'); bulle.hidden = true; bulle.setAttribute('role', 'status');
+  bulle.appendChild(el('div', 'qe-panneau-fond')); bulle.appendChild(el('div', 'qe-panneau-cadre')); bulle.appendChild(bt);
+  z.appendChild(t); f.appendChild(z); b.appendChild(f); b.appendChild(plus); b.appendChild(bulle);
+  const basculer = v => { v = !!v && !plus.hidden; if (v === ouvert) return; ouvert = v; bulle.hidden = !v; plus.setAttribute('aria-expanded', String(v)); if (v) b.dataset.ouvert = ''; else delete b.dataset.ouvert;
+    try { b.dispatchEvent(new CustomEvent('qe:nom-complet', { bubbles: true, detail: { titre: complet, ouvert: v } })); } catch (e) {} };
+  plus.addEventListener('click', () => basculer(!ouvert)); bulle.addEventListener('click', () => basculer(false));
+  b.addEventListener('keydown', e => { if (e.key === 'Escape' && ouvert) { basculer(false); plus.focus(); } });
+  b.ajuster = () => {
     const H = z.clientHeight, L = z.clientWidth; if (!H || !L) return null;
-    let fs = Math.max(11, Math.min(22, Math.floor(H * 0.82)));
-    const tient = lignes => { t.style.setProperty('--qe-fs', fs + 'px'); t.style.webkitLineClamp = String(lignes); return t.scrollHeight <= Math.max(H * (lignes > 1 ? 1.5 : 1.12), fs * 1.02 * lignes + 1) && t.scrollWidth <= L + 1 && (lignes > 1 || t.scrollHeight <= fs * 1.02 * 1.6); };
-    while (fs > 13 && !tient(1)) fs--;
-    if (!tient(1)) { fs = Math.max(11, Math.min(fs, Math.floor(H * 0.6))); while (fs > 11 && !tient(2)) fs--; tient(2); }
-    const lignes = Math.max(1, Math.min(2, Math.round(t.clientHeight / (fs * 1.02)))); return { taille: fs, lignes, coupe: t.scrollHeight > t.clientHeight + fs * 0.6 }; };
+    // pose un texte à une taille et dit s'il tient : sur une ligne (largeur), ou sur deux (largeur de chaque mot, hauteur de deux lignes)
+    const pose = (texte, fs, lignes) => { t.textContent = texte; t.dataset.lignes = String(lignes); t.style.setProperty('--qe-fs', fs + 'px');
+      return t.scrollWidth <= L + 0.5 && (lignes === 1 || t.clientHeight <= fs * INTERLIGNE * 2 + 1.5); };   /* clientHeight : hauteur des lignes ; scrollHeight compterait aussi le débord des jambages */
+    const max1 = Math.max(TITRE_MIN_1, Math.min(TITRE_MAX, Math.floor(H * 0.82))), max2 = Math.max(TITRE_MIN_2, Math.min(TITRE_MAX - 4, Math.floor(H * 1.12 / (2 * INTERLIGNE))));
+    let fs = max1, lignes = 1, mode = 'entier', affiche = complet;
+    while (fs > TITRE_MIN_1 && !pose(complet, fs, 1)) fs--;
+    if (!pose(complet, fs, 1)) { lignes = 2; fs = max2; while (fs > TITRE_MIN_2 && !pose(complet, fs, 2)) fs--;
+      if (!pose(complet, fs, 2)) { fs = TITRE_MIN_2; mode = 'mots'; affiche = null;
+        for (const a of abreviations(complet)) if (pose(a, fs, 2)) { affiche = a; break; }
+        if (affiche == null) { mode = 'lettres'; let n = complet.length - 1; while (n > 1 && !pose(complet.slice(0, n).trimEnd() + '…', fs, 2)) n--; affiche = complet.slice(0, n).trimEnd() + '…'; pose(affiche, fs, 2); } } }
+    const coupe = mode !== 'entier', reel = Math.max(1, Math.min(2, Math.round(t.clientHeight / (fs * INTERLIGNE))));
+    t.setAttribute('aria-label', complet); plus.hidden = !coupe; if (coupe) { b.dataset.coupe = mode; plus.setAttribute('aria-label', 'Lire le nom complet : ' + complet); } else { delete b.dataset.coupe; plus.removeAttribute('aria-label'); if (ouvert) basculer(false); }
+    bt.textContent = complet;
+    dernier = { taille: fs, lignes: reel, coupe, mode, affiche }; return dernier; };
   suivre(b);
-  b.titre = s => { t.textContent = s == null ? '' : String(s); return b.ajuster(); };
+  b.titre = s => { complet = s == null ? '' : String(s); if (ouvert) basculer(false); return b.ajuster(); };
+  b.nomComplet = () => complet; b.ouvrirNomComplet = () => basculer(true); b.fermerNomComplet = () => basculer(false); b.mesure = () => dernier;
+  t.textContent = complet; t.dataset.lignes = '1'; t.setAttribute('aria-label', complet); bt.textContent = complet;
   return b;
 }
 
@@ -65,9 +100,10 @@ function boutonNeutre(o) { o = o || {}; if (!o.texte) refus('boutonNeutre', 'tex
   if (o.icone) { if (!ICONES[o.icone]) refus('boutonNeutre', 'icône inconnue'); const i = el('img'); i.src = actif(ICONES[o.icone] + '.webp'); i.alt = ''; b.appendChild(i); }
   b.appendChild(el('span', null, o.texte)); return b; }
 
-// Bouton icône : dessin de 24 points, zone tactile de 48 points, nom lu par les lecteurs d'écran (obligatoire).
+// Bouton icône : dessin de 32 points (24 ou 48 sur demande : o.dessin), zone tactile de 48 points au moins, nom lu par les lecteurs d'écran (obligatoire).
 function boutonIcone(o) { o = o || {}; if (!ICONES[o.icone]) refus('boutonIcone', 'icône inconnue'); if (!o.nom) refus('boutonIcone', 'nom accessible obligatoire');
   const b = el('button', 'qe-bouton-icone qe-commande'), i = el('img'); b.type = 'button'; if (o.id) b.id = o.id; if (o.desactive) b.disabled = true; b.setAttribute('aria-label', o.nom);
+  if (o.dessin === 24 || o.dessin === 32 || o.dessin === 48) b.style.setProperty('--qe-ic', o.dessin + 'px');
   i.src = actif(ICONES[o.icone] + '.webp'); i.alt = ''; b.appendChild(i);
   b.icone = (nom, libelle) => { if (!ICONES[nom]) refus('boutonIcone', 'icône inconnue'); i.src = actif(ICONES[nom] + '.webp'); if (libelle) b.setAttribute('aria-label', libelle); };
   return b; }

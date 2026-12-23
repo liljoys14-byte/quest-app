@@ -1,4 +1,7 @@
 /* Quest — Entraînement, lot 4, étape 4-A : FONDATIONS COMMUNES des nouveaux écrans de séance (22/12/2026, branche isolée).
+   Ajustements du 23/12/2026 (après contre-audit) : bandeaux d'effort et de repos sur toute la largeur utile, bandeau de fin de
+   référence 328 × 80, icônes de commande dessinées à 32 points (zone tactile de 48), titres longs abrégés à la fin d'un mot avec
+   lecture du nom complet au toucher. Couleurs retenues : effort #C52F3D, récupération #49B58B, fond de panneau #121018.
    Jetons (noms de la spécification des jetons du Design System V1), polices locales et composants communs.
    ISOLATION : chaque règle commence par « .qe ». Rien ici ne s'applique à un élément qui n'est pas dans un bloc de classe « qe »,
    et aucun écran de l'app n'en contient à cette étape : sans composant affiché, ce fichier ne change rien à l'écran.
@@ -38,16 +41,30 @@
 .qe .qe-commande:focus-visible{outline:var(--etat-focus-contour);outline-offset:3px}
 .qe .qe-commande:disabled{opacity:var(--etat-desactive-opacite);cursor:default}
 
-/* ---------- bandeau de titre (DS-01F1 effort, F2 repos, F3 fin) : image entière, proportions conservées ---------- */
+/* ---------- bandeau de titre (DS-01F1 effort, F2 repos, F3 fin) : image entière, proportions conservées ----------
+   Effort et repos : sur toute la largeur utile de l'écran (zone de 52 points de haut). Fin de séance : référence 328 × 80.
+   Titre : une ligne, puis deux ; au-delà il est abrégé à la fin d'un mot, et le toucher du bandeau affiche le nom complet. */
 .qe .qe-bandeau{position:relative;width:100%;height:var(--qe-h,52px);container-type:size;display:flex;align-items:center;justify-content:flex-start}
+.qe .qe-bandeau[data-ton="fin"]{height:var(--qe-h,80px)}
+.qe .qe-bandeau[data-ouvert]{z-index:20}
 .qe .qe-bandeau-fond{position:relative;flex:none;--w:min(100cqw,calc(100cqh * var(--r)));width:var(--w);height:calc(var(--w) / var(--r));background:center / 100% 100% no-repeat}
 .qe .qe-bandeau[data-ton="effort"] .qe-bandeau-fond{--r:7.9416;--tg:21%;--td:17%;--th:30%;--tb:8%;background-image:url(assets/bandeau_effort.webp)}
 .qe .qe-bandeau[data-ton="repos"] .qe-bandeau-fond{--r:8.5766;--tg:21%;--td:17%;--th:30%;--tb:8%;background-image:url(assets/bandeau_repos.webp)}
 .qe .qe-bandeau[data-ton="fin"] .qe-bandeau-fond{--r:4.1333;--tg:37%;--td:20%;--th:22%;--tb:26%;background-image:url(assets/bandeau_fin.webp)}
 .qe .qe-bandeau-texte{position:absolute;left:var(--tg);right:var(--td);top:var(--th);bottom:var(--tb);display:flex;align-items:center;justify-content:flex-start;min-width:0}
-.qe .qe-bandeau-titre{display:block;max-width:100%;font:400 var(--qe-fs,16px)/1.02 var(--police-affichage);color:#fff;-webkit-text-stroke:3px #1a0508;paint-order:stroke fill;overflow:hidden;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.qe .qe-bandeau-titre{display:block;max-width:100%;font:400 var(--qe-fs,16px)/1.04 var(--police-affichage);color:#fff;-webkit-text-stroke:3px #1a0508;paint-order:stroke fill;overflow:hidden;overflow-wrap:normal;word-break:normal;hyphens:manual;white-space:nowrap}
+.qe .qe-bandeau-titre[data-lignes="2"]{white-space:normal}
 .qe .qe-bandeau[data-ton="repos"] .qe-bandeau-titre{-webkit-text-stroke-color:#12062a}
 .qe .qe-bandeau[data-ton="fin"] .qe-bandeau-titre{-webkit-text-stroke-color:#2a1803}
+/* titre abrégé : tout le bandeau se touche (zone d'au moins 48 points de haut), le nom complet s'ouvre dessous */
+.qe .qe-bandeau-plus{position:absolute;left:0;right:0;top:50%;height:max(100%,var(--cible-tactile-min));transform:translateY(-50%);z-index:2}
+.qe .qe-bandeau-plus:active:not(:disabled){transform:translateY(-50%);filter:none}
+.qe .qe-bandeau-plus[hidden],.qe .qe-bandeau-complet[hidden]{display:none}
+.qe .qe-bandeau-complet{--r:8;--w:min(100cqw,calc(100cqh * var(--r)));position:absolute;left:0;right:0;top:calc(50% + var(--w) / var(--r) / 2 + 2px);z-index:3;min-height:64px}
+.qe .qe-bandeau[data-ton="effort"] .qe-bandeau-complet{--r:7.9416}
+.qe .qe-bandeau[data-ton="repos"] .qe-bandeau-complet{--r:8.5766}
+.qe .qe-bandeau[data-ton="fin"] .qe-bandeau-complet{--r:4.1333}
+.qe .qe-bandeau-complet-texte{position:relative;padding:20px 24px;font:600 17px/1.25 var(--police-titre);letter-spacing:.02em;color:var(--couleur-texte);overflow-wrap:anywhere;text-align:left}
 
 /* ---------- pastille de série (pastille 1 de l'accueil) ---------- */
 .qe .qe-pastille{--qe-bout:calc(var(--qe-h,28px) * 150 / 129);position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--qe-h,28px);min-width:calc(var(--qe-h,28px) * 506 / 129);border-style:solid;border-color:transparent;border-width:0 var(--qe-bout);border-image:url(../accueil/assets/ui/pastille_1.webp) 0 150 fill / 0 var(--qe-bout) stretch;font:600 calc(var(--qe-h,28px) * .5)/1 var(--police-titre);letter-spacing:.04em;text-transform:uppercase;color:#fff;white-space:nowrap}
@@ -68,9 +85,9 @@
 .qe .qe-bouton-neutre img{width:22px;height:22px;flex:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.85))}
 .qe .qe-bouton-neutre span{font:600 16px/1 var(--police-titre);letter-spacing:.04em;text-transform:uppercase;color:#fff;-webkit-text-stroke:3px var(--couleur-encre);paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 
-/* ---------- bouton icône : dessin de 24 points dans une zone tactile de 48 points ---------- */
-.qe .qe-bouton-icone{display:inline-flex;align-items:center;justify-content:center;width:var(--cible-tactile-min);height:var(--cible-tactile-min);flex:none}
-.qe .qe-bouton-icone img{width:var(--qe-ic,var(--icone-petite));height:var(--qe-ic,var(--icone-petite));filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.85))}
+/* ---------- bouton icône : dessin de 32 points dans une zone tactile de 48 points au moins ---------- */
+.qe .qe-bouton-icone{display:inline-flex;align-items:center;justify-content:center;min-width:var(--cible-tactile-min);min-height:var(--cible-tactile-min);width:max(var(--cible-tactile-min),var(--qe-ic,var(--icone-moyenne)));height:max(var(--cible-tactile-min),var(--qe-ic,var(--icone-moyenne)));flex:none}
+.qe .qe-bouton-icone img{width:var(--qe-ic,var(--icone-moyenne));height:var(--qe-ic,var(--icone-moyenne));filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.85))}
 
 /* ---------- panneau (cadre violet de M01, fond indépendant en CSS) ---------- */
 .qe .qe-panneau{position:relative;width:100%;min-height:64px}
