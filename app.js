@@ -839,8 +839,13 @@ store.surEchec(echecEcriture);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(store.perime)rechargerPerime();else store.aJour()}); // au retour sur l'onglet : vérifie qu'il est à jour
 // Lot 4 (contre-audit du lot 4-C) : l'estimation de dépense de cette séance attend-elle encore (heure de l'appareil à vérifier, app
 // incomplète) ? Rend la phrase à montrer dans les détails du bilan, ou null. Une valeur inconnue n'est jamais présentée comme zéro.
-function depenseEnAttente(s){try{const c=Quest.moteur&&Quest.moteur.contribution?Quest.moteur.contribution(s.id):null;if(c&&c.etat==='close')return'Dépense non estimée : estimation close à ta demande.';if(!c||c.etat!=='en_attente')return null;
- return c.attente==='module_absent'?'Estimation de dépense en attente. Elle sera comptée une seule fois, à la prochaine ouverture complète de l\'app.':'Estimation de dépense en attente : l\'heure de l\'appareil est à vérifier. Elle sera comptée une seule fois, dès que possible.'}catch(e){return null}}
+function depenseEnAttente(s){try{const c=Quest.moteur&&Quest.moteur.contribution?Quest.moteur.contribution(s.id):null;if(!c)return null;
+ // contre-audit du 24/12 : chaque cas a sa phrase (clôture avec ou sans séries au journal du corps, date dans le futur, estimation enregistrée après coup)
+ if(c.etat==='close')return c.seriesInscrites===false?'Dépense non estimée et séries non ajoutées au suivi de ton corps : estimation close à ta demande, la date de cette séance étant dans le futur de l\'appareil. Ta séance et ton XP restent enregistrés.':'Dépense non estimée : estimation close à ta demande.';
+ if(c.etat==='comptee')return c.horsCalcul&&c.kcal!=null?TXT_TARDIVE:null;
+ if(c.etat!=='en_attente')return null;
+ return c.attente==='date_future'?'Cette séance est datée dans le futur de l\'appareil : ni sa dépense ni ses séries ne sont encore dans le suivi de ton corps. Vérifie la date et l\'heure du téléphone.':c.attente==='module_absent'?'Estimation de dépense en attente. Elle sera comptée une seule fois, à la prochaine ouverture complète de l\'app.':'Estimation de dépense en attente : l\'heure de l\'appareil est à vérifier. Elle sera comptée une seule fois, dès que possible.'}catch(e){return null}}
+const TXT_TARDIVE='Dépense estimée après coup : elle est notée dans ton journal à la date de la séance. Ton corps simulé, déjà calculé pour ce jour-là, n\'est pas recalculé.';
 function vResume(){const s=S.seances.find(x=>x.id===ui.last)||S.seances[S.seances.length-1];if(!s)return go('home');const k=S.profil.corps;
  { const XD=ecrans4D();let r=null;if(XD){try{r=XD.bilan(bilanCtx(s))}catch(err){console.error('[quest] bilan 4-D',err);r=null}}
   if(r){arreterOverlays();app.replaceChildren();document.body.appendChild(r);arrets.push(()=>{try{r.detruire()}catch(e){}r.remove()});try{r.demarrer()}catch(e){}
@@ -888,20 +893,30 @@ function attentesListe(){let l=[];try{l=Quest.moteur&&Quest.moteur.enAttente?Que
  return l.map(a=>{const c=String(a.cle).indexOf('course:')===0,src=c?(S.courses||[]).find(x=>x&&x.id!=null&&'course:'+x.id===a.cle):(S.seances||[]).find(x=>x&&x.id!=null&&String(x.id)===a.cle);
   const j=Number.isFinite(+a.depuis)?Math.floor((Date.now()-a.depuis)/864e5):null;
   return{cle:String(a.cle),nom:c?'Course':src&&src.nom?src.nom:'Séance',date:src&&Number.isFinite(+src.debut)&&a.attente!=='date_future'?fmtD(src.debut):'date à vérifier',motif:ATT_MOTIF[a.attente]||'',
-   depuis:j==null||j<0?'':j===0?'En attente depuis aujourd\'hui.':j===1?'En attente depuis hier.':'En attente depuis '+j+' jours.',source:!!a.source,ancienne:!!a.ancienne}})}
-function carteAttentes(box){if(!box)return;const l=attentesListe();if(!l.length){box.innerHTML='';return}
- box.innerHTML=`<div class="card" id="attCarte" style="margin-top:10px"><h3>${l.length>1?l.length+' estimations en attente':'1 estimation en attente'}</h3>
+   depuis:j==null||j<0?'':j===0?'En attente depuis aujourd\'hui.':j===1?'En attente depuis hier.':'En attente depuis '+j+' jours.',source:!!a.source,ancienne:!!a.ancienne,futur:a.attente==='date_future'&&a.seriesInscrites===false,arrive:!!a.debutArrive}})}
+function tardivesListe(){let l=[];try{l=Quest.moteur&&Quest.moteur.tardives?Quest.moteur.tardives():[]}catch(e){console.error(e);l=[]}
+ const now=Date.now();return l.filter(a=>a.le!=null&&now-a.le>=0&&now-a.le<TARD_JOURS*864e5).sort((a,b)=>b.le-a.le).map(a=>{const c=String(a.cle).indexOf('course:')===0,src=c?(S.courses||[]).find(x=>x&&x.id!=null&&'course:'+x.id===a.cle):(S.seances||[]).find(x=>x&&x.id!=null&&String(x.id)===a.cle);
+  return{nom:c?'Course':src&&src.nom?src.nom:'Séance',date:src&&Number.isFinite(+src.debut)?fmtD(src.debut):'',kcal:Math.round(a.kcal)}})}
+const TARD_JOURS=7; // la note « enregistrée après coup » reste visible sept jours après le moment où la dépense a été comptée, puis s'efface seule
+function carteTardives(){const l=tardivesListe();if(!l.length)return'';
+ return`<div class="card" id="tardCarte" style="margin-top:10px"><h3>${l.length>1?l.length+' dépenses enregistrées après coup':'1 dépense enregistrée après coup'}</h3>
+ <p class="small" style="margin-top:6px">${l.length>1?'Ces estimations sont arrivées':'Cette estimation est arrivée'} après la journée de la séance. ${l.length>1?'Elles sont notées':'Elle est notée'} dans ton journal, à la date de la séance. Ton corps simulé, déjà calculé pour ce jour-là, n'est pas recalculé : ${l.length>1?'ces dépenses n\'y sont pas intégrées':'cette dépense n\'y est pas intégrée'}. Ta séance, tes séries et ton XP ne changent pas.</p>
+ ${l.map(a=>`<div class="tard small" style="margin-top:8px;padding-top:8px;border-top:1px solid #ffffff1f"><b>${esc(a.nom)}</b>${a.date?' · '+esc(a.date):''} · environ ${a.kcal} kcal</div>`).join('')}
+ <p class="small" style="margin-top:8px;opacity:.75">Cette note s'efface seule au bout de ${TARD_JOURS} jours.</p></div>`}
+function carteAttentes(box){if(!box)return;const l=attentesListe(),tard=carteTardives();if(!l.length){box.innerHTML=tard;return}
+ box.innerHTML=tard+`<div class="card" id="attCarte" style="margin-top:10px"><h3>${l.length>1?l.length+' estimations en attente':'1 estimation en attente'}</h3>
  <p class="small" style="margin-top:6px">La dépense de ${l.length>1?'ces séances':'cette séance'} n'a pas encore pu être estimée pour le suivi de ton corps. Elle n'est pas comptée comme zéro. Ta séance, tes séries et ton XP sont déjà enregistrés et ne changent pas.</p>
  ${l.map((a,i)=>`<div class="att" data-att="${i}" style="margin-top:10px;padding-top:10px;border-top:1px solid #ffffff1f"><b>${esc(a.nom)}</b> <span class="small">· ${esc(a.date)}</span>
-  <div class="small" style="margin-top:4px">${esc(a.motif)} ${esc(a.depuis)}${a.source?'':' Cette séance n\'est plus dans ton historique : l\'estimation ne peut plus être faite.'}</div>
+  <div class="small" style="margin-top:4px">${esc(a.motif)} ${esc(a.depuis)}${a.futur?' Ses séries ne sont pas encore dans le suivi de ton corps non plus.':''}${a.source?'':' Cette séance n\'est plus dans ton historique : l\'estimation ne peut plus être faite.'}</div>
   <button class="btn sm ghost" data-clore="${i}" style="margin-top:8px;min-height:48px">Clore sans estimation</button></div>`).join('')}
  <button class="btn p w" id="attRe" style="margin-top:12px">Réessayer</button></div>`;
  box.querySelector('#attRe').onclick=()=>{let r=null;try{r=Quest.moteur.reconcilier()}catch(e){console.error(e)}
-  toast(!r?'Le nouvel essai n\'a pas pu être fait.':r.reconciliees?(r.reconciliees>1?r.reconciliees+' estimations comptées':'1 estimation comptée')+(r.restantes?', '+r.restantes+' toujours en attente':''):'Toujours en attente : rien n\'a changé.');carteAttentes(box)};
+  toast(!r?'Le nouvel essai n\'a pas pu être fait.':r.reconciliees?(r.reconciliees>1?r.reconciliees+' estimations comptées':'1 estimation comptée')+(r.restantes?', '+r.restantes+' toujours en attente':'')+(r.tardives?'. '+(r.tardives>1?r.tardives+' sont enregistrées':r.reconciliees>1?'1 est enregistrée':'Elle est enregistrée')+' après coup : notée'+(r.tardives>1?'s':'')+' dans ton journal, sans recalcul de ton corps pour ce jour déjà passé.':''):'Toujours en attente : rien n\'a changé.');carteAttentes(box)};
  box.querySelectorAll('[data-clore]').forEach(b=>b.onclick=()=>{const a=l[+b.dataset.clore];if(!a)return;
-  modal(`<h3>Clore sans estimation ?</h3><p class="small" style="margin-top:6px">La dépense de « ${esc(a.nom)} » ne sera ni estimée ni ajoutée au suivi de ton corps. Elle restera inconnue, jamais comptée comme zéro. Ta séance, tes séries, ton historique et ton XP ne changent pas. Ce choix est définitif.</p><div class="row" style="margin-top:16px"><button class="btn ghost grow" data-close>Annuler</button><button class="btn p grow" id="attOui">Clore</button></div>`,
+  modal(`<h3>Clore sans estimation ?</h3><p class="small" id="attTexte" style="margin-top:6px">${a.futur?(a.arrive?`« ${esc(a.nom)} » était datée dans le futur de l'appareil : rien n'a encore été ajouté au suivi de ton corps. Sa date est maintenant passée : si tu clos, ses séries y seront ajoutées, mais sa dépense restera inconnue, jamais comptée comme zéro. Avec « Réessayer », la dépense serait estimée aussi.`:`« ${esc(a.nom)} » est datée dans le futur de l'appareil : ni sa dépense ni ses séries n'ont été ajoutées au suivi de ton corps. Si tu clos maintenant, elles n'y seront jamais ajoutées. Pour les garder, corrige d'abord la date et l'heure du téléphone, puis touche « Réessayer ».`)+` Ta séance reste entière dans ton historique, avec ses séries et son XP. Ce choix est définitif.`:`La dépense de « ${esc(a.nom)} » ne sera ni estimée ni ajoutée au suivi de ton corps. Elle restera inconnue, jamais comptée comme zéro. Ta séance, tes séries, ton historique et ton XP ne changent pas. Ce choix est définitif.`}</p><div class="row" style="margin-top:16px"><button class="btn ghost grow" data-close>Annuler</button><button class="btn p grow" id="attOui">Clore</button></div>`,
    (m,c)=>m.querySelector('#attOui').onclick=()=>{c();let r='echec';try{r=Quest.moteur.clore(a.cle)}catch(e){console.error(e)}
-    toast(r==='close'?'Estimation close : aucune dépense comptée.':r==='echec'?'Le téléphone n\'a pas pu enregistrer ce choix.':'Cette estimation n\'était plus en attente.');carteAttentes(box)})})}
+    let ct=null;try{ct=r==='close'?Quest.moteur.contribution(a.cle):null}catch(e){console.error(e)}
+    toast(r==='close'?(ct&&ct.seriesInscrites===false?'Estimation close : ni dépense ni séries ajoutées au suivi de ton corps. Ta séance reste dans ton historique.':a.futur?'Estimation close : séries ajoutées au suivi de ton corps, aucune dépense comptée.':'Estimation close : aucune dépense comptée.'):r==='echec'?'Le téléphone n\'a pas pu enregistrer ce choix.':'Cette estimation n\'était plus en attente.');carteAttentes(box)})})}
 function ameInit(){const k=S.profil.corps,sx=k.startsWith('fille_')?'f':'g',nm=k.replace(/^(garcon|fille)_/,'');
  if(S.profil.ame)return S.profil.ame;const L=sx==='g'?['tres_mince','mince','moyen','enrobe','forte','tres_fort','obesite']:['tres_mince','mince','moyenne','enrobee','forte','tres_forte','obesite'],c=L.indexOf(nm);
  return{s:sx,cran:c>=0?c:2,morph:c>=0?null:nm,h:0,v:{}}}
@@ -1293,7 +1308,7 @@ async function boot(){try{const C=await D.charger();
  window.QuestSeance.abonner(o=>{revVue=o.revision;if(screen==='run')syncRun()});
  if(!reprendreFin())apresRecharge(); // C4 : fin de séance interrompue ; sinon suite d'un rechargement d'onglet périmé
  reprendreEffets(); // C4 : effets d'une séance enregistrée que le journal du corps n'avait pas confirmés
- try{if(Quest.moteur&&Quest.moteur.reconcilier)Quest.moteur.reconcilier()}catch(e){console.error(e)} // lot 4 : contributions en attente (heure du téléphone, module des durées), représentées une fois l'historique chargé
+ try{if(Quest.moteur&&Quest.moteur.reconcilier){const r=Quest.moteur.reconcilier();if(r&&r.tardives)toast((r.tardives>1?r.tardives+' dépenses enregistrées':'1 dépense enregistrée')+' après coup. Détail dans Mon âme.')}}catch(e){console.error(e)} // lot 4 : contributions en attente (heure du téléphone, module des durées), représentées une fois l'historique chargé
  apresRefus(); // A11 : une modification refusée parce que l'onglet était périmé n'est jamais perdue en silence
  reprendreQuetes(); // C3 : paiement de quête interrompu
  C.avis.forEach((m,i)=>setTimeout(()=>toast(m),500+i*2400));

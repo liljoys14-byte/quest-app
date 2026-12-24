@@ -13,8 +13,10 @@
  *                                      pour une course : seanceComptee('course:' + id). Quest.moteur.actif() -> le moteur est initialisé.
  *   Quest.moteur.contribution(id)   -> null ou { etat : 'comptee' | 'en_attente' | 'ecartee', attente, jour, kcal, horsCalcul } (lot 4) ;
  *                                      kcal null = dépense inconnue (jamais zéro) ; horsCalcul = inscrite sous un jour déjà traité ;
- *   Quest.moteur.enAttente()        -> contributions en attente [{ cle, attente, depuis, ancienne, source }] ; Quest.moteur.reconcilier()
- *                                      les représente (appelé par app.js au démarrage) et rend { vues, reconciliees, restantes, sansSource }.
+ *   Quest.moteur.enAttente()        -> contributions en attente [{ cle, attente, depuis, ancienne, source, seriesInscrites, debutArrive }] ; Quest.moteur.reconcilier()
+ *                                      les représente (appelé par app.js au démarrage) et rend { vues, reconciliees, restantes, sansSource, tardives }.
+ *   Quest.moteur.tardives()         -> dépenses comptées après coup [{ cle, jour, kcal, le, source }] (au journal, hors calcul du corps) ;
+ *   contribution(id) dit aussi : seriesInscrites (les séries sont-elles au journal ?) et attendait (motif d'une attente close).
  *   Chaque contribution d'une séance ou d'une course est liée à son identifiant (M.contrib) et n'est comptée qu'une fois.
  *   Deux onglets qui écrivent le journal au même instant (lot 1B, audit B05) : voir « écritures simultanées » plus bas.
  *   Quest.quetes.generer()          -> { Jour:[q], Semaine:[q], Mois:[q] } ; q = {id, nom, prog, cible, unite, pct, xp, effet, fin}
@@ -180,14 +182,15 @@ function contribuerCourse(c) {
     return { s: { cardio: n }, k };
   });
 }
-// Représente les contributions en attente. Rend { vues, reconciliees, restantes }. Ne modifie ni les séances ni les courses.
-function reconcilier() { const bilan = { vues: 0, reconciliees: 0, restantes: 0, sansSource: 0 }; if (!M) return bilan; rafraichir();
+// Représente les contributions en attente. Rend { vues, reconciliees, restantes, sansSource, tardives }. Ne modifie ni les séances ni les courses.
+function reconcilier() { const bilan = { vues: 0, reconciliees: 0, restantes: 0, sansSource: 0, tardives: 0 }; if (!M) return bilan; rafraichir();
   if (!M || !M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) return bilan;
   const S = Q.S || {}, seances = Array.isArray(S.seances) ? S.seances : [], courses = Array.isArray(S.courses) ? S.courses : [];
   for (const [cle, m] of Object.entries(M.contrib)) { if (!enAttente(m)) continue; bilan.vues++; let r = 'attente';
     try { if (cle.indexOf('course:') === 0) { const c = courses.find(x => x && x.id != null && 'course:' + x.id === cle); if (c) r = contribuerCourse(c); else bilan.sansSource++; }
       else { const se = seances.find(x => x && x.id != null && String(x.id) === cle); if (se) r = contribuerSeance(se); else bilan.sansSource++; } } catch (e) { console.error(e); }
     if (Date.now() - (+m.depuis || 0) > CONTRIB_JOURS * J && r !== 'ajoutee') signalTechnique('attente_ancienne');
+    if (r === 'ajoutee' && M.contrib && M.contrib[cle] && M.contrib[cle].tardive) bilan.tardives++;   // comptée, mais sous un jour déjà traité : le corps n'est pas recalculé (à dire au joueur)
     if (r === 'ajoutee' || r === 'deja' || r === 'ecartee') bilan.reconciliees++; else bilan.restantes++; }
   if (bilan.reconciliees) { try { H.emit('corps:maj', etat()); } catch (e) { console.error(e); } }
   return bilan; }
@@ -195,9 +198,20 @@ function reconcilier() { const bilan = { vues: 0, reconciliees: 0, restantes: 0,
 // Clôture explicite d'une estimation en attente (arbitrage du 24/12) : le joueur renonce à l'estimation de la dépense. La marque devient
 // définitive avec une dépense INCONNUE (k = null, jamais zéro) et le signe « close ». Rien d'autre ne change : les séries déjà inscrites
 // restent, aucun jour n'est recalculé, la séance, l'historique et l'XP ne sont pas touchés. Rend 'close' | 'absente' | 'echec'.
+// Source d'une marque (la séance ou la course encore dans l'historique) et instant de son début, s'il est enregistrable et n'est plus dans le futur de l'appareil.
+const sourceDe = cle => { const S = Q.S || {}, c = cle.indexOf('course:') === 0, l = c ? S.courses : S.seances; return (Array.isArray(l) ? l : []).find(x => x && x.id != null && (c ? 'course:' + x.id : String(x.id)) === cle) || null; };
+const debutArrive = src => !!src && dateInscriptible(src.debut) && jourValide(jour(src.debut)) && !dateFuture(src.debut);
+/* Contre-audit du 24/12 : attente « date_future ». Rien n'avait été inscrit (ni séries ni dépense). À la clôture :
+ *  - si la séance (ou la course) est encore dans l'historique et que son début n'est plus dans le futur de l'appareil, ses séries sont
+ *    inscrites sous son jour, une seule fois, comme elles l'auraient été à la fin de la séance ; seule la dépense reste inconnue ;
+ *  - sinon rien n'est inscrit : la marque close garde j = null, ce qui se lit « séries absentes du journal du corps » (contribution().seriesInscrites).
+ * Dans tous les cas la séance, ses séries, l'historique et l'XP ne sont pas touchés ; aucun jour n'est recalculé. */
 function clore(id) { if (!M || id == null) return 'absente'; rafraichir(); const cle = String(id);
   const m = M && M.contrib && typeof M.contrib === 'object' && !Array.isArray(M.contrib) ? M.contrib[cle] : null; if (!enAttente(m)) return 'absente';
-  const avant = JSON.stringify(M), j = jourValide(m.j) ? m.j : null, s = m.s && typeof m.s === 'object' ? m.s : {};
+  const avant = JSON.stringify(M); let j = jourValide(m.j) ? m.j : null, s = m.s && typeof m.s === 'object' ? m.s : {};
+  if (j == null && m.attente === 'date_future') { const src = sourceDe(cle);
+    if (debutArrive(src)) { j = jour(src.debut); s = cle.indexOf('course:') === 0 ? { cardio: Math.round((+src.duree || 0) / 600) } : seriesEfficaces(src);
+      const d = journalDu(j); for (const [zk, v] of Object.entries(s)) d.series[zk] = (d.series[zk] || 0) + v; } }
   M.contrib[cle] = { j, s, k: null, close: 'sans_estimation', attendait: m.attente, le: Date.now() };
   if (sauverOp('contrib', { cle, j, s, k: null, close: 'sans_estimation', attendait: m.attente, resout: true })) { try { H.emit('corps:maj', etat()); } catch (e) { console.error(e); } return 'close'; }
   M = JSON.parse(avant); return 'echec'; }
@@ -468,11 +482,17 @@ Q.moteur = {
   contribution(id) { const m = enregistre(), c = m && m.contrib && typeof m.contrib === 'object' && id != null ? m.contrib[String(id)] : null; if (!c || typeof c !== 'object') return null;
     // horsCalcul : dépense inscrite sous un jour déjà traité (elle n'a pas pesé sur le bilan de ce jour). kcal null = inconnue, jamais zéro.
     // 'close' : estimation close par le joueur, sans dépense (arbitrage du 24/12) ; kcal reste null.
-    return { etat: enAttente(c) ? 'en_attente' : c.ecartee ? 'ecartee' : c.close ? 'close' : 'comptee', attente: enAttente(c) ? c.attente : null, jour: jourValide(c.j) ? c.j : null, kcal: typeof c.k === 'number' && Number.isFinite(c.k) ? c.k : null, horsCalcul: !!c.tardive }; },
+    // seriesInscrites : les séries de la séance sont au journal du corps (faux pour une attente « date_future », et pour sa clôture si la date était encore dans le futur). attendait : motif d'une estimation close.
+    return { etat: enAttente(c) ? 'en_attente' : c.ecartee ? 'ecartee' : c.close ? 'close' : 'comptee', attente: enAttente(c) ? c.attente : null, jour: jourValide(c.j) ? c.j : null, kcal: typeof c.k === 'number' && Number.isFinite(c.k) ? c.k : null, horsCalcul: !!c.tardive, seriesInscrites: jourValide(c.j), attendait: c.close && ATTENTES.includes(c.attendait) ? c.attendait : null }; },
   // ancienne : en attente depuis plus de 120 jours (conservée, jamais supprimée en silence) ; source : la séance ou la course est encore dans l'historique
+  // seriesInscrites : ses séries sont déjà au journal du corps ; debutArrive : sa source existe et son début n'est plus dans le futur de l'appareil
   enAttente() { const m = enregistre(), c = m && m.contrib && typeof m.contrib === 'object' && !Array.isArray(m.contrib) ? m.contrib : {}, S = Q.S || {}, se = Array.isArray(S.seances) ? S.seances : [], co = Array.isArray(S.courses) ? S.courses : [];
     const source = cle => cle.indexOf('course:') === 0 ? co.some(x => x && x.id != null && 'course:' + x.id === cle) : se.some(x => x && x.id != null && String(x.id) === cle);
-    return Object.entries(c).filter(([, v]) => enAttente(v)).map(([cle, v]) => ({ cle, attente: v.attente, depuis: v.depuis, jour: jourValide(v.j) ? v.j : null, ancienne: Date.now() - (+v.depuis || 0) > CONTRIB_JOURS * J, source: source(cle) })); },
+    return Object.entries(c).filter(([, v]) => enAttente(v)).map(([cle, v]) => ({ cle, attente: v.attente, depuis: v.depuis, jour: jourValide(v.j) ? v.j : null, ancienne: Date.now() - (+v.depuis || 0) > CONTRIB_JOURS * J, source: source(cle), seriesInscrites: jourValide(v.j), debutArrive: debutArrive(sourceDe(cle)) })); },
+  // estimations « tardives » : dépense comptée alors que le jour de la séance était déjà traité. Elle est au journal, sous ce jour ;
+  // l'état du corps, déjà calculé pour ce jour-là, n'est pas recalculé. Lecture seule (sert à l'expliquer au joueur dans Mon âme).
+  tardives() { const m = enregistre(), c = m && m.contrib && typeof m.contrib === 'object' && !Array.isArray(m.contrib) ? m.contrib : {};
+    return Object.entries(c).filter(([, v]) => v && v.tardive === true && Number.isFinite(v.k) && jourValide(v.j)).map(([cle, v]) => ({ cle, jour: v.j, kcal: v.k, le: Number.isFinite(+v.le) ? +v.le : null, source: !!sourceDe(cle) })); },
   reconcilier: () => reconcilier(),
   clore: id => clore(id),   // clôture explicite d'une estimation en attente, sans dépense
   actif: () => !!M,
