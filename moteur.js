@@ -16,6 +16,10 @@
  *   Quest.moteur.enAttente()        -> contributions en attente [{ cle, attente, depuis, ancienne, source, seriesInscrites, debutArrive }] ; Quest.moteur.reconcilier()
  *                                      les représente (appelé par app.js au démarrage) et rend { vues, reconciliees, restantes, sansSource, tardives }.
  *   Quest.moteur.tardives()         -> dépenses comptées après coup [{ cle, jour, kcal, le, source }] (au journal, hors calcul du corps) ;
+ *   Quest.moteur.suspension()       -> null, ou { depuis, date, ecart, jours, premier, plafond, seances, pesees } quand la date du téléphone est à
+ *                                      confirmer (deux journées ou plus à appliquer d'un coup) : le corps est en pause, rien n'est appliqué ;
+ *   Quest.moteur.confirmerDate()    -> 'confirmee' | 'inutile' | 'changee' | 'echec' ; etat().enPause vaut true pendant la suspension ;
+ *   Quest.moteur.cloreVerifie(id, attendu), reconcilierVerifie(), confirmerDateVerifie(attendu) -> promesses : le résultat ENREGISTRÉ, une fois stable ;
  *   contribution(id) dit aussi : seriesInscrites (les séries sont-elles au journal ?) et attendait (motif d'une attente close).
  *   Chaque contribution d'une séance ou d'une course est liée à son identifiant (M.contrib) et n'est comptée qu'une fois.
  *   Deux onglets qui écrivent le journal au même instant (lot 1B, audit B05) : voir « écritures simultanées » plus bas.
@@ -103,7 +107,7 @@ function signalTechnique(motif, detail) { if (signales.has(motif)) return; signa
  *  - CONSERVATION. Une marque en attente n'est plus oubliée après 120 jours : elle est gardée tant qu'elle n'est pas résolue
  *    (les marques définitives sont toujours oubliées après 120 jours, comme avant). Au-delà de 120 jours elle est dite « ancienne ».
  *    Si la séance ou la course n'est plus dans l'historique, elle reste en attente, signalée « sans source » : rien n'est inventé. */
-const ATTENTES = ['horloge', 'module_absent', 'date_future'], TOLERANCE_FUTUR_MS = 1000;
+const ATTENTES = ['horloge', 'module_absent', 'date_future', 'date_a_confirmer'], TOLERANCE_FUTUR_MS = 1000;   // 'date_a_confirmer' : séance terminée pendant une suspension (voir plus bas)
 const enAttente = m => !!(m && typeof m === 'object' && ATTENTES.includes(m.attente));
 const dateFuture = t => t > Date.now() + TOLERANCE_FUTUR_MS;
 const registre = () => { if (!M.contrib || typeof M.contrib !== 'object' || Array.isArray(M.contrib)) M.contrib = {}; return M.contrib; };
@@ -123,6 +127,50 @@ function noterApplique(d) { if (!M.appliques || typeof M.appliques !== 'object' 
 // Semaine d'un instant et semaine du dernier bilan, en dates (lundi) : la comparaison ne dépend plus du fuseau dans lequel le bilan a été fait.
 const semaineDe = t => jour(lundi(t)), semaineBilan = () => jour(lundi(M.dernierBilan + 3.5 * J));
 const jourTraite = j => applique(j) || (jourValide(j) && jourValide(M.dernierJour) && j < M.dernierJour);   // jour déjà appliqué, ou déjà dépassé (comme avant) : ce qui s'y inscrit maintenant ne pèse plus sur son bilan
+/* ---------- PROTECTION CONTRE LE SAUT DE LA DATE VERS LE FUTUR (arbitrages du 24/12, 16 h 11 ; contrat révision 2) ----------
+ * Appliquer une journée trop tôt est irréversible (on ne réécrit pas l'historique) ; attendre ne coûte rien. Quand DEUX journées ou
+ * plus seraient appliquées d'un coup (app non ouverte depuis plus d'un jour, ou date du téléphone avancée), l'avance est SUSPENDUE
+ * jusqu'à ce que le joueur confirme la date (confirmerDate) ou que la date redevienne plausible. Aucune requête réseau.
+ *  - Pendant la suspension, avancer() ne fait RIEN et n'écrit rien : ni journée, ni bilan, ni « dernierJour », ni registre, ni plancher.
+ *    La suspension n'est pas un état enregistré : elle se déduit des données à chaque lecture (aAppliquer).
+ *  - Une séance ou une course terminée pendant la suspension est mise en attente « date_a_confirmer » : rien au journal du corps.
+ *    L'historique, les séries, l'XP et les quêtes ne passent pas par ici.
+ *  - confirmerDate() : 1. les estimations qui attendaient pour une autre raison (heure, module des durées, date future arrivée) et dont
+ *    l'empêchement a disparu sont inscrites au journal, sans qu'aucune journée soit appliquée (« inscrire », l'avance reste interdite) ;
+ *    2. l'avance est permise pour cette date (« autorise ») : journées dans l'ordre, bilans à leurs semaines, même boucle, mêmes
+ *    formules, même garde-fou de 60 jours (les journées plus anciennes ne sont jamais appliquées). Chaque contribution « date_a_confirmer »
+ *    est inscrite PENDANT cette avance, juste avant que sa propre journée soit appliquée, avec le poids du modèle de ce jour-là : c'est
+ *    exactement ce qu'aurait donné la fin de séance sans suspension (même jour, mêmes séries, même dépense, non tardive).
+ *  - « enAvance » : l'avance ne se relance pas elle-même si un abonné à « corps:bilan » rappelle le moteur pendant la boucle.
+ *  - Une pesée saisie pendant la suspension ne prend pas sa référence sur le corps en pause : « attend » = dernier jour connu. Elle
+ *    reçoit le poids du modèle de son jour pendant l'avance confirmée (valeur d'une pesée faite sans suspension). Si la suspension
+ *    finit sans confirmation, elle est marquée « sans_confirmation » et ne sert jamais au recalage. Elle reste dans la liste.
+ * Aucune formule n'est touchée ; aucune donnée existante n'est réécrite. */
+const SEUIL_JOURS = 1;
+let autorise = null, inscrire = false, enAvance = false, duJour = false;   // duJour : l'avance confirmée inscrit elle-même une contribution, à son jour
+function aAppliquer() { const r = { n: 0, premier: null }; if (!M || !jourValide(M.dernierJour)) return r;
+  const auj = jour(Date.now()); let t = Math.max(debutJour(Date.now()) - J * 60, new Date(M.dernierJour + 'T12:00:00').getTime());   // même parcours qu'avancer()
+  while (jour(t) < auj) { const d = jour(t); if (!applique(d)) { r.n++; if (!r.premier) r.premier = d; } t += J; }
+  return r; }
+const suspendu = () => !!M && autorise !== jour(Date.now()) && aAppliquer().n > SEUIL_JOURS;
+// À la confirmation, un jour plus ancien que la fenêtre des 60 jours ne sera jamais appliqué : ce qui s'y inscrit est noté au journal, « hors calcul ».
+const horsFenetre = j => (inscrire || duJour) && jourValide(j) && j < jour(debutJour(Date.now()) - J * 60);
+// Faut-il laisser cette contribution en attente à cause de la date à confirmer ?
+//  - une attente « date_a_confirmer » n'est inscrite que par l'avance confirmée elle-même, à son jour (duJour) : ni par l'étape 1 de la
+//    confirmation, ni par un abonné qui rappellerait la réconciliation pendant l'avance (elle prendrait le poids d'un autre jour) ;
+//  - pendant la suspension, rien de nouveau n'est inscrit, sauf la dépense d'une attente dont les séries sont déjà au journal.
+const retenue = m0 => !duJour && ((!!m0 && m0.attente === 'date_a_confirmer' && (inscrire || enAvance || suspendu())) || (!enAvance && !inscrire && !(m0 && jourValide(m0.j)) && suspendu()));
+// Contribution d'une séance ou d'une course terminée pendant la suspension : rien n'est inscrit. Sans identifiant, rien à quoi la rattacher.
+function attendreConfirmation(cle, m0) { if (cle == null) return 'ecartee';
+  if (m0) return 'attente';                                              // déjà en attente : rien à écrire
+  const avant = JSON.stringify(M), now = Date.now(); M.contrib[cle] = { j: null, s: {}, k: null, attente: 'date_a_confirmer', depuis: now, le: now };   // pas de « base » : le poids du modèle sera celui du jour de la séance, à la confirmation
+  if (sauverOp('contrib', { cle, j: null, s: {}, k: null, attente: 'date_a_confirmer', depuis: now })) return 'attente';
+  M = JSON.parse(avant); return 'echec'; }
+/* Écritures simultanées (arbitrage du 24/12, 16 h 11). Avant de clore une estimation, un onglet publie son INTENTION ; une
+ * réconciliation qui voit l'intention d'un autre onglet sur cette estimation la laisse en attente. L'intention expire seule. */
+const INTENT_K = 'quest_moteur_intention', INTENT_VIE = 3000, POSE = 300;
+const intention = () => { try { const i = JSON.parse(localStorage.getItem(INTENT_K) || 'null'); return i && typeof i === 'object' && typeof i.o === 'string' && Math.abs(Date.now() - (+i.t || 0)) < INTENT_VIE ? i : null; } catch (e) { return null; } };
+const intentionEtrangere = cle => { const i = intention(); return !!i && i.o !== ONGLET && i.cle === cle; };
 // Date de début qui n'est pas un instant enregistrable : rien n'est inscrit, la marque « écartée » évite de la représenter (complément des durées).
 function ecarter(cle) { signalTechnique('date_invalide');
   if (cle == null) return 'ecartee';
@@ -132,6 +180,10 @@ function ecarter(cle) { signalTechnique('date_invalide');
 // Début dans le futur de l'appareil : rien n'est inscrit sous ce jour. Sans identifiant, il n'y a rien à quoi rattacher l'attente.
 function attendreDate(cle, m0) { signalTechnique('date_future');
   if (cle == null) return 'ecartee';
+  if (m0 && m0.attente === 'date_a_confirmer' && !jourValide(m0.j) && !suspendu()) {   // la suspension a pris fin sans confirmation (date revenue) : la séance est « datée dans le futur de l'appareil »
+    const av = JSON.stringify(M), dep = Number.isFinite(+m0.depuis) ? +m0.depuis : Date.now(), b = baseDe(m0); M.contrib[cle] = { j: null, s: {}, k: null, attente: 'date_future', depuis: dep, base: b, le: m0.le };
+    if (sauverOp('contrib', { cle, j: null, s: {}, k: null, attente: 'date_future', depuis: dep, base: b, resout: true })) return 'attente';
+    M = JSON.parse(av); return 'echec'; }
   if (m0) return 'attente';                                              // déjà en attente : rien à écrire
   const avant = JSON.stringify(M), now = Date.now(), base = M.gras + M.maigre; M.contrib[cle] = { j: null, s: {}, k: null, attente: 'date_future', depuis: now, base, le: now };
   if (sauverOp('contrib', { cle, j: null, s: {}, k: null, attente: 'date_future', depuis: now, base })) return 'attente';
@@ -142,8 +194,10 @@ function contribuer(cle, t, ajouter) { // rend 'ajoutee' | 'deja' | 'echec' | 'e
   const m0 = cle != null ? registre()[cle] : null;
   if (m0 && !enAttente(m0)) return 'deja';
   if (!dateInscriptible(t) || !jourValide(jour(t))) return ecarter(cle);
+  if (m0 && intentionEtrangere(cle)) return 'attente';                     // un autre onglet est en train de clore cette estimation
   if (dateFuture(t)) return attendreDate(cle, m0);
-  const avant = JSON.stringify(M), tard = jourTraite(jour(t)), d = journalDu(jour(t)), marque = ajouter(d, baseDe(m0));
+  if (retenue(m0)) return attendreConfirmation(cle, m0);                 // date à confirmer : rien n'est inscrit
+  const avant = JSON.stringify(M), tard = jourTraite(jour(t)) || horsFenetre(jour(t)), d = journalDu(jour(t)), marque = ajouter(d, baseDe(m0));
   if (tard) marque.tardive = true;
   if (cle != null) { registre()[cle] = { j: jour(t), ...marque, le: Date.now() }; purger(); }
   if (sauverOp('contrib', cle == null ? null : Object.assign({ cle, j: jour(t), s: marque.s, k: marque.k }, tard ? { tardive: true } : {}, m0 ? { resout: true } : {}))) return 'ajoutee';
@@ -158,14 +212,16 @@ function contribuerSeance(se) { // rend 'ajoutee' | 'deja' | 'echec' | 'ecartee'
   const m0 = cle != null ? registre()[cle] : null;
   if (m0 && !enAttente(m0)) return 'deja';
   if (!dateInscriptible(t) || !jourValide(jour(t))) return ecarter(cle);
+  if (m0 && intentionEtrangere(cle)) return 'attente';                     // un autre onglet est en train de clore cette estimation
   if (dateFuture(t)) return attendreDate(cle, m0);
+  if (retenue(m0)) return attendreConfirmation(cle, m0);                 // date à confirmer : rien n'est inscrit (une attente dont les séries sont déjà au journal garde son traitement)
   const avant = JSON.stringify(M), now = Date.now(), base = baseDe(m0), dep = depenseSeance(se, base);
   const dejaInscrites = !!(m0 && jourValide(m0.j));                       // séries inscrites lors d'un passage précédent : jamais deux fois
   if (dejaInscrites && dep.k == null && dep.attente) return 'attente';    // l'empêchement dure : rien ne change, rien n'est écrit
   const j = dejaInscrites ? m0.j : jour(t), s = dejaInscrites ? (m0.s || {}) : seriesEfficaces(se), d = journalDu(j);
   if (!dejaInscrites) for (const [zk, v] of Object.entries(s)) d.series[zk] = (d.series[zk] || 0) + v;
   let marque, rendu = 'ajoutee';
-  if (dep.k != null) { d.sport += dep.k; marque = Object.assign({ j, s, k: dep.k, le: now }, jourTraite(j) ? { tardive: true } : {}); }
+  if (dep.k != null) { d.sport += dep.k; marque = Object.assign({ j, s, k: dep.k, le: now }, jourTraite(j) || horsFenetre(j) ? { tardive: true } : {}); }
   else if (dep.attente && cle != null) { marque = { j, s, k: null, attente: dep.attente, depuis: m0 ? m0.depuis : now, base, le: m0 ? m0.le : now }; rendu = 'attente'; if (dep.attente === 'horloge') signalTechnique('horloge_incoherente'); }
   else marque = { j, s, k: null, le: now };                               // durée inconnue ou incohérente pour de bon : aucune dépense, et la marque garde k = null
   if (cle != null) { registre()[cle] = marque; purger(); }
@@ -206,8 +262,13 @@ const debutArrive = src => !!src && dateInscriptible(src.debut) && jourValide(jo
  *    inscrites sous son jour, une seule fois, comme elles l'auraient été à la fin de la séance ; seule la dépense reste inconnue ;
  *  - sinon rien n'est inscrit : la marque close garde j = null, ce qui se lit « séries absentes du journal du corps » (contribution().seriesInscrites).
  * Dans tous les cas la séance, ses séries, l'historique et l'XP ne sont pas touchés ; aucun jour n'est recalculé. */
-function clore(id) { if (!M || id == null) return 'absente'; rafraichir(); const cle = String(id);
+// attendu (facultatif) : la situation que la confirmation a présentée au joueur { attente, seriesInscrites, debutArrive }. Si la situation
+// enregistrée n'est plus celle-là, rien n'est écrit et la fonction rend 'changee'. Une attente « date_a_confirmer » ne se clôt pas
+// ('suspendue') : confirmer ou corriger la date la résout. Rend 'close' | 'absente' | 'echec' | 'changee' | 'suspendue'.
+function clore(id, attendu) { if (!M || id == null) return 'absente'; rafraichir(); const cle = String(id);
   const m = M && M.contrib && typeof M.contrib === 'object' && !Array.isArray(M.contrib) ? M.contrib[cle] : null; if (!enAttente(m)) return 'absente';
+  if (m.attente === 'date_a_confirmer') return 'suspendue';
+  if (attendu && typeof attendu === 'object' && (attendu.attente !== m.attente || !!attendu.seriesInscrites !== jourValide(m.j) || (m.attente === 'date_future' && !jourValide(m.j) && !!attendu.debutArrive !== debutArrive(sourceDe(cle))))) return 'changee';
   const avant = JSON.stringify(M); let j = jourValide(m.j) ? m.j : null, s = m.s && typeof m.s === 'object' ? m.s : {};
   if (j == null && m.attente === 'date_future') { const src = sourceDe(cle);
     if (debutArrive(src)) { j = jour(src.debut); s = cle.indexOf('course:') === 0 ? { cardio: Math.round((+src.duree || 0) / 600) } : seriesEfficaces(src);
@@ -275,6 +336,44 @@ function verifierOps() { const l = opsLire(); if (!l.length) return 0; if (!enre
   if (refaites) { try { H.emit('corps:maj', etat()); } catch (e) { console.error(e); } }
   return refaites; }
 try { window.addEventListener('storage', e => { if (e.storageArea === localStorage && e.key === KEY && opsLire().length) opsPrevoir(); }); } catch (e) {}
+
+/* ---------- écritures simultanées : annoncer ce qui est ENREGISTRÉ (arbitrage du 24/12, 16 h 11) ----------
+ * clore(), reconcilier() et confirmerDate() rendent ce que CET onglet vient d'écrire. Un autre onglet peut avoir écrit au même instant.
+ * Les variantes ci-dessous attendent que l'enregistrement soit stable (deux lectures identiques à POSE ms d'écart), puis rendent ce
+ * qui est réellement enregistré : c'est ce résultat que l'app annonce au joueur. Aucun réseau, aucun verrou du navigateur requis. */
+const attendre = ms => new Promise(r => setTimeout(r, ms));
+async function stable(lire) { let prec = lire(); for (let n = 0; n < 6; n++) { await attendre(POSE); const v = lire(); if (v === prec) return v; prec = v; } return prec; }
+const marqueTexte = cle => { const e = enregistre(), m = e && e.contrib && typeof e.contrib === 'object' && !Array.isArray(e.contrib) ? e.contrib[cle] : null; return m ? JSON.stringify(m) : ''; };
+const contribsTexte = () => { const e = enregistre(); return JSON.stringify((e && e.contrib) || null); };
+// Clôture vérifiée. Rend { resultat : 'close' | 'comptee' | 'absente' | 'changee' | 'suspendue' | 'occupee' | 'echec', contribution }.
+async function cloreVerifie(id, attendu) { const cle = String(id), dire = r => ({ resultat: r, contribution: Q.moteur.contribution(cle) });
+  if (!M || id == null) return dire('absente');
+  try { localStorage.setItem(INTENT_K, JSON.stringify({ o: ONGLET, cle, t: Date.now() })); } catch (e) {}
+  try { await attendre(POSE);                                           // le temps que les autres onglets voient l'intention
+    if (intentionEtrangere(cle)) return dire('occupee');                // un autre onglet clôt la même estimation
+    for (let essai = 0; essai < 3; essai++) { const r = clore(cle, attendu);
+      if (r === 'echec' || r === 'changee' || r === 'suspendue') return dire(r);
+      await stable(() => marqueTexte(cle)); const c = Q.moteur.contribution(cle);
+      if (!c) return dire('absente'); if (c.etat === 'close') return dire('close'); if (c.etat !== 'en_attente') return dire('comptee');
+      // encore en attente : cette clôture a été effacée par une autre écriture qui n'a pas résolu l'estimation ; elle est refaite
+    }
+    return dire('echec');
+  } finally { try { const i = intention(); if (i && i.o === ONGLET) localStorage.removeItem(INTENT_K); } catch (e) {} } }
+// Nouvel essai vérifié. Rend, pour les estimations qui attendaient, ce qui est enregistré : { vues, comptees, tardives, closes, restantes }.
+async function reconcilierVerifie() { const b = { vues: 0, comptees: 0, tardives: 0, closes: 0, restantes: 0 }; if (!M) return b;
+  const avant = Q.moteur.enAttente().map(a => a.cle); b.vues = avant.length; if (!avant.length) return b;
+  try { reconcilier(); } catch (e) { console.error(e); }
+  await stable(contribsTexte);
+  for (const cle of avant) { const c = Q.moteur.contribution(cle); if (!c || c.etat === 'en_attente') b.restantes++; else if (c.etat === 'close') b.closes++; else { b.comptees++; if (c.horsCalcul && c.kcal != null) b.tardives++; } }
+  return b; }
+// Confirmation de date vérifiée. Si une écriture d'un autre onglet (partie d'un état encore suspendu) a effacé l'avance, elle est refaite.
+async function confirmerDateVerifie(attendu) { const avant = suspension(); let r = 'inactif';
+  for (let essai = 0; essai < 3; essai++) { r = confirmerDate(attendu);
+    if (r !== 'confirmee') break;
+    await stable(() => { const e = enregistre(); return e ? String(e.dernierJour) + '|' + Object.keys(e.appliques || {}).length : ''; });
+    if (!suspension()) return { resultat: 'confirmee', jours: avant ? avant.jours : 0, seances: avant ? avant.seances : 0 };
+    r = 'echec'; }
+  return { resultat: r, jours: 0, seances: 0 }; }
 
 /* ---------- formules ---------- */
 function navy(sexe, t, taille, cou, hanches) {
@@ -365,17 +464,53 @@ function pasJour(d, t) {
   return { dM, bilan: j.kcal != null ? bilan : null };
 }
 function avancer() {
-  if (!M) return;
+  if (!M || enAvance) return;   // enAvance : pas d'avance imbriquée (un abonné à « corps:bilan » qui rappelle le moteur pendant la boucle)
   rafraichir();   // audit B05 : jamais de calcul ni de réécriture depuis une copie en mémoire dépassée
   const auj = jour(Date.now());
-  let t = debutJour(Date.now()) - J * 60; // garde-fou : 60 jours max
-  if (!jourValide(M.plancher) && jourValide(M.dernierJour) && auj !== M.dernierJour) M.plancher = M.dernierJour;   // noté au premier changement de date : tout ce qui précède a été appliqué (tant que la date ne change pas, rien n'est écrit de plus qu'avant)
-  const start = new Date(M.dernierJour + 'T12:00:00').getTime();
-  t = Math.max(t, start);
-  while (jour(t) < auj) { const d = jour(t); if (!applique(d)) { pasJour(d, t); noterApplique(d); }   // une journée déjà comptée n'est jamais appliquée de nouveau
-    t += J; if (semaineDe(t) > semaineBilan()) bilan(t); }                                              // un seul bilan par semaine, même après un changement de fuseau
-  M.dernierJour = auj; sauver();
+  if (suspendu()) return;       // date à confirmer : rien n'est appliqué, rien n'est écrit (ni journée, ni bilan, ni dernierJour, ni plancher)
+  const confirmee = autorise === auj, ref = M.dernierJour, pesees = () => Array.isArray(M.pesees) ? M.pesees : [];
+  // Pesées saisies pendant une suspension. Avance confirmée : chacune reçoit le poids du modèle de son jour (donnerModele), comme une pesée
+  // faite sans suspension. Avance ordinaire : la suspension a pris fin sans confirmation, leur date n'a jamais été confirmée.
+  const donnerModele = pour => { for (const p of pesees()) if (p && p.attend === ref && !p.modele && Number.isFinite(p.t) && pour(jour(p.t))) { p.modele = M.gras + M.maigre; delete p.attend; } };
+  // Contributions « date_a_confirmer » : inscrites pendant l'avance confirmée, juste avant la journée de leur séance (poids du modèle de ce jour-là).
+  const inscrireEnAttente = pour => { const c = M.contrib; if (!c || typeof c !== 'object' || Array.isArray(c)) return;
+    for (const [cle, m] of Object.entries(c)) { if (!m || m.attente !== 'date_a_confirmer') continue; const src = sourceDe(cle);
+      if (!src || !dateInscriptible(src.debut) || !jourValide(jour(src.debut)) || !pour(jour(src.debut))) continue;   // sans source dans l'historique : elle reste en attente, rien n'est inventé
+      duJour = true; try { if (cle.indexOf('course:') === 0) contribuerCourse(src); else contribuerSeance(src); } catch (e) { console.error(e); } finally { duJour = false; } } };
+  if (!confirmee) for (const p of pesees()) if (p && jourValide(p.attend)) p.attend = 'sans_confirmation';
+  enAvance = true;
+  try {
+    let t = debutJour(Date.now()) - J * 60; // garde-fou : 60 jours max
+    if (!jourValide(M.plancher) && jourValide(M.dernierJour) && auj !== M.dernierJour) M.plancher = M.dernierJour;   // noté au premier changement de date : tout ce qui précède a été appliqué (tant que la date ne change pas, rien n'est écrit de plus qu'avant)
+    const start = new Date(M.dernierJour + 'T12:00:00').getTime();
+    t = Math.max(t, start);
+    if (confirmee) { const d0 = jour(t); donnerModele(j => j < d0); inscrireEnAttente(j => j < d0); }   // jour d'avant la fenêtre des 60 jours : ces journées ne seront jamais appliquées, le modèle de ce jour-là est le modèle actuel
+    while (jour(t) < auj) { const d = jour(t); if (confirmee) { donnerModele(j => j === d); inscrireEnAttente(j => j === d); }
+      if (!applique(d)) { pasJour(d, t); noterApplique(d); }   // une journée déjà comptée n'est jamais appliquée de nouveau
+      t += J; if (semaineDe(t) > semaineBilan()) bilan(t); }                                              // un seul bilan par semaine, même après un changement de fuseau
+    if (confirmee) { donnerModele(j => j >= auj); inscrireEnAttente(j => j >= auj && j <= auj); }   // séances du jour même : inscrites, leur journée sera appliquée demain
+    M.dernierJour = auj; sauver();
+  } finally { enAvance = false; }
 }
+/* Confirmation de la date par le joueur. attendu (facultatif) : { depuis, date } tels que la carte les a présentés ; s'ils ont changé,
+ * rien n'est fait ('changee'). Rend 'confirmee' | 'inutile' (pas de suspension) | 'changee' | 'echec' | 'inactif'. */
+function confirmerDate(attendu) { if (!M) return 'inactif'; rafraichir(); if (!M) return 'inactif';
+  const auj = jour(Date.now()); if (!suspendu()) return 'inutile';
+  if (attendu && typeof attendu === 'object' && (attendu.depuis !== M.dernierJour || attendu.date !== auj)) return 'changee';
+  // 1. estimations en attente pour une autre raison, résolues si leur empêchement a disparu. L'avance reste interdite pendant cette étape.
+  inscrire = true; try { reconcilier(); } catch (e) { console.error(e); } finally { inscrire = false; }
+  rafraichir(); if (!M || jour(Date.now()) !== auj) return 'changee';
+  // 2. avance permise pour cette date : journées dans l'ordre, bilans à leurs semaines (boucle et formules inchangées) ; les contributions « date_a_confirmer » y sont inscrites à leur jour
+  autorise = auj; try { avancer(); } finally { autorise = null; }
+  const e = enregistre(); if (!e || e.dernierJour !== auj || suspendu()) return 'echec';
+  try { H.emit('corps:maj', etat()); } catch (x) { console.error(x); }
+  return 'confirmee'; }
+// La suspension telle que les données enregistrées la donnent, pour la carte de Mon âme. null : pas de suspension.
+function suspension() { if (!M) return null; rafraichir(); if (!M || !suspendu()) return null;
+  const auj = jour(Date.now()), a = aAppliquer(), midi = j => new Date(j + 'T12:00:00').getTime(), ecart = Math.round((midi(auj) - midi(M.dernierJour)) / J);
+  const c = M.contrib && typeof M.contrib === 'object' && !Array.isArray(M.contrib) ? Object.values(M.contrib) : [];
+  return { depuis: M.dernierJour, date: auj, ecart, jours: a.n, premier: a.premier, plafond: ecart > 60,
+    seances: c.filter(m => m && m.attente === 'date_a_confirmer').length, pesees: (Array.isArray(M.pesees) ? M.pesees : []).filter(p => p && p.attend === M.dernierJour).length }; }
 
 /* ---------- cran, morphotype, règle du mince (Kenny, 11/12) ---------- */
 function cranDe() {
@@ -426,7 +561,7 @@ function etat() {
   const curseurs = Object.fromEntries(Object.entries(M.muscles).map(([k, v]) => [k, r1(clamp(v / REF_MUSCLE_KG, 0, 1))]));
   return { poids: r1(kg), gras: r1(M.gras), maigre: r1(M.maigre), bf: r1(100 * M.gras / kg), fmi: r1(M.gras / h / h), ffmi: r1(M.maigre / h / h),
     cran: M.cran, corps: M.sexe + '_' + M.cran, muscles: Object.fromEntries(Object.entries(M.muscles).map(([k, v]) => [k, Math.round(v * 1000)])),
-    curseurs, sourceBf: M.sourceBf, estime: true, historique: M.historique.slice(-12) };
+    curseurs, sourceBf: M.sourceBf, estime: true, historique: M.historique.slice(-12), ...(suspendu() ? { enPause: true } : {}) };   // enPause : dernier état confirmé, date du téléphone à confirmer
 }
 function gainsDuJour() { avancer(); return gainsCalcul(); }
 // lot 1B (audit B02) : le calcul seul, sans avancer() ni enregistrement (apercuSeance s'en sert sur un état provisoire). Formule inchangée.
@@ -459,8 +594,9 @@ H.on('serie:validee', () => { /* rien de lourd ici : le calcul se fait à la fin
 H.on('ame:changee', ({ corps }) => { if (M && corps) { /* le joueur peut corriger son corps à la main : on garde son choix jusqu'au prochain changement de cran */ } });
 
 Q.moteur = {
-  etat, gainsDuJour, bilanSemaine: () => { avancer(); bilan(Date.now()); sauver(); return etat(); },
-  pesee(kg) { if (!M) return; avancer(); const p = { t: Date.now(), kg: +kg, modele: M.gras + M.maigre }; M.pesees.push(p); if (M.pesees.length > 400) M.pesees.shift(); sauverOp('pesee', p); },
+  etat, gainsDuJour, bilanSemaine: () => { avancer(); if (suspendu()) return etat(); bilan(Date.now()); sauver(); return etat(); },   // aucun bilan pendant une suspension
+  pesee(kg) { if (!M) return; avancer(); const p = suspendu() ? { t: Date.now(), kg: +kg, attend: M.dernierJour } : { t: Date.now(), kg: +kg, modele: M.gras + M.maigre };   // suspension : pas de référence prise sur le corps en pause
+    M.pesees.push(p); if (M.pesees.length > 400) M.pesees.shift(); sauverOp('pesee', p); },
   mensurations(ms) { if (!M) return; rafraichir(); const m = { t: Date.now(), ...ms }; M.mensurations.push(m); sauverOp('mensurations', m); },
   repas({ prot = 0, kcal = null } = {}) { if (!M) return; rafraichir(); const j = jour(Date.now()), d = journalDu(j); d.prot += +prot || 0; if (kcal != null) d.kcal = (d.kcal || 0) + (+kcal || 0);
     if ((+prot || 0) || kcal != null) sauverOp('repas', { j, prot: +prot || 0, kcal: kcal == null ? null : +kcal || 0 }); else sauver(); },   // repas({prot:0}) : simple réécriture (bouton « Réessayer » du journal)
@@ -471,7 +607,7 @@ Q.moteur = {
   // Mêmes fonctions que la vraie contribution (seriesEfficaces, kcalSeance) ; la mémoire est remise exactement comme avant.
   apercuSeance(se) { if (!M || !se) return null; rafraichir(); avancer(); const garde = JSON.stringify(M);
     try { const cle = se.id == null ? null : String(se.id);
-      if (!(cle != null && M.contrib && typeof M.contrib === 'object' && M.contrib[cle])) { if (dateInscriptible(se.debut) && jourValide(jour(se.debut)) && !dateFuture(se.debut)) { const d = journalDu(jour(se.debut)), z = seriesEfficaces(se), k = kcalSeance(se, M.gras + M.maigre);
+      if (!(cle != null && M.contrib && typeof M.contrib === 'object' && M.contrib[cle])) { if (dateInscriptible(se.debut) && jourValide(jour(se.debut)) && !dateFuture(se.debut) && !suspendu()) { const d = journalDu(jour(se.debut)), z = seriesEfficaces(se), k = kcalSeance(se, M.gras + M.maigre);
         for (const [zk, v] of Object.entries(z)) d.series[zk] = (d.series[zk] || 0) + v; if (k != null) d.sport += k; } }
       return gainsCalcul(); } finally { M = JSON.parse(garde); } },   // gainsCalcul et non gainsDuJour : celui-ci enregistrerait l'état provisoire
   // lot 1B (A1) : la contribution de cette séance est-elle ENREGISTRÉE ? (lu dans le stockage, pas dans la mémoire de l'onglet)
@@ -494,7 +630,11 @@ Q.moteur = {
   tardives() { const m = enregistre(), c = m && m.contrib && typeof m.contrib === 'object' && !Array.isArray(m.contrib) ? m.contrib : {};
     return Object.entries(c).filter(([, v]) => v && v.tardive === true && Number.isFinite(v.k) && jourValide(v.j)).map(([cle, v]) => ({ cle, jour: v.j, kcal: v.k, le: Number.isFinite(+v.le) ? +v.le : null, source: !!sourceDe(cle) })); },
   reconcilier: () => reconcilier(),
-  clore: id => clore(id),   // clôture explicite d'une estimation en attente, sans dépense
+  clore: (id, attendu) => clore(id, attendu),   // clôture explicite d'une estimation en attente, sans dépense ; attendu : situation présentée au joueur
+  // protection contre le saut de date : suspension() -> null ou { depuis, date, ecart, jours, premier, plafond, seances, pesees } ; confirmerDate(attendu)
+  suspension: () => suspension(), confirmerDate: attendu => confirmerDate(attendu),
+  // écritures simultanées : les mêmes actions, dont le résultat n'est rendu qu'après relecture de l'état ENREGISTRÉ, une fois stable (promesses)
+  cloreVerifie, reconcilierVerifie, confirmerDateVerifie,
   actif: () => !!M,
   cibleProt: () => M ? Math.round(cibleProt()) : null, _brut: () => M, _reset: () => { M = null; localStorage.removeItem(KEY); remplace(); }
 };
