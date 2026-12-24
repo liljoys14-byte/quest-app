@@ -138,7 +138,7 @@ const jourTraite = j => applique(j) || (jourValide(j) && jourValide(M.dernierJou
  *  - confirmerDate() : 1. les estimations qui attendaient pour une autre raison (heure, module des durées, date future arrivée) et dont
  *    l'empêchement a disparu sont inscrites au journal, sans qu'aucune journée soit appliquée (« inscrire », l'avance reste interdite) ;
  *    2. l'avance est permise pour cette date (« autorise ») : journées dans l'ordre, bilans à leurs semaines, même boucle, mêmes
- *    formules, même garde-fou de 60 jours (les journées plus anciennes ne sont jamais appliquées). Chaque contribution « date_a_confirmer »
+ *    formules, même garde-fou de 60 jours (les journées plus anciennes ne sont pas appliquées par cette avance). Chaque contribution « date_a_confirmer »
  *    est inscrite PENDANT cette avance, juste avant que sa propre journée soit appliquée, avec le poids du modèle de ce jour-là : c'est
  *    exactement ce qu'aurait donné la fin de séance sans suspension (même jour, mêmes séries, même dépense, non tardive).
  *  - « enAvance » : l'avance ne se relance pas elle-même si un abonné à « corps:bilan » rappelle le moteur pendant la boucle.
@@ -153,7 +153,12 @@ function aAppliquer() { const r = { n: 0, premier: null }; if (!M || !jourValide
   while (jour(t) < auj) { const d = jour(t); if (!applique(d)) { r.n++; if (!r.premier) r.premier = d; } t += J; }
   return r; }
 const suspendu = () => !!M && autorise !== jour(Date.now()) && aAppliquer().n > SEUIL_JOURS;
-// À la confirmation, un jour plus ancien que la fenêtre des 60 jours ne sera jamais appliqué : ce qui s'y inscrit est noté au journal, « hors calcul ».
+// À la confirmation, un jour plus ancien que la fenêtre des 60 jours n'est pas appliqué par cette avance : ce qui s'y inscrit est noté au journal, « hors calcul ».
+// Contrat révision 3 (réserve du contre-audit de 4e1d7fc) : « hors plafond » veut dire JAMAIS APPLIQUÉ, pas « interdit ». Ces journées ne sont
+// ni au registre ni sous le plancher. Si la date du téléphone revient plus tard à l'une d'elles et que le joueur la vit, elle est appliquée
+// UNE fois, le lendemain, comme toute journée vécue, avec ce que son journal contient alors (une marque « hors calcul » n'est pas révisée).
+// Les tenir pour appliquées gèlerait le corps jusqu'à quatre mois après une confirmation faite par erreur ; aucune journée déjà appliquée
+// n'est recalculée et aucun bilan passé n'est réécrit.
 const horsFenetre = j => (inscrire || duJour) && jourValide(j) && j < jour(debutJour(Date.now()) - J * 60);
 // Faut-il laisser cette contribution en attente à cause de la date à confirmer ?
 //  - une attente « date_a_confirmer » n'est inscrite que par l'avance confirmée elle-même, à son jour (duJour) : ni par l'étape 1 de la
@@ -264,13 +269,18 @@ const debutArrive = src => !!src && dateInscriptible(src.debut) && jourValide(jo
  * Dans tous les cas la séance, ses séries, l'historique et l'XP ne sont pas touchés ; aucun jour n'est recalculé. */
 // attendu (facultatif) : la situation que la confirmation a présentée au joueur { attente, seriesInscrites, debutArrive }. Si la situation
 // enregistrée n'est plus celle-là, rien n'est écrit et la fonction rend 'changee'. Une attente « date_a_confirmer » ne se clôt pas
-// ('suspendue') : confirmer ou corriger la date la résout. Rend 'close' | 'absente' | 'echec' | 'changee' | 'suspendue'.
+// PENDANT la pause ('suspendue') : confirmer ou corriger la date la résout. Rend 'close' | 'absente' | 'echec' | 'changee' | 'suspendue'.
+// Réserve du contre-audit de 4e1d7fc (24/12, 22 h 13) : la pause terminée, une attente « date_a_confirmer » peut rester (sa séance
+// n'est plus dans l'historique : ni la confirmation ni la réconciliation ne peuvent l'inscrire). Elle se clôt alors comme une attente
+// « date_future » : rien n'avait été inscrit ; sans source, rien n'est inscrit et rien n'est inventé (j = null, aucune série, dépense
+// inconnue) ; si la séance existe encore et que son début est arrivé, ses séries sont inscrites une fois sous son jour.
 function clore(id, attendu) { if (!M || id == null) return 'absente'; rafraichir(); const cle = String(id);
   const m = M && M.contrib && typeof M.contrib === 'object' && !Array.isArray(M.contrib) ? M.contrib[cle] : null; if (!enAttente(m)) return 'absente';
-  if (m.attente === 'date_a_confirmer') return 'suspendue';
-  if (attendu && typeof attendu === 'object' && (attendu.attente !== m.attente || !!attendu.seriesInscrites !== jourValide(m.j) || (m.attente === 'date_future' && !jourValide(m.j) && !!attendu.debutArrive !== debutArrive(sourceDe(cle))))) return 'changee';
+  if (m.attente === 'date_a_confirmer' && suspendu()) return 'suspendue';
+  const rienInscrit = !jourValide(m.j) && (m.attente === 'date_future' || m.attente === 'date_a_confirmer');   // ni séries ni dépense au journal
+  if (attendu && typeof attendu === 'object' && (attendu.attente !== m.attente || !!attendu.seriesInscrites !== jourValide(m.j) || (rienInscrit && !!attendu.debutArrive !== debutArrive(sourceDe(cle))))) return 'changee';
   const avant = JSON.stringify(M); let j = jourValide(m.j) ? m.j : null, s = m.s && typeof m.s === 'object' ? m.s : {};
-  if (j == null && m.attente === 'date_future') { const src = sourceDe(cle);
+  if (rienInscrit) { const src = sourceDe(cle);
     if (debutArrive(src)) { j = jour(src.debut); s = cle.indexOf('course:') === 0 ? { cardio: Math.round((+src.duree || 0) / 600) } : seriesEfficaces(src);
       const d = journalDu(j); for (const [zk, v] of Object.entries(s)) d.series[zk] = (d.series[zk] || 0) + v; } }
   M.contrib[cle] = { j, s, k: null, close: 'sans_estimation', attendait: m.attente, le: Date.now() };
@@ -340,7 +350,10 @@ try { window.addEventListener('storage', e => { if (e.storageArea === localStora
 /* ---------- écritures simultanées : annoncer ce qui est ENREGISTRÉ (arbitrage du 24/12, 16 h 11) ----------
  * clore(), reconcilier() et confirmerDate() rendent ce que CET onglet vient d'écrire. Un autre onglet peut avoir écrit au même instant.
  * Les variantes ci-dessous attendent que l'enregistrement soit stable (deux lectures identiques à POSE ms d'écart), puis rendent ce
- * qui est réellement enregistré : c'est ce résultat que l'app annonce au joueur. Aucun réseau, aucun verrou du navigateur requis. */
+ * qui est réellement enregistré : c'est ce résultat que l'app annonce au joueur. Aucun réseau, aucun verrou du navigateur requis.
+ * LIMITE (contre-audit de 4e1d7fc, 24/12, 22 h 13) : c'est une RELECTURE VÉRIFIÉE, pas une transaction. Le stockage local n'offre ni
+ * écriture conditionnelle ni verrou : l'annonce est exacte pour l'état lu au moment de la vérification, mais rien ne garantit qu'un
+ * autre onglet n'écrira pas juste après, ni qu'une écriture effacée au même instant ne sera refaite qu'au contrôle suivant (1,5 s). */
 const attendre = ms => new Promise(r => setTimeout(r, ms));
 async function stable(lire) { let prec = lire(); for (let n = 0; n < 6; n++) { await attendre(POSE); const v = lire(); if (v === prec) return v; prec = v; } return prec; }
 const marqueTexte = cle => { const e = enregistre(), m = e && e.contrib && typeof e.contrib === 'object' && !Array.isArray(e.contrib) ? e.contrib[cle] : null; return m ? JSON.stringify(m) : ''; };
